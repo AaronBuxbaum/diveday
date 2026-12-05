@@ -3,14 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
-import {
-  createNitroxCertification,
-  deleteNitroxCertification,
-  reviewNitroxCertification,
-  unreviewNitroxCertification,
-} from "@/db/nitrox";
-import { getShopPersonName } from "@/db/people";
 import {
   type CardSighting,
   type CertificationReviewRefusal,
@@ -23,9 +15,17 @@ import {
   reviewSpecialtyCertification,
   unreviewCertification,
   unreviewSpecialtyCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { clearNoCertificationDeclaration } from "@/db/certifications/self-declared-cards";
+import type { AppDb } from "@/db/client";
+import {
+  createNitroxCertification,
+  deleteNitroxCertification,
+  reviewNitroxCertification,
+  unreviewNitroxCertification,
+} from "@/db/gear/nitrox";
+import { getShopPersonName } from "@/db/people/people";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
-import { clearNoCertificationDeclaration } from "@/db/self-declared-cards";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
 import { formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
@@ -35,9 +35,9 @@ import {
   type RecordDrysuitExperienceOutcome,
   recordDrysuitExperienceSeen,
 } from "@/features/safety/drysuit-experience";
-import { isPlausibleCardNumber } from "@/lib/card-number";
-import { unreviewedCardState } from "@/lib/readiness";
-import { noticeUrl } from "@/lib/staff-notices";
+import { unreviewedCardState } from "@/lib/boarding/readiness";
+import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { backTo, requireDiverActionContext, successUrl } from "./action-helpers";
 import { cardForm, cardIdFromForm } from "./card-form";
 
@@ -280,7 +280,7 @@ export async function clearNoCertificationAction(
 }
 
 /**
- * A staffer recording that they have seen this diver dive dry (issue #2136).
+ * A staffer recording that they have seen this diver dive dry.
  * Clears the roster's drysuit-card advisory and nothing else; it is not a card.
  * Staff-only: this record's actions are the only writer, and the writer itself
  * re-checks roles, the note and the diver (domain review A4, security X2).
@@ -456,7 +456,7 @@ export type MarkCertifiedResult =
       undo?: {
         certificationId: string;
         cardType: CardType;
-        /** The review this Undo reverses, as the ISO instant (issue #2612): a later review makes it stale. */
+        /** The review this Undo reverses, as the ISO instant: a later review makes it stale. */
         reviewedAt: string;
       };
     }

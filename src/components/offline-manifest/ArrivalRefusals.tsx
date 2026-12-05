@@ -1,4 +1,4 @@
-import { offlineArrivalEvents } from "@/lib/offline-manifests";
+import { offlineArrivalEvents } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 

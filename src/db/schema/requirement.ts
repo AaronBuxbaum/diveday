@@ -2,7 +2,7 @@ import { boolean, jsonb } from "drizzle-orm/pg-core";
 import { certificationLevel, type diveSpecialty } from "./core";
 
 /**
- * The three columns a stored `Requirement` (src/lib/requirement.ts) is kept in.
+ * The three columns a stored `Requirement` (src/lib/waivers/requirement.ts) is kept in.
  * A dive site and a departure's requirements row both spread this, so the
  * column names, types and defaults cannot drift between the two tables, and
  * `parseRequirement` / `serializeRequirement` read and write exactly them.

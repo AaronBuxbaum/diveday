@@ -21,13 +21,13 @@ import {
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { staffParticipantTypeLabel } from "@/i18n/staff-participant-labels";
 import { helpRequestActionText } from "@/i18n/today-labels";
-import { formatMoneyCents, formatWeekdayTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { firstNameOf } from "@/lib/person-name";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
-import type { ReadinessBlockerCode } from "@/lib/readiness";
-import { rentalFitCompleteness } from "@/lib/rentals";
-import { shopPath } from "@/lib/staff-notices";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { rentalFitCompleteness } from "@/lib/gear/rentals";
+import { firstNameOf } from "@/lib/people/person-name";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatMoneyCents, formatWeekdayTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { FixListGuest, FixListRow, FixListSection } from "./GuestFixList";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rowNotices } from "./roster-row-notices";
@@ -110,7 +110,7 @@ type Seat = {
   reachable: boolean;
   /**
    * Where an unreachable guest signs instead: their party's queue, or their
-   * own one-seat counter queue (issue #3984). Null when a link reaches them
+   * own one-seat counter queue. Null when a link reaches them
    * or the seat waits on who it is.
    */
   counterHref: string | null;

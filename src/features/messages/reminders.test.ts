@@ -1,12 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
 import {
   createCertification,
   deleteCertification,
   getBookingReadiness,
   reviewCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import {
   bookingCapabilities,
   bookings,
@@ -16,14 +17,13 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { setShopDockDayRhythm } from "@/db/shops";
-import { recordSmsKeyword } from "@/db/sms-opt-outs";
-import { editTrip, listStaff, moveTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
+import { editTrip, listStaff, moveTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
-import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/diver-planning";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/sites/diver-planning";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, fakeCourtesy as fakeWhatsApp } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
@@ -185,7 +185,7 @@ describe("sendDueReminders", () => {
     expect(text.body).toMatch(/Your trip prep: https:\/\/diveday\.example\/ready\//);
     const [mail] = emailsFor(email, bookingId);
     if (mail.kind !== "trip_reminder_7d") throw new Error(`unexpected ${mail.kind}`);
-    // The email is a sentence and the thread link (issue #2660): where to meet
+    // The email is a sentence and the thread link: where to meet
     // is on the thread, so no meeting point travels with it.
     expect("meetingPoint" in mail).toBe(false);
     // One capability, the same link on both channels.
@@ -569,7 +569,7 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
  *
  * It is 10am in Florida, 22:00 in Singapore, midnight in Sydney and 03:00 in
  * Fiji — so a shop in the picker's own Asia-Pacific group texted every diver
- * sailing tomorrow in the middle of the night, every day (issue #697).
+ * sailing tomorrow in the middle of the night, every day.
  *
  * Held, not dropped, and safely so: a cadence bucket is hours wide — the
  * 24-hour reminder is due from T-24h right up to departure — and any 24-hour
@@ -631,7 +631,7 @@ describe("reminders against the shop's civil hours", () => {
 });
 
 /**
- * **The state-aware rhythm** (issue #1177, delight report D17).
+ * **The state-aware rhythm**.
  *
  * This is a suppression, so its regression is silence: a diver who hears
  * nothing and misses a boat, with no error and no red test. The first case

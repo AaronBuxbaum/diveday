@@ -2,13 +2,13 @@ import { getDb } from "@/db/client";
 import type { SetupRequest } from "@/db/schema";
 import { markSetupRequestNotified } from "@/features/reports/funnel";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
-import { trackEvent } from "@/lib/analytics";
-import { eventSource } from "@/lib/funnel";
-import { log } from "@/lib/log";
-import { notify, publicAppUrl } from "@/lib/notifications";
-import { ONBOARDING_EMAIL } from "@/lib/platform-mail";
-import { setupLinkPath } from "@/lib/setup-links";
-import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/setup-requests";
+import { notify, publicAppUrl } from "@/lib/messages/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
+import { eventSource } from "@/lib/reports/funnel";
+import { setupLinkPath } from "@/lib/shop-setup/setup-links";
+import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 
 /**
  * What happens after a set-up request is stored: the `setup_requested` event,
@@ -60,7 +60,7 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
       source: request.source,
       requestLocale: request.locale,
       ...(link ? { setupUrl: link.url, setupUrlExpiresAt: link.expiresAt } : {}),
-      // No Reply-To (issue 2834): the address was typed into a public form and
+      // No Reply-To: the address was typed into a public form and
       // nothing has proved who owns it, and this mail carries a setup link. The
       // founder writes to it from the body, a new mail without the link.
     });

@@ -1,0 +1,1923 @@
+// Dependency-free too (type-only imports), for the same reason.
+
+// Its one runtime import, `./dive-recency`, imports nothing at runtime.
+import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import type { BoatSafetySection } from "@/lib/safety/boat-safety";
+import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
+import { medicalWarningDays } from "@/lib/waivers/waivers";
+// Dependency-free, like `./roll-call` below — see the note there.
+import { type ArrivalStatus, latestArrival } from "./arrival";
+import type { TrainingMarkCleared, TripManifest } from "./manifests";
+import { offlineStoredInstant } from "./offline-events";
+import type { PreDepartureCheckStatus } from "./pre-departure-check";
+import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
+// The roll-call rules come from `./roll-call`, never from `./manifests`: this
+// module is compiled into the service worker, and a *value* import from
+// `manifests.ts` pulls `readiness.ts` → `waivers.ts` → `node:crypto` into that
+// bundle and fails `scripts/build-service-worker.mjs` outright, with
+// `pnpm typecheck` none the wiser. See the head of `./roll-call`.
+import type { RollCallEventStatus, RollCallRecord } from "./roll-call";
+import type { RollCallCausalContext } from "./roll-call-causality";
+import { causalOfflineResult } from "./roll-call-offline-causality";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
+
+/**
+ * Bumped whenever the snapshot shape changes. It is the AES-GCM additional
+ * data, so an older cached snapshot fails to decrypt rather than being read
+ * back into a type it no longer matches.
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "OFFLINE_MANIFEST_RECORD_VERSION".
+ */
+export const OFFLINE_MANIFEST_RECORD_VERSION = 4 as const;
+
+/**
+ * The offline shell's own cache generation — distinct from
+ * `OFFLINE_MANIFEST_RECORD_VERSION` above, which versions the encrypted
+ * snapshot payload. This one versions the *app shell itself* (the cached
+ * HTML/JS `public/manifest-sw.js` serves while offline) and must be bumped
+ * whenever a deploy changes that shell. The bundled worker imports this
+ * constant for both its cache key and reported shell version; the two remain
+ * compared at runtime by `getActiveOfflineShellVersion` in
+ * `offline-manifest-store.ts` to warn a crew member holding a copy of the
+ * shell from an older deploy (task 124 / persona 15, Leo) rather than
+ * silently serving it with no signal anything's stale.
+ *
+ * v2 precaches the chunks the bundler's runtime loads lazily, which the shell
+ * HTML never names (see `lazyChunkEntries` in `public/manifest-sw.js`). A v1
+ * shell is genuinely broken offline — hydration can ask for a chunk nothing
+ * cached and the captain gets the error boundary instead of the roll call —
+ * so unlike the snapshot version above, this bump is *worth* the purge: there
+ * is no queued roll call inside an app shell to lose, only stale bundles.
+ */
+export const OFFLINE_MANIFEST_SHELL_VERSION = "v6";
+
+/**
+ * The query parameter the service worker puts on its own redirect to the
+ * offline shell, naming why it sent the captain there: `slow` when the live
+ * page did not answer within its deadline, `failed` when the request failed.
+ * The shell reads it to say plainly that this is the saved list and not the
+ * live one, and the worker reads it to serve the shell from its cache at once
+ * rather than spending a second deadline on the hop it just made.
+ */
+export const OFFLINE_FALLBACK_PARAM = "fallback";
+export type OfflineFallbackReason = "slow" | "failed";
+
+/**
+ * Why the worker sent the captain to the shell, read from its URL; `null`
+ * when the captain opened the saved copy themselves. A value the worker never
+ * writes still means the worker sent them, and reads as `failed`: the cost
+ * of a wrong guess here is a screen calling a saved list live.
+ */
+export function offlineFallbackReason(
+  params: Pick<URLSearchParams, "get">,
+): OfflineFallbackReason | null {
+  const why = params.get(OFFLINE_FALLBACK_PARAM);
+  if (why === null) return null;
+  return why === "slow" ? "slow" : "failed";
+}
+
+/**
+ * A saved trip's address in the shell. It keeps the reason the shell was
+ * opened with, so a trip reached from the list the worker swapped in says it
+ * is the saved copy as the list did, rather than "Fresh copy · current"
+ * (layer 1 re-review, R2).
+ */
+export function offlineTripHref(tripId: string, fallback: OfflineFallbackReason | null): string {
+  const params = new URLSearchParams({ trip: tripId });
+  if (fallback) params.set(OFFLINE_FALLBACK_PARAM, fallback);
+  return `/offline-manifest?${params}`;
+}
+
+export const OFFLINE_MANIFEST_CURRENT_MS = 15 * MINUTE_MS;
+export const OFFLINE_MANIFEST_AGING_MS = 4 * 60 * 60 * 1000;
+export const OFFLINE_MANIFEST_MAX_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+// Unchanged at seven days post-trip (H-20260724-product-now-uses-explicit): there's
+// no manual delete button (ADR 20260726), so this lazy-on-read expiry is the
+// only way a device copy goes away once it's no longer needed.
+export const OFFLINE_MANIFEST_POST_TRIP_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type OfflineManifestFreshness = "current" | "aging" | "stale";
+
+export type OfflineManifestPayload = {
+  /** Snapshot-scoped proof for offline seat observations, keyed by subject and checkpoint. */
+  rollCallWitnesses?: Record<string, string>;
+  rollCallMeetingDay?: number;
+  rollCallMeetingDays?: { startsAt: string; endsAt: string }[];
+  selectedRollCallMeetingDay?: number;
+  /** Server-issued identifier bound into `erasureEpochToken` for note cutoffs. */
+  snapshotId?: string;
+  /** HMAC-authenticated shop erasure epoch; clients must carry it unchanged. */
+  erasureEpochToken?: string;
+  /**
+   * **The manifest page's payload only**: the shop erasure epoch
+   * and the trip's snapshot revision its rows were read at, in place of
+   * `snapshotId` and `erasureEpochToken`. The page render issues no snapshot;
+   * the device trades this for one when it saves
+   * (`claimOfflineManifestSnapshot`), and the claimed payload no longer
+   * carries it, so a saved copy never does.
+   */
+  readAt?: OfflineManifestSnapshotRequest;
+  /** Absent on copies made before site-only training readiness; queued events remain intact. */
+  readinessPolicyVersion?: 1;
+  /**
+   * **Where each later meeting day's roll call begins** (ADR 20261104-roll-call-by-meeting-day), as
+   * ISO instants, one per day after the
+   * first (`rollCallDayStarts`, `src/lib/trips/trip-days.ts`). Absent or empty is a
+   * departure that meets once, which every older copy is: an additive field
+   * with no `OFFLINE_MANIFEST_RECORD_VERSION` bump, since a bump purges the
+   * roll call a captain has queued and not synced. The saved results are the
+   * day the copy was saved on; once the device clock passes a boundary they
+   * read as that earlier day's (`offlineRollCallAt`).
+   */
+  rollCallDayBoundaries?: string[];
+  /**
+   * `emergencyReference` rides here, and that is the point of carrying it at
+   * all: this snapshot is the document a crew has with no signal, and until
+   * issue #688 it held who is aboard and who to phone *afterwards* and nothing
+   * for the minute in between. A chamber number on a laminated card in the shop
+   * is worth nothing on the boat.
+   */
+  shop: {
+    slug: string;
+    name: string;
+    timezone: string;
+    /**
+     * **Optional, and read with a fallback**, for the same reason a diver's
+     * `buddyTeamNames` below is: a record written by an older build still
+     * decrypts, because `OFFLINE_MANIFEST_RECORD_VERSION` is the AAD and this
+     * field did not change it. `loadOfflineManifest`'s shape guard only checks
+     * `manifests`, so a stale envelope reaches the viewer intact — and a
+     * required field would arrive `undefined`, `hasEmergencyReference` would
+     * read `.lines.length` off it, and the one surface a crew has with no
+     * signal would throw during render, with no `error.tsx` under
+     * `/offline-manifest` to catch it. It fails toward silence instead.
+     */
+    emergencyReference?: DepartureEmergencyReference;
+  };
+  /**
+   * The shop's own pre-departure safety line, and the last known answer to
+   * each item **for the trip this payload is about** — trip-level, unlike
+   * `manifests` below, because the check happens once before the boat leaves,
+   * not once per checkpoint. Optional and additive for the usual reason: a
+   * snapshot saved before this field existed still decrypts, and its absence
+   * reads as "nothing to check" rather than throwing.
+   */
+  checklist?: {
+    items: Array<{
+      id: string;
+      label: string;
+      check?: {
+        state: "checked";
+        occurredAt: string;
+        recordedByName: string;
+        note: string | null;
+      };
+    }>;
+  };
+  /**
+   * **The boat's papers and safety kit, worded** (roadmap N-08): the same heading and toned lines
+   * the live Boat tab
+   * shows above the boat check, as of the save. Words rather than codes
+   * because this copy is read with no signal and no server to word them, in
+   * the language the crew saved it in. Optional and additive like `checklist`:
+   * a copy saved before it, or a boat with nothing to say, carries none and
+   * renders no section.
+   */
+  boatSafety?: BoatSafetySection;
+  /**
+   * **The boat's open snags**: what an earlier crew
+   * handed on and what this one wrote, as the live check worded them at the
+   * save, so the 5:15 crew on a marina connection reads them before they sail.
+   * Words, not codes, for the reason `boatSafety` gives; read-only here, since
+   * answering one is a write the server must check. Optional and additive: a
+   * copy with none carries no field and renders no section.
+   */
+  snags?: {
+    heading: string;
+    items: Array<{
+      /** "Radio check: VHF crackles on 16": the line and the crew's words. */
+      line: string;
+      /** "Noted by Sal Moretti, …". */
+      notedBy: string;
+      /** "Ana Ruiz found it still there, …", when a later crew looked. */
+      stillThere?: string;
+    }>;
+  };
+  manifests: Array<
+    Omit<TripManifest, "trip" | "divers" | "crew" | "completeness"> & {
+      trip: Omit<TripManifest["trip"], "startsAt" | "endsAt"> & {
+        startsAt: string;
+        endsAt: string;
+      };
+      /**
+       * Names, roles, each crew member's saved result — and, since H-20260814-where-diveday-sit-between, their
+       * **person id**, which is the subject of a crew roll-call write (ADR
+       * 20260803-per-person-crew-roll-call). The dock copy carries it because
+       * it can now record one: a captain offshore with the radio off could
+       * count divers but not crew, and `rollCallCompleteness` needs both
+       * halves, so the after-dive checkpoint — the one where a person may still
+       * be in the water — could not be closed at sea.
+       *
+       * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "crew".
+       */
+      crew: Array<
+        Pick<TripManifest["crew"][number], "fullName" | "roles"> & {
+          /** The subject a crew roll-call write is about. */
+          id: string;
+          /**
+           * Everyone on the teams this crew member is on, by name only — the
+           * same rule and the same reason as a diver's `buddyTeamNames` below.
+           * Flattened across teams, because a divemaster leading three groups
+           * on the dock is being asked "who are you with?", not "which of your
+           * three groups is this?".
+           */
+          buddyTeamNames?: string[];
+          /**
+           * Other departures whose hours overlap this one that this person is
+           * also rostered on, by title.
+           *
+           * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "clashDepartures".
+           */
+          clashDepartures?: string[];
+          recountRequired?: boolean;
+          historicalReviewRequired?: boolean;
+          rollCallContext?: RollCallCausalContext;
+          rollCall?: {
+            state: "boarded" | "not_boarded";
+            occurredAt: string;
+            recordedByName: string;
+            /** Carried forward from an earlier checkpoint, not recorded here. */
+            implied?: boolean;
+            /**
+             * What the crew observed about someone unaccounted for (ADR
+             * 20260828-a-missing-diver-gets-a-sentence). Optional and additive,
+             * so a snapshot written before the field parses unchanged and no
+             * `OFFLINE_MANIFEST_RECORD_VERSION` bump is owed — a bump purges
+             * every roll call a captain has queued and not synced.
+             *
+             * Carried so the dock copy can *show* a sentence already on the
+             * record. Without it a crew member offshore meets an empty box on
+             * an alarmed row and writes the same observation twice, while the
+             * live manifest and the departure log show the first one.
+             */
+            note?: string | null;
+          };
+        }
+      >;
+      // `completeness` is deliberately *not* carried. It is derived, and the
+      // device's own `awaiting` count comes from local events rather than this
+      // snapshot, so the offline view recomputes it with `rollCallCompleteness`
+      // instead of reading a save-time answer that is stale the moment a crew
+      // member taps anything.
+      /**
+       * An explicit **allow-list**, not `Omit<...>`. It used to be a deny-list,
+       * which meant every field later added to a manifest diver silently
+       * shipped to every crew phone — that is exactly how H-20260730-minimum-age-gate-data's `age`,
+       * `minor`, and `birthday` reached this payload, retained for up to 14
+       * days on personal devices, rendered by nothing, and describing children.
+       * Written this way the next new field fails to compile instead.
+       *
+       * Only what dock-side roll call actually needs belongs here.
+       */
+      divers: Array<
+        Pick<
+          TripManifest["divers"][number],
+          | "bookingId"
+          /** Stable identity for physical totals; additive, never a purge of queued events. */
+          | "personId"
+          | "fullName"
+          | "emergencyContactName"
+          | "emergencyContactPhone"
+          | "rentalFit"
+          | "nitroxRequested"
+          /**
+           * Diver, snorkeler or rider (ADR 20261007-participant-types). It
+           * rides because the rail needs it: a snorkeler is called back from
+           * the surface and a rider never left the deck, and the crew reading
+           * a saved copy with no signal has no other way to know which.
+           * Optional and additive like the fields below (no record-version
+           * bump — a bump purges unsynced roll calls); a copy saved before it
+           * has none, which reads as a diver, and nobody is dropped either way.
+           */
+          | "participantType"
+          /**
+           * What the seat was sold as, so a saved copy says "booked as diver"
+           * beside a seat that left the water (`leftDiving`). Optional and
+           * additive like `participantType`; absent says nothing.
+           */
+          | "bookedAs"
+          /**
+           * The lunch note (item 56, dive-domain review B1): the crew who
+           * hand out lunch read the dock copy, not Prep. A meal preference,
+           * already staff-only like the rest of this record; optional and
+           * additive, so no record-version bump.
+           */
+          | "dietaryNote"
+        > & {
+          /** Worded at save time; no raw card, age, or verifier data rides here. */
+          safetyAdvisoryText?: string;
+          /**
+           * **The counter's own answer, and the reason the dock copy can take
+           * one at all** (ADR 20260907-the-counter-survives-offline). One
+           * boolean — the same fact the arrival trail states (`seatCheckedIn`)
+           * and the live manifest already shows — with no name and no
+           * timestamp beside it, because a desk row needs neither and this
+           * allow-list exists to keep what a phone holds for a fortnight down
+           * to what somebody reads.
+           *
+           * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "checkedIn".
+           */
+          checkedIn?: boolean;
+          /**
+           * A held seat (`withholdHeldSeatParticulars`): the
+           * matched person's particulars were cleared at save time, so the
+           * view says they wait for the desk rather than "Not on file".
+           * Optional and additive (no record-version bump): a copy saved
+           * before it has none, and the view also reads the identity blocker.
+           */
+          identityWithheld?: true;
+          /**
+           * Beside `identityWithheld` only: the contact the desk recorded for
+           * the person on the held seat, in a field of its own
+           * so the view never reads `emergencyContact*` for it (H7, Y3).
+           * Optional and additive (no record-version bump).
+           */
+          heldEmergencyContact?: { name: string; phone: string };
+          /**
+           * **The desk released this seat** (`notHere`) — the
+           * other thing the counter can say about a booking, and the one a
+           * crew with no signal has no other way to learn.
+           *
+           * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "notHere".
+           */
+          notHere?: boolean;
+          /**
+           * **The desk saw this diver and turned them away** (H-20261015-who-may-turn-someone; layer 3
+           * review, dde-1 F3): set only beside `notHere`, which it refines.
+           * Without it the dock copy badged a turned-away diver "Not here", the
+           * opposite statement about a person the desk stood in front of.
+           * Optional and additive, like `notHere` (no record-version bump):
+           * absent reads as the plain write-off, which is what every copy
+           * saved before it said.
+           */
+          turnedAway?: true;
+          /**
+           * **The diver's own "running late"**, as an ISO instant:
+           * when they said it, and nothing else — no channel, no message.
+           * Already cleared from an arrived or released seat at save time;
+           * the viewer words it in the shop's zone and hides it once this
+           * device boards them (`runningLateOnManifest`). Display only, like
+           * the live line: no count on the dock copy reads it.
+           *
+           * Optional and additive (no record-version bump), and absent rather
+           * than null when the diver said nothing, so a copy with nobody late
+           * serializes to exactly what it did before.
+           */
+          runningLateAt?: string;
+          /**
+           * **The two medical warnings the live roll call shows**, as calendar days in the shop's
+           * zone and nothing else: the
+           * day a physician refused an earlier release this one stands over
+           * (`overriddenRefusal`, H-20261007-after-physician-says-no), and the day of a referral this release
+           * replaced rather than answered (`overriddenReferralAt`). `medicalWarningDays`
+           * (src/lib/waivers/waivers.ts) derives both, for
+           * this copy and the live roll call alike. The words are the
+           * live manifest's own (`manifest.medicalEarlierRefusal`,
+           * `manifest.medicalReferralUnresolved`), resolved by the viewer.
+           *
+           * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "medicalWarnings".
+           */
+          medicalWarnings?: {
+            /** The physician's evaluation day, else the day the "no" was recorded. */
+            refusedOn?: CalendarDate;
+            referredOn?: CalendarDate;
+            /**
+             * A rider boarding riding only under a standing "no" or an open
+             * referral (H-20261009-rider-snorkeler-medical, `riderMedicalHold`): the same least-that-warns
+             * rule, one day and no record. Optional and additive, no version
+             * bump.
+             */
+            ridingNotClearedOn?: CalendarDate;
+            ridingReferredOn?: CalendarDate;
+          };
+          /**
+           * **The diver's medical alert for the crew** (glossary *Medical alert for the crew*). The
+           * fact rides on every copy,
+           * so a deckhand with no signal still sees the chip. `text` is never
+           * in a payload the server builds (H-20261023-medical-alert-for-the amendment): it is written on
+           * the device by `saveOfflineMedicalAlerts`, after a permitted
+           * reader's explicit save, which the server records per diver, and
+           * wiped on sign-out or another person's sign-in. Opening it at sea
+           * writes no event. Inside the same encrypted, expiring record as
+           * the emergency contact, never on a held seat, and it gates nothing.
+           *
+           * Optional and additive (no `OFFLINE_MANIFEST_RECORD_VERSION` bump;
+           * a bump purges unsynced roll calls). Absent when the diver wrote
+           * none, and a copy saved before it reads as none.
+           */
+          medicalAlert?: { text?: string };
+          /**
+           * **A training mark that stands on this seat**: the
+           * course the dive counts toward and whether an instructor was on the
+           * crew when the copy was saved — the live manifest's fact and
+           * warning, never a blocker. Optional and additive, no version bump;
+           * absent on every other seat.
+           */
+          trainingDive?: {
+            courseTitle: string;
+            instructorAboard: boolean;
+            overRatio?: boolean;
+            siteAttributionUnknown?: boolean;
+            intro?: boolean;
+          };
+          /**
+           * A staffer cleared this seat's training mark with its course forms
+           * unsigned, by name when the shop still has one: the crew boarding
+           * from this copy sees who decided, as on the live manifest.
+           * Optional and additive, no version bump; absent otherwise.
+           */
+          trainingMarkCleared?: TrainingMarkCleared;
+          /** Dropped at save time; the dock does not need it (kept for shape parity). */
+          email: null;
+          /**
+           * The rest of this diver's buddy team **by name only** — no booking
+           * ids, no person ids, deliberately (ADR 20260804-buddy-teams). The
+           * dock copy *displays* teams; it never computes team divergence,
+           * because a snapshot cannot know who came back — an id would invite
+           * exactly that derivation.
+           *
+           * A list, because a team is two or more and a member may be crew.
+           * Crew are not marked as such here: the dock copy prints who you are
+           * with, and the roles list above already says who is crew.
+           *
+           * Optional and additive, so no `OFFLINE_MANIFEST_RECORD_VERSION`
+           * bump (a bump is a purge — see the note on the constant above): an
+           * older snapshot simply shows no team, which is display-only and
+           * fails toward silence, never toward a false all-clear. A snapshot
+           * saved before this field became a list carried `buddyFullName`,
+           * which no reader looks at any more — the same silence.
+           */
+          buddyTeamNames?: string[];
+          /**
+           * `text` is resolved once, at save time — this snapshot may be read
+           * back with no network and no translator available, so unlike the
+           * live manifest it cannot look `code` up lazily.
+           */
+          readiness: {
+            status: "ready" | "blocked";
+            blockers: Array<{ code: ReadinessBlockerCode; text: string }>;
+          };
+          recountRequired?: boolean;
+          historicalReviewRequired?: boolean;
+          rollCallContext?: RollCallCausalContext;
+          rollCall?: {
+            state: "boarded" | "not_boarded";
+            occurredAt: string;
+            recordedByName: string;
+            /** Carried forward from an earlier checkpoint, not recorded here. */
+            implied?: boolean;
+            /**
+             * What the crew observed about someone unaccounted for (ADR
+             * 20260828-a-missing-diver-gets-a-sentence). Optional and additive,
+             * so a snapshot written before the field parses unchanged and no
+             * `OFFLINE_MANIFEST_RECORD_VERSION` bump is owed — a bump purges
+             * every roll call a captain has queued and not synced.
+             *
+             * Carried so the dock copy can *show* a sentence already on the
+             * record. Without it a crew member offshore meets an empty box on
+             * an alarmed row and writes the same observation twice, while the
+             * live manifest and the departure log show the first one.
+             */
+            note?: string | null;
+          };
+        }
+      >;
+    }
+  >;
+};
+
+export type OfflineManifestSnapshot = OfflineManifestPayload & {
+  version: typeof OFFLINE_MANIFEST_RECORD_VERSION;
+  snapshotId: string;
+  savedAt: string;
+  expiresAt: string;
+};
+
+/**
+ * One result a device recorded with no signal, waiting to reach the server.
+ *
+ * **Widened additively, and deliberately not a discriminated union.** An event
+ * names exactly one subject — a diver's `bookingId` or a crew member's
+ * `crewPersonId` — but that is expressed as two optional fields plus
+ * {@link offlineRollCallSubject}, not as a union keyed on some `subject` tag.
+ * The events that matter most here are the ones **already sitting in a
+ * captain's IndexedDB**, written with `bookingId` and nothing else: an unsynced
+ * event is a person somebody counted with no radio, and a union would make
+ * every one of them fail its own type the moment the app updates. A stored
+ * record is not a wire format that can be migrated on the next deploy; there is
+ * no deploy that reaches a phone in a dry bag on a boat.
+ */
+export type OfflineRollCallEvent = {
+  /** Snapshot-issued proof, carried unchanged with the observation. */
+  rollCallWitness?: string;
+  /** Explicit per-seat physical observation; it grants no readiness or desk state. */
+  physicalPresenceOnly?: boolean;
+  observedEvidenceIds?: string[];
+  reconcilesEvidence?: boolean;
+  meetingDay?: number;
+  clientEventId: string;
+  snapshotId: string;
+  snapshotSavedAt: string;
+  /** Bound to this snapshot id and shop; absent tokens cannot authorize note text. */
+  erasureEpochToken?: string;
+  tripId: string;
+  /** A diver's paid seat. Absent on a crew event; see the note above. */
+  bookingId?: string;
+  /** A rostered crew member's `people.id`. Absent on a diver event. */
+  crewPersonId?: string;
+  checkpoint: TripManifest["checkpoint"];
+  /**
+   * **`cleared` is the retraction**, and it joined this vocabulary on
+   * 2026-08-15 (ADR 20260815-offline-can-unsay-a-missing-diver). Before it,
+   * the only way to take back a mis-tapped "not back aboard" offline was to
+   * tap "Mark aboard" — a positive claim that this person is back on the boat,
+   * from a full-width button directly beneath the one that raised the alarm.
+   * "I didn't mean to say she's missing" and "I have eyes on her, she's
+   * aboard" are different statements, and the device could only make the
+   * second: the trail then held a sighting nobody made, and the live manifest
+   * (which has always emitted `cleared`) and this copy degraded differently on
+   * the same mis-tap.
+   *
+   * **Additive, and deliberately no `OFFLINE_MANIFEST_RECORD_VERSION` bump**
+   * (see that constant: a bump is a *purge* of every roll call a captain has
+   * queued and not synced). Nothing about the encrypted snapshot payload
+   * changes — this widens only the events written beside it, the server writer
+   * has accepted `cleared` since the live manifest's first undo, and a
+   * device holding older events keeps parsing them unchanged.
+   */
+  status: RollCallEventStatus;
+  /**
+   * What a `cleared` is taking back: the `clientEventId` of the statement this
+   * device was looking at when somebody tapped undo (ADR
+   * 20260815-an-offline-retraction-names-its-target). Absent on every other
+   * status, and on a retraction queued by a build that predates the field.
+   *
+   * A named withdrawal supersedes only its validated exact target. Other
+   * compatible or opposing statements remain independently reviewable;
+   * neither a newer timestamp nor delivery order retargets the withdrawal.
+   * Stable client identity exists before sync, so queued marks can be undone.
+   * Older absent fields remain readable without a record-version purge.
+   */
+  retractsClientEventId?: string;
+  /**
+   * What the crew observed about a person who is unaccounted for (ADR
+   * 20260828-a-missing-diver-gets-a-sentence). The whole reason it is queued
+   * here rather than posted as a server action: a diver who did not surface is
+   * precisely the case where the boat is offshore, so the sentence has to
+   * survive the same dry bag the mark does.
+   *
+   * **Additive, and no `OFFLINE_MANIFEST_RECORD_VERSION` bump** — the same
+   * reasoning as `retractsClientEventId` above. The snapshot payload is
+   * untouched, older events parse with this undefined, and the server treats
+   * undefined as "nothing to say". It is kept only at an after-dive checkpoint
+   * (`rollCallNoteAllowed`), which the server re-applies rather than trusting
+   * the device.
+   *
+   * Nullable as well as optional: the fixtures a device wrote before the
+   * field existed and the ones written since are both legitimate, and neither
+   * spelling of "nothing to say" is worth a migration on a queue.
+   */
+  note?: string | null;
+  occurredAt: string;
+  /** Committed server time; raw occurredAt still orders this device's queue. */
+  storedOccurredAt?: string;
+  syncStatus: "pending" | "applied" | "rejected";
+  /** The server could not place this observation; keep it pending for manual review. */
+  reviewRequired?: boolean;
+  /** Separate id for a deliberate live confirmation; retries reuse the same id. */
+  reviewConfirmation?: {
+    clientEventId: string;
+    status: "boarded" | "not_boarded";
+    context: { snapshotId: string; meetingDay: number; witness: string };
+  };
+  /** The original observation remains on the device after live confirmation. */
+  reviewResolution?: "confirmed";
+  rejectionReason?: string;
+  noteDisposition?: "discarded_erasure_cutoff" | "discarded_unverified_snapshot";
+  /**
+   * The departure's snapshot revision when DiveDay answered for this event
+   * (`syncOfflineManifest`). See {@link offlineEventInCopy}. Absent on a tap
+   * not yet synced, a refused one, and one settled before the field existed.
+   */
+  syncedAtRevision?: number;
+};
+
+/**
+ * Who one queued event is about, or `null` when that cannot be answered.
+ *
+ * The one reader of the two optional subject fields above, so "exactly one of
+ * them is set" is checked in a single place rather than assumed at each. `null`
+ * for **neither** (an event that claims something about nobody) and for
+ * **both** (a claim the two recorders cannot both honour) — those are not the
+ * same mistake, but they have the same safe answer, and neither may be guessed
+ * at: guessing writes a result against the wrong person on the one screen that
+ * says who came back from a dive.
+ *
+ * `appendOfflineRollCall` refuses a null subject rather than storing an event
+ * nobody can attribute, and the sync route's schema refuses the same shape on
+ * the way in.
+ */
+export function offlineRollCallSubject(
+  event: Pick<OfflineRollCallEvent, "bookingId" | "crewPersonId">,
+): { kind: "diver"; bookingId: string } | { kind: "crew"; crewPersonId: string } | null {
+  const { bookingId, crewPersonId } = event;
+  const hasBooking = typeof bookingId === "string" && bookingId.length > 0;
+  const hasCrew = typeof crewPersonId === "string" && crewPersonId.length > 0;
+  // Neither or both: no safe reading, so no reading at all.
+  if (hasBooking === hasCrew) return null;
+  if (hasBooking) return { kind: "diver", bookingId };
+  if (hasCrew) return { kind: "crew", crewPersonId };
+  return null;
+}
+
+/**
+ * One queued tap against one checklist item. A sibling array on the envelope,
+ * not a widened `OfflineRollCallEvent` and not a discriminated union of the
+ * two — the same reasoning `OfflineRollCallEvent`'s own doc comment gives:
+ * events already sitting in a captain's IndexedDB were written to this exact
+ * shape, and a union would make every one of them fail to parse the moment
+ * the app adds a second kind. This rides the *same* queue, storage, lock and
+ * sync round trip as roll call — see `appendOfflineChecklistCheck` and
+ * `syncOfflineManifest` — it is simply never merged into roll call's own
+ * array.
+ */
+export type OfflineChecklistEvent = {
+  /** The original tap is retained for staff review, not replayed automatically. */
+  reviewRequired?: boolean;
+  clientEventId: string;
+  snapshotId: string;
+  snapshotSavedAt: string;
+  /** Bound to this snapshot id and shop; absent tokens cannot authorize note text. */
+  erasureEpochToken?: string;
+  tripId: string;
+  checklistItemId: string;
+  status: PreDepartureCheckStatus;
+  /** Names the `checked` this `cleared` takes back — see `OfflineRollCallEvent.retractsClientEventId`. */
+  retractsClientEventId?: string;
+  note: string | null;
+  occurredAt: string;
+  /** Committed server time; raw occurredAt still orders this device's queue. */
+  storedOccurredAt?: string;
+  syncStatus: "pending" | "applied" | "rejected";
+  rejectionReason?: string;
+  noteDisposition?: "discarded_erasure_cutoff" | "discarded_unverified_snapshot";
+  /** See `OfflineRollCallEvent.syncedAtRevision`. */
+  syncedAtRevision?: number;
+};
+
+/**
+ * One arrival somebody recorded at the counter with no signal — a diver turned
+ * up, or that was taken back (ADR 20260907-the-counter-survives-offline).
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "OfflineArrivalEvent".
+ */
+export type OfflineArrivalEvent = {
+  clientEventId: string;
+  snapshotId: string;
+  snapshotSavedAt: string;
+  tripId: string;
+  /** The diver's paid seat. There is no crew arrival: crew do not check in. */
+  bookingId: string;
+  status: ArrivalStatus;
+  /** Names the `arrived` this `cleared` takes back — see `OfflineRollCallEvent.retractsClientEventId`. */
+  retractsClientEventId?: string;
+  occurredAt: string;
+  /** Committed server time; raw occurredAt still orders this device's queue. */
+  storedOccurredAt?: string;
+  syncStatus: "pending" | "applied" | "rejected";
+  rejectionReason?: string;
+  /** See `OfflineRollCallEvent.syncedAtRevision`. */
+  syncedAtRevision?: number;
+};
+
+/**
+ * What a server-issued snapshot token claims, unverified: the shop's erasure
+ * epoch and the departure's snapshot revision it was issued at
+ * (`signOfflineErasureEpoch`). Null for no token or one in another shape. Only
+ * ever a comparison on the device; DiveDay checks the token's MAC itself.
+ */
+export function offlineSnapshotTokenClaims(
+  token: string | undefined,
+): { epoch: number; revision: number } | null {
+  if (!token) return null;
+  const match = /^(\d{1,16})\.(\d{1,16})\.[A-Za-z0-9_-]{43}$/.exec(token);
+  if (!match) return null;
+  const epoch = Number(match[1]);
+  const revision = Number(match[2]);
+  if (
+    !Number.isSafeInteger(epoch) ||
+    epoch < 0 ||
+    String(epoch) !== match[1] ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    String(revision) !== match[2]
+  ) {
+    return null;
+  }
+  return { epoch, revision };
+}
+
+/**
+ * **Whether the saved copy already holds what DiveDay made of this tap**, so
+ * the copy answers for it and the tap is no longer read ahead of the copy.
+ *
+ * A device keeps every event it queued. Read first for good, a synced "back
+ * aboard" went on showing after somebody undid it on the live manifest: an
+ * undone mark leaves nothing in the copy to outrank it, and the tablet's count
+ * read complete with one person awaiting. The same held for a tick on the boat
+ * check and an arrival at the counter.
+ *
+ * No clock decides this. DiveDay answers a sync with the departure's snapshot
+ * revision as of the answer, and a copy two or more revisions on read its rows
+ * after the tap was written (`latestOfflineManifestSnapshotRevisions`). One
+ * revision on is not enough, since a refresh and a sync can cross; until then
+ * the tap stands as before. A copy with no token, and a tap with no revision,
+ * are never in the copy.
+ */
+export function offlineEventInCopy(
+  snapshot: Pick<OfflineManifestSnapshot, "erasureEpochToken">,
+  event: { syncStatus: "pending" | "applied" | "rejected"; syncedAtRevision?: number },
+): boolean {
+  if (event.syncStatus !== "applied" || event.syncedAtRevision === undefined) return false;
+  const copy = offlineSnapshotTokenClaims(snapshot.erasureEpochToken);
+  return copy !== null && copy.revision >= event.syncedAtRevision + 2;
+}
+
+export type OfflineManifestEnvelope = {
+  selectedRollCallMeetingDay?: number;
+  snapshot: OfflineManifestSnapshot;
+  events: OfflineRollCallEvent[];
+  checklistEvents: OfflineChecklistEvent[];
+  /**
+   * Absent on a record written before the counter could work offline, which is
+   * why every reader goes through {@link offlineArrivalEvents} rather than
+   * touching this directly — a `.filter` on `undefined` throws, on the one
+   * surface a crew has with no signal.
+   */
+  arrivalEvents?: OfflineArrivalEvent[];
+  /**
+   * **Who saved the medical alerts' words onto this copy** (H-20261023-medical-alert-for-the
+   * amendment), and when. Set only by `saveOfflineMedicalAlerts`, after a
+   * permitted reader's explicit save on this departure; absent, the copy
+   * carries no words. Signing out, or another person signing in on this
+   * device, takes the words and this together (`wipeOfflineMedicalAlerts`).
+   */
+  medicalAlertsSavedBy?: OfflineMedicalAlertsSavedBy;
+};
+
+/** The person behind a copy's medical alert words (`medicalAlertsSavedBy`). */
+export type OfflineMedicalAlertsSavedBy = { personId: string; name: string; savedAt: string };
+
+/**
+ * What `POST /api/offline-manifests/[tripId]/medical-alerts` answers a
+ * permitted reader: the words by booking id, and the reader as the copy
+ * records them.
+ */
+export type OfflineMedicalAlertsResponse = {
+  texts: Record<string, string>;
+  savedBy: OfflineMedicalAlertsSavedBy;
+};
+
+/**
+ * A snapshot's manifests with each alerted diver's words set from `texts`
+ * (by booking id), and every other diver's words taken off. Only a diver the
+ * copy already flags gets words: the fact comes from the server's board, the
+ * words never add a flag.
+ */
+export function withMedicalAlertWords(
+  manifests: OfflineManifestPayload["manifests"],
+  texts: Readonly<Record<string, string>>,
+): OfflineManifestPayload["manifests"] {
+  return manifests.map((manifest) => ({
+    ...manifest,
+    divers: manifest.divers.map((diver) => {
+      if (!diver.medicalAlert) return diver;
+      const text = Object.hasOwn(texts, diver.bookingId) ? texts[diver.bookingId] : undefined;
+      return { ...diver, medicalAlert: text ? { text } : {} };
+    }),
+  }));
+}
+
+/** The words each alerted diver carries on a copy, by booking id. */
+export function medicalAlertWordsOf(
+  manifests: OfflineManifestPayload["manifests"],
+): Record<string, string> {
+  const texts: Record<string, string> = {};
+  for (const manifest of manifests) {
+    for (const diver of manifest.divers) {
+      if (diver.medicalAlert?.text) texts[diver.bookingId] = diver.medicalAlert.text;
+    }
+  }
+  return texts;
+}
+
+/** The arrival queue on an envelope of any age. */
+export function offlineArrivalEvents(
+  envelope: Pick<OfflineManifestEnvelope, "arrivalEvents">,
+): OfflineArrivalEvent[] {
+  return envelope.arrivalEvents ?? [];
+}
+
+/**
+ * Everything on this record that has not reached DiveDay yet, counted once
+ * across all three queues.
+ *
+ * It decides whether an expired copy is kept alive, whether the cross-shop
+ * purge may delete it, and whether the service worker's background flush has
+ * anything to do — three answers that must be the same answer, because a queue
+ * one of them cannot see is evidence the other two throw away. The counter's
+ * own array joining the envelope is exactly the kind of addition that would
+ * otherwise have to be remembered in three files.
+ */
+export function pendingOfflineEventCount(
+  envelope: Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents">,
+): number {
+  return countOfflineEvents(envelope, "pending");
+}
+
+/** A review item and every observation depending on it must stay unresolved. */
+export function heldOfflineRollCallIds(events: readonly OfflineRollCallEvent[]): Set<string> {
+  const held = new Set(
+    events
+      .filter((event) => event.reviewRequired)
+      .map((event) => event.clientEventId.toLowerCase()),
+  );
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const event of events) {
+      const id = event.clientEventId.toLowerCase();
+      if (held.has(id)) continue;
+      const dependencies = [
+        ...(event.observedEvidenceIds ?? [])
+          .filter((item) => item.toLowerCase().startsWith("client:"))
+          .map((item) => item.slice(7).toLowerCase()),
+        ...(event.retractsClientEventId ? [event.retractsClientEventId.toLowerCase()] : []),
+      ];
+      if (dependencies.some((dependency) => held.has(dependency))) {
+        held.add(id);
+        changed = true;
+      }
+    }
+  }
+  return held;
+}
+
+/** Pending observations whose predecessors do not need manual review. */
+export function sendableOfflineRollCallEvents(
+  events: readonly OfflineRollCallEvent[],
+): OfflineRollCallEvent[] {
+  const held = heldOfflineRollCallIds(events);
+  return events.filter(
+    (event) => event.syncStatus === "pending" && !held.has(event.clientEventId.toLowerCase()),
+  );
+}
+
+export function sendableOfflineEventCount(
+  envelope: Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents">,
+): number {
+  return (
+    sendableOfflineRollCallEvents(envelope.events).length +
+    envelope.checklistEvents.filter(
+      (event) => event.syncStatus === "pending" && !event.reviewRequired,
+    ).length +
+    offlineArrivalEvents(envelope).filter((event) => event.syncStatus === "pending").length
+  );
+}
+
+/** Held notes still need the normal server-side erasure check on reconnect. */
+export function heldOfflineRollCallNotes(
+  events: readonly OfflineRollCallEvent[],
+): OfflineRollCallEvent[] {
+  const held = heldOfflineRollCallIds(events);
+  return events.filter(
+    (event) =>
+      event.syncStatus === "pending" &&
+      held.has(event.clientEventId.toLowerCase()) &&
+      Boolean(event.note?.trim()),
+  );
+}
+
+export function offlineNetworkWorkCount(
+  envelope: Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents">,
+): number {
+  return sendableOfflineEventCount(envelope) + heldOfflineRollCallNotes(envelope.events).length;
+}
+
+/**
+ * The refusals waiting to be read, counted the same way across all three
+ * queues — the number the shell turns into "a correction needs attention".
+ */
+export function rejectedOfflineEventCount(
+  envelope: Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents">,
+): number {
+  return (
+    countOfflineEvents(envelope, "rejected") +
+    envelope.events.filter(
+      (event) => event.syncStatus === "pending" && event.reviewRequired && !event.reviewResolution,
+    ).length +
+    envelope.checklistEvents.filter(
+      (event) => event.syncStatus === "pending" && event.reviewRequired,
+    ).length
+  );
+}
+
+function countOfflineEvents(
+  envelope: Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents">,
+  status: "pending" | "rejected",
+): number {
+  const is = (event: { syncStatus: string }) => event.syncStatus === status;
+  return (
+    envelope.events.filter(is).length +
+    envelope.checklistEvents.filter(is).length +
+    offlineArrivalEvents(envelope).filter(is).length
+  );
+}
+
+/**
+ * What `GET /api/offline-manifests/upcoming` answers — the shop's whole rolling
+ * window, for the two callers that are there for the board:
+ * `OfflineManifestAutoSave` and the service worker's `refreshSavedManifests`.
+ *
+ * Declared here, and shared by the route and both readers, because the readers
+ * are the far side of a `response.json()` cast and a cast believes whatever it
+ * is told. The service worker spent its whole existence reading `body.manifests`
+ * — the key *inside* a payload, not the one beside it — so its save loop ran
+ * zero times on every push, silently, on a locked phone with nobody to tell.
+ * One name, checked by `pnpm typecheck` at both ends (including
+ * `tsc -p src/worker`), is what makes that a build failure rather than a
+ * captain's snapshot quietly never updating.
+ */
+export type OfflineManifestUpcomingResponse = {
+  shop: OfflineManifestPayload["shop"];
+  payloads: OfflineManifestPayload[];
+  /**
+   * Who asked (H-20261023-medical-alert-for-the amendment): a device that holds medical alert words
+   * another person saved wipes them before it saves anything for this one
+   * (`wipeOfflineMedicalAlerts`).
+   */
+  viewer: { personId: string };
+  /**
+   * Per departure in `payloads`, whether this viewer may still hold that
+   * departure's medical alert words (`canPersonReadMedicalAlertOnTrip`, read
+   * live; security review 2, L3). A background refresh drops saved words for
+   * any departure this does not answer true for, so a crew member taken off
+   * the boat, or a manager demoted, loses them at the next refresh while the
+   * device is online. One already at sea keeps them until it expires (H-20261023-medical-alert-for-the).
+   */
+  mayHoldMedicalAlertWords: Record<string, boolean>;
+};
+
+/**
+ * What `GET /api/offline-manifests/identity` answers: which shop this browser
+ * is signed in as, and deliberately nothing else — no roster, no names, not
+ * even a count of them (review 20260802, action item 12). The offline shell
+ * reads it to decide which of this device's saved rosters belong to somebody
+ * else and must be purged.
+ *
+ * Kept a separate type from the `shop` above rather than reusing it: that one
+ * carries the name and timezone a snapshot needs to render offline, and this
+ * one must not grow them by inheritance. The whole point of the endpoint is
+ * that it answers with one string.
+ */
+export type OfflineManifestIdentityResponse = {
+  shop: { slug: string };
+};
+
+/**
+ * Its 401 answer: nobody is signed in on this browser, with the words the
+ * service worker shows when roll call is waiting on a sign-in (the worker
+ * cannot reach the message bundles, so the server sends them in the reader's
+ * language).
+ */
+export type OfflineManifestSignedOutResponse = {
+  error: "authentication_required";
+  signIn: { title: string; body: string };
+};
+
+/** Where a signed-out phone goes to sign in and come back to its saved boats. */
+export const OFFLINE_MANIFEST_SIGN_IN_PATH = `/sign-in?callbackUrl=${encodeURIComponent("/offline-manifest")}`;
+
+/** Whether a sign-in's `callbackUrl` is the saved boats list. */
+export function isOfflineManifestReturn(value: string | null | undefined): boolean {
+  return value === "/offline-manifest";
+}
+
+/**
+ * The server's answer to "who is this browser signed in as": a shop, nobody
+ * (`signedOut`, a 401, with the worker's words for it), or `null` when no
+ * answer could be had (offline, a timeout, a body of the wrong shape).
+ */
+export type OfflineManifestIdentity =
+  | { shopSlug: string }
+  | { signedOut: true; words: { title: string; body: string } | null }
+  | null;
+
+/**
+ * The tenant slug out of a response body that has **not** been validated —
+ * `/identity`'s whole answer, and the `shop` that rides along on `/upcoming`.
+ *
+ * `response.json()` hands back `any`, so `as OfflineManifestIdentityResponse`
+ * is a promise rather than a check: a body of `{}` casts cleanly and yields
+ * `undefined` for `shop.slug`. That matters more here than almost anywhere
+ * else in the product, because the only thing any caller does with this string
+ * is decide which of the device's saved rosters belong to somebody else, and
+ * `purgeOfflineManifestsExceptShop("")` matches no record — which is to say it
+ * matches every one of them. One parser, shared
+ * by the offline shell, the shop layout's auto-save and the service worker, so
+ * there is one place that can be wrong instead of three.
+ *
+ * `null` rather than a fallback slug: "could not tell" and "the shop is X"
+ * must never be the same value.
+ */
+export function offlineManifestShopSlug(body: unknown): string | null {
+  // Destructured off the route's own declared type rather than an inline
+  // `{ shop?: ... }` shape, so renaming the key on the route is a `tsc`
+  // failure here (including `tsc --noEmit -p src/worker`) instead of a parser
+  // that quietly answers null forever. `/upcoming`'s `shop` carries the name
+  // and timezone too; only the slug is ever read through this.
+  const { shop } = (body ?? {}) as Partial<OfflineManifestIdentityResponse>;
+  const slug: unknown = shop?.slug;
+  return typeof slug === "string" && slug.length > 0 ? slug : null;
+}
+
+/**
+ * Who asked, out of an unvalidated `/upcoming` body: a person id, or nothing.
+ * Nothing means no wipe-for-another-person round runs, and the caller saves
+ * the board as before; the board never carries alert words either way.
+ */
+export function offlineManifestViewerPersonId(body: unknown): string | null {
+  const { viewer } = (body ?? {}) as Partial<OfflineManifestUpcomingResponse>;
+  const personId: unknown = viewer?.personId;
+  return typeof personId === "string" && personId.length > 0 ? personId : null;
+}
+
+/**
+ * Whether an unvalidated `/upcoming` body lets this viewer keep the medical
+ * alert words saved on `tripId`'s copy. Anything but an explicit `true`,
+ * including a body from before the field existed, answers false: the words
+ * are dropped, never kept, when the server's answer cannot be read.
+ */
+export function offlineManifestMayHoldMedicalAlertWords(
+  body: unknown,
+  tripId: string | undefined,
+): boolean {
+  if (!tripId) return false;
+  const { mayHoldMedicalAlertWords } = (body ?? {}) as Partial<OfflineManifestUpcomingResponse>;
+  if (typeof mayHoldMedicalAlertWords !== "object" || mayHoldMedicalAlertWords === null) {
+    return false;
+  }
+  return (
+    Object.hasOwn(mayHoldMedicalAlertWords, tripId) && mayHoldMedicalAlertWords[tripId] === true
+  );
+}
+
+/**
+ * The board out of an unvalidated `/upcoming` body: an array, or nothing.
+ * `body.payloads.map(...)` throws outright on a body that carries no
+ * `payloads`, and a cast is what let one through. What is *inside* each
+ * payload is left to `saveOfflineManifest`, which already refuses one with no
+ * trip in it, and to callers that already swallow a per-trip failure.
+ */
+export function offlineManifestPayloads(body: unknown): OfflineManifestPayload[] {
+  const { payloads } = (body ?? {}) as Partial<OfflineManifestUpcomingResponse>;
+  return Array.isArray(payloads) ? payloads : [];
+}
+
+/**
+ * `navigator.onLine` says a radio is on, not that anything answers. On a
+ * marina connection the tenant lookup can hang indefinitely, and everything
+ * downstream of it — the cross-shop purge, and the reconcile of a captain's
+ * queued roll call — would hang with it. Give up and let the next trigger
+ * (reconnect, the next visit, the next push) try again.
+ */
+const TENANT_LOOKUP_TIMEOUT_MS = 10_000;
+
+function safetyAdvisory(
+  diver: TripManifest["divers"][number],
+  resolve: ((advisory: DepthAdvisory) => string) | undefined,
+): { safetyAdvisoryText?: string } {
+  if (!resolve || diver.identityWithheld) return {};
+  const advisory = depthAdvisoryIn(diver.advisories);
+  return advisory ? { safetyAdvisoryText: resolve(advisory) } : {};
+}
+
+/**
+ * Server-verified "which shop is this browser signed in as" — never a
+ * client-supplied value, never a slug read off a snapshot this device already
+ * holds. Asks `GET /api/offline-manifests/identity`, which answers
+ * `{ shop: { slug } }` and nothing else (no roster, no names, not even a count
+ * of them — review 20260802, action item 12).
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "fetchOfflineManifestIdentity".
+ */
+export async function fetchOfflineManifestIdentity(): Promise<OfflineManifestIdentity> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TENANT_LOOKUP_TIMEOUT_MS);
+  try {
+    const response = await fetch("/api/offline-manifests/identity", {
+      credentials: "same-origin",
+      signal: controller.signal,
+    });
+    if (response.status === 401) {
+      const body = (await response
+        .json()
+        .catch(() => null)) as Partial<OfflineManifestSignedOutResponse> | null;
+      const words = body?.signIn;
+      return {
+        signedOut: true,
+        words:
+          typeof words?.title === "string" && typeof words.body === "string"
+            ? { title: words.title, body: words.body }
+            : null,
+      };
+    }
+    if (!response.ok) return null;
+    const shopSlug = offlineManifestShopSlug(await response.json());
+    return shopSlug ? { shopSlug } : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** {@link fetchOfflineManifestIdentity}'s shop, or null for every other answer. */
+export async function fetchOfflineManifestShopSlug(): Promise<string | null> {
+  const identity = await fetchOfflineManifestIdentity();
+  return identity && "shopSlug" in identity ? identity.shopSlug : null;
+}
+
+/**
+ * `POST /api/offline-manifests/[tripId]/snapshot`'s body: what the page read
+ * its rows at, the shop erasure epoch and the trip's snapshot revision (0
+ * before any copy was issued).
+ */
+export type OfflineManifestSnapshotRequest = {
+  erasureEpoch: number;
+  snapshotRevision: number;
+  coherentSchedule?: true;
+};
+
+/** Its 200 answer: what makes the page's rows a saved, ordered, epoch-signed copy. */
+export type OfflineManifestSnapshotResponse = { snapshotId: string; erasureEpochToken: string };
+
+/**
+ * Its 409 answer, whatever the reason in the body (`erasure_epoch_moved`,
+ * `snapshot_superseded`): the page's rows are older than the server now holds.
+ */
+export const OFFLINE_MANIFEST_STALE_READ = "stale_read";
+
+function offlineManifestSnapshotIssued(body: unknown): OfflineManifestSnapshotResponse | null {
+  if (!body || typeof body !== "object") return null;
+  const { snapshotId, erasureEpochToken } = body as Partial<OfflineManifestSnapshotResponse>;
+  return typeof snapshotId === "string" && typeof erasureEpochToken === "string"
+    ? { snapshotId, erasureEpochToken }
+    : null;
+}
+
+/**
+ * **Make the manifest page's payload a copy this device may save**. The page reads its rows on the
+ * pool and issues no snapshot; this
+ * asks the server for the snapshot id, the next revision and the signed epoch,
+ * under the erasure fence, at the moment the device saves.
+ *
+ * A payload that already carries a token (the background board's) comes back
+ * as it is. `"stale_read"` when an erasure landed, or another copy was issued,
+ * after the page read its rows: those rows may still name the erased diver or
+ * miss a diver the newer copy has, so they are not saved, and the caller
+ * re-reads the page instead. `null` when the answer cannot be established
+ * (offline, signed out, a failed or timed-out request): nothing is saved, as
+ * when the tenant cannot be verified.
+ */
+export async function claimOfflineManifestSnapshot(
+  payload: OfflineManifestPayload,
+  options?: { onStale?: () => void },
+): Promise<OfflineManifestPayload | typeof OFFLINE_MANIFEST_STALE_READ | null> {
+  const { readAt, ...rest } = payload;
+  if (readAt === undefined) return payload;
+  const trip = payload.manifests[0]?.trip;
+  const tripId = trip?.id;
+  if (!tripId) return null;
+  if (readAt.coherentSchedule !== true) return null;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TENANT_LOOKUP_TIMEOUT_MS);
+  try {
+    const body = {
+      erasureEpoch: readAt.erasureEpoch,
+      snapshotRevision: readAt.snapshotRevision,
+      schedule: {
+        startsAt: trip.startsAt,
+        endsAt: trip.endsAt,
+        meetingWindows: payload.rollCallMeetingDays ?? [],
+      },
+    };
+    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (response.status === 409) {
+      options?.onStale?.();
+      return OFFLINE_MANIFEST_STALE_READ;
+    }
+    if (!response.ok) return null;
+    const issued = offlineManifestSnapshotIssued(await response.json());
+    return issued ? { ...rest, ...issued } : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export type OfflineManifestShop = OfflineManifestPayload["shop"] & {
+  /** Presentation preference only; underlying buddy assignments remain intact. */
+  buddyTeamsEnabled?: boolean;
+};
+
+export function serializeManifests(
+  manifests: readonly TripManifest[],
+  shop: OfflineManifestShop,
+  /**
+   * The crew's sentence for a blocker on a diver's (already withheld) row:
+   * `crewBlockerText` in `src/i18n/identity-check-labels.ts` for a caller with
+   * a translator, which reads the row's `moreHoldsBehindConfirmation`.
+   */
+  resolveBlockerText: (blocker: ReadinessBlocker, diver: TripManifest["divers"][number]) => string,
+  /** The shop's checklist items and this trip's latest known check per item — absent (or empty) is a shop with none. */
+  checklist: ReadonlyArray<{
+    id: string;
+    label: string;
+    check?: { occurredAt: Date; recordedByName: string; note: string | null };
+  }> = [],
+  /** The worded boat section (`boatSafetySection`), or null for a boat with nothing to say. */
+  boatSafety: BoatSafetySection | null = null,
+  /** The boat's open snags, worded; absent or empty carries none. */
+  snags?: OfflineManifestPayload["snags"],
+  /**
+   * The one sentence a seat's depth advisory reads as on this copy, for any
+   * depth advisory: a plain "site deeper than the card" line as
+   * well as the junior and card-verification ones. Called only for a confirmed
+   * seat; it never gates, and it never carries the raw numbers beyond the
+   * resolved sentence.
+   */
+  resolveJuniorAdvisory?: (advisory: DepthAdvisory) => string,
+): OfflineManifestPayload {
+  const { buddyTeamsEnabled, ...savedShop } = shop;
+  const includeBuddyTeams = buddyTeamsEnabled !== false;
+  return {
+    readinessPolicyVersion: 1,
+    rollCallMeetingDay:
+      manifests[0]?.divers[0]?.rollCallContext?.meetingDay ??
+      manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
+      0,
+    shop: savedShop,
+    ...(boatSafety ? { boatSafety } : {}),
+    ...(snags && snags.items.length > 0 ? { snags } : {}),
+    checklist: {
+      items: checklist.map((item) => ({
+        id: item.id,
+        label: item.label,
+        check: item.check
+          ? {
+              state: "checked" as const,
+              occurredAt: item.check.occurredAt.toISOString(),
+              recordedByName: item.check.recordedByName,
+              note: item.check.note,
+            }
+          : undefined,
+      })),
+    },
+    manifests: manifests.map(({ completeness: _completeness, ...manifest }) => ({
+      ...manifest,
+      trip: {
+        ...manifest.trip,
+        startsAt: manifest.trip.startsAt.toISOString(),
+        endsAt: manifest.trip.endsAt.toISOString(),
+      },
+      crew: manifest.crew.map((member) => ({
+        // The subject of a crew roll-call write, and the only reason the crew
+        // half is recordable on this copy at all (H-20260814-where-diveday-sit-between).
+        id: member.id,
+        fullName: member.fullName,
+        roles: member.roles,
+        ...(member.recountRequired ? { recountRequired: true } : {}),
+        ...(member.historicalReviewRequired ? { historicalReviewRequired: true } : {}),
+        // Names only, and de-duplicated: a teammate who shares two of this
+        // person's groups is still one body to look for.
+        ...(includeBuddyTeams
+          ? {
+              buddyTeamNames: [
+                ...new Set(
+                  (member.buddyTeams ?? []).flatMap((team) =>
+                    team.others.map((other) => other.fullName),
+                  ),
+                ),
+              ],
+            }
+          : {}),
+        // Absent when there is none, so a snapshot of an ordinary departure
+        // serializes to exactly what it did before.
+        ...(member.clashes && member.clashes.length > 0
+          ? { clashDepartures: member.clashes.map((clash) => clash.title) }
+          : {}),
+        rollCallContext: member.rollCallContext,
+        rollCall: member.rollCall
+          ? {
+              state: member.rollCall.state,
+              occurredAt: member.rollCall.occurredAt.toISOString(),
+              recordedByName: member.rollCall.recordedByName,
+              implied: member.rollCall.implied ?? false,
+              // Absent when nobody wrote one, so a snapshot of a departure with
+              // nothing to say serializes to exactly what it did before.
+              ...(member.rollCall.note ? { note: member.rollCall.note } : {}),
+            }
+          : undefined,
+      })),
+      // Built field-by-field rather than spread, matching the allow-list type
+      // above: what the dock needs, and nothing else. Age, minor status, and
+      // birthdays (H-20260730-minimum-age-gate-data) are deliberately absent — they are staff-screen facts,
+      // not something to persist on a deckhand's phone for a fortnight.
+      //
+      // A held seat goes through `withholdHeldSeatParticulars` first (issue
+      // #1690, H-20260916-unconfirmed-identity-withhold-cost): the copy that lives longest on a crew phone is the last
+      // one that should carry the matched person's next of kin, sizes or
+      // medical hold under a name nobody has confirmed. The row is named as
+      // booked, and carries `identityWithheld` so the saved copy says why its
+      // facts are missing.
+      divers: manifest.divers.map(withholdHeldSeatParticulars).map((diver) => ({
+        bookingId: diver.bookingId,
+        ...(diver.personId && !diver.identityWithheld ? { personId: diver.personId } : {}),
+        fullName: diver.fullName,
+        ...(diver.recountRequired ? { recountRequired: true } : {}),
+        ...(diver.historicalReviewRequired ? { historicalReviewRequired: true } : {}),
+        ...(diver.identityWithheld ? { identityWithheld: true as const } : {}),
+        ...(diver.identityWithheld && diver.heldEmergencyContact
+          ? { heldEmergencyContact: diver.heldEmergencyContact }
+          : {}),
+        emergencyContactName: diver.emergencyContactName,
+        emergencyContactPhone: diver.emergencyContactPhone,
+        rentalFit: diver.rentalFit,
+        nitroxRequested: diver.nitroxRequested,
+        // Any depth advisory on a confirmed seat, not only a verification one
+        //. Additive and optional, so no record-version bump is
+        // owed: a bump purges the roll calls a crew has queued offline.
+        ...safetyAdvisory(diver, resolveJuniorAdvisory),
+        participantType: diver.participantType,
+        bookedAs: diver.bookedAs,
+        ...(diver.dietaryNote ? { dietaryNote: diver.dietaryNote } : {}),
+        checkedIn: diver.checkedIn,
+        notHere: diver.notHere,
+        ...(diver.notHere && diver.turnedAway ? { turnedAway: true as const } : {}),
+        ...(diver.runningLateAt ? { runningLateAt: diver.runningLateAt.toISOString() } : {}),
+        // Dates only, and absent when there is nothing to warn about: see the
+        // allow-list type above.
+        ...offlineMedicalWarnings(diver.medicalWaiver, shop.timezone, diver.riderMedicalHold),
+        ...offlineMedicalAlert(diver),
+        ...(!diver.identityWithheld && diver.trainingDive
+          ? { trainingDive: diver.trainingDive }
+          : {}),
+        ...(diver.trainingMarkCleared ? { trainingMarkCleared: diver.trainingMarkCleared } : {}),
+        // Names only, never a teammate's booking or person id — the dock copy
+        // displays teams and must stay unable to compute divergence from a
+        // snapshot.
+        ...(includeBuddyTeams
+          ? { buddyTeamNames: (diver.buddyTeam?.others ?? []).map((other) => other.fullName) }
+          : {}),
+        // Not needed for dock-side roll call; minimize retained private data.
+        email: null as null,
+        readiness: {
+          status: diver.readiness.status,
+          blockers: diver.readiness.blockers.map((blocker) => ({
+            code: blocker.code,
+            text: resolveBlockerText(blocker, diver),
+          })),
+        },
+        rollCallContext: diver.rollCallContext,
+        rollCall: diver.rollCall
+          ? {
+              state: diver.rollCall.state,
+              occurredAt: diver.rollCall.occurredAt.toISOString(),
+              recordedByName: diver.rollCall.recordedByName,
+              // Preserve the carried-forward default so it never reads as an
+              // explicit dock-side result the crew did not actually record.
+              implied: diver.rollCall.implied ?? false,
+              // See the crew half above: absent rather than null.
+              ...(diver.rollCall.note ? { note: diver.rollCall.note } : {}),
+            }
+          : undefined,
+      })),
+    })),
+  };
+}
+
+/**
+ * The dock copy's medical warnings for one diver (and H-20261009-rider-snorkeler-medical's
+ * riding-only pair): the days the live roll call warns on, and nothing else of
+ * the mark. An empty object when there are none, so the spread writes no field.
+ */
+function offlineMedicalWarnings(
+  mark: TripManifest["divers"][number]["medicalWaiver"],
+  timeZone: string,
+  riderHold: TripManifest["divers"][number]["riderMedicalHold"],
+): { medicalWarnings?: NonNullable<OfflineDiverRow["medicalWarnings"]> } {
+  const days = medicalWarningDays(mark, timeZone, riderHold);
+  return Object.keys(days).length > 0 ? { medicalWarnings: days } : {};
+}
+
+type OfflineDiverRow = OfflineManifestPayload["manifests"][number]["divers"][number];
+
+/**
+ * The dock copy's medical alert for one (already withheld) diver: the fact
+ * alone. The server never serializes the words into a payload (H-20261023-medical-alert-for-the); they
+ * reach a stored copy only through `saveOfflineMedicalAlerts`, after a
+ * permitted reader's explicit save. Nothing on a held seat or a diver who
+ * wrote none.
+ */
+function offlineMedicalAlert(diver: TripManifest["divers"][number]): {
+  medicalAlert?: NonNullable<OfflineDiverRow["medicalAlert"]>;
+} {
+  if (!diver.medicalAlert || diver.identityWithheld) return {};
+  return { medicalAlert: {} };
+}
+
+export function offlineManifestExpiresAt(savedAt: Date, tripEndsAt: Date): Date {
+  return new Date(
+    Math.min(
+      savedAt.getTime() + OFFLINE_MANIFEST_MAX_RETENTION_MS,
+      tripEndsAt.getTime() + OFFLINE_MANIFEST_POST_TRIP_RETENTION_MS,
+    ),
+  );
+}
+
+export function offlineManifestFreshness(
+  savedAt: Date,
+  now: Date = nowDate(),
+): OfflineManifestFreshness {
+  const age = Math.max(0, now.getTime() - savedAt.getTime());
+  if (age <= OFFLINE_MANIFEST_CURRENT_MS) return "current";
+  if (age <= OFFLINE_MANIFEST_AGING_MS) return "aging";
+  return "stale";
+}
+
+/**
+ * How old a saved copy is, as a magnitude and a unit rather than a sentence.
+ * `docs/design/principles.md` §4 lets a safety surface keep its precision only
+ * in human words — a copy that is no longer current has to say "Saved 4 hours
+ * ago — refresh before you rely on it", never a tier name — and the words are
+ * the UI's to pick per locale, so this returns the two numbers
+ * `Intl.RelativeTimeFormat` needs and no English at all.
+ *
+ * Floors rather than rounds, the way every "… ago" reads: a copy saved 119
+ * minutes ago is "1 hour", not "2 hours". Rounding is safe to leave loose here
+ * only because it decides nothing — `offlineManifestFreshness` above is the
+ * exact classification, and a floored age is never shown at all on a copy that
+ * is still current, so it can round a copy's age down but never round a copy
+ * into looking trustworthy.
+ */
+export function offlineManifestAge(
+  savedAt: Date,
+  now: Date = nowDate(),
+): { unit: "minute" | "hour" | "day"; value: number } {
+  const minutes = Math.floor(Math.max(0, now.getTime() - savedAt.getTime()) / MINUTE_MS);
+  if (minutes < 60) return { unit: "minute", value: minutes };
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return { unit: "hour", value: hours };
+  return { unit: "day", value: Math.floor(hours / 24) };
+}
+
+/**
+ * A record kept past its retention window (because it still holds an
+ * unsynced roll-call event — see loadOfflineManifest) is not the same as a
+ * current one: the H-20260724-product-now-uses-explicit stop rule treats an expired copy as not a boarding
+ * source. Callers use this to keep showing/reconciling the preserved
+ * evidence while refusing to record anything new against it.
+ */
+export function isOfflineManifestExpired(
+  snapshot: Pick<OfflineManifestSnapshot, "expiresAt">,
+  now: Date = nowDate(),
+): boolean {
+  return new Date(snapshot.expiresAt) <= now;
+}
+
+/**
+ * The real fail-closed authority for offline roll call, independent of the
+ * UI. Mirrors `recordRollCall`'s server-side gate exactly (src/db/boarding/manifests/:
+ * `if (input.status === "boarded" && checkpoint === "departure")`): readiness
+ * blocks boarding only at the "departure" checkpoint. After any numbered dive,
+ * boarding is a pure head count — a diver already aboard is recorded present
+ * regardless of a paperwork state that changed after the boat left.
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "offlineTrainingReadinessStale".
+ */
+/** A saved training verdict predating the site-only rule cannot authorize boarding. */
+export function offlineTrainingReadinessStale(
+  snapshot: OfflineManifestSnapshot,
+  diver: OfflineManifestSnapshot["manifests"][number]["divers"][number],
+): boolean {
+  return snapshot.readinessPolicyVersion !== 1 && !!diver.trainingDive;
+}
+
+export function canRecordOfflineStatus(
+  snapshot: OfflineManifestSnapshot,
+  bookingId: string,
+  status: OfflineRollCallEvent["status"],
+  checkpoint: OfflineManifestSnapshot["manifests"][number]["checkpoint"],
+  physicalPresenceOnly = false,
+): boolean {
+  if (physicalPresenceOnly && (status !== "boarded" || checkpoint !== "departure")) return false;
+  // "Is this booking on this dock copy at all?" is asked across every manifest,
+  // and it is asked first. A booking id nothing here has heard of is refused
+  // outright: there is no name behind it, so the event would queue a claim
+  // about nobody.
+  const known = snapshot.manifests.some((manifest) =>
+    manifest.divers.some((entry) => entry.bookingId === bookingId),
+  );
+  if (!known) return false;
+
+  // **A real diver can always be recorded as not aboard**, at any checkpoint,
+  // including one this snapshot carries no manifest for. That is not a
+  // permissive fallback, it is the whole point: after a numbered dive
+  // `not_boarded` means *this person did not come back*, the loudest row the
+  // app has, and nothing about a gap in the saved copy's contents makes it less
+  // true. Refusing it would silence the alarm and hand the crew the readiness
+  // refusal's copy — "this diver wasn't ready to board when this copy was
+  // saved" — which is the worst sentence this product could show at that
+  // moment. The server re-validates
+  // checkpoint, tenant, staff and booking on reconcile, so the worst case is
+  // an event it rejects, not a bad write.
+  //
+  // **A retraction is refused on exactly the same terms — never** (ADR
+  // 20260815-offline-can-unsay-a-missing-diver). `cleared` returns a row to
+  // awaiting; it puts nobody on a boat and closes no checkpoint, so there is
+  // nothing here for it to fail closed *against*. A crew that cannot unsay a
+  // mis-tap is a crew that stops tapping the control at all, and the loudest
+  // row the product has becomes the one nobody dares raise.
+  if (status === "not_boarded" || status === "cleared") return true;
+
+  // Boarding, by contrast, is answered only from the checkpoint's own manifest,
+  // and having no manifest for it refuses — fail closed in the direction that
+  // puts someone on a boat (DOM-L4).
+  const diver = snapshot.manifests
+    .find((manifest) => manifest.checkpoint === checkpoint)
+    ?.divers.find((entry) => entry.bookingId === bookingId);
+  if (!diver) return false;
+  if (physicalPresenceOnly) return !diver.notHere && !diver.turnedAway;
+  if (checkpoint !== "departure") return true;
+  return diver.readiness.status === "ready" && !offlineTrainingReadinessStale(snapshot, diver);
+}
+
+/**
+ * The crew sibling of {@link canRecordOfflineStatus} — a separate function, not
+ * a branch inside it. Crew differ from divers in two ways that are easy to get
+ * wrong once and never notice:
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "canRecordOfflineCrewStatus".
+ */
+export function canRecordOfflineCrewStatus(
+  snapshot: OfflineManifestSnapshot,
+  crewPersonId: string,
+  status: OfflineRollCallEvent["status"],
+  checkpoint: OfflineManifestSnapshot["manifests"][number]["checkpoint"],
+): boolean {
+  // "Is this person on this dock copy's crew at all?", asked across every
+  // manifest and asked first, the same way a booking is. An id nothing here
+  // has heard of — including the `undefined` an older snapshot's crew carry —
+  // is refused outright rather than queuing a claim about nobody.
+  if (!crewPersonId) return false;
+  const known = snapshot.manifests.some((manifest) =>
+    manifest.crew.some((member) => member.id === crewPersonId),
+  );
+  if (!known) return false;
+
+  // Same two always-recordable statements the diver path allows, for the same
+  // reasons: the alarm, and taking the alarm back.
+  if (status === "not_boarded" || status === "cleared") return true;
+
+  // Aboard is answered from the checkpoint's own manifest, and having no
+  // manifest for it refuses — the same DOM-L4 rule the diver path follows,
+  // minus the readiness question crew do not have.
+  return !!snapshot.manifests
+    .find((manifest) => manifest.checkpoint === checkpoint)
+    ?.crew.some((member) => member.id === crewPersonId);
+}
+
+/**
+ * The checklist sibling of `canRecordOfflineStatus`/`canRecordOfflineCrewStatus`,
+ * and much simpler: there is no checkpoint and no status this snapshot must
+ * refuse. `checked` and `cleared` are both always allowed once the item is one
+ * this copy has heard of — neither is an alarm and neither is a boarding
+ * claim, so there is no direction here that needs to fail closed.
+ */
+export function canRecordOfflineChecklistCheck(
+  snapshot: OfflineManifestSnapshot,
+  checklistItemId: string,
+): boolean {
+  return !!snapshot.checklist?.items.some((item) => item.id === checklistItemId);
+}
+
+/**
+ * The counter's sibling of `canRecordOfflineChecklistCheck`, and simpler than
+ * either roll-call gate above: there is no checkpoint, no readiness question
+ * and no direction that has to fail closed.
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "canRecordOfflineArrival".
+ */
+export function canRecordOfflineArrival(
+  snapshot: OfflineManifestSnapshot,
+  bookingId: string,
+): boolean {
+  return snapshot.manifests.some((manifest) =>
+    manifest.divers.some((entry) => entry.bookingId === bookingId),
+  );
+}
+
+/**
+ * What this device shows for one seat at the counter: its own queued taps
+ * first, the saved copy's answer behind them.
+ *
+ * The same precedence and the same collapse `latestOfflineChecklistCheck`
+ * applies, minus the checkpoint, carry-forward and rejection-rescue machinery
+ * roll call needs — none of which applies to an arrival, because nothing
+ * recorded here is the record of a diver who did not come back. A rejected
+ * arrival falls back to the saved copy in either direction safely.
+ *
+ * A queued `cleared` with nothing standing beneath it must not fall through to
+ * the snapshot's own stale `checkedIn`; that would hand the mark right back to
+ * whoever just tapped it off.
+ */
+export type OfflineArrivalResult = {
+  state: "arrived";
+  /** The statement has not reached DiveDay yet. */
+  pending: boolean;
+  /** This device queued the tap itself — see `OfflineRollCallResult.local`. */
+  local: boolean;
+  /** The queued event a retraction of this reading must name. Absent on a saved reading. */
+  clientEventId?: string;
+};
+
+export function latestOfflineArrival(
+  snapshot: OfflineManifestSnapshot,
+  bookingId: string,
+  queuedEvents: readonly OfflineArrivalEvent[],
+): OfflineArrivalResult | undefined {
+  // **A refused tap does not stand.** Leaving it on screen tells a staffer
+  // somebody is through the counter when the counter refused them. Falling
+  // back to what is beneath it is safe whatever the refusal was: a refused
+  // `arrived` reads back down to the saved copy's own answer, which is what
+  // DiveDay last said, and a refused `cleared` leaves the arrival it failed to
+  // take back standing, which is also what DiveDay last said.
+  //
+  // **There is more than one refusal.** `checkInBooking` also answers
+  // `not_bookable` (the seat or the trip was cancelled while the device was
+  // dark), `newer_event_exists`, `snapshot_invalid` and `staff_not_found`, and
+  // `undoCheckInBooking` adds `retraction_superseded` and `boarded`. Reading
+  // this rule as "readiness stopped clearing them" is how a later edit narrows
+  // it wrongly — the rule is *any* refusal falls back, and which one it was is
+  // {@link refusedOfflineArrival}'s job to say on the row.
+  //
+  // Roll call's own reader spends a rejection far more carefully
+  // (`explicitResultAt`), because there a rejected correction can silence a
+  // missing-diver alarm. Nothing recorded here is that, so the simple rule is
+  // the right one.
+  const forBooking = queuedEvents.filter(
+    (event) =>
+      event.bookingId === bookingId &&
+      event.syncStatus !== "rejected" &&
+      // A tap the copy already holds is the copy's to answer (`offlineEventInCopy`).
+      !offlineEventInCopy(snapshot, event),
+  );
+  const latestLocal = latestArrival(forBooking);
+  if (latestLocal) {
+    return {
+      state: "arrived",
+      pending: latestLocal.syncStatus === "pending",
+      local: true,
+      clientEventId: latestLocal.clientEventId,
+    };
+  }
+  if (forBooking.some((event) => event.status === "cleared")) return undefined;
+  const saved = snapshot.manifests
+    .flatMap((manifest) => manifest.divers)
+    .find((diver) => diver.bookingId === bookingId);
+  return saved?.checkedIn ? { state: "arrived", pending: false, local: false } : undefined;
+}
+
+/**
+ * **Is the counter still a question anybody is asking?**
+ *
+ * Checking somebody in is an act at a desk before a boat leaves. An hour past
+ * the scheduled departure the desk is done and the crew is at the rail, and on
+ * a twenty-four-diver morning the counter's list is two screens of settled rows
+ * sitting on top of the roll call — the one thing that still matters, at the
+ * one time it matters most.
+ *
+ * It reads the **shared** `hasSailed` rather than comparing the clock here:
+ * AGENTS.md's late-arrival buffer is one hour, in one function, and a
+ * fifteenth spelling of it is what that rule exists to stop. The snapshot
+ * already carries `trip.startsAt`, so a device with no signal can answer this
+ * for itself.
+ *
+ * Hiding the section is all this does — an arrival already queued still syncs,
+ * and `checkInBooking` still applies it, because refusing a real act after the
+ * fact would be a second time gate the live counter does not have (see the ADR's
+ * sailed-departure paragraph).
+ */
+export function offlineCounterIsOver(
+  manifest: { trip: { startsAt: string } },
+  now: Date = nowDate(),
+): boolean {
+  return hasSailed(new Date(manifest.trip.startsAt), now);
+}
+
+/**
+ * **Why the row went back**, for a seat whose newest tap the server refused.
+ *
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "RefusedOfflineArrival".
+ */
+export type RefusedOfflineArrival = { status: ArrivalStatus; reason: string };
+
+export function refusedOfflineArrival(
+  bookingId: string,
+  queuedEvents: readonly OfflineArrivalEvent[],
+): RefusedOfflineArrival | undefined {
+  let newest: OfflineArrivalEvent | undefined;
+  for (const event of queuedEvents) {
+    if (event.bookingId !== bookingId) continue;
+    // The same `>=`-in-queue-order tie-break `latestArrival` and the sync route
+    // apply, so "the newest tap" means one thing on this page.
+    if (!newest || event.occurredAt >= newest.occurredAt) newest = event;
+  }
+  if (newest?.syncStatus !== "rejected") return undefined;
+  return { status: newest.status, reason: newest.rejectionReason ?? "" };
+}
+
+/**
+ * What this device currently shows for one checklist item: its own queued
+ * taps first, the snapshot's last known answer behind them — the same
+ * precedence `explicitResultAt` gives roll call, minus the checkpoint,
+ * carry-forward and rejection-rescue machinery that exists there only to
+ * protect the missing-diver alarm (see `pre-departure-check.ts`'s doc
+ * comment for why none of that applies here).
+ */
+export type OfflineChecklistCheckResult = {
+  state: "checked";
+  occurredAt: string;
+  note: string | null;
+  pending: boolean;
+  /** This device queued the tap itself — see `OfflineRollCallResult.local`. */
+  local: boolean;
+  clientEventId?: string;
+  /**
+   * Who recorded it, when this is a *saved* (server-resolved) reading. A
+   * locally queued tap carries no name — nothing on this device knows who is
+   * holding it — the same omission `OfflineRollCallResult` makes, and the UI
+   * renders its own "you" wording for a `local` result instead.
+   */
+  recordedByName?: string;
+};
+
+export function latestOfflineChecklistCheck(
+  snapshot: OfflineManifestSnapshot,
+  checklistItemId: string,
+  queuedEvents: readonly OfflineChecklistEvent[],
+): OfflineChecklistCheckResult | undefined {
+  // **A refused tap does not stand**, as at the counter (`latestOfflineArrival`):
+  // a tick DiveDay refused read "checked" here for good, and a refused undo
+  // hid the tick it failed to take back.
+  const forItem = queuedEvents.filter(
+    (event) =>
+      event.checklistItemId === checklistItemId &&
+      event.syncStatus !== "rejected" &&
+      !event.reviewRequired &&
+      // A tap the copy already holds is the copy's to answer (`offlineEventInCopy`).
+      !offlineEventInCopy(snapshot, event),
+  );
+  let newest: OfflineChecklistEvent | undefined;
+  // `>=` in queue order: the later-queued of two taps sharing an instant wins,
+  // the tie-break `latestPreDepartureCheck` and the sync route apply.
+  for (const event of forItem) if (!newest || event.occurredAt >= newest.occurredAt) newest = event;
+  const check = snapshot.checklist?.items.find((item) => item.id === checklistItemId)?.check;
+  const saved = check ? { ...check, pending: false, local: false } : undefined;
+  if (!newest) return saved;
+  // A saved tick newer than anything this device queued stands, as roll call's
+  // does (`explicitResultAt`): somebody ticked the item again after this
+  // device unticked it.
+  if (saved && saved.occurredAt > offlineStoredInstant(newest)) return saved;
+  // A queued `cleared` with nothing newer over it must not fall through to
+  // the snapshot's own stale "checked": that would hand the mark right back
+  // to whoever just tapped it off.
+  if (newest.status !== "checked") return undefined;
+  return {
+    state: "checked",
+    occurredAt: offlineStoredInstant(newest),
+    note: newest.note,
+    pending: newest.syncStatus === "pending",
+    local: true,
+    clientEventId: newest.clientEventId,
+  };
+}
+
+/**
+ * One person's result at one checkpoint, as this device reads it: the device's
+ * own queued events first, the saved snapshot behind them, and the
+ * carried-forward dock default behind that.
+ *
+ * `occurredAt` is an ISO string rather than a `Date` (this comes off storage),
+ * and `pending` says the statement has not reached DiveDay yet — the two
+ * fields that make it *not* a {@link RollCallRecord}. Everything that decides
+ * meaning is shared with the live manifest: `state` and `implied` go through
+ * `rollCallLabel`/`isNotBackAboard`/`rollCallRowState` exactly as a server
+ * record does.
+ */
+export type OfflineRollCallResult = {
+  evidenceConflict?: boolean;
+  causalContext?: RollCallCausalContext;
+  state: "boarded" | "not_boarded";
+  occurredAt: string;
+  pending: boolean;
+  implied: boolean;
+  /**
+   * Who recorded it, on a *saved* (server-resolved) reading only. A queued tap
+   * on this device carries no name, as {@link OfflineChecklistCheckResult} does.
+   */
+  recordedByName?: string;
+  /**
+   * What the crew observed about someone unaccounted for, from whichever
+   * statement this reading came from — this device's queued event or the saved
+   * snapshot (ADR 20260828-a-missing-diver-gets-a-sentence). Absent on a
+   * carried-forward result, which nobody wrote.
+   */
+  note?: string | null;
+  /**
+   * This reading comes from an event **this device queued**, rather than from
+   * the saved snapshot — i.e. somebody tapped it here.
+   *
+   * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "local".
+   */
+  local: boolean;
+  /**
+   * The queued event this reading came from, when it came from one — the id a
+   * retraction of it must name (ADR 20260815-an-offline-retraction-names-its-target).
+   *
+   * Undefined for a snapshot reading, which is not a coincidence but the same
+   * fact `local: false` states: a result off the saved copy has no client event
+   * id here to name, and the control refuses to aim a retraction at it anyway.
+   * A carried-forward value inherits the departure event's id along with
+   * `local`, which is inert — `rollCallRowState`'s `recordedNotBoarded` is false
+   * for a carried result, so no control offers a retraction there, and the
+   * server's compare-and-set would refuse one aimed at a checkpoint the named
+   * event was not recorded at.
+   */
+  clientEventId?: string;
+};
+
+export function latestOfflineRollCall(
+  snapshot: OfflineManifestSnapshot,
+  events: readonly OfflineRollCallEvent[],
+  bookingId: string,
+  checkpoint: OfflineManifestSnapshot["manifests"][number]["checkpoint"],
+  _now: Date = nowDate(),
+): OfflineRollCallResult | undefined {
+  return causalOfflineResult(snapshot, events, { bookingId }, checkpoint);
+}
+
+/**
+ * The crew sibling of {@link latestOfflineRollCall}. Still a separate exported
+ * function — the subject spaces must not leak into one another — but every
+ * rule below the surface is now literally the same code: the tie-break, the
+ * rejected-attempt asymmetry, the retraction, and the dock carry-forward.
+ *
+ * `crewPersonId` is required, so a crew member an older snapshot carries with
+ * no id never reaches this: the caller reads that member's saved result
+ * directly, which is all a pre-H-20260814-where-diveday-sit-between copy has. Both routes agree that *absence*
+ * is awaiting, never accounted for.
+ */
+export function latestOfflineCrewRollCall(
+  snapshot: OfflineManifestSnapshot,
+  events: readonly OfflineRollCallEvent[],
+  crewPersonId: string,
+  checkpoint: OfflineManifestSnapshot["manifests"][number]["checkpoint"],
+  _now: Date = nowDate(),
+): OfflineRollCallResult | undefined {
+  return causalOfflineResult(snapshot, events, { crewPersonId }, checkpoint);
+}

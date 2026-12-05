@@ -5,7 +5,7 @@
  * readiness requirements on the way; every test here needs only the fact that
  * somebody is aboard, because that is the whole input the supervision target
  * takes ("a departure with nobody booked is never short",
- * src/lib/divemaster-ratio.ts).
+ * src/lib/crew-and-boats/divemaster-ratio.ts).
  */
 import type { AppDb } from "@/db/client";
 import { bookings, people } from "@/db/schema/index";

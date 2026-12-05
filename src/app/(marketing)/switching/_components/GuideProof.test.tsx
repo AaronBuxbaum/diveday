@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { FEATURE_PAGES } from "@/lib/feature-pages";
+import { FEATURE_PAGES } from "@/lib/public-site/feature-pages";
 
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 const { GuideProof } = await import("./GuideProof");

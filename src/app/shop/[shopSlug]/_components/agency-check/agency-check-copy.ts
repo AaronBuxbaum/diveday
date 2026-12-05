@@ -12,7 +12,7 @@ import {
   type AgencyListedKind,
   type CheckableAgency,
   isCheckableAgency,
-} from "@/lib/agency-check";
+} from "@/lib/certifications/agency-check";
 
 /**
  * **The agency check's words, once** (H-20261008-cert-check-extension): the diver record's card, a row
@@ -31,7 +31,7 @@ export type AgencyCheckCopy = {
    */
   link: string;
   /**
-   * The button's words for a nitrox or specialty card, by kind (issue #2592):
+   * The button's words for a nitrox or specialty card, by kind:
    * "Check Nitrox with SSI", so a diver's two cards at one agency do not wear
    * the same button. A level card keeps `check`.
    */

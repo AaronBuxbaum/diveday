@@ -1,17 +1,17 @@
 import type { AppDb } from "@/db/client";
-import { getDiverMergePreview } from "@/db/diver-merge";
-import { getTripWithBooked } from "@/db/trips";
+import { getDiverMergePreview } from "@/db/people/diver-merge";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { assistsAvailable } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";
 
 /** Who may merge two records: the merge page's gate (`requireShopSurface`'s `allow`). */
-export { canPersonMergeDiver } from "@/db/authz";
+export { canPersonMergeDiver } from "@/db/accounts/authz";
 
 /**
- * **The merge preview page** (issue #2757): the preview, and — only when it
+ * **The merge preview page**: the preview, and — only when it
  * states no refusal of its own — the departure a refused merge collided on
- * (issue #2333; `conflictTripId` is the URL's, so it names only this shop's
- * own trip row) and whether a desk assist may weigh in on a pair the duplicate
+ * (`conflictTripId` is the URL's, so it names only this shop's own trip row) and whether a desk
+ * assist may weigh in on a pair the duplicate
  * check matched on the name alone. `null` when either record is not this shop's.
  */
 export async function getDiverMergePage(

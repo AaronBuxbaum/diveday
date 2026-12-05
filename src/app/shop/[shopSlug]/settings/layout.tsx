@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/authz";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -10,7 +10,7 @@ import {
   canManageMessagingSettings,
   canManageStaffAccounts,
   canManageWaiverTemplates,
-} from "@/lib/authz";
+} from "@/lib/accounts/authz";
 import { SettingsRail } from "./_components/SettingsRail";
 import { SettingsRailSkeleton } from "./_components/SettingsRailSkeleton";
 import { SETTINGS_GROUPS, settingsRailGatesFor, settingsRailRowsFor } from "./settings-groups";
@@ -37,7 +37,7 @@ export default function SettingsLayout({
   return (
     // The rail is a fixed-width sibling of the pane (a flex row, so the pane
     // takes the rest). Every reader who reaches a settings page may manage the
-    // shop: the reader's own account lives under `/me` (issue #2739).
+    // shop: the reader's own account lives under `/me`.
     <div data-device-text-settings-container="" className="contents">
       <div
         data-device-text-settings=""

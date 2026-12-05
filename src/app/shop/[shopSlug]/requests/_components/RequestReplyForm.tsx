@@ -15,7 +15,7 @@ export type RequestReplyCopy = {
 };
 
 /**
- * The whole-boat price a reply to a private charter carries (loop 5, row 11),
+ * The whole-boat price a reply to a private charter carries,
  * in the shop's major unit; the writer words it into the diver's language.
  */
 export type RequestQuoteField = {
@@ -27,7 +27,7 @@ export type RequestQuoteField = {
 };
 
 /**
- * **Answer a request from DiveDay** (issue #2555): a closed line under the
+ * **Answer a request from DiveDay**: a closed line under the
  * lead that opens to one box and Send. The reply goes on the channel the diver
  * left (`interestReplyRoute`), is recorded against the request and closes it as
  * replied, which moves the row under Done. A reply that did not go comes back

@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings, trips } from "@/db/schema";
 import { verifyScheduleMoveResult } from "@/features/trips/schedule-move-result";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -35,11 +35,11 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
 // staffer's live roles from the seeded database, as it does in production.
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { moveDepartureAction, removeDepartureAction } = await import("./actions");
 
 async function context() {

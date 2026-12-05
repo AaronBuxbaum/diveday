@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/operations";
-import { getBookingReadiness } from "@/db/readiness";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/platform/operations";
 import { bookings, people } from "@/db/schema";
-import { isActivityCode } from "@/lib/activity";
-import { nowMs } from "@/lib/clock";
+import { isActivityCode } from "@/lib/records/activity";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 /**

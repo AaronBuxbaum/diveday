@@ -1,4 +1,4 @@
-import { canPersonManageShopSettings, canPersonReplyToReviews } from "@/db/authz";
+import { canPersonManageShopSettings, canPersonReplyToReviews } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { listOpenRecapPulses, type OpenRecapPulse } from "@/features/after-the-dive/recap";
 import {

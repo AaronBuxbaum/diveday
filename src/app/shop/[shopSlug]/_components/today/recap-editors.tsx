@@ -11,7 +11,7 @@ import { recapAutoSendAt } from "@/features/after-the-dive/recap";
 import { assistsAvailable } from "@/features/ai/assists";
 import type { getDayCloseout } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { draftRecapLineAction } from "../../recap-assist-action";
 import { RecapNoteEditor } from "./RecapNoteEditor";
 import { recapStatusLine } from "./recap-status";

@@ -1,7 +1,7 @@
 import type { AppDb } from "@/db/client";
 import { countDeparturesByBoat, listBoats } from "@/features/crew-and-boats/boats";
 
-export { canPersonManageBoats } from "@/db/authz";
+export { canPersonManageBoats } from "@/db/accounts/authz";
 
 /**
  * The fleet page's question in one call: every hull, and how many departures

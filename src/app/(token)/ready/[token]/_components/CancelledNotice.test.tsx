@@ -60,7 +60,7 @@ describe("cancelledNotice", () => {
   });
 
   /**
-   * **Never a dead end** (third UX review, item 16): the page carried the
+   * **Never a dead end**: the page carried the
    * heading and the money sentence and nothing to tap.
    */
   it("opens a door to the shop's schedule", async () => {

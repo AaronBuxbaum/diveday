@@ -10,12 +10,12 @@ import {
   OfflineManifestError,
   readDiscardedOfflineRecords,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import type {
   OfflineChecklistEvent,
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures";
 
@@ -29,8 +29,8 @@ const purgeState = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => search.params }));
-vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/offline-manifest-store")>();
+vi.mock("@/lib/boarding/offline-manifest-store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/boarding/offline-manifest-store")>();
   return {
     ...actual,
     acknowledgeDiscardedOfflineRecords: vi.fn(),
@@ -646,8 +646,8 @@ describe("useSavedManifest and why the copy is on screen", () => {
 });
 
 /**
- * **When the roll call says this copy may be missing someone** (issue #2980,
- * domain reviews 2026-10-24): on a copy reached without a live answer, and on
+ * **When the roll call says this copy may be missing someone**: on a copy reached without a live
+ * answer, and on
  * any copy while the device is offline, whatever brought the captain to it.
  * Losing signal mid-count must never take the warning away.
  */

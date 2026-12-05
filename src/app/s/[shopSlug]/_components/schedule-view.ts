@@ -1,17 +1,17 @@
 import type { listedDepartureSummaries } from "@/app/s/[shopSlug]/_components/schedule-reads";
-import type { pagedUpcomingTripsWithCounts } from "@/db/trips";
+import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { offSeason } from "@/features/trips/off-season";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
-import { addMonths, type MonthRef, monthKey } from "@/lib/calendar";
-import { type CalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
-import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/dive-declaration";
-import { formatRelativeDay, formatShortDate } from "@/lib/format";
-import { publicSchedulePath, publicTripPath } from "@/lib/public-routes";
-import { certificationRank } from "@/lib/readiness";
-import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { certificationRank } from "@/lib/boarding/readiness";
+import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-declaration";
+import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
+import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
+import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { formatRelativeDay, formatShortDate } from "@/lib/time/format";
+import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips/trips";
 import { currentWeekWindow, type MonthWindow, weekStartsOnFor } from "./month-grid";
 import { offSeasonLine } from "./OffSeasonPanel";
 
@@ -37,7 +37,7 @@ export function scheduleMonthBounds(ref: MonthRef, tz: string) {
 }
 
 /**
- * **The month view's window** (#4934). `?view=month` with no month starts on the week holding
+ * **The month view's window**. `?view=month` with no month starts on the week holding
  * today in the shop's zone and runs five weeks forward, so a diver never opens three rows of
  * past days. A chosen month (`?month=`) is the whole calendar month as before. The list under
  * the grid reads the same bounds, so the two never disagree.
@@ -259,7 +259,7 @@ export function scheduleDayWords(now: Date, locale: string, tz: string) {
 }
 
 /**
- * Seat state as one neutral count, or "Full" (visual review 2026-10-24, B19).
+ * Seat state as one neutral count, or "Full".
  * Two seats read as plainly as twelve: the amber "Only 2 seats left" chip sold
  * scarcity on a page whose job is to say what is on. The tone only says whether
  * the row is full, which quiets the row's ink.
@@ -401,11 +401,11 @@ export function scheduleNextBoat({
   // paged the calendar to a month or stepped the cursor, `upcoming` is bounded
   // and its first bookable trip is no longer the shop's actual next departure —
   // a card claiming otherwise would be confidently wrong. The embed is a
-  // *window* onto the schedule (issue #805): a card there would eat a third of
+  // *window* onto the schedule: a card there would eat a third of
   // a 900px frame to restate the row directly beneath it.
   const nextBoat = explicitMonth || after ? null : nextBookableDeparture(visibleUpcoming);
   /**
-   * **Whether the card is answering a narrowed question** (issue #1391).
+   * **Whether the card is answering a narrowed question**.
    *
    * Under any of these four, `visibleUpcoming` is a subset of the board and the
    * card's boat is the next bookable one *in this view* — three are applied in
@@ -423,8 +423,7 @@ export function scheduleNextBoat({
   const filteredView =
     hasSpaceFilter || Boolean(tripTypeFilter) || hideAboveFilter || Boolean(activeLens);
   /**
-   * **How many boats the card stepped over to find a seat** (issue #1374, ADR
-   * 20260904-reef-all-the-way-down).
+   * **How many boats the card stepped over to find a seat** (ADR 20260904-reef-all-the-way-down).
    *
    * `nextBookableDeparture` has always skipped the full ones; until now the
    * eyebrow said "Next boat out" and the diver was left to work out why the
@@ -443,8 +442,8 @@ export function scheduleNextBoat({
 }
 
 /**
- * **Whether the "Next boat with space" card earns its place** (visual review
- * 2026-10-24, B17): only when the boat it pins is not the list's first row.
+ * **Whether the "Next boat with space" card earns its place**: only when the boat it pins is not
+ * the list's first row.
  * When it is, the card repeated the row directly beneath it, same trip, time,
  * price, seats and Book button. It shows when the first row is full (the card
  * steps over it) or the next boat with space sails on a later day than the

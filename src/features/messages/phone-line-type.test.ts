@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { canReceiveText, homeNumberingArea, LAGGING_NANP_AREA_CODES } from "./phone-line-type";
 
 /**
- * **Which home numbers can take a text the shop pays for** (issue #2289).
+ * **Which home numbers can take a text the shop pays for**.
  * The country gate (`homeNumberingArea`) let a premium or landline range
  * inside a non-NANP home country count as home: UK 09, Spanish 80x and 90x.
  */
@@ -44,7 +44,7 @@ describe("canReceiveText", () => {
 });
 
 /**
- * **The `+1` refusal boundary** (issues #2151, #3249). The gate asks the
+ * **The `+1` refusal boundary**. The gate asks the
  * metadata which country a number is in; each case below is a way a stranger
  * could aim the shop's sender at a number the shop would pay premium rates for.
  */
@@ -128,7 +128,7 @@ describe("homeNumberingArea", () => {
 });
 
 /**
- * **Assigned codes the installed metadata lags** (review finding M3). The old
+ * **Assigned codes the installed metadata lags**. The old
  * table accepted these; the metadata refuses them, so an explicit allow list
  * stands in until the package is refreshed.
  */

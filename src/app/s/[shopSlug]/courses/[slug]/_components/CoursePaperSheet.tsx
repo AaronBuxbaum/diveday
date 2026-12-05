@@ -1,23 +1,23 @@
 import type { ReactNode } from "react";
 import type { Course } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatScheduleDayTime } from "@/lib/courses";
+import type { ShopCurrency } from "@/lib/money/money";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import {
   formatDateWithYear,
   formatMoneyScanned,
   formatTimeRangeTz,
   formatTimeTz,
-} from "@/lib/format";
-import type { ShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
-import { capacityLabel } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+} from "@/lib/time/format";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
+import { formatScheduleDayTime } from "@/lib/training/courses";
+import { capacityLabel } from "@/lib/trips/trips";
 import {
   type PaperShop,
   PublicPaperSheet,
   PaperRule as Rule,
 } from "../../../_components/PublicPaperSheet";
-import { type CourseSession, sessionLead } from "./CourseSections";
+import { type CourseSession, sessionLead } from "./CourseSessions";
 
 /** One date as paper states it: the year and the zone, since paper outlives the week. */
 function paperSessionLine(
@@ -51,7 +51,7 @@ function Heading({ children }: { children: ReactNode }) {
 }
 
 /**
- * **A course on paper** (issue #2745): what the public course page prints.
+ * **A course on paper**: what the public course page prints.
  * The page's screen (its photographs, jump links, booking buttons, the date
  * request form and the closed question disclosures) never reaches a printer;
  * this sheet is drawn under it from the same readers, so a diver who prints

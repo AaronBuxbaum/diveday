@@ -8,9 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, FormStatus } from "@/components/ui/form";
-import type { TripCrewChange } from "@/db/trips";
+import type { TripCrewChange } from "@/db/trips/trips";
 import { fill } from "@/i18n/fill";
-import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-roles";
+import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
 
@@ -23,7 +23,7 @@ export type CrewSectionCopy = {
   /**
    * The shop's own diver-to-divemaster target, pre-rendered with the numbers
    * in it, or null when this departure already meets it
-   * (`src/lib/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
+   * (`src/lib/crew-and-boats/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
    * it reads in the section's ordinary ink rather than the warning block the
    * two agency gates above it use.
    */
@@ -31,12 +31,12 @@ export type CrewSectionCopy = {
   /**
    * Pre-rendered, or null when every booked diver who signalled a language
    * preference is covered by the assigned crew's recorded languages — same
-   * tone and reasoning as `underTargetNote` (issue #708).
+   * tone and reasoning as `underTargetNote`.
    */
   languageGapNote: string | null;
   /**
    * Pre-rendered with the names in it, or null when no rostered professional's
-   * recorded rating lapses before this departure (issue #1853). It is why the
+   * recorded rating lapses before this departure. It is why the
    * gap above can fire on a crew list that names an instructor; said in the
    * section's ordinary ink because the gap itself already carries the warning.
    */
@@ -53,7 +53,7 @@ export type CrewSectionCopy = {
   /**
    * The one refusal with a reason worth reading: the person just picked is
    * already crewing another departure at these hours, so `changeTripCrew`
-   * turned the assignment down (`crew_clash`, src/db/trips-crew.ts). `{name}`
+   * turned the assignment down (`crew_clash`, src/db/trips/trips-crew.ts). `{name}`
    * — the panel knows who was picked; it does not know which other boat,
    * because the write reports the impossibility rather than its counterpart.
    *
@@ -65,8 +65,8 @@ export type CrewSectionCopy = {
    */
   assignClash: string;
   /**
-   * `{departure}` — the other boat this person is on at the same hours (issue
-   * #1695). It sits in their own row, so it names the departure and not them.
+   * `{departure}` — the other boat this person is on at the same hours. It sits in their own row,
+   * so it names the departure and not them.
    */
   clash: string;
   onShift: string;
@@ -113,7 +113,7 @@ export function CrewSection({
   awayPersonIds?: readonly string[];
   /**
    * Assigned people also scheduled on another overlapping departure
-   * (`crewClashes`, `src/db/trips-crew.ts`). Show each conflict and the other
+   * (`crewClashes`, `src/db/trips/trips-crew.ts`). Show each conflict and the other
    * departure as information, not an extra gate; the owner remains responsible
    * for crew assignment.
    */
@@ -124,7 +124,7 @@ export function CrewSection({
   shopSlug: string;
   /**
    * `refusal` is the reason the write gives when it turned the change down
-   * (`TripCrewOutcome`, src/db/trips-crew.ts). Optional, so an action that has
+   * (`TripCrewOutcome`, src/db/trips/trips-crew.ts). Optional, so an action that has
    * nothing to say still satisfies this and reaches `assignFailed` — the
    * sentence every other `false` has always had.
    */

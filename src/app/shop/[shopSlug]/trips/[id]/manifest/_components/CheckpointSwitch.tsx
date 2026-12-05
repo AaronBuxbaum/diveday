@@ -3,12 +3,12 @@ import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-se
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { rollCallCheckpointShortText, rollCallCheckpointText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { previousCheckpointGaps } from "@/lib/checkpoint-gaps";
+import { previousCheckpointGaps } from "@/lib/boarding/checkpoint-gaps";
 import {
   type RollCallCheckpoint,
   rollCallCheckpointOrdinal,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 import { CheckpointGapGuard, type CheckpointGapPrompt } from "./CheckpointGapGuard";
 
 function checkpointHref(shopSlug: string, tripId: string, checkpoint: RollCallCheckpoint): string {
@@ -19,7 +19,7 @@ function checkpointHref(shopSlug: string, tripId: string, checkpoint: RollCallCh
  * The checkpoint switch: departure, then one stop after each planned dive.
  *
  * **A checkpoint whose predecessor is still open asks before it opens**
- * (batch 6, item 3; `previousCheckpointGaps`, src/lib/checkpoint-gaps.ts).
+ * (batch 6, item 3; `previousCheckpointGaps`, src/lib/boarding/checkpoint-gaps.ts).
  * Never a refusal: the tap is caught by `CheckpointGapGuard`, which says who
  * is still unmarked and offers both ways on. And the checkpoint once open says
  * the same line under the switch, in the server's words, so the warning holds
@@ -63,8 +63,7 @@ export function CheckpointSwitch({
   return (
     <>
       <CheckpointGapGuard prompts={prompts} current={checkpoint}>
-        {/* The boat's one segmented control (`boat-segments.ts`, visual review
-          2026-10-24, B06): the stage strip above wears the identical track,
+        {/* The boat's one segmented control (`boat-segments.ts`): the stage strip above wears the identical track,
           segment and selected fill, so the two selectors at the rail read as
           one idiom. Below `sm` each segment shows its short word, a handle
           rather than a rename: `DiverRollCall`'s heading underneath spells the

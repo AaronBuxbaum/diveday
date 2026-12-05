@@ -2,10 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, personRoles, trips } from "@/db/schema";
-import { ALL_ROLES } from "@/lib/authz";
-import { nowMs } from "@/lib/clock";
-import { SEND_HOLD_MS } from "@/lib/held-sends";
-import { KIND_AUDIENCE } from "@/lib/today-kinds";
+import { ALL_ROLES } from "@/lib/accounts/authz";
+import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
+import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
 
@@ -17,14 +17,14 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { revalidatePath } = await import("next/cache");
 const { holdSendAction, releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
-const { holdRescheduleNotice } = await import("@/db/trip-rescheduled");
-const { moveTrip } = await import("@/db/trips");
+const { holdRescheduleNotice } = await import("@/db/trips/trip-rescheduled");
+const { moveTrip } = await import("@/db/trips/trips");
 
 async function context() {
   const { db, shop } = fileCtx;
@@ -63,7 +63,7 @@ function dealForm(tripId: string, recipient: string): FormData {
 
 /**
  * ADR 20260906-before-you-ask, decision 2. Discounting is money work wherever
- * the button sits (issue #714): the gate the immediate deal action carried
+ * the button sits: the gate the immediate deal action carried
  * moved here with the send, and a captain is refused before a row is written.
  */
 describe("holdSendAction", () => {
@@ -80,7 +80,7 @@ describe("holdSendAction", () => {
     const { db, shop, owner, seat } = await context();
     signIn(shop, owner);
     const ticket = await holdSendAction(dealForm(seat.tripId, owner.personId));
-    // Against the clock, which the suite freezes (`src/lib/clock.ts`).
+    // Against the clock, which the suite freezes (`src/lib/time/clock.ts`).
     expect(ticket.runAt - nowMs()).toBe(SEND_HOLD_MS);
     const [row] = await heldRows(db, { shopId: shop.id });
     expect(row?.payload).toEqual({
@@ -215,7 +215,7 @@ describe("holdSendAction", () => {
 
 /**
  * Issue #2134: Today shows the wait-list row to owners and managers only, and
- * the action behind it holds the same line (decided 2026-10-13).
+ * the action behind it holds the same line.
  */
 describe("holdSendAction wait-list invite", () => {
   const waitlistForm = (tripId: string) => {

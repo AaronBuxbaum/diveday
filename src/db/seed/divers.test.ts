@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { verifiedNitroxPersonIds } from "@/db/nitrox";
-import { getBookingReadiness } from "@/db/readiness";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { bookings, cards, people, tripRequirements, waiverRecords } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { birthDateTurning } from "./clock";

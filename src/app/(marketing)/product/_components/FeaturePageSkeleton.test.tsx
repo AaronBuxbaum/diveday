@@ -33,8 +33,8 @@ function claim(container: HTMLElement) {
 }
 
 /**
- * **A feature page's skeleton wraps where the pages do** (measured on the
- * twelve pages, 2026-10-05, and again after the ledes became one sentence).
+ * **A feature page's skeleton wraps where the pages do** (measured on the twelve pages, and again
+ * after the ledes became one sentence).
  * The hero is one column to `lg` and two from it, so the claim's column
  * narrows again at `lg` and the title and lede wrap to more lines there than
  * at `sm`. Bars for a phone and `sm` alone landed the hero a line short at

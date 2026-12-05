@@ -1620,7 +1620,7 @@ jobs:
       # job named its three suites explicitly, on the theory that an auditable
       # set was worth the friction of adding a line per suite. That theory did
       # not survive the same afternoon: a fourth suite
-      # (`src/db/refunds.postgres.test.ts`) was written against this harness in a
+      # (`src/db/money/refunds.postgres.test.ts`) was written against this harness in a
       # parallel branch, and an explicit list would have accepted it into the
       # repo while running it nowhere — it skips in the unit shards for want of
       # `DIVEDAY_TEST_POSTGRES_URL`, so this job is its only home.

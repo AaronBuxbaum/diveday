@@ -3,7 +3,7 @@ import { type DoorGlyphId, EntryDone } from "@/components/account/EntryShell";
 import { buttonClass } from "@/components/ui/button";
 import type { Shop } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import { telHref } from "@/lib/contact-links";
+import { telHref } from "@/lib/messages/contact-links";
 
 /**
  * **What a bearer-token page says when the link is dead.**
@@ -19,7 +19,7 @@ import { telHref } from "@/lib/contact-links";
  * link in the **24-hour trip reminder** — so every ordinary way of reaching an
  * expired one (a bookmark from last season, a forwarded email, a reminder for
  * a trip that moved) ended on four words telling the diver to ask a shop the
- * page would not name (issue #801).
+ * page would not name.
  *
  * **`shop` stays optional, and that is the security-relevant half.** A token
  * that resolves *no* record has no shop to attribute it to without weakening
@@ -43,7 +43,7 @@ import { telHref } from "@/lib/contact-links";
  * one `/ready`'s cancelled notice wears), and it defaults to `expired` so
  * every existing caller reads exactly as before.
  *
- * **A shopless card still has a door** (UX review 2026-10-10, item 11). With no
+ * **A shopless card still has a door**. With no
  * shop to name, the card used to end on "Ask your dive shop for a fresh link"
  * and nothing to tap, a dead end under DiveDay's own wordmark. Given `t`, it
  * offers DiveDay's home as the one place it can honestly point; with a shop it
@@ -66,8 +66,7 @@ export function ExpiredLinkCard({
   t?: DiverTranslator;
   /**
    * DiveDay's mark above the card. On by default only where no shop is named;
-   * `DeadLink` turns it on everywhere, so every dead link looks the same
-   * (visual review 2026-10-24, B29).
+   * `DeadLink` turns it on everywhere, so every dead link looks the same.
    */
   wordmark?: boolean;
   children?: React.ReactNode;
@@ -103,7 +102,7 @@ export function ExpiredLinkCard({
   return (
     <EntryDone
       // No shop to name: DiveDay's mark says whose page this is, so a diver on
-      // a dead link is not left on a blank screen (UX audit #28), and the
+      // a dead link is not left on a blank screen, and the
       // DiveDay door below is the way off it.
       wordmark={wordmark}
       glyph={glyph}

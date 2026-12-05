@@ -4,13 +4,13 @@ import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { issueCalendarFeed } from "./feed-store";
 
 /**
- * A calendar feed being issued while its holder is removed or demoted, on two real connections
- * (issues #3996, #4012). `issueCalendarFeed` locks the staffer's `people` row before it reads
+ * A calendar feed being issued while its holder is removed or demoted, on two real connections.
+ * `issueCalendarFeed` locks the staffer's `people` row before it reads
  * roles; `removeStaffMember` and `setStaffRoles` take the same lock before they revoke. Without
  * it the issue can read the old roles, the removal can revoke, and the issue can then mint a live
  * feed for someone who no longer holds the role, which a re-promotion would revive.

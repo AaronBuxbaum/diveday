@@ -1,17 +1,17 @@
-import { loadActiveStaffRoles } from "@/db/authz";
-import { getDb } from "@/db/client";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
   subscribeManifestEvents,
-} from "@/db/manifest-events";
-import { getTripWithBooked } from "@/db/trips";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
-import { uuidParam } from "@/lib/uuid";
+} from "@/db/boarding/manifest-events";
+import { getDb } from "@/db/client";
+import { getTripWithBooked } from "@/db/trips/trips";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
+import { log } from "@/lib/platform/log";
+import { uuidParam } from "@/lib/platform/uuid";
 
-// Node runtime, not Edge: the shared LISTEN client (src/db/manifest-events.ts)
+// Node runtime, not Edge: the shared LISTEN client (src/db/boarding/manifest-events.ts)
 // needs the `pg` driver. See ADR 20260726-manifest-push-refresh. Cache
 // Components requires the Node.js runtime for every route (edge is no
 // longer an option), so the explicit `runtime` export is now redundant and
@@ -74,7 +74,7 @@ const AT_CAPACITY_RETRY_MS = 60_000;
 
 /**
  * Minimum gap between two "at capacity" log lines from one instance, for the
- * same reason `reportStoreFailure` in `src/lib/rate-limit.ts` damps its own:
+ * same reason `reportStoreFailure` in `src/lib/platform/rate-limit.ts` damps its own:
  * the line fires exactly when the instance is already under the load that
  * produced it, and every turned-away viewer comes back every
  * {@link AT_CAPACITY_RETRY_MS} to be turned away again. Undamped that is one
@@ -141,7 +141,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const db = await getDb();
 
   // The gate that decides: live roles, re-read on every subscribe. The session
-  // sets no `expiresIn` (src/lib/auth.ts), so Better Auth's seven-day default
+  // sets no `expiresIn` (src/lib/accounts/auth.ts), so Better Auth's seven-day default
   // applies, renewed while it is in use — a staffer removed from this shop this
   // morning can still carry `captain` in their session for days, and `/api/**`
   // is outside the edge gate (src/proxy.ts), so this handler is the only wall.

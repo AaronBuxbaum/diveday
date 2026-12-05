@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { DateField, Field } from "@/components/ui/form";
-import type { CalendarDate } from "@/lib/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
- * **Which days the picker shows, and the way to any other** (UX audit
- * 2026-10-07, item 19). The picker opens on today and tomorrow
+ * **Which days the picker shows, and the way to any other**. The picker opens on today and tomorrow
  * (`departurePickerWindow`); a caller asking for the 23rd is one date away
  * rather than three pages of departures away.
  *

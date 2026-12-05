@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { bookings, people, shops } from "@/db/schema";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import type { RunningLateOutcome } from "@/features/boarding/running-late";
 import {
   recipientLocale,
   replyKeywordText,
   type SmsProvider,
   smsProviderFromEnvironment,
-} from "@/lib/notifications";
+} from "@/lib/messages/notifications";
 
 /**
  * **A LATE text is answered from the number it was sent to**, as WhatsApp

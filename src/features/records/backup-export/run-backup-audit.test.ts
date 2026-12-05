@@ -2,8 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents, people, shopBackupDeliveries, waiverRecords } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordShopBackupDestination } from "./destination-store";
@@ -12,7 +12,7 @@ import { runShopBackup } from "./run-backup";
 /**
  * "Test backup" ships the same waiver_records.csv, medical answers included, as
  * the download, so it leaves the same per-diver `medical_answers_read` line and
- * ships nothing if the line cannot be written (issue #2618).
+ * ships nothing if the line cannot be written.
  */
 const ctx = fileScopedShopContext();
 const KEY = randomBytes(32);

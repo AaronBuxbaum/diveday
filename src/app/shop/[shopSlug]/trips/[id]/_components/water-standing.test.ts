@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallRecord } from "@/lib/manifests";
+import type { RollCallRecord } from "@/lib/boarding/manifests";
 import { loggableDives } from "./phases/water-reading";
 import type { TripSentence } from "./trip-sentence";
 import { waterPersonStatus, waterSentence } from "./water-copy";
@@ -444,7 +444,7 @@ describe("seats the roll call never placed", () => {
 });
 
 /**
- * **A planned dive recorded not made** (issue #4681): the crew's record rides
+ * **A planned dive recorded not made**: the crew's record rides
  * on its dive stop, and only while no count speaks for that dive. A count, any
  * count, outranks it: a dive somebody began counting was made.
  */

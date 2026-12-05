@@ -26,7 +26,7 @@ just not through a register UI:
   a trip" already happens through DiveDay's own front desk (Add a booking, course enrollment,
   `seat-diver.ts`) — never a separate register a staff member switches to.
 - **A giveaway is already representable, not a gap:** `PROMO_DISCOUNT_MAX = 100`
-  (`src/lib/promo-codes.ts`) means a 100%-off code produces a normal `paid` order with $0 collected
+  (`src/lib/money/promo-codes.ts`) means a 100%-off code produces a normal `paid` order with $0 collected
   and full line items intact — nothing about "comp'd" requires new domain modeling.
 
 So the actual gap is not domain modeling — it's that none of this reaches a shop's own POS or

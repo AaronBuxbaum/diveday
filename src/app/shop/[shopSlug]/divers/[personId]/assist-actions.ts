@@ -1,13 +1,13 @@
 "use server";
 
-import { personThread } from "@/db/inbound-messages";
+import { personThread } from "@/db/messages/inbound-messages";
 import { requireShopSurface } from "@/features/accounts/session";
 import { bookingAskFromMessage } from "@/features/ai/booking-ask-assists";
 import { draftReplyOutcome, translateReplyFor } from "@/features/ai/inbox-assists";
 import { recordFormDraftIfVacant } from "@/features/platform/form-drafts";
-import { REPLY_BODY_MAX_LENGTH } from "@/lib/inbox";
-import { callPanelHref } from "@/lib/took-a-call";
-import { uuidParam } from "@/lib/uuid";
+import { REPLY_BODY_MAX_LENGTH } from "@/lib/messages/inbox";
+import { callPanelHref } from "@/lib/messages/took-a-call";
+import { uuidParam } from "@/lib/platform/uuid";
 import { isLiveStaff } from "./action-helpers";
 
 /**

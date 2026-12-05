@@ -40,8 +40,8 @@ describe("groupByDeparture — the emergency reference", () => {
 });
 
 /**
- * **A missing emergency contact outranks prep and every money row** (visual
- * review 2026-10-24, A43). Ordering only: the row gates nothing, and tone and
+ * **A missing emergency contact outranks prep and every money row**. Ordering only: the row gates
+ * nothing, and tone and
  * time-to-departure still lead; inside a tie, the number somebody rings from
  * the dock comes before an unpaid order, so a fold never hides it behind one.
  */

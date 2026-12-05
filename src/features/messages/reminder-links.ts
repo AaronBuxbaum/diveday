@@ -4,7 +4,7 @@ export type ReminderLink = { shopId: string; token: string; url: string };
 /**
  * The readiness links one reminder pass issued, by booking id, and the count
  * of what became of each send. A link is the booking's one live delivered
- * link (issue #2711), so a reminder that did not go leaves it alone: the diver
+ * link, so a reminder that did not go leaves it alone: the diver
  * may already hold it from an earlier email, and the next send carries it.
  */
 export class ReminderLinks {

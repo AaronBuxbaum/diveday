@@ -46,8 +46,8 @@ briefings" and reasonably concluded the two concepts disagreed.
 Two things change, neither of them schema:
 
 1. **Every surface that answers "where does this trip go" composes the dives**, through one shared
-   function — `summarizeTripDiveSites` (`src/lib/trip-dives.ts`), batched for a list by
-   `tripDiveSiteSummaries` (`src/db/trips-queries.ts`). It returns the distinct sites in dive order
+   function — `summarizeTripDiveSites` (`src/lib/trips/trip-dives.ts`), batched for a list by
+   `tripDiveSiteSummaries` (`src/db/trips/trips-queries.ts`). It returns the distinct sites in dive order
    *and* how many tanks have no site yet, because the second number is what makes "one site, two
    dives" legible as the published plan this ADR deliberately allows rather than as missing data.
    The per-dive cards say `Site to be confirmed` on the open tank for the same reason. A trip with
@@ -55,12 +55,12 @@ Two things change, neither of them schema:
    per planned dive, so that shape should not exist, but answering "nowhere" for a trip whose row
    names a site would be worse than the bug being fixed.
 2. **The compatibility field now points at the first dive that *has* a site**, not strictly dive
-   one (`primaryDiveSiteId`, `src/db/trips-create.ts`). Its two remaining consumers are the marine
+   one (`primaryDiveSiteId`, `src/db/trips/trips-create.ts`). Its two remaining consumers are the marine
    forecast's coordinate and the calendar feed's `LOCATION`, and both want any real site on the day
    rather than nothing: a departure planned second-tank-first stored null and so offered no
    forecast, no `LOCATION`, and no directions. This can only add a site the trip already visits, so
    it changes no gate — readiness and the depth advisory already union this pointer with every
-   `trip_dives` site (`tripVisitedSites`, `src/db/readiness.ts`).
+   `trip_dives` site (`tripVisitedSites`, `src/db/boarding/readiness.ts`).
 
 The trip's requirements note is the safety-relevant half. `getTripSiteRequirement` was already the
 union across every visited site, while the sentence naming the source of the rule read
@@ -82,7 +82,7 @@ behavior need not be preserved (H-20260815-no-legacy: no legacy), so both are de
   `20261101174606_drop-duplicate-lookup-indexes`, dropped the foreign key and the column. Per H-20260815-no-legacy
   there is no backfill: a trip that had a pointer and no `trip_dives` rows (only demo seeds did) is
   rebuilt by the seed, not migrated.
-- **One projection for "the trip's site".** `tripPrimarySiteId` (`src/db/trip-primary-site.ts`) is
+- **One projection for "the trip's site".** `tripPrimarySiteId` (`src/db/trips/trip-primary-site.ts`) is
   a correlated subquery: the site of the lowest-numbered dive that has one, which is exactly what
   the pointer held. Its consumers are the ones that can show only one site: the `diveSite` joined
   onto the schedule and trip-record reads (forecast point, card headline), the calendar feed's
@@ -92,7 +92,7 @@ behavior need not be preserved (H-20260815-no-legacy: no legacy), so both are de
   `dive_sites` through `trip_dives` alone (`tripVisitedSites`, `tripRequirementSummaries`,
   `getTripMaxDepthMeters`), so a trip whose dives span several sites still requires the
   certification, specialty and nitrox of every one of them, whichever tank carries the strictest
-  site. The tests in `src/db/readiness.test.ts` pin that, including a gate that lives only on the
+  site. The tests in `src/db/boarding/readiness.test.ts` pin that, including a gate that lives only on the
   last dive.
 - **"Trips at this site" asks every dive.** Site reviews and past-diver invitations use
   `tripVisitsSite` / the dive rows, not the first site, so a second-tank visit counts.

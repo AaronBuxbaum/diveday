@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { deviceTextSizeScript } from "@/features/platform/device-text-size";
-import { boatModeScript } from "@/lib/boat-mode";
+import { boatModeScript } from "@/lib/platform/boat-mode";
 import { THEME_COLORS } from "./_brand/colors";
 import "./globals.css";
 import { PreserveFormScroll } from "@/components/PreserveFormScroll";
@@ -10,13 +10,13 @@ import { localeCorrectionScript, localeDirection } from "@/i18n/lang-script";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-// Deep import, not the `@/lib/notifications` barrel: the barrel statically
+// Deep import, not the `@/lib/messages/notifications` barrel: the barrel statically
 // imports `./ses`, which imports `@aws-sdk/client-sesv2`. This is the *root*
 // layout, so that edge put the SES SDK in the module graph of every page in
-// the app to obtain a URL string. `app-url.ts` imports `@/lib/configured` and
+// the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
 // one type, and nothing else.
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { openGraphSite, sharedLinkCardImage } from "@/lib/site-metadata";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
 import { fontVariables } from "./_fonts/fonts";
 import { Observability } from "./observability-client";
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     "Bookings, waivers, cert checks, trip prep, and boat manifests in one calm place for the dive shop.",
   // The app-wide floor, inherited only by pages that export no `openGraph`
   // block of their own — every page that does export one spreads
-  // `openGraphSite` itself. See src/lib/site-metadata.ts.
+  // `openGraphSite` itself. See src/lib/public-site/site-metadata.ts.
   //
   // The card is named here rather than attached by file convention: it was
   // `src/app/opengraph-image.tsx` until issue #1709, and a metadata module in
@@ -99,7 +99,7 @@ export default function RootLayout({
       // Derived, never hard-coded — see `localeDirection`. Both shipped
       // locales read left to right, so this changes not one pixel today; what
       // it changes is that `globals.css`'s `:dir(rtl)` rule for the `<select>`
-      // indicator can match at all, which it never could (issue #733).
+      // indicator can match at all, which it never could.
       dir={localeDirection(DEFAULT_DIVER_LOCALE)}
       suppressHydrationWarning
       className={`${fontVariables} h-full antialiased`}

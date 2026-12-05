@@ -10,7 +10,7 @@ import {
   claimCourseFollowup,
   recordCourseTeachingNote,
 } from "@/features/training/course-pulse";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 export async function saveCourseTeachingNoteAction(
   tripId: string,

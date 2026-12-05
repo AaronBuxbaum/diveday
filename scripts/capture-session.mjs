@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 import { chromium } from "@playwright/test";
-import credentials from "../src/db/dev-credentials.json" with { type: "json" };
+import credentials from "../src/db/demo/dev-credentials.json" with { type: "json" };
 import { MIN_MAIN_TEXT, SKELETON_SELECTOR } from "./screenshot-guards.mjs";
 
 /**
@@ -209,7 +209,7 @@ export async function signInOnce(browser, base, role) {
     if (new URL(page.url()).searchParams.has("error")) {
       throw new SignInRefused(
         `Sign-in as ${login.email} was refused. The page says the same thing for a wrong password and ` +
-          "for a rate limit, so check both: these credentials must match src/db/dev-credentials.ts, and a " +
+          "for a rate limit, so check both: these credentials must match src/db/demo/dev-credentials.ts, and a " +
           "server started without DIVEDAY_RATE_LIMIT_DISABLED=1 (`pnpm dev` sets it; a bare `next dev` " +
           "does not) allows 8 sign-ins per email per 15 minutes — restart it with the flag rather than " +
           "waiting the window out.",

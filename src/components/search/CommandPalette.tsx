@@ -9,16 +9,16 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
-import type { GearItemStatus } from "@/lib/gear";
-import { motionMs } from "@/lib/motion";
-import type { SearchResults } from "@/lib/search-results";
+import type { GearItemStatus } from "@/lib/gear/gear";
+import { motionMs } from "@/lib/platform/motion";
+import type { SearchResults } from "@/lib/platform/search-results";
 import {
   type StaffDestinationGates,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
   staffDestinationHref,
   staffPaletteDestinations,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
 import { PaletteSearchField } from "./PaletteSearchField";
@@ -68,7 +68,7 @@ export type PaletteItem = {
   /**
    * The row's left rail. Always decorative — every row's accessible name is
    * its `aria-label` — and always present, because a rail that appears on some
-   * rows and not others is worse than no rail (issue #773).
+   * rows and not others is worse than no rail.
    */
   icon?: React.ReactNode;
 };
@@ -134,7 +134,7 @@ export type CommandPaletteCopy = {
   hintClose: string;
   close: string;
   /**
-   * The same destination labels the nav renders (src/lib/staff-destinations.ts).
+   * The same destination labels the nav renders (src/lib/platform/staff-destinations.ts).
    * One record, so "Go to Board" here and "Board" in the header can never
    * become two different words for the same page.
    */
@@ -144,7 +144,7 @@ export type CommandPaletteCopy = {
    * from its label. Searched but never shown: a staffer who thinks of Reports
    * as "How's your month" and types that got nothing back, because the rows
    * are built from the nav's vocabulary and the page is written in the
-   * product's (issue #824). The label stays the row's word — two names on one
+   * product's. The label stays the row's word — two names on one
    * row is a list you have to read twice.
    */
   destinationTitles: StaffDestinationTitles;
@@ -525,7 +525,7 @@ export function CommandPalette({
    * row's label or its group's name.
    */
   settingsShortcuts?: readonly SettingsShortcut[];
-  /** Today's departures, offered before anything is typed (fifth loop, item 13). */
+  /** Today's departures, offered before anything is typed. */
   todayBoats?: readonly PaletteTodayBoat[];
   /** The signed-in staffer: "Recent" is kept per shop and per staffer on this device. */
   readerId?: string;
@@ -709,7 +709,7 @@ export function CommandPalette({
                 />
                 {/* `pb-2` inside the scroll box, not on the panel: the last
                     row now ends on its own padding rather than being sliced
-                    through its text by the scroll edge (issue #773). */}
+                    through its text by the scroll edge. */}
                 <div
                   id={listId}
                   role="listbox"

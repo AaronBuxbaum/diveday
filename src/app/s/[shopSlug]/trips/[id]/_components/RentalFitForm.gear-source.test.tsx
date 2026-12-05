@@ -2,8 +2,8 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DiverRentalFit } from "@/db/rental-fit";
-import type { RentalPricing } from "@/lib/rentals";
+import type { DiverRentalFit } from "@/db/gear/rental-fit";
+import type { RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { RentalFitForm } from "./RentalFitForm";
 
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 /**
- * **The first question of the gear step** (Aaron, 2026-11-11, #4337): the full set stays the
+ * **The first question of the gear step**: the full set stays the
  * default, and one tap says otherwise.
  */
 describe("RentalFitForm gear source", () => {

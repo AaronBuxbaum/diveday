@@ -1,9 +1,14 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import {
+  crewMarks,
+  markBookingId,
+  markCrewPersonId,
+  seatMarks,
+} from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { listShopIncidentReports } from "@/db/incident-reports";
-import { queryAll } from "@/db/query-helpers";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
+import { queryAll } from "@/db/platform/query-helpers";
+import { listShopIncidentReports } from "@/db/safety/incident-reports";
 import {
   activityEvents,
   bookings,
@@ -13,11 +18,10 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
-import { hasReturned } from "@/lib/trips";
-
-import { shopMonthBounds } from "@/lib/zoned";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
+import { shopMonthBounds } from "@/lib/time/zoned";
+import { hasReturned } from "@/lib/trips/trips";
 import {
   type SafetyCrewMember,
   type SafetyMonth,
@@ -225,7 +229,7 @@ export async function getSafetyMonth(
 }
 
 /**
- * **The Safety year** (fifth loop, item 33; dive-domain review F1): each month
+ * **The Safety year**: each month
  * of `year` read as its own month view reads it, folded by
  * `summarizeSafetyYear`, so the year is the sum of the twelve pages it
  * stands for. Months after `now` have nothing back and are not read. One
@@ -257,7 +261,7 @@ export async function getSafetyYear(
 export { canPersonViewShopReports, earliestReportedTripStart } from "@/features/reports/reporting";
 
 /**
- * **The safety page's figures for one period** (issue #2757): a year is the sum
+ * **The safety page's figures for one period**: a year is the sum
  * of its months, each read by its own rules (review F1); a month is read
  * directly. Then the period's incident reports as this reader may see them.
  */
@@ -276,4 +280,4 @@ export async function getSafetyPage(
   return { yearMonths, safety, incidents };
 }
 
-export { listStaffCredentials } from "@/db/staff-credentials";
+export { listStaffCredentials } from "@/db/accounts/staff-credentials";

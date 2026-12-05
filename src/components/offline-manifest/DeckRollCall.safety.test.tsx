@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { OfflineDeckRollCall } from "./DeckRollCall";
 import { controls, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";

@@ -7,8 +7,8 @@ import {
 
 /**
  * One section of the course editor, as the page placed it: open for what a
- * course page is edited for, or closed behind its name (visual review
- * 2026-10-24, A11). The page decides which, on the section's ref.
+ * course page is edited for, or closed behind its name. The page decides which, on the section's
+ * ref.
  */
 export type CourseSectionRef = EditorSectionRef & {
   /** Closed behind a disclosure that names it. */

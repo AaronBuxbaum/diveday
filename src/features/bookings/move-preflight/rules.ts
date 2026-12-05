@@ -1,6 +1,6 @@
 /**
- * Read-only advisory that composes the consequences of moving a departure
- * (issue #1203). It is not a mutation pre-check: gear races are enforced by
+ * Read-only advisory that composes the consequences of moving a departure.
+ * It is not a mutation pre-check: gear races are enforced by
  * `gear_reservations_no_overlap`, and `moveTrip` remains authoritative.
  *
  * Sections report told seats, reserved gear, paid orders, crew clashes or
@@ -67,7 +67,7 @@ export type MovePreflightFacts = {
    */
   crewAway: readonly string[];
   /**
-   * **Tight turnarounds** (issue #2141): live departures closer than the
+   * **Tight turnarounds**: live departures closer than the
    * minimum gap without overlapping, on the same hull or shared crew.
    * Information only; H-20260916-may-one-hull-carry's half-open overlap remains the clash rule.
    */
@@ -84,7 +84,7 @@ export type MoveTurnaround = {
   minutes: number;
 };
 
-/** The shop's minimum turnaround gap until it sets its own (Aaron, 2026-10-13). */
+/** The shop's minimum turnaround gap until it sets its own. */
 export const DEFAULT_MIN_TURNAROUND_MINUTES = 30;
 
 /** What the settings field accepts; zero turns the line off. */
@@ -102,7 +102,7 @@ export function parseMinTurnaroundMinutes(raw: string | null | undefined): numbe
 type Window = { startsAt: Date; endsAt: Date };
 
 /**
- * **The near miss** (issue #2141): the tightest gap, in whole minutes, between
+ * **The near miss**: the tightest gap, in whole minutes, between
  * any leg of the moved departure and any leg of another, when that gap is
  * under `minGapMinutes` — or null.
  *
@@ -179,7 +179,7 @@ export function composeMovePreflight(facts: MovePreflightFacts): MovePreflight {
   if (facts.boatClashes.length > 0) sections.push({ kind: "boat", clashes: facts.boatClashes });
   if (facts.crewClashes.length > 0) sections.push({ kind: "crew", clashes: facts.crewClashes });
   if (facts.crewAway.length > 0) sections.push({ kind: "crewAway", names: facts.crewAway });
-  // A turnaround informs about the squeeze but never blocks a move (#2141).
+  // A turnaround informs about the squeeze but never blocks a move.
   if (facts.turnarounds.length > 0) {
     sections.push({ kind: "turnaround", items: facts.turnarounds });
   }

@@ -22,7 +22,7 @@ paid date") makes a single dashboard incoherent — the numbers stop describing 
 
 - **One owner surface, `/shop/[shopSlug]/reports`** — a month view of four headline numbers
   (revenue collected, bookings, seat fill, waiver completion) plus a per-trip breakdown, with plain
-  prev/next month navigation (`?month=YYYY-MM`, reusing `src/lib/calendar.ts`). Server-rendered, no
+  prev/next month navigation (`?month=YYYY-MM`, reusing `src/lib/time/calendar.ts`). Server-rendered, no
   client JS.
 - **Everything is anchored to the trips that *departed* in the month**, in the shop's timezone. Fill
   rate, bookings, and waiver completion are intrinsic to those trips; **revenue is the money
@@ -33,8 +33,8 @@ paid date") makes a single dashboard incoherent — the numbers stop describing 
   headline percentages, empty-month null handling — is pure and DB-free in `src/features/reports/reporting/rules.ts`
   (`summarizeMonth`), exhaustively unit-tested. The three aggregate queries live in
   `src/features/reports/reporting/store.ts` (`getMonthlyReport`), which converts nothing about time — the route turns the
-  shop-local month into a UTC window with `src/lib/zoned.ts` and hands it two instants.
-- **Owner/manager only** (`canViewShopReports` in `src/lib/authz.ts`, delegating to the export
+  shop-local month into a UTC window with `src/lib/time/zoned.ts` and hands it two instants.
+- **Owner/manager only** (`canViewShopReports` in `src/lib/accounts/authz.ts`, delegating to the export
   predicate). Revenue is owner-grade information the daily crew has no reason to see; the page shows
   the same owner-only notice the export does when a captain or instructor lands on it.
 - **The demo is seeded with a realistic trailing quarter** so reporting is not hollow the first time

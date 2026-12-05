@@ -15,7 +15,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * asserts the sentence, and a shop reads
  * `{divemasters, plural, one {# divemaster} …}` on its own schedule board.
  * That happened at `boats.requestPlanCrewSuggestion` and
- * `schedule.builder.requestPlanPerson` (issue #606), where the first also used
+ * `schedule.builder.requestPlanPerson`, where the first also used
  * `st()` — which *does* format, and so threw on every board render outside
  * production, while production swallowed the error and printed the template.
  *

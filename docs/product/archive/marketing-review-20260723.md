@@ -29,7 +29,7 @@ shops"). They have to win the only three ways available to an unproven vendor:
 ## What is already right (keep it)
 
 - **The claims discipline.** Copy is constrained to shipped workflows, the price lives in one file
-  (`src/lib/marketing.ts`), offline claims use captain's words. This is rare and load-bearing —
+  (`src/lib/public-site/marketing.ts`), offline claims use captain's words. This is rare and load-bearing —
   every recommendation below stays inside it.
 - **The live demo as hero CTA.** For a vendor with no testimonials, "walk the day as the captain"
   is the single best trust device we own. Demo-first, trial-second is the correct CTA order.
@@ -141,9 +141,9 @@ push). Copy touching safety claims (readiness, manifest, medical) gets `dive-dom
 
 | # | Task | Size | Notes |
 | --- | --- | --- | --- |
-| M1 | ✅ *(shipped 2026-07-24)* **SEO substrate**: `metadataBase` + canonicals; page-level metadata for `/` (title leads with "dive shop software"); OG/Twitter images (generated, on-brand, both modes considered); `robots.ts` + `sitemap.ts`; `FAQPage` JSON-LD on `/pricing`, `SoftwareApplication` on `/` | S | Read the bundled Next docs (`node_modules/next/dist/docs/`) before touching metadata APIs — conventions differ from training data. Price in JSON-LD must read from `src/lib/marketing.ts` |
+| M1 | ✅ *(shipped 2026-07-24)* **SEO substrate**: `metadataBase` + canonicals; page-level metadata for `/` (title leads with "dive shop software"); OG/Twitter images (generated, on-brand, both modes considered); `robots.ts` + `sitemap.ts`; `FAQPage` JSON-LD on `/pricing`, `SoftwareApplication` on `/` | S | Read the bundled Next docs (`node_modules/next/dist/docs/`) before touching metadata APIs — conventions differ from training data. Price in JSON-LD must read from `src/lib/public-site/marketing.ts` |
 | M2 | ✅ *(shipped 2026-07-24; the deferred trial-start event landed with M8 on 2026-07-30)* **Demo CTA parity + funnel events**: demo CTA on `/product` and `/pricing`; Vercel Analytics custom events on demo entry, trial start, pricing view | S | Defines the measurement baseline before any copy changes, so Move 2 is testable |
-| M3 | ✅ *(shipped 2026-07-24)* **Home repositioning**: hero + section order tell try/run/leave; add a "Your data leaves with you" band (export ZIP + importer, factual); convert "early access" badge into the founding-shop offer | M | Claims limited to shipped behavior; price still only from `src/lib/marketing.ts` (H-20260724-public-founding-shop-price gate) |
+| M3 | ✅ *(shipped 2026-07-24)* **Home repositioning**: hero + section order tell try/run/leave; add a "Your data leaves with you" band (export ZIP + importer, factual); convert "early access" badge into the founding-shop offer | M | Claims limited to shipped behavior; price still only from `src/lib/public-site/marketing.ts` (H-20260724-public-founding-shop-price gate) |
 | M4 | ✅ *(shipped 2026-07-24)* **Objection FAQ**: add the deal-killer questions (new-vendor/data exit, PADI, POS concession, switching cost, founding-shop terms) to `/pricing`; concede POS and agency sync plainly | S | The honest-no answers are the trust device; `dive-domain-expert` for cert/medical wording |
 | M5 | ✅ *(shipped 2026-07-24)* **Product page truth pass**: scope the hero claim to booking→head-count; add the diver arc (night-before brief, recap) as a marketing moment; demo CTA | S | |
 | M6 | ✅ *(shipped earlier — see shipped.md)* **"Switching from EVE" guide** at `/switching/eve`: incumbent export click-path, honesty table from the importer ADR, importer walkthrough, demo CTA; sitemap + metadata | M | Template for the series; factual, sourced, no disparagement beyond documented fact |
@@ -152,7 +152,7 @@ push). Copy touching safety claims (readiness, manifest, medical) gets `dive-dom
 
 **Human gate (not an agent task):** the price number and terms remain provisional until H-20260724-public-founding-shop-price is
 decided ([human-decisions/](../human-decisions/README.md)); nothing above publishes the price anywhere
-new outside `src/lib/marketing.ts` rendering.
+new outside `src/lib/public-site/marketing.ts` rendering.
 
 **Measure**: after M2, watch demo-entry rate and demo→trial rate per page; revisit this assessment
 when either rival ships a response (DiveAdmin bulk export/webhooks; any DiveShop360 API) or when

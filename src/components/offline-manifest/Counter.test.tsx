@@ -7,7 +7,7 @@ import {
   appendOfflineRollCall,
   loadOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
 let searchParams = new URLSearchParams();
@@ -15,14 +15,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => searchParams,
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   // The real class, not a stand-in: the view branches on
   // `error instanceof OfflineManifestError` and then on `error.code`, so a
   // duplicate declared here would make every refusal fall through to the
   // generic message and the copy tests below would assert nothing.
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -224,7 +224,7 @@ describe("OfflineManifestView — the counter", () => {
 
   /**
    * **A seat the desk released gets no control either, and for the other
-   * reason** (#1705). `bookings.status` is `no_show`, so `checkInBooking`
+   * reason**. `bookings.status` is `no_show`, so `checkInBooking`
    * answers `not_bookable` the moment the batch reaches signal — and the
    * sentence the row then wore said the booking was cancelled, which is not
    * what happened to it. Nobody cancelled anything: the diver did not turn up
@@ -274,7 +274,7 @@ describe("OfflineManifestView — the counter", () => {
 
 /**
  * **What the counter says when it is not simply working** — the three readings
- * a domain review found the first cut telling short (2026-09-07): a refusal
+ * a domain review found the first cut telling short: a refusal
  * with no name on it, a saved answer wearing no "when saved", and a flat list
  * that buried the work.
  */
@@ -323,7 +323,7 @@ describe("OfflineManifestView — the counter's harder readings", () => {
   });
 
   /**
-   * **One code, two events, and the sentence says both** (#1705).
+   * **One code, two events, and the sentence says both**.
    * `checkInBooking` answers `not_bookable` for a cancelled seat *and* for one
    * the desk released, and this is the reading the released case actually
    * reaches: the copy was saved at 07:05 with the seat still on the list, the
@@ -351,7 +351,7 @@ describe("OfflineManifestView — the counter's harder readings", () => {
   /**
    * A reading that came off the saved copy is the copy talking. The page's
    * banner says once that this is a saved copy and when it was saved, so the
-   * row says "Checked in" and nothing more (visual review 2026-10-24, B01).
+   * row says "Checked in" and nothing more.
    */
   it("says a saved check-in plainly, the banner carrying the copy's age", async () => {
     const envelope = richEnvelope("trip-1");
@@ -432,7 +432,7 @@ describe("OfflineManifestView — the counter's harder readings", () => {
   });
 
   /**
-   * `counterIsDone`'s other half (#1705): the counter is as finished with a
+   * `counterIsDone`'s other half: the counter is as finished with a
    * released seat as with a receipt, so that sinks too. Keyed off `settled`
    * alone, the one row on the screen with no tap left on it sat at the top of
    * the working list — a name in a queue of names needing nothing, which is

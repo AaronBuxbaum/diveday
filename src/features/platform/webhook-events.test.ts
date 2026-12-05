@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
-import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { editTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import {

@@ -5,10 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { presenceText } from "@/i18n/presence-labels";
-import { depthAdvisoryIn } from "@/lib/findings";
-import type { TripManifest } from "@/lib/manifests";
-import { isDiver } from "@/lib/participant-types";
-import { shopPath } from "@/lib/staff-notices";
+import { depthAdvisoryIn } from "@/lib/boarding/findings";
+import type { TripManifest } from "@/lib/boarding/manifests";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { DiveParticipationControl } from "./DiveParticipationControl";
 import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
@@ -62,7 +62,7 @@ export function DiverRowPanel({
   } = context;
   const { rc, rowState, blockedAtDock, capsuleKind, medicalHoldInPanel } = state;
   const depthAdvisory = depthAdvisoryIn(diver.advisories);
-  // No box round the whole panel any more (visual review 2026-10-24, B08):
+  // No box round the whole panel any more:
   // the emergency contact alone sits in the card, and the one roll-call step
   // stands at the sheet's foot, outside it.
   return (
@@ -107,7 +107,7 @@ export function DiverRowPanel({
           <hr className="mt-0 mb-3 border-border" />
         </>
       ) : null}
-      {/* **A medical hold the capsule lost** (#2380): after a dive, a
+      {/* **A medical hold the capsule lost**: after a dive, a
         diver boarded over a medical blocker whose row went to a
         louder fact keeps the blocker's sentence here. Warning tone
         like the capsule it would have worn — the red is the dock's
@@ -137,7 +137,7 @@ export function DiverRowPanel({
           <span>{depthWarningText(t, depthAdvisory)}</span>
         </p>
       ) : null}
-      {/* **The diver's medical alert for the crew** (issue #2960, H-20261023-medical-alert-for-the),
+      {/* **The diver's medical alert for the crew** (H-20261023-medical-alert-for-the),
         above the contact facts it sits beside in an emergency: the words
         behind a recorded tap for the owner, a manager and crew a manager put
         on this departure, and for anyone else who can read them and whom to
@@ -204,7 +204,7 @@ export function DiverRowPanel({
           </li>
         ) : null}
       </ul>
-      {/* **Dived or sat out** (issue #4307), for the dive this count follows:
+      {/* **Dived or sat out**, for the dive this count follows:
         a note beside the count, never part of it. Not at the dock, not on
         paper, not for a rider or snorkeler, and not on a closed cancelled
         departure. */}
@@ -251,7 +251,7 @@ export function DiverRowPanel({
         — retracting a mark may never be harder than making
         one, and asserting aboard over a missing mark is not a
         thumb-under-a-list act). */}
-      {/* No roll-call control at all on a closed cancelled departure (#2285). */}
+      {/* No roll-call control at all on a closed cancelled departure. */}
       {rowState.notBackAboard && !rollCallClosed ? (
         <RollCallBackAboardControl
           kind="diver"
@@ -264,7 +264,7 @@ export function DiverRowPanel({
         />
       ) : null}
       {/* **The owners told now, and the report, from the row that raised
-        it** (safety sheet 2026-10-15, item 2; issue #2694): the alert and the
+        it**: the alert and the
         one report for this missing diver while marked not back aboard, and
         Found once marked back. Only for those who may start a report. */}
       <MissingDiverControls

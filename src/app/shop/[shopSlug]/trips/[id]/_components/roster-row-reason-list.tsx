@@ -62,8 +62,8 @@ export function rowReasonList(seat: RowReasonListInput) {
     );
   /**
    * **Work**: the fix for everything this seat still owes, behind the row's
-   * own mark — the sentences themselves are the reason lines under the name
-   * (owner, 2026-10-05). Membership is decided by the kind of thing, never
+   * own mark — the sentences themselves are the reason lines under the name.
+   * Membership is decided by the kind of thing, never
    * by its current value, so a control can never leave from under the
    * finger that used it: payment, the contact form and the notes stay put in
    * both states, and a form that just answered holds its row open.

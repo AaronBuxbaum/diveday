@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
-import type { BlowoutDiverState } from "@/db/blowouts";
 import type { PaymentStatus } from "@/db/schema";
+import type { BlowoutDiverState } from "@/db/trips/blowouts";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { formatDateTimeTz } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 import { RecoveryFollowUp } from "./RecoveryFollowUp";
 
@@ -94,7 +94,7 @@ export function RecoveryGroups({
                     // the name's `RowLink` overlay positions against its
                     // `relative`: the name is the row's one door, and it was a
                     // 17–37px target (K-322). `clip={false}` keeps that overlay
-                    // row-wide (a clipping cell bounds it to itself, #1989), and
+                    // row-wide (a clipping cell bounds it to itself), and
                     // `break-words` wraps the name the dropped clip no longer cuts.
                     <Tr key={diver.id}>
                       <Td clip={false} align="baseline" className="break-words text-base">

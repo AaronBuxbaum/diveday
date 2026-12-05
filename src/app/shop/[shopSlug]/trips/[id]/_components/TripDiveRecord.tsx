@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS } from "@/lib/clock";
-import { scopedHash } from "@/lib/element-id";
-import { utcToWallTime } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
+import { scopedHash } from "@/lib/trips/element-id";
 import { ExecutedDiveLog } from "../manifest/_components/ExecutedDiveLog";
 import { executedDiveLogView } from "../manifest/_components/executed-dive-copy";
 import { manifestSpecies } from "../manifest/_components/manifest-species";

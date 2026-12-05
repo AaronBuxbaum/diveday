@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
-import { getBookingReadiness, upsertTripRequirements } from "@/db/readiness";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { notificationDeliveries, shops } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 // The week-out reminder is a Features switch; the night-before one is safety
-// and always sends (ADR 20261005-optional-shop-features, amendment 2026-10-23).
+// and always sends (ADR 20261005-optional-shop-features).
 // Off silences only the plain hello: a diver with something still to finish
-// hears a week out either way (review 2026-10-23, item 2).
+// hears a week out either way.
 
 const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;

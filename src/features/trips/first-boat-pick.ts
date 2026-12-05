@@ -1,4 +1,4 @@
-import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 
 /**
  * The slug of the shop's "Easygoing reef" word (`trip_lenses.slug`). A lens is
@@ -31,7 +31,7 @@ function isGentle(candidate: FirstBoatCandidate): boolean {
 }
 
 /**
- * **A good first boat after a refresher** (issue #4898): the earliest public
+ * **A good first boat after a refresher**: the earliest public
  * departure that starts after the session ends, has a seat left, is not a
  * course session, and is easygoing by the shop's own tag or beginner ratings.
  * Null when nothing qualifies, and the page then says nothing.

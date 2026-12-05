@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { collectionEntries, orders } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { shopDaysBounds } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDaysBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordedPurchaseDay } from "./day-summary";

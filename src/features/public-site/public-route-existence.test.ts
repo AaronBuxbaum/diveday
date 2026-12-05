@@ -4,8 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { courses, diveSites, shops, trips } from "@/db/schema/index";
-import { createTrip, setTripStatus } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { createTrip, setTripStatus } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { publicRouteLookup } from "./public-route-existence";
 import type { PublicRouteQuery } from "./public-route-shape";
@@ -91,7 +91,7 @@ describe("publicRouteLookup", () => {
   it("answers a malformed shape with the one read that frames it", async () => {
     // A segment no shop could have minted needs no query to be refused. The
     // shop under it is a different question, and the refusal is framed as that
-    // shop's (issue #765), so the shop read is made — once, here, rather than
+    // shop's, so the shop read is made — once, here, rather than
     // by a second call from the proxy.
     const counting = countingDb(ctx.db);
     await expect(
@@ -147,7 +147,7 @@ describe("publicRouteLookup", () => {
    * That is closed now, one layer up: this module still does not *apply*
    * `isActive` — the row exists either way and the page is the one that decides
    * who may read it — it **reports** the flag, and `src/proxy.ts` refuses a
-   * reader carrying no signed preview (issue #1735). The module header
+   * reader carrying no signed preview. The module header
    * summarizes the capability requirement, page recheck, bookmark limitation,
    * and why session-cookie heuristics cannot establish live shop staff.
    */

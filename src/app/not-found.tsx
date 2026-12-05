@@ -21,16 +21,16 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { isStaff, staffDestinationGates } from "@/lib/authz";
-import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/embed-routes";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/public-site/embed-routes";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicSchedulePath,
   shopSlugFromPublicPath,
-} from "@/lib/public-routes";
-import { shopSwitchesOn } from "@/lib/shop-features";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/public-site/public-routes";
+import { shopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { LazyStaffActivity } from "./LazyStaffActivity";
 
 /**
@@ -167,7 +167,7 @@ function DiveDayNotFound({ locale, isShell }: { locale: Locale; isShell?: boolea
 /**
  * The staff refusal: the same heading as DiveDay's, in the staff bundle, one
  * door to Today, and the ⌘K search under it, so a dead link is a door rather
- * than a dead end (UX review 2026-10-10, item 38). No sentence under the
+ * than a dead end. No sentence under the
  * heading: "check the address" is advice for someone who typed a URL, and a
  * staffer arrives here by a link.
  *

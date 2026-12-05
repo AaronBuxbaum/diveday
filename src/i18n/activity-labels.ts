@@ -1,19 +1,19 @@
-import { activityParams, isActivityCode } from "@/lib/activity";
-import type { CatchUpGroup, CatchUpKind } from "@/lib/catch-up";
-import { cachedListFormat } from "@/lib/intl-cache";
+import type { CatchUpGroup, CatchUpKind } from "@/lib/day/catch-up";
+import { activityParams, isActivityCode } from "@/lib/records/activity";
 import type {
   ReviewModerationLineCode,
   ShopActivityKind,
   ShopActivitySource,
   TripChangeLineCode,
-} from "@/lib/shop-activity";
+} from "@/lib/shop-setup/shop-activity";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
  * **The trail, put into words.**
  *
  * `activity_events` rows hold a code and the names the sentence needs
- * (`src/lib/activity.ts`); this is the one place those become a sentence a
+ * (`src/lib/records/activity.ts`); this is the one place those become a sentence a
  * staffer reads. Before issue #1655 the sentence was built in `src/db` and
  * printed verbatim, so the shop's whole history read English whichever language
  * the staffer had chosen — on a surface a Spanish-speaking shop reads all day.
@@ -58,7 +58,7 @@ const TRIP_CHANGE_LINE_KEYS: Record<TripChangeLineCode, StaffMessageKey> = {
 };
 
 /**
- * **A line of the shop's activity log** (`src/db/shop-activity.ts`), in words.
+ * **A line of the shop's activity log** (`src/db/day/shop-activity.ts`), in words.
  *
  * An `activity_events` line is the trail's own sentence, exactly as the
  * departure and the diver record read it. The other two trails store a code
@@ -90,8 +90,8 @@ export const SHOP_ACTIVITY_KIND_KEYS: Record<ShopActivityKind, StaffMessageKey> 
 };
 
 /**
- * The catch-up strip's words (issues #1202 and #1187, delight report D42):
- * one key per sentence a desk line feeds (`src/lib/catch-up.ts`), in the
+ * The catch-up strip's words:
+ * one key per sentence a desk line feeds (`src/lib/day/catch-up.ts`), in the
  * `manifest` namespace the strip renders in.
  */
 const CATCH_UP_KEYS = {

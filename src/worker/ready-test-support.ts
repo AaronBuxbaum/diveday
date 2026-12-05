@@ -1,7 +1,7 @@
 // Shared fixtures for the readiness worker's tests: the live page a navigation
 // returns, and the snapshot the server answers when the worker asks for one.
 import { vi } from "vitest";
-import type { ReadySnapshot } from "@/lib/ready-offline";
+import type { ReadySnapshot } from "@/lib/boarding/ready-offline";
 
 export const NOW = 1_800_000_000_000;
 export const DAY_MS = 24 * 60 * 60 * 1000;

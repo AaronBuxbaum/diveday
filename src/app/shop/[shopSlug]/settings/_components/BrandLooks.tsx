@@ -1,10 +1,10 @@
 "use client";
 
 import { ChoiceFieldset } from "@/components/ui/form";
-import { BRAND_DISPLAY_FONTS, BRAND_LOOKS, brandDisplayFontFamily } from "@/lib/brand";
+import { BRAND_DISPLAY_FONTS, BRAND_LOOKS, brandDisplayFontFamily } from "@/lib/shop-setup/brand";
 
 /**
- * Ready-made looks for the storefront (#4824): one tap fills the brand colour
+ * Ready-made looks for the storefront: one tap fills the brand colour
  * and the headline face, and Save stores them like any hand-picked pair. The
  * two fields are plain form controls, so a look writes into them the way a
  * person would (the colour field is controlled, hence the `input` event).

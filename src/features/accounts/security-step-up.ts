@@ -1,8 +1,9 @@
 /** A step-up's purpose, its return path and its challenge link; whether a session holds one is `hasRequiredStepUp` in `src/features/accounts/step-up.ts`. */
-import type { StepUpPurpose } from "@/lib/security-step-up";
-import { noticeUrl, safeShopReturnPath, shopPath } from "@/lib/staff-notices";
 
-export type { StepUpPurpose } from "@/lib/security-step-up";
+import type { StepUpPurpose } from "@/lib/accounts/security-step-up";
+import { noticeUrl, safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
+
+export type { StepUpPurpose } from "@/lib/accounts/security-step-up";
 
 export function isStepUpPurpose(value: string | null | undefined): value is StepUpPurpose {
   return value === "money" || value === "export" || value === "backup" || value === "security";

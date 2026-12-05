@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { QUIET_ACTION } from "../trip-ink";
 import type { PhaseRecordContext } from "./WaterPhase";
 

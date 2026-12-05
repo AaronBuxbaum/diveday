@@ -1,6 +1,6 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatTime, formatWeekday } from "@/lib/format";
-import { CLOCK_PHASES, type ClockPhase, type PhaseWhen } from "@/lib/trip-clock";
+import { formatTime, formatWeekday } from "@/lib/time/format";
+import { CLOCK_PHASES, type ClockPhase, type PhaseWhen } from "@/lib/trips/trip-clock";
 
 /** The phase strip's words, worded once on the server (a staff component takes its words as props). */
 export type PhaseStripCopy = {

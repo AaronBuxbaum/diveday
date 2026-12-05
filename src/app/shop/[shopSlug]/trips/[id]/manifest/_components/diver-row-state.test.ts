@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 import { diverRowState } from "./diver-row-state";
 
@@ -150,7 +150,7 @@ describe("diverRowState's gate", () => {
 });
 
 /**
- * **The desk's check-in on the dock row** (fourth review, item 15). The
+ * **The desk's check-in on the dock row**. The
  * gangway's question is who is still to come; the desk already answered it for
  * the divers it checked in. Only at the dock, only until the crew records its
  * own word, and never for a seat the desk wrote off.

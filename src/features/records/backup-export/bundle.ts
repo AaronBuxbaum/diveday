@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
-import { recordMedicalAnswersExported } from "@/db/operations";
+import { recordMedicalAnswersExported } from "@/db/platform/operations";
 import {
   type FeedLabels,
   feedDocument,
@@ -12,7 +12,7 @@ import {
   exportMediaFiles,
   fetchExportPhotos,
   zipExportBundle,
-} from "@/lib/export";
+} from "@/lib/records/export";
 
 /**
  * One shop's backup bundle: the same zip the staff export download produces
@@ -41,7 +41,7 @@ export type BuildBackupBundleInput = {
   /**
    * The staffer who pressed "Test backup". The bundle hands out every release's
    * medical answers, so each diver's trail gets the same line the download
-   * route writes (issue #2618), before anything is assembled.
+   * route writes, before anything is assembled.
    */
   readerPersonId?: string;
   /** Used for the photo fetches, so tests own all I/O. */
@@ -56,7 +56,7 @@ export type BuildBackupBundleResult =
       mediaComplete: boolean;
       /**
        * Whose medical answers the bundle carries. A scheduled run writes its
-       * system lines from these once the upload has landed (#3871): the line
+       * system lines from these once the upload has landed: the line
        * says the answers were sent, so it is written only when they were.
        */
       medicalAnswerPersonIds: readonly string[];

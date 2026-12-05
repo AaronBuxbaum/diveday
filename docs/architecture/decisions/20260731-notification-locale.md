@@ -9,10 +9,10 @@
 [20260730-staff-copy-localization](20260730-staff-copy-localization.md) localized every page a
 diver or staff member renders in a browser. Asked directly "have we ensured no hardcoded English
 in messages coming from the backend and displayed to the user?", the honest answer was no: every
-transactional email `src/lib/notifications/email.ts` sends (13 templates — booking confirmation,
+transactional email `src/lib/messages/notifications/email.ts` sends (13 templates — booking confirmation,
 waiver request, trip reminders, recap, account lifecycle, staff invite, …) and the pre-trip SMS
 `src/features/messages/reminders.ts` composes are hardcoded English, with every date/time formatted against a
-literal `"en-US"`. `src/lib/readiness-summary.ts`'s `REMINDER_ACTION` map already carried an
+literal `"en-US"`. `src/lib/boarding/readiness-summary.ts`'s `REMINDER_ACTION` map already carried an
 honest comment flagging this as deferred, separate work — this ADR is that work.
 
 The reason it was deferred rather than swept in with the page-level work: **there is no
@@ -39,7 +39,7 @@ fetch) the shop row, so this is one more field alongside `shopName`/`timezone`, 
 deliberate, narrow exception to "`src/lib`/`src/db` return codes, `src/app`/`src/components` choose
 words": these two are the *terminal* renderer for their content — there is no downstream React
 component that picks words for an email body or an SMS payload, so the translation has to happen
-here or nowhere. `src/lib/notifications/night-before-brief.ts` (the brief text shared by both channels) follows
+here or nowhere. `src/lib/messages/notifications/night-before-brief.ts` (the brief text shared by both channels) follows
 the same rule for the same reason. `email.ts` and `night-before-brief.ts` carry an
 `// i18n-exempt-file` marker pointing at this ADR — `email.ts`'s `text`/`html` return fields are
 exactly the property-name shape `check-domain-strings.mjs` watches for, and would otherwise read as

@@ -1,21 +1,21 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifest } from "@/db/manifests";
 import { rollCallEvents, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
-import { editTripSection, getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { editTripSection, getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { buildOfflineManifestCopies } from "./index";
 
 /**
- * The offline recovery drill (issue 4787), on a real PostgreSQL server.
+ * The offline recovery drill, on a real PostgreSQL server.
  *
  * A restore is simulated the way a point-in-time branch behaves: every table is put back to the
  * rows it held at the backup instant, in one step, while the "device" keeps what it captured after
@@ -28,7 +28,7 @@ import { buildOfflineManifestCopies } from "./index";
  * (stopping old writers, erasure and access history), which the runbook keeps as a stop.
  */
 vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
@@ -36,7 +36,7 @@ vi.mock("@/db/client", async (original) => ({
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("@/app/api/offline-manifests/sync/route");

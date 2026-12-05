@@ -1,20 +1,24 @@
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
-// **The leaf, not `@/lib/readiness`.** This is the only *value* this module
+import type {
+  ReadinessBlocker,
+  ReadinessBlockerCode,
+  ReadinessStatus,
+} from "@/lib/boarding/readiness";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+// **The leaf, not `@/lib/boarding/readiness`.** This is the only *value* this module
 // takes from that side of the app, and taking it from the barrel held the
 // waiver and medical copy in the first load of both public diver pages
-// (issue #1354). The types below erase, so they cost nothing wherever they
+//. The types below erase, so they cost nothing wherever they
 // come from -- the import that matters is the one on the line above them.
 import {
   type CertificationLevel,
   REQUIRABLE_CERTIFICATION_LEVELS,
   type RequirableCertificationLevel,
-} from "@/lib/certification-levels";
-import type { Copy } from "@/lib/copy";
-import type { DiveRecencyBand } from "@/lib/dive-recency";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { firstNameOf } from "@/lib/person-name";
-import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "@/lib/readiness";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
+} from "@/lib/certifications/certification-levels";
+import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
+import { firstNameOf } from "@/lib/people/person-name";
+import type { Copy } from "@/lib/platform/copy";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
@@ -75,7 +79,7 @@ export const CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, StaffMessageKe
  *
  * Built from `REQUIRABLE_CERTIFICATION_LEVELS` rather than by filtering
  * `CERTIFICATION_LEVEL_KEYS` at the two `<select>`s, so "what a shop may demand"
- * has one answer and it is the domain layer's (`src/lib/readiness.ts`). The map
+ * has one answer and it is the domain layer's (`src/lib/boarding/readiness.ts`). The map
  * above stays whole because a *held* Divemaster card still has to render.
  */
 export const REQUIRABLE_CERTIFICATION_LEVEL_KEYS: readonly (readonly [
@@ -138,7 +142,7 @@ export type CertificationSummaryShape = {
   /**
    * The highest level on a card the shop has verified. `level` is not checked
    * unless it is this one: a card a staffer typed and nobody verified carries
-   * no self-declared stamp, and must not read as a card the shop holds (#2428).
+   * no self-declared stamp, and must not read as a card the shop holds.
    */
   verifiedLevel: CertificationLevel | null;
   /**
@@ -497,7 +501,7 @@ export function readinessBlockerText(t: StaffTranslator, blocker: ReadinessBlock
 
 /**
  * **The words a refused sale gets, driven by which requirement actually
- * failed** (`TripAdmissionRefusal`, src/lib/trip-admission.ts: the ladder's
+ * failed** (`TripAdmissionRefusal`, src/lib/bookings/trip-admission.ts: the ladder's
  * blockers at the sale threshold). Its own sentences rather than
  * `readinessBlockerText`, because the remedy differs: at the sale the fix for a
  * level is another trip or the course, never "add a card".

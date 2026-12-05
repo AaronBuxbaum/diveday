@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { orders, people, personRoles, shops } from "@/db/schema";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -13,8 +13,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Record payment, demo and real** (market sheet 2026-10-22, item 6; issue
- * #3030). Cash and the card machine are held eight seconds with Undo
+ * **Record payment, demo and real** (market sheet 2026-10-22). Cash and the card machine are held
+ * eight seconds with Undo
  * (`holdCounterPaymentAction`) and recorded on release: locally on a demo
  * shop, where the Stripe path is never called, and through Stripe on a real
  * one. A room charge records on its confirm and stays refused on a demo, with
@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -42,12 +42,12 @@ vi.mock("@/features/accounts/security-step-up", () => ({
 vi.mock("@/features/shop-setup/integrations", () => ({
   dispatchIntegrationsAfterResponse: vi.fn(),
 }));
-vi.mock("@/db/shop-activity", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/shop-activity")>();
+vi.mock("@/db/day/shop-activity", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/day/shop-activity")>();
   return { ...actual, recordShopActivity: vi.fn() };
 });
-vi.mock("@/db/orders", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/orders")>();
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return {
     ...actual,
     recordPaymentOnOpenOrder: vi.fn(),
@@ -58,7 +58,9 @@ vi.mock("@/db/orders", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } = await import("@/db/orders");
+const { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } = await import(
+  "@/db/money/orders"
+);
 const { holdCounterPaymentAction, recordRoomChargeAction, settledCounterPaymentHrefAction } =
   await import("./counter-actions");
 const { releaseHeldSendAction, undoHeldSendAction } = await import("@/app/actions/held-sends");
@@ -129,7 +131,7 @@ describe("record payment on a demo shop", () => {
         orderId,
         actorPersonId: personId,
         collection,
-        // The tap's time, not the release's (review of PR 3061).
+        // The tap's time, not the release's.
         paidAt: expect.any(Date),
       });
       expect(recordPaymentOnOpenOrder).not.toHaveBeenCalled();

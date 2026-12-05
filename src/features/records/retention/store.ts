@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, lt, or, SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountPasskeyChallenges,
   accountSessions,
@@ -44,10 +44,10 @@ import {
   weeklyDigestSends,
   whatsAppDeliveredUsage,
 } from "@/db/schema/index";
-import { DESK_ONLY_CODES } from "@/lib/activity";
-import { purposesNaming } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { purposesNaming } from "@/lib/accounts/capabilities";
+import { log } from "@/lib/platform/log";
+import { DESK_ONLY_CODES } from "@/lib/records/activity";
+import { nowDate } from "@/lib/time/clock";
 import {
   ACCOUNT_TOKEN_RETENTION_DAYS,
   deskLineRetentionCutoff,
@@ -324,7 +324,7 @@ export const PRUNE_ARMS = {
     clock: notificationDeliveries.attemptedAt,
   },
   // The trail's three years, and a desk-only line's thirty days
-  // (`activityRetentionDays`, issue #2701): both on the line's own time.
+  // (`activityRetentionDays`): both on the line's own time.
   activity_events: {
     from: activityEvents,
     id: activityEvents.id,
@@ -360,7 +360,7 @@ export const PRUNE_ARMS = {
     id: shopContactEmailConfirmationTokens.id,
     clock: shopContactEmailConfirmationTokens.expiresAt,
   },
-  // The links mailed to a shop's own addresses (issue #3721), from
+  // The links mailed to a shop's own addresses, from
   // `issued_at`: the shore contact's confirm link (which expires in days) and
   // the stop links (which never do); they hold the address. The Monday
   // email's opt-out links age out with the send claims they used to live on
@@ -390,7 +390,7 @@ export const PRUNE_ARMS = {
       "diver_session",
     ]),
   },
-  // Booking links (H-20260916-far-deletion-promise-reach, issue #1726), on the same clock as the two token
+  // Booking links (H-20260916-far-deletion-promise-reach), on the same clock as the two token
   // arms above. `expires_at` only, never `revoked_at`: a revoked link can still
   // be inside its own life, and an unexpired row is never eligible whatever
   // else is true of it.
@@ -474,7 +474,7 @@ export const PRUNE_ARMS = {
   // Finished sends only, on the instant they were finished. `sent`, or
   // `failed` with the payload already cleared: a parked
   // `sealed_payload_unreadable` row keeps its payload while the drain may still
-  // offer it, so it never matches (`drainableStatus`, src/db/notifications.ts).
+  // offer it, so it never matches (`drainableStatus`, src/db/messages/notifications/drain-checks.ts).
   // A `queued` or `processing` row is someone's work in flight and never
   // matches either.
   notification_send_queue: {

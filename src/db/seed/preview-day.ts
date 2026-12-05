@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
-import { realignTripLinkExpiry } from "@/db/booking-capabilities";
+import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import {
   boats,
@@ -13,14 +13,14 @@ import {
   tripStageEvents,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { nowDate } from "@/lib/clock";
+import { liveTrip } from "@/db/trips/trips-live";
+import { nowDate } from "@/lib/time/clock";
 import {
   shiftInstantByWallTimeDelta,
   utcToWallTime,
   wallTimeDeltaMs,
   wallTimeToUtc,
-} from "@/lib/zoned";
+} from "@/lib/time/zoned";
 
 /**
  * **A preview's own day** (ADR 20261125-previews-wear-the-prospects-day): a

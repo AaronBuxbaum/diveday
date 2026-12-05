@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { canPersonManageOrders } from "@/db/authz";
+import { canPersonManageOrders } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   type CounterCollection,
   type CreateOrderOutcome,
@@ -11,8 +13,10 @@ import {
   recordCounterOrder,
   voidOrder,
   voidPaidCounterOrder,
-} from "@/db/orders";
-import { queryAll } from "@/db/query-helpers";
+} from "@/db/money/orders";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   type CustomerGearNotice,
   type CustomerGearNoticeChannelValue,
@@ -30,28 +34,7 @@ import {
   workOrderItems,
   workOrders,
 } from "@/db/schema/index";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
-import { type CalendarDate, calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { type CourtesyProvider, sendCourtesyMessage } from "@/lib/notifications/courtesy";
-import {
-  type NotificationDelivery,
-  type NotificationProvider,
-  publicAppUrl,
-  recipientLocale,
-} from "@/lib/notifications/index";
-import type { CustomerGearPiece } from "@/lib/notifications/kinds";
-import {
-  type SmsProvider,
-  smsProviderFromEnvironment,
-  smsRecipient,
-} from "@/lib/notifications/sms";
-import { gearServiceDueText, workOrderReadyText } from "@/lib/notifications/work-order-emails";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
 import {
   customerGearDueDates,
   serviceReminderIsDue,
@@ -59,8 +42,29 @@ import {
   workOrderBillAllowsAnother,
   workOrderIsPastPromise,
   workOrderIsUncollected,
-} from "@/lib/work-order-follow-up";
-import type { WorkOrderStatus } from "@/lib/work-orders";
+} from "@/lib/gear/work-order-follow-up";
+import type { WorkOrderStatus } from "@/lib/gear/work-orders";
+import {
+  type CourtesyProvider,
+  type CustomerGearPiece,
+  gearServiceDueText,
+  type NotificationDelivery,
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+  type SmsProvider,
+  sendCourtesyMessage,
+  smsProviderFromEnvironment,
+  smsRecipient,
+  workOrderReadyText,
+} from "@/lib/messages/notifications";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
+import {
+  type CalendarDate,
+  calendarDateInTimezone,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * What the bench tells a customer and the money it raises (ADR
@@ -70,7 +74,7 @@ import type { WorkOrderStatus } from "@/lib/work-orders";
  * Every message goes through the same picker every other diver message does:
  * email when the customer has an address (the tracked channel), otherwise a
  * text over the shop's own WhatsApp or platform SMS
- * (`src/lib/notifications/courtesy.ts`). One message per event, never both.
+ * (`src/lib/messages/notifications/courtesy.ts`). One message per event, never both.
  */
 
 export type FollowUpProviders = {
@@ -346,8 +350,8 @@ export type BillWorkOrderOutcome =
 
 /**
  * **Send the bill**: one Stripe order built from the ticket's parts and labor,
- * through `createOrder` — never a parallel billing path (owner decision
- * 2026-10-08, ADR 20260719-stripe-connect-orders). `createOrder` keeps every
+ * through `createOrder` — never a parallel billing path (ADR 20260719-stripe-connect-orders).
+ * `createOrder` keeps every
  * rule it has: owner or manager only, the shop's currency, its line limits, a
  * connected account, a customer with an address.
  *
@@ -629,7 +633,7 @@ export type ServiceReminderRunSummary = {
   /** Live customer pieces with a due date inside the window, before any rule. */
   scanned: number;
   sent: number;
-  /** Due, and waiting for the shop's own daytime (`src/lib/send-window.ts`). */
+  /** Due, and waiting for the shop's own daytime (`src/lib/messages/send-window.ts`). */
   held: number;
   /** Already reminded about this date, reminders off, or on the bench right now. */
   skipped: number;
@@ -649,7 +653,7 @@ export type SendServiceRemindersOptions = FollowUpProviders & {
 /**
  * **Service-due reminders**: every customer piece with a date coming up in
  * the next month gets one message about it, through the channel picker,
- * across every shop (owner decision 2026-10-08).
+ * across every shop.
  *
  * Once per piece per clock per date, held by the database: the notice row is
  * claimed on that triple, which is unique, before any provider is called, so a

@@ -22,13 +22,13 @@ import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
  * So a row is **the time, the title, and one meta line** — course session,
  * where it goes, what it asks of you — with the seat state and the price as the
  * row's trailing facts. A photo and one evidence-backed fact may follow: posted conditions for the next
- * 48 hours, otherwise one recent sighting (#4377, approved 2026-11-12).
+ * 48 hours, otherwise one recent sighting (approved 2026-11-12).
  *
  * Two things the row keeps that look like detail and are not. **"+ 1 more dive
  * site"** rides the site fragment, because a two-tank day showing one site is
  * otherwise a discrepancy rather than a published plan. And **"Above your
  * level"** rides the requirement fragment, because the dimming beside it is
- * colour alone until a word names it (WCAG 1.4.1, issue #696).
+ * colour alone until a word names it (WCAG 1.4.1).
  *
  * The labels went with the lines. "Certification · Open Water or higher" reads
  * as a caption on a form; "Open Water or higher" is the fact, and
@@ -82,7 +82,7 @@ export type WeekLedgerRow = {
   /**
    * The boat left earlier today. The ledger folds a day's departed boats into
    * one line under its heading, so the list opens at the next boat a diver can
-   * still book (#4929).
+   * still book.
    */
   departed?: boolean;
 };
@@ -194,7 +194,7 @@ export function WeekLedger({
 }
 
 /**
- * **A day's departed boats, folded into one quiet line** (#4929). Boats that
+ * **A day's departed boats, folded into one quiet line**. Boats that
  * left this morning are not a choice any more, and three gray rows each saying
  * "already sailed" filled a phone's first screen. A native `<details>`, so it
  * opens without JavaScript, and the rows stay reachable inside it for the diver
@@ -242,7 +242,7 @@ function DepartedFold({
  * fill has room and its words stay on the column; from `sm` it sits on the
  * column with 16px inside. Its `py-4 sm:py-5` is the room the list hands back
  * below itself. Time and price stay on their own lines until `lg`: at 640px
- * their fixed rails plus a photo left about 41px for the title (#4377).
+ * their fixed rails plus a photo left about 41px for the title.
  */
 export const WEEK_ROW_BOX_CLASS =
   "-mx-3 flex flex-col gap-2 px-3 py-4 sm:mx-0 lg:flex-row lg:gap-4 sm:px-4 sm:py-5";

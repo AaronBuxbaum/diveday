@@ -1,14 +1,14 @@
-import { formatOrdinal } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { firstNameOf } from "@/lib/person-name";
-import type { WelcomeCue, WelcomeHello } from "@/lib/welcome-cue";
+import type { WelcomeCue, WelcomeHello } from "@/lib/day/welcome-cue";
+import { firstNameOf } from "@/lib/people/person-name";
+import { formatOrdinal } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { CERTIFICATION_LEVEL_KEYS, type CertificationSummaryShape } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
- * The welcome cue's words (issue #1182, delight report D22).
+ * The welcome cue's words.
  *
- * `src/lib/welcome-cue.ts` returns a code and a number of years; this picks the
+ * `src/lib/day/welcome-cue.ts` returns a code and a number of years; this picks the
  * words, the same split `birthday-labels.ts` follows.
  */
 
@@ -79,7 +79,7 @@ export function sayHelloSentences(
   return sentences;
 }
 
-/** The words for what a first-timer chose to add (#2425): fragments that end the dock line. */
+/** The words for what a first-timer chose to add: fragments that end the dock line. */
 const WELCOME_HELLO_KEYS = {
   first_ocean_dive: "shared.welcomeCue.hello.firstOceanDive",
   celebrating: "shared.welcomeCue.hello.celebrating",
@@ -125,8 +125,8 @@ export function welcomeDockLineUnchecked(card: DockLineCard | null): boolean {
 }
 
 /**
- * **The dock line under "first time with us"** (UX review 2026-10-10, item
- * 36): the one sentence that makes the hello easy, on the arrivals roster row
+ * **The dock line under "first time with us"**: the one sentence that makes the hello easy, on the
+ * arrivals roster row
  * the crew is looking at when the diver walks up. The name to say and a level
  * the shop has verified; any card nobody has verified is what the diver
  * "says", whoever typed it (dive-domain review of the demo layer: a pending
@@ -138,8 +138,8 @@ export function welcomeDockLineUnchecked(card: DockLineCard | null): boolean {
  * row's own note count. A diver who gave the shop no card at all gets the
  * hello without one: "level not said" is a desk task, not a greeting.
  *
- * **The one other thing it may carry is the diver's own fixed choice**
- * (issue #2425): first ocean dive, celebrating, nervous, ending the line. The
+ * **The one other thing it may carry is the diver's own fixed choice**:
+ * first ocean dive, celebrating, nervous, ending the line. The
  * caller passes it only for a consented seat (`welcomeCueInputsByBooking`
  * returns null without a yes), and there is deliberately no parameter a note
  * could arrive through.

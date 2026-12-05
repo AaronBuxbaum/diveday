@@ -27,11 +27,11 @@ vi.mock("@/features/records/import/store", async (importOriginal) => {
   };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { commitContactImport } = await import("@/features/records/import/store");
-const { getShopById } = await import("@/db/shops");
+const { getShopById } = await import("@/db/shop-setup/shops");
 const { importContactsAction } = await import("./actions");
 
 const SHOP_SLUG = "reef-life";

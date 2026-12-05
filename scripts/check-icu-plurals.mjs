@@ -194,7 +194,7 @@ const allowed = new Map([
   ],
   [
     "src/i18n/locales/en-US/staff/tripSeries.json:panel.cadenceEveryNWeeks",
-    "`recurrenceSummary` picks the `everyNWeeks` code only when `intervalWeeks !== 1` (src/lib/recurrence.ts); a one-week interval resolves to `weekly` or `daily`, so this string never sees 1.",
+    "`recurrenceSummary` picks the `everyNWeeks` code only when `intervalWeeks !== 1` (src/lib/trips/recurrence.ts); a one-week interval resolves to `weekly` or `daily`, so this string never sees 1.",
   ],
   [
     "src/i18n/locales/es-ES/staff/tripSeries.json:panel.cadenceEveryNWeeks",

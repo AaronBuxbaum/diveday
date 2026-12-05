@@ -22,7 +22,7 @@ trip-row lock, never as a pre-check.
 
 - **A booking has a type.** `bookings.participant_type` is an enum (`diver`, `snorkeler`, `rider`),
   not null, default `diver`. US English, so "snorkeler" (H-20261006-english-we-spell), not the feature doc's "snorkeller".
-  `src/lib/participant-types.ts` is the one place the differences are stated and holds no words or
+  `src/lib/bookings/participant-types.ts` is the one place the differences are stated and holds no words or
   database.
 - **Two limits, one lock.** `trips.capacity` counts every person aboard. An optional
   `trips.diver_capacity` (1 to 60) limits divers alone, and a value at or above `capacity` binds

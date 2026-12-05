@@ -9,13 +9,13 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 ## Owns
 
 - The calendar feeds' lifecycle — issue, rotate, verify, revoke, touch — as two `capabilities`
-  purposes (`calendar_assignments`, `calendar_shop_trips`), through `src/db/capabilities.ts`.
+  purposes (`calendar_assignments`, `calendar_shop_trips`), through `src/db/accounts/capabilities.ts`.
 - Which departures a feed publishes, and the iCalendar document it renders to.
 - The subscribe URL shape (`/calendar/<token>.ics`, and its `webcal:` form).
 
 ## Does not own
 
-- The `capabilities` table *definition* and its policy (`src/lib/capabilities.ts`); the table
+- The `capabilities` table *definition* and its policy (`src/lib/accounts/capabilities.ts`); the table
   lives in `src/db/schema/` with every other table — one schema file stays the source of truth
   (ADR-0005).
 - The iCalendar primitives (`src/features/trips/trip-calendar.ts`), shared with the diver's one-off `.ics`
@@ -50,7 +50,7 @@ direction is one-way, and `check:architecture` enforces it.
 - **UIDs derive from trip identity, never contents** — a UID that moved with the title would
   duplicate every edited departure in the subscriber's calendar.
 - **`SEQUENCE` is the trip's own `trips.revision`**, which moves for a change to the departure
-  instant or to the day's dive sites and for nothing else (`src/lib/trip-revision.ts`). Every day
+  instant or to the day's dive sites and for nothing else (`src/lib/trips/trip-revision.ts`). Every day
   of a multi-day trip publishes the same number.
 - **No diver ever appears in a feed.** `listFeedTrips` reads trips, courses, sites, and crew, and
   never touches `bookings`. A feed URL gets pasted into Google's servers and synced to a phone; the

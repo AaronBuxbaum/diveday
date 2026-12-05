@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Every field the card forms post, each read as `FormData.get` read it: the

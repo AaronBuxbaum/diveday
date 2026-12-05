@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openDiverFileGroup, openSettingsRow } from "./helpers";
 
@@ -13,56 +14,45 @@ const SHOP = "blue-mantis";
  * the app's side of each answer, and the agencies' pages are not ours to
  * hit from a test. So this stands in for it at the one seam the app sees: the
  * marker on `<html>` and the `postMessage` request and reply
- * (`src/lib/cert-check-extension.ts`). The reply is the text an agency's page
+ * (`src/lib/certifications/cert-check-extension.ts`). The reply is the text an agency's page
  * might show; the verdict, the write and the Undo are the real ones.
  */
 async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.8.0") {
-  await page.addInitScript(
-    ([mode, announced]) => {
-      const announce = () => {
-        document.documentElement.setAttribute("data-diveday-cert-check", announced);
-        window.dispatchEvent(new Event("diveday-cert-check-ready"));
-      };
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", announce);
-      } else {
-        announce();
-      }
-      window.addEventListener("message", (event) => {
-        const data = event.data;
-        if (data?.source !== "diveday-page") return;
-        if (data.type === "ssi-manual-fill") {
-          window.postMessage(
-            {
-              source: "diveday-cert-check",
-              type: "agency-check-result",
-              requestId: data.requestId,
-              ok: false,
-              reason: "manual_opened",
-            },
-            window.location.origin,
-          );
-          return;
-        }
-        if (data.type !== "agency-check") return;
-        const name = `${data.query.firstName} ${data.query.lastName}`;
+  await installExtensionStandIn(page, version);
+  await page.addInitScript((mode) => {
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (data?.source !== "diveday-page") return;
+      if (data.type === "ssi-manual-fill") {
         window.postMessage(
           {
             source: "diveday-cert-check",
             type: "agency-check-result",
             requestId: data.requestId,
-            ok: true,
-            pageText:
-              mode === "match"
-                ? `Verify card\n${name}\nCard ${data.query.cardNumber}\nRecreational Diver 1`
-                : "Please confirm you are human",
+            ok: false,
+            reason: "manual_opened",
           },
           window.location.origin,
         );
-      });
-    },
-    [answer, version] as const,
-  );
+        return;
+      }
+      if (data.type !== "agency-check") return;
+      const name = `${data.query.firstName} ${data.query.lastName}`;
+      window.postMessage(
+        {
+          source: "diveday-cert-check",
+          type: "agency-check-result",
+          requestId: data.requestId,
+          ok: true,
+          pageText:
+            mode === "match"
+              ? `Verify card\n${name}\nCard ${data.query.cardNumber}\nRecreational Diver 1`
+              : "Please confirm you are human",
+        },
+        window.location.origin,
+      );
+    });
+  }, answer);
 }
 
 async function diverWithPendingCard(page: Page, agency: "gue" | "ssi" = "gue", offersCheck = true) {

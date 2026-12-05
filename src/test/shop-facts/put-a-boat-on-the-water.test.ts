@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { people, rollCallEvents, tripAssignments, tripDives } from "@/db/schema/index";
 import { listTripLostItems } from "@/features/day/lost-items/store";
 import { listTripSightings } from "@/features/sites/trip-sightings";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { putABoatOnTheWater } from "./put-a-boat-on-the-water";
 

@@ -2,14 +2,14 @@ import {
   resolveRevokedBookingCapability,
   staleBookingCapabilityForToken,
   verifyStrandedBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import type { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { strandedMoveAsk } from "@/features/bookings/move-offer";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { askToMoveFromCancelledAction } from "../booking-actions";
 import { cancelledNoticeForReady } from "./CancelledNotice";
 import { expiredGroupHoldLedger } from "./ExpiredGroupHoldLedger";
@@ -69,7 +69,7 @@ export async function readyDeadLink({
    * verifying at all.**
    *
    * `verifyBookingCapability` fails closed on `trips.status = 'cancelled'`
-   * (`src/db/booking-capabilities.ts`) — rightly, since an outstanding
+   * (`src/db/bookings/booking-capabilities.ts`) — rightly, since an outstanding
    * capability must not keep paying, rental-fit or cancel authority for a
    * trip that no longer runs. But this page reaches for the same call as its
    * *identity* lookup, so a blow-out took the diver's link out from under
@@ -96,7 +96,7 @@ export async function readyDeadLink({
     // seat is refunded stays a per-booking staff decision).
     if (data?.departureCancelled && !data.detail.cancelled) {
       const locale = await requestLocale(data.shop.defaultLocale);
-      // The move offer (UX sheet 2026-10-22, item 5) only on a link the strict
+      // The move offer only on a link the strict
       // stranded check accepts, the one the action itself opens with: a
       // revoked link still reads the card, and is offered nothing on it.
       const live = await verifyStrandedBookingCapability(db, { token });

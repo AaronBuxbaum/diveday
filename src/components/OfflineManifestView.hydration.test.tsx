@@ -4,17 +4,17 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { loadOfflineManifest } from "@/lib/offline-manifest-store";
+import { loadOfflineManifest } from "@/lib/boarding/offline-manifest-store";
 import { OfflineManifestView } from "./OfflineManifestView";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => new URLSearchParams({ trip: "trip-1" }),
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   appendOfflineArrival: vi.fn(),
@@ -39,7 +39,7 @@ afterEach(() => {
 /**
  * The server has no device language and renders the default; a phone set to
  * Spanish hydrated Spanish words over that English, and React threw the
- * server's markup away (#418), which the offline roll-call capture in Spanish
+ * server's markup away, which the offline roll-call capture in Spanish
  * caught. The server and the hydrating render have to draw the same thing.
  */
 describe("OfflineManifestView — hydrating on a phone in another language", () => {

@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import type { NewOrderLineItem } from "@/db/orders";
+import type { NewOrderLineItem } from "@/db/money/orders";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
@@ -11,8 +11,8 @@ import { createLocalOrder } from "@/features/money/local-orders";
 import { recordPurchase, recordPurchaseRefund } from "@/features/money/recorded-purchases";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { purchaseAmount } from "@/lib/purchase-lines";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { purchaseAmount } from "@/lib/money/purchase-lines";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { orderRowsFromForm } from "./_lib/order-form";
 
 export type PurchaseActionState = { error: "invalid" | "not_authorized" | null };

@@ -12,10 +12,10 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { GearServiceKind } from "@/lib/gear";
-import type { WorkOrderOutcome, WorkOrderStatus } from "@/lib/work-orders";
+import type { GearServiceKind } from "@/lib/gear/gear";
+import type { WorkOrderOutcome, WorkOrderStatus } from "@/lib/gear/work-orders";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The bench, mid-week** (ADR 20261008-gear-work-orders): three customers'

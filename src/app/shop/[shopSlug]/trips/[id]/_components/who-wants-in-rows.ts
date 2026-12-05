@@ -1,6 +1,6 @@
-import type { DateInterestInReach } from "@/db/interest-dates";
-import type { AnytimeRecipient } from "@/db/interests";
-import type { CertificationSummary } from "@/db/self-declared-cards";
+import type { DateInterestInReach } from "@/db/bookings/interest-dates";
+import type { AnytimeRecipient } from "@/db/bookings/interests";
+import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import {
   certificationSummaryBelowRequirementText,
@@ -8,15 +8,15 @@ import {
   certificationSummaryUnchecked,
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatShortDate } from "@/lib/format";
 import {
   interestContact,
   LAST_MINUTE_RECIPIENT_PREVIEW_LIMIT,
   type LastMinuteDepartureBar,
   ranksBelow,
   reviewLastMinuteRecipients,
-} from "@/lib/interests";
+} from "@/lib/bookings/interests";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 import type { WhoWantsInGroup } from "./FillSeatsCard";
 import type { Waitlist } from "./types";
 

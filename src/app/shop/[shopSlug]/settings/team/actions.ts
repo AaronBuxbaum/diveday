@@ -3,18 +3,18 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { issueAccountToken } from "@/db/account-tokens";
-import { canPersonManageStaffAccounts } from "@/db/authz";
-import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { getShopById } from "@/db/shops";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import {
   changeStaffCredential,
   createStaffCredential,
   deleteStaffCredential,
   reviewStaffCredential,
   STAFF_CREDENTIAL_KINDS,
-} from "@/db/staff-credentials";
+} from "@/db/accounts/staff-credentials";
+import { getDb } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   cancelStaffInvite,
@@ -33,15 +33,15 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
-import { inviteLinkPath } from "@/lib/account-tokens";
-import { type Role, STAFF_ROLES } from "@/lib/authz";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-roles";
-import { log } from "@/lib/log";
-import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { COMMON_SPOKEN_LANGUAGES } from "@/lib/spoken-languages";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { inviteLinkPath } from "@/lib/accounts/account-tokens";
+import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-and-boats/crew-roles";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * An invite is an email to an address the staffer typed, so each kind of send
@@ -60,7 +60,7 @@ async function withinInviteSendLimit(kind: "invite" | "invite-resend", personId:
  * This page's own path, with the slug escaped. It arrives on the session, but
  * every action here is a POST endpoint whose id ships to the browser, so the
  * path is built rather than interpolated — see `shopPath` in
- * src/lib/staff-notices.ts.
+ * src/lib/platform/staff-notices.ts.
  */
 function teamPath(shopSlug: string): string {
   return shopPath(shopSlug, "settings", "team");
@@ -319,9 +319,9 @@ export async function saveStaffRolesAction(formData: FormData) {
   // its Undo). `setStaffRoles` is a delete-then-insert of the whole staff
   // subset, so without this a second writer's close silently reverts whatever
   // the first one added — the lost update the course editor already refuses
-  // rather than performs (`ConflictGuardedForm`, issue #820). The comparison
+  // rather than performs (`ConflictGuardedForm`). The comparison
   // runs inside `setStaffRoles`, under the shop lock, so two closes from the
-  // same baseline cannot both pass it (issue #4595).
+  // same baseline cannot both pass it.
   //
   // Absent means unchecked, and deliberately so: this is a concurrency guard,
   // not an authorization one — `teamManagementBlock` above is what a hand-made
@@ -386,7 +386,7 @@ export async function saveStaffEmergencyContactAction(formData: FormData) {
 }
 
 /**
- * One staff member's spoken languages, from the team page (issue #708).
+ * One staff member's spoken languages, from the team page.
  * Behind `teamManagementBlock`, the same gate every other mutation here uses.
  */
 export async function saveStaffLanguagesAction(formData: FormData) {
@@ -474,7 +474,7 @@ export async function removeStaffAction(formData: FormData) {
 }
 
 /**
- * Withdraws an invite nobody has accepted (issue #4013): the invitee leaves the team list, the
+ * Withdraws an invite nobody has accepted: the invitee leaves the team list, the
  * emailed link stops working, and the toast carries the Undo `removeStaffAction` carries.
  */
 export async function cancelInviteAction(formData: FormData) {

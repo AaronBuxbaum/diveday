@@ -15,8 +15,8 @@ import {
   getTripRoster,
   listStaff,
   setTripCrew,
-} from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+} from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { deleteDiver } from "@/features/people/divers/store";

@@ -1,10 +1,10 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { bookings, cards, courses, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { shopClock } from "@/features/day/shop-clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -29,16 +29,16 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
-const { trackEvent } = await import("@/lib/analytics");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
+const { trackEvent } = await import("@/lib/platform/analytics");
 const { removeBookingAction } = await import("./roster-seating-actions");
 const { certifyDiverFromRosterAction } = await import("./course-actions");
 
@@ -78,7 +78,7 @@ describe("a second tap on Certify", () => {
       // A seat the roster's Certify can certify: a certifying course's diver
       // whose identity is confirmed, picked in a fixed order. An unordered
       // pick could land on an intro course or a passenger under load, and the
-      // second tap then read as a failure (flaked in a full run, 2026-11-17).
+      // second tap then read as a failure (flaked in a full run).
       .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.isIntroCourse, false)))
       .where(
         and(

@@ -1,9 +1,11 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { lockSeatsInOrder } from "@/db/checkouts";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
-import { REFUND_FAILURE_ATTRIBUTION } from "@/db/payment-operations";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { lockSeatsInOrder } from "@/db/money/checkouts";
+import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
+import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
+import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, Order } from "@/db/schema/index";
 import {
   bookingCheckoutBookings,
@@ -14,15 +16,13 @@ import {
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema/index";
-import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
-import { reverseTipRefundFailure } from "@/db/tip-reversals";
-import { log } from "@/lib/log";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { log } from "@/lib/platform/log";
 
 /**
- * **A refund Stripe accepted and later reported failed or canceled** (issue
- * #2291, `charge.refund.updated`). The card was closed, the bank returned it:
+ * **A refund Stripe accepted and later reported failed or canceled** (`charge.refund.updated`). The
+ * card was closed, the bank returned it:
  * the money is back in the shop's Stripe balance, and the books that said it
  * went back are wrong until this runs.
  *
@@ -41,11 +41,11 @@ import type { PaymentSourceLookup } from "@/lib/payments/payment-sources";
  *   on that queue, which already says it is owed.
  *
  * Nothing is re-issued: the diver shows as owed on the Orders index
- * (the failed-refund read in `src/db/unfinished.ts`) until a new refund, from DiveDay or the dashboard,
+ * (the failed-refund read in `src/db/platform/unfinished.ts`) until a new refund, from DiveDay or the dashboard,
  * brings `refunded_cents` back to where it stood.
  *
  * Not told to the accounting integrations: an `order.refunded` they received
- * stays booked there (a follow-up, out of #2291's scope).
+ * stays booked there (out of #2291's scope).
  */
 
 export type RefundFailureInput = {
@@ -107,11 +107,11 @@ export async function recordStripeRefundFailure(
 }
 
 /**
- * **A failure delivered before the refund it undoes** (issue #3835): DiveDay
+ * **A failure delivered before the refund it undoes**: DiveDay
  * has not counted the refund yet, so there is nothing to reverse, but the
  * failure is written down with the refund's own amount, so the refund's own
  * `charge.refunded`, stamped earlier and delivered later, nets it off
- * (`refundedTotalNetOfLaterFailures`, src/db/refunds.ts) instead of putting
+ * (`refundedTotalNetOfLaterFailures`, src/db/money/refunds/external.ts) instead of putting
  * the failed refund on the books. Owed until the figure already held, so it
  * never shows as money owed back.
  */
@@ -312,7 +312,7 @@ async function reverseOnCheckout(
     );
   const coveredIds = covered.map((row) => row.bookingId);
   return db.transaction(async (tx): Promise<RefundFailureOutcome> => {
-    // Seats, then the checkout: the one order for this pair (issue #2335).
+    // Seats, then the checkout: the one order for this pair.
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx
       .select()

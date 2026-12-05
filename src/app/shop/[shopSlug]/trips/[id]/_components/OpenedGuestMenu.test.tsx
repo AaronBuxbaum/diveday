@@ -13,7 +13,7 @@ import {
 afterEach(cleanup);
 
 /**
- * **The opened guest's rare acts are one menu** (owner, 2026-11-25): the
+ * **The opened guest's rare acts are one menu**: the
  * profile, Create order, the move, and last Cancel booking in danger ink. No
  * row of it posts anything; a row that asks a question opens its sheet.
  */
@@ -131,7 +131,7 @@ describe("the move to another departure", () => {
   });
 
   it("is absent on a checked-in seat", () => {
-    // Arrival is the trail's word on a `booked` seat (issue #2702).
+    // Arrival is the trail's word on a `booked` seat.
     const checkedIn = { ...ready, checkedIn: true };
     renderRoster({ ...fixtures, roster: [checkedIn], moveSeat });
 
@@ -197,8 +197,8 @@ describe("Remove on a diver marked aboard at sea", () => {
 });
 
 /**
- * **A course seat that carries a charter seat** (issue #2058, Aaron
- * 2026-10-13): Remove and the move both say which departure was sold on this
+ * **A course seat that carries a charter seat**: Remove and the move both say which departure was
+ * sold on this
  * course, before anyone acts, and say nothing on a seat that carries none.
  */
 describe("a course seat that carries a charter seat", () => {

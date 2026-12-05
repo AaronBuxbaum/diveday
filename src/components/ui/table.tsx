@@ -9,7 +9,7 @@ import { tapTargetLinkClass } from "./button";
  * hand-typed class strings those pages grew independently.
  *
  * It is not staff-only, despite growing up on staff pages: the diver-facing
- * site-comparison table on the public trip page wears it too (2026-08-14, from
+ * site-comparison table on the public trip page wears it too (from
  * FU-20260813-public-briefing-table-vocabulary). One header voice reads as
  * considered rather than clerical, and a public table is still a table — so a
  * softer second dialect was deliberately *not* created. A public call site
@@ -32,8 +32,8 @@ import { tapTargetLinkClass } from "./button";
  *   departure log's divers and crew) says `stack`; below `sm`, on a screen
  *   only, each row becomes a block and each cell a labelled line, the label
  *   being its `Td`'s `label` (globals.css `.table-stack`). Paper keeps the
- *   table. On a sheet the floor goes (`.paper-sheet
- *   .table-scroll-shell` in globals.css), so paper is never subject to the
+ *   table. On a sheet the floor goes (`.paper-sheet.
+ * table-scroll-shell` in globals.css), so paper is never subject to the
  *   scroll rule — a clipped column on a printed packing list is a silent one.
  *
  * Numbers are trustworthy by inspection (design principle 6): a numeric
@@ -68,7 +68,7 @@ export type TableMinWidth = keyof typeof MIN_WIDTH;
  * column reserved for an exception exactly as much room as the person's name
  * and email. The divers roster was that: "Open Water" repeated down a third of
  * the width and an empty third beside it, with the email truncating in the
- * narrow first cell (issue #764).
+ * narrow first cell.
  *
  * Naming a width on the narrow columns is the whole fix: under fixed layout the
  * columns that state none share whatever is left, so the subject cell grows by
@@ -253,8 +253,7 @@ export function TBody({
  * with wet fingers. A row-opening link is not the inline prose link WCAG
  * exempts — it is the *only* way into the record the row is about — and three
  * staff tables were shipping it as an 18px word: 34 of them on the gear
- * register, which a shop owner taps standing at the wall tagging cylinders
- * (issue #786).
+ * register, which a shop owner taps standing at the wall tagging cylinders.
  *
  * `relative` is what `RowLink`'s overlay positions against, and it lives here
  * rather than at the call site so a row can never be given the link without the
@@ -277,7 +276,7 @@ export function Tr({ className = "", children, ...rest }: React.ComponentPropsWi
  *
  * `docs/design/principles.md` §2 puts the floor at 44px. Three staff tables
  * were shipping an 18px word — 34 of them on the gear register, tapped
- * one-handed at the wall (issue #786).
+ * one-handed at the wall.
  *
  * **`min-h-11` is the guarantee; the overlay widens it to the cell.** The
  * link's `after:absolute after:inset-0` stretches over whatever its containing
@@ -286,7 +285,7 @@ export function Tr({ className = "", children, ...rest }: React.ComponentPropsWi
  * every `Td` was static the block was `Tr`, so the cell's `overflow-hidden`
  * clipped nothing: the overlay covered the whole row, and on the Orders index
  * a click on the imported row's receipt link, in another cell, opened the
- * diver instead (#1989; this comment used to claim the cell clipped it).
+ * diver instead (this comment used to claim the cell clipped it).
  *
  * So a clipping `Td` that holds a `RowLink` as a direct child is `relative`
  * (`data-row-link` is what it looks for): the overlay is then the *cell*, and
@@ -366,9 +365,8 @@ export function Td({
    * `overflow-hidden` is the default because `table-layout: fixed` lets a long
    * unbreakable token bleed sideways into the next column. A clipping cell that
    * holds a `RowLink` is also `relative`, so the link's `after:inset-0` overlay
-   * is the cell and the clip bounds it — see `RowLink`. (Without `relative` the
-   * clip did nothing: the overlay's containing block was the `Tr`, outside the
-   * cell, #1989.)
+   * is the cell and the clip bounds it — see `RowLink`. (Without `relative` the clip did nothing:
+   * the overlay's containing block was the `Tr`, outside the cell)
    *
    * With `clip={false}` the cell stays static, so the overlay positions
    * against `Tr`'s `relative` and stretches across the full row. Two

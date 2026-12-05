@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { REPLY_NOTES_MAX_LENGTH } from "@/lib/assists/inbox";
+import { getShopById } from "@/db/shop-setup/shops";
+import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -20,7 +20,7 @@ import {
 } from "./save-plan";
 
 /**
- * **The Features page's one Save** (issue #2814; one form, Aaron 2026-10-23).
+ * **The Features page's one Save** (one form).
  * Every switch posts together, with the ids of the rows the page drew in
  * `rows`. The save writes those rows only, each behind its own gate, and the
  * stored `shops` row is read after every save rather than the notice alone

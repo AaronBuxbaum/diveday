@@ -104,7 +104,7 @@ it("keeps the named live session gate beside one surface reader", async () => {
       {
         ...mixed,
         "src/features/accounts/session.ts":
-          'import { roles } from "@/db/authz";\nexport function requireShopSurface() { return roles(); }',
+          'import { roles } from "@/db/accounts/authz";\nexport function requireShopSurface() { return roles(); }',
       },
     ),
   ).toEqual(["@/features/trips/example"]);

@@ -1,4 +1,4 @@
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import {
   markMissingSubjectFoundAction,
   raiseMissingDiverAlertAction,
@@ -44,16 +44,16 @@ export function bindManifestActions(
   /** Whether the reader may start an incident report here (`mayStartTripIncidentReport`). */
   reader: {
     mayStartIncidentReport: boolean;
-    /** Seats and crew whose owners were alerted and who are not found yet (issue #2694). */
+    /** Seats and crew whose owners were alerted and who are not found yet. */
     alerted?: ReadonlySet<string>;
-    /** Whether the reader may read the medical alerts on this departure (issue #2960). */
+    /** Whether the reader may read the medical alerts on this departure. */
     mayReadMedicalAlerts?: boolean;
-    /** Whether to offer them in an emergency instead, until the trip's days end (issue #2990). */
+    /** Whether to offer them in an emergency instead, until the trip's days end. */
     mayEmergencyReadMedicalAlerts?: boolean;
   } = { mayStartIncidentReport: false },
   /**
    * The words, only when "Print with medical alerts" composed the packet's
-   * manifest sheet (issue #2990): an argument, never a URL value.
+   * manifest sheet: an argument, never a URL value.
    */
   printedMedicalAlerts?: PrintedMedicalAlerts,
 ) {
@@ -61,9 +61,9 @@ export function bindManifestActions(
   return {
     rollCall: rollCallAction.bind(null, actionContext),
     crewRollCall: crewRollCallAction.bind(null, actionContext),
-    // The count on deck belongs to the checkpoint that is open (issue #4248).
+    // The count on deck belongs to the checkpoint that is open.
     recordDeckCount: recordDeckCountAction.bind(null, actionContext),
-    // A participation note is about the dive this checkpoint follows (issue #4307).
+    // A participation note is about the dive this checkpoint follows.
     recordDiveParticipation: recordDiveParticipationAction.bind(null, actionContext),
     // The note carries its own checkpoint and the action re-proves it, so this
     // one takes the narrower context that has none.
@@ -85,12 +85,12 @@ export function bindManifestActions(
       startMissingDiverReport: reader.mayStartIncidentReport
         ? startMissingDiverReportAction.bind(null, shopSlug, tripId)
         : null,
-      // "Missing diver, alert owners now" (issue #2694).
+      // "Missing diver, alert owners now".
       raiseMissingDiverAlert: reader.mayStartIncidentReport
         ? raiseMissingDiverAlertAction.bind(null, shopSlug, tripId)
         : null,
       // "Found", on a row whose owners were alerted and which is marked back
-      // aboard (review 2026-10-17); the write refuses while it is not.
+      // aboard; the write refuses while it is not.
       markMissingSubjectFound: reader.mayStartIncidentReport
         ? markMissingSubjectFoundAction.bind(null, shopSlug, tripId)
         : null,

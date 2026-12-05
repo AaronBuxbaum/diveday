@@ -3,7 +3,7 @@ import { FunnelTag } from "@/components/FunnelTag";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { FunnelSource } from "@/lib/funnel";
+import type { FunnelSource } from "@/lib/reports/funnel";
 
 /**
  * The demo, offered on the thank-you page to a reader waiting on a reply. It

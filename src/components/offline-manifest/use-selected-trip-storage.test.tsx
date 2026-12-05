@@ -4,15 +4,18 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   OFFLINE_ERASED_NAME,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type {
+  OfflineManifestEnvelope,
+  OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
 import { type SelectedTripStorageState, useSelectedTripStorage } from "./use-selected-trip-storage";
@@ -274,7 +277,7 @@ describe("selected-trip storage invalidation", () => {
         // A worker has no window event to dispatch; the shared channel reaches
         // this mounted page after the IDB write commits.
         // Nora herself was erased: the fresh copy shows her seat under the
-        // erased name, so her own note goes (issue #3569).
+        // erased name, so her own note goes.
         const erased = tripPayload(2);
         await saveOfflineManifest({
           ...erased,

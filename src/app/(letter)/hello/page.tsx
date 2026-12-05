@@ -19,8 +19,8 @@ import { FOUNDER_NAME } from "@/features/public-site/company-identity";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 
 // `instant = true`: this segment's `loading.tsx` paints while the locale and
 // the pricing offer are read (ADR 20260804-instant-navigation).
@@ -57,7 +57,7 @@ const STEP_KEYS = [
 ] as const;
 
 /**
- * **The page the cold email links to** (2026-11-25). The email reached one
+ * **The page the cold email links to**. The email reached one
  * person about one morning, so this page continues it rather than selling the
  * product: the offer (one Saturday trip, set up by Aaron from the shop's
  * passenger list, with its booking tool left alone), the two screens no other

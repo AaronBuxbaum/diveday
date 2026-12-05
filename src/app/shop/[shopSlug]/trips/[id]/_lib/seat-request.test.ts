@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { askForDate } from "@/db/interests";
+import { askForDate } from "@/db/bookings/interests";
 import {
   bookings,
   dateRequestOfferBookings,
@@ -9,9 +9,9 @@ import {
   personRoles,
   shops,
 } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getBookableDiver } from "@/features/people/divers/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { addBandFor } from "../_components/seat-request-band";
 import { readSeatRequest } from "./seat-request";
@@ -341,7 +341,7 @@ describe("readSeatRequest", () => {
 });
 
 /**
- * **A rebook link preselects its diver by id** (issue #3742). `?person=` is
+ * **A rebook link preselects its diver by id**. `?person=` is
  * read in this shop only, so another shop's id reads exactly like none, and a
  * diver already on the boat is not offered a second seat.
  */

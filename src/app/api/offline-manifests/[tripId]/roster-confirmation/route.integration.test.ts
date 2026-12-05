@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 import { personRoles, shops } from "@/db/schema";
 import { signRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
-import type { DiveDaySession } from "@/lib/auth";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -11,9 +11,9 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { POST } = await import("./route");
 const tripId = "11111111-1111-4111-8111-111111111111";
 const nonce = "22222222-2222-4222-8222-222222222222";

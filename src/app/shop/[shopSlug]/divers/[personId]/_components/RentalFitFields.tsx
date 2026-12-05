@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { ChoiceFieldset, ChoicePill, controlClass, Field } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
-import type { SuitChoice } from "@/lib/rentals";
+import type { SuitChoice } from "@/lib/gear/rentals";
 
 /** One "rents from the shop" tick — the shop's catalog, not the diver's answer. */
 export type RentalFitToggle = {

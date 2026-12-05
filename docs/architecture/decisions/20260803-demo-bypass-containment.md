@@ -42,7 +42,7 @@ a constant-work compare and a named constant respectively.
 
 ## Decision
 
-- **The bypass moves out of `src/db/credentials.ts` into `src/lib/demo-bypass.ts`.** That module is
+- **The bypass moves out of `src/db/certifications/credentials.ts` into `src/lib/demo/demo-bypass.ts`.** That module is
   the whole decision: the password constant, the environment gate, and one predicate,
   `demoBypassAccepted(candidate, env)`. `verifyCredentials` imports the predicate and never spells
   the rule out itself. `credentials.ts` re-exports `DEMO_BYPASS_PASSWORD` for the surfaces that
@@ -55,7 +55,7 @@ a constant-work compare and a named constant respectively.
      consent. Unset means the default in 20260724 — enabled.
   2. **`shops.is_demo`** — the original condition, retained.
   3. **The account's email sits in the reserved demo namespace** (`demo.invalid` or any subdomain of
-     it, `isDemoAccountEmail` in `src/lib/demo-identity.ts`). This is the condition that bounds the
+     it, `isDemoAccountEmail` in `src/lib/demo/demo-identity.ts`). This is the condition that bounds the
      blast radius: every demo account's address is generated in that namespace, and RFC 2606
      guarantees `.invalid` never resolves — so no *real* shop can be in it, because onboarding and
      staff invites both mail the address they are given and an account there would never receive its

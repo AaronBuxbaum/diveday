@@ -1,8 +1,8 @@
-import { canPersonEditDiveSites } from "@/db/authz";
+import { canPersonEditDiveSites } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import type { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **Editing the dive-site library is owner/manager work** (`canEditDiveSites`).

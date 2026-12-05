@@ -6,20 +6,20 @@ import {
   boatCapacityAboveTotalPersons,
   boatPaperNotices,
   boatSafetyNoticeTone,
-} from "@/lib/boat-safety";
-import { MAX_CALL_SIGN_LENGTH, MAX_WORKING_CHANNEL_LENGTH } from "@/lib/emergency-reference";
-import { formatCalendarDateRange } from "@/lib/format";
-import { SERVICE_WINDOW_REASON_MAX } from "@/lib/service-window";
+} from "@/lib/safety/boat-safety";
+import { MAX_CALL_SIGN_LENGTH, MAX_WORKING_CHANNEL_LENGTH } from "@/lib/safety/emergency-reference";
+import { formatCalendarDateRange } from "@/lib/time/format";
+import { SERVICE_WINDOW_REASON_MAX } from "@/lib/trips/service-window";
 
 /**
  * **The certificate and the paper dates** (roadmap N-10), under the boat's
  * own line: the passenger limit, the total-persons limit with the crew and the
- * certificate's own expiry (#2302), then the three dates the boat renews.
+ * certificate's own expiry, then the three dates the boat renews.
  * Captioned, because a date box with only a placeholder says nothing once it
  * holds a date. All optional: an empty box is a boat the shop has not dated,
  * and nothing reads it as expired.
  *
- * The boat's radio identity sits with its papers (fourth review, item 11):
+ * The boat's radio identity sits with its papers:
  * call sign and MMSI, the facts the departure's emergency card prints in
  * place of the shop-wide vessel line.
  */
@@ -142,7 +142,7 @@ export function BoatPaperFields({
           className={`${controlClass} font-mono tabular-nums`}
         />
       </Field>
-      {/* The hull in the yard (loop 5, row 5): both days or neither. The
+      {/* The hull in the yard: both days or neither. The
           builder refuses the boat for a day inside them and the board warns
           about a departure already on it. */}
       <Field hint={t("boats.optionalHint")} label={t("boats.outOfServiceFromLabel")}>
@@ -193,7 +193,7 @@ export function BoatPaperFacts({
 }) {
   const papers = boatPaperNotices(boat, todayLocal);
   const overTotalPersons = boatCapacityAboveTotalPersons(boat.capacity, boat.certifiedTotalPersons);
-  // The yard window while it is ahead or under way (loop 5, row 5); a past
+  // The yard window while it is ahead or under way; a past
   // one says nothing.
   const yard =
     boat.outOfServiceFrom && boat.outOfServiceUntil && boat.outOfServiceUntil >= todayLocal

@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityEvents, shops, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { completeWaiver } from "@/db/waivers-completion";
+import { listStaff } from "@/db/trips/trips";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,
   recordMedicalEvaluation,
-} from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+} from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { fileScopedShopContext } from "@/test/db";
 import {
   medicalReferralAnswers,
@@ -21,25 +21,25 @@ import {
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, readS3Object: vi.fn() };
 });
 
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 
-const { auth } = await import("@/lib/auth");
-const { recordDiverActivity } = await import("@/db/operations");
+const { auth } = await import("@/lib/accounts/auth");
+const { recordDiverActivity } = await import("@/db/platform/operations");
 const { getDb } = await import("@/db/client");
-const { readS3Object } = await import("@/lib/storage");
+const { readS3Object } = await import("@/lib/platform/storage");
 const { GET: getDiverForm } = await import("./route");
 const { GET: getEvaluation } = await import("../route");
 
@@ -65,8 +65,8 @@ afterEach(() => {
 });
 
 /**
- * **Who may open the doctor's form a diver sent** (issue #2797, ADR
- * 20261024-diver-sent-doctors-form), against a real database: every live
+ * **Who may open the doctor's form a diver sent** (ADR 20261024-diver-sent-doctors-form), against a
+ * real database: every live
  * staff role, because every live staff role may record the answer; never
  * another shop, a diver, an erased record or a stale token's roles; and every
  * open on the diver's trail.

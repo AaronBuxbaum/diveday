@@ -33,7 +33,7 @@ The cost was the one [20260803-not-ready-is-a-view](20260803-not-ready-is-a-view
 priced: two URLs answering one question is what makes staff check both. Here it was worse than a
 split view, because the two forms did not merely sort the same facts differently — they *accepted
 different facts*, so which door a staff member walked through decided whether a departure could be
-a course weekend or repeat weekly. `/trips/new` was never in `src/lib/staff-destinations.ts`: it
+a course weekend or repeat weekly. `/trips/new` was never in `src/lib/platform/staff-destinations.ts`: it
 had no nav tab, no ⌘K entry, no shortcut. It was reachable only from five cross-links, one of
 which was a secondary button on the board sitting beside the panel that did the same job.
 

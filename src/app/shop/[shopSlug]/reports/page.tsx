@@ -22,6 +22,8 @@ import {
 } from "@/features/reports/reports-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { toShopCurrency } from "@/lib/money/money";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   addMonths,
   clampMonth,
@@ -31,12 +33,10 @@ import {
   monthKey,
   monthLabel,
   parseMonthKey,
-} from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { formatMonthDay } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { shopPath } from "@/lib/staff-notices";
-import { sameMomentYearBefore, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+} from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
+import { formatMonthDay } from "@/lib/time/format";
+import { sameMomentYearBefore, shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { DepartureLedger, departureLedgerRows } from "./_components/DepartureLedger";
 import { DepartureMoney } from "./_components/DepartureMoney";
@@ -202,7 +202,7 @@ export default async function ReportsPage({
   // Totals see every trip in the month (a page-limited fill rate would quietly go wrong); the
   // table below gets its own bounded slice, and the baseline month the same shape of query.
   //
-  // **By this date last year** (fifth loop, item 25): while this month is under
+  // **By this date last year**: while this month is under
   // way, its year-ago baseline is read only to the same wall-clock moment, so
   // a half month is never set against a whole one.
   const underWay = monthStart < now && now < monthEnd;

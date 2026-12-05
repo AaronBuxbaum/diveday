@@ -4,7 +4,7 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import type { UndoOfferOf } from "@/features/platform/undo";
 import { recordTripConservation } from "@/features/sites/conservation";
 import { recordCourseTeachingNote } from "@/features/training/course-pulse";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /** Registry-only inverses: every store rechecks the live audience, feature and CAS. */
 export async function restoreConservationRecord(

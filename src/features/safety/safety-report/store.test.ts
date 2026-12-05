@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { activityEvents, tripAssignments, trips } from "@/db/schema/index";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { getSafetyMonth } from "./store";
 

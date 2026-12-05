@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -17,7 +17,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Every builder door refuses a hull in the yard** (issue #3915), with the
+ * **Every builder door refuses a hull in the yard**, with the
  * add path's own `builder=boat-out-of-service` notice: a drag to another day,
  * a copy, and a weekly series whose later week lands in the window. The
  * board's warning was the only thing that caught these before.
@@ -34,7 +34,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");

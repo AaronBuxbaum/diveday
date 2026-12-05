@@ -11,18 +11,18 @@ import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
 import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import {
   SELF_DECLARED_AGENCIES,
   SELF_DECLARED_LEVELS,
   SELF_REGISTRATION_DONE,
   type SelfRegistrationFormState,
-} from "@/lib/self-registration";
+} from "@/lib/people/self-registration";
 
 import styles from "./RegisterForm.module.css";
 
 /**
- * **The counter's QR, as a form** (issue #1236).
+ * **The counter's QR, as a form**.
  *
  * A diver who has not booked anything types their name in, and the shop has a
  * person, a self-declared card and a set of sizes before they walk through the
@@ -33,7 +33,7 @@ import styles from "./RegisterForm.module.css";
  * a diver the shop has never seen and for one who registered last season, and
  * for one whose medical answers will refer them to a physician. Anything else
  * would let an anonymous visitor type an address and learn who dives here —
- * the rule is stated in full in `src/lib/self-registration.ts`, and the reason
+ * the rule is stated in full in `src/lib/people/self-registration.ts`, and the reason
  * it lives there rather than in a comment on this file is that it constrains
  * the write, the action and this component together.
  *
@@ -119,7 +119,7 @@ export function RegisterForm({
           label={t("register.phoneLabel")}
           htmlFor="phone"
           // Shown once the field holds a number, the moment the words start
-          // to apply (visual review 2026-10-24, B22). Always in the server
+          // to apply. Always in the server
           // HTML, hidden by CSS while the box is empty, so a no-JS submit
           // still carried them (H-20260724-channel-sends-booking-waiver). The words never change.
           description={<SmsConsentNote t={t} />}

@@ -28,7 +28,7 @@ explicitly requested.
 
 ## Decision
 
-- **One texting provider seam, AWS SNS, via the AWS SDK.** `src/lib/notifications/sms.ts` keeps
+- **One texting provider seam, AWS SNS, via the AWS SDK.** `src/lib/messages/notifications/sms.ts` keeps
   `SmsProvider.send({ to, body })` and `notifySms()`/`smsProviderFromEnvironment()` as the entry
   points, unchanged from the caller's perspective. Internally, `snsSmsProvider` replaces
   `twilioSmsProvider`, calling `SNSClient`'s `Publish` command directly to a phone number

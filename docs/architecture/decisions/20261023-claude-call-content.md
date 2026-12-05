@@ -16,7 +16,7 @@ readable by him alone, never images, wiped by erasure, said in the privacy polic
 - **`claude_call_content`**, one row per `claude_usage` row, written by `runAssist` beside the
   settle: the instructions, the cached shop context, the request and the model's answer, as text.
 - **No image or document is kept.** Each becomes a placeholder such as
-  `[image: image/jpeg, 812 KB, not kept]` (`src/lib/claude/transcript.ts`); an unknown block is a
+  `[image: image/jpeg, 812 KB, not kept]` (`src/lib/ai/claude/transcript.ts`); an unknown block is a
   placeholder too, never serialized.
 - **A fetched page is its URL.** `web_fetch` pages run to 20,000 tokens and can quote anything; the
   address is enough to open it again.

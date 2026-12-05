@@ -11,7 +11,7 @@ request time now — renders the same way: satori emits SVG, and `@vercel/og`
 (bundled into `next/og`) rasterizes that SVG to PNG. It prefers **sharp** for
 that step and falls back to its bundled resvg WASM only when `import("sharp")`
 fails. Sharp resolves in this app, because the upload pipeline needs it
-(`src/lib/storage/process-image.ts`), so the sharp path is always the one taken.
+(`src/lib/platform/storage/process-image.ts`), so the sharp path is always the one taken.
 
 Next's image optimizer, the first time it runs in a process
 (`next/dist/server/image-optimizer.js`, `getSharp()`), does this:
@@ -130,7 +130,7 @@ this amendment moves *who imports the renderer*, not what the renderer needs.
 The card's artwork, its 1200x630 size and its `alt` text are unchanged.
 
 What the move costs is that Next no longer generates the URL, so the metadata
-has to name it: `sharedLinkCardImage` in `src/lib/site-metadata.ts` carries the
+has to name it: `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts` carries the
 path, the size and the `alt` the convention file used to export, the root layout
 names it as the app-wide floor, and `/` joins every other marketing page in
 spreading `sharedLinkCard`. Two consequences worth knowing. The hand-written

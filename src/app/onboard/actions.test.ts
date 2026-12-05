@@ -31,12 +31,12 @@ vi.mock("@/db/client", async (importOriginal) => {
 // lands long before either, and stubbing avoids standing up the real
 // better-auth instance (which wants a resolved database handle).
 const hoisted = vi.hoisted(() => ({ signInDiveDayCredentials: vi.fn() }));
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: { signInDiveDayCredentials: hoisted.signInDiveDayCredentials },
   })),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 // Everything the action defers — the funnel event, the founder alert, the
 // welcome and verification mail — rides `after()`. Dropped on the floor here:
 // none of it is what either suite is about, and the real one wants a request
@@ -45,20 +45,20 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 // The first day the form's two optional fields describe. Stubbed so the suite
 // below can make it fail on demand.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { recordSetupRequest } = await import("@/features/reports/funnel");
 const { issueSetupLink } = await import("@/features/shop-setup/setup-links");
 const { createFirstDay } = await import("@/features/shop-setup/first-day/store");
 const { onboardAction } = await import("./actions");
 const { unseededTestDb } = await import("@/test/db");
 const { cookies } = await import("next/headers");
-const { SETUP_LINK_COOKIE } = await import("@/lib/setup-links");
+const { SETUP_LINK_COOKIE } = await import("@/lib/shop-setup/setup-links");
 type cookieJar = typeof import("@/test/next-headers").cookieJar;
 const { people, shops, userAccounts } = await import("@/db/schema");
 const { eq } = await import("drizzle-orm");

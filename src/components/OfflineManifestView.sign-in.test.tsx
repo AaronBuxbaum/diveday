@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { listOfflineManifests, syncOfflineManifest } from "@/lib/offline-manifest-store";
+import { listOfflineManifests, syncOfflineManifest } from "@/lib/boarding/offline-manifest-store";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, setOnline } from "./offline-manifest/view-fixtures";
 
@@ -9,10 +9,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),

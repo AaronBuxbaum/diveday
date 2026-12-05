@@ -1,6 +1,6 @@
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import type { PrepView } from "./prep-view";
 
 /** The hotel run, kept on a cancellation: it is the list of lobbies to phone. */

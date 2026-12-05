@@ -8,16 +8,16 @@ import {
   readBookkeeper,
   setBookkeeper,
 } from "@/features/money/bookkeeper/store";
-import type { Notification } from "@/lib/notifications";
-import { rateLimitKey } from "@/lib/rate-limit";
+import type { Notification } from "@/lib/messages/notifications";
+import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Who may send the shop's month out to a bookkeeper** (fifth loop, item 35;
- * ADR 20261016-bookkeeper-month-end-email). The address schedules diver names,
+ * **Who may send the shop's month out to a bookkeeper** (ADR 20261016-bookkeeper-month-end-email).
+ * The address schedules diver names,
  * crew names and money to leave the shop every month, so the save takes the
  * export gate (owner or manager, live roles) and the export step-up before it
  * writes anything; a new address gets a confirm link and no files (security
@@ -39,8 +39,8 @@ vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
 const sent = vi.hoisted(() => ({ list: [] as Notification[] }));
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return {
     ...actual,
     sendNotification: vi.fn(async (_db: unknown, notification: Notification) => {
@@ -50,8 +50,8 @@ vi.mock("@/db/notifications", async (importOriginal) => {
   };
 });
 const limited = vi.hoisted(() => ({ keys: [] as string[], allow: true }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: async (key: string) => {
@@ -60,8 +60,8 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 

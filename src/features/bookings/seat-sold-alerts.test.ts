@@ -1,11 +1,11 @@
 import { and, eq, max } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { activityEvents, bookings, people, shops } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { staffLogins } from "@/features/messages/desk-pings";
-import { nowDate, nowMs } from "@/lib/clock";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -15,7 +15,7 @@ import {
 } from "./seat-sold-alerts";
 
 /**
- * **Tell the desk when a seat sells** (loop 5, row 8): off until a shop turns
+ * **Tell the desk when a seat sells**: off until a shop turns
  * it on, one batch per pass, the count by departure and never the diver, and a
  * pass that could not send gives its seats back to the next one.
  */

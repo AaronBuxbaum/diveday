@@ -11,8 +11,12 @@ import { AgencyCheckRow } from "@/app/shop/[shopSlug]/_components/agency-check/A
 import type { AgencyCheckAgencyCopy } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
 import { buttonClass } from "@/components/ui/button";
 import { useCertCheckExtension } from "@/components/useCertCheckExtension";
-import type { AgencyCheckLast, AgencyCheckQuery, AgencyListedKind } from "@/lib/agency-check";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import type {
+  AgencyCheckLast,
+  AgencyCheckQuery,
+  AgencyListedKind,
+} from "@/lib/certifications/agency-check";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-actions";
 
 const LINK_CLASS = buttonClass({ variant: "link", size: "sm", flush: true, className: "mt-1" });

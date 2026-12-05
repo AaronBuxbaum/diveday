@@ -1,20 +1,24 @@
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { type CourseCrewGap, type CourseCrewGapCourse, courseCrewGap } from "@/lib/course-ratios";
 import {
   type AvailabilityBlock,
   blockCoversDay,
   type CrewAssignmentRequest,
   crewRequestRefusal,
   overlappingBlocks,
-} from "@/lib/crew-requests";
-import type { InWaterCrewCount } from "@/lib/crew-roles";
+} from "@/lib/crew-and-boats/crew-requests";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
 import {
   type DivemasterRatioGap,
   divemasterRatioGap,
   inWaterDivemasterCount,
-} from "@/lib/divemaster-ratio";
-import { hasReturned } from "@/lib/trips";
-import { weekDates } from "@/lib/week-board";
+} from "@/lib/crew-and-boats/divemaster-ratio";
+import { weekDates } from "@/lib/crew-and-boats/week-board";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import {
+  type CourseCrewGap,
+  type CourseCrewGapCourse,
+  courseCrewGap,
+} from "@/lib/training/course-ratios";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **Staffing read as a week** — people down the side, the shop's seven days
@@ -45,16 +49,16 @@ import { weekDates } from "@/lib/week-board";
  * the same rows the schedule board's week reads for the same reason.
  *
  * The `?week=` grammar itself is not redefined here: it is
- * `src/lib/week-board.ts`, shared with the schedule board (ADR
+ * `src/lib/crew-and-boats/week-board.ts`, shared with the schedule board (ADR
  * 20260827-clearwater-surface-language, decision 5). One spelling, two
  * surfaces.
  */
 
 /**
  * Why a departure in this week is short-handed, in the vocabulary of the two
- * surfaces that can *fix* it: `courseCrewGap` (src/lib/course-ratios.ts) for
+ * surfaces that can *fix* it: `courseCrewGap` (src/lib/training/course-ratios.ts) for
  * the agency training ratio, and `divemasterRatioGap`
- * (src/lib/divemaster-ratio.ts) for the shop's own target, whose two cases
+ * (src/lib/crew-and-boats/divemaster-ratio.ts) for the shop's own target, whose two cases
  * Today already words as `uncrewed_departure` and `crew_below_target`.
  *
  * There is deliberately no code for "this departure has no `trip_assignments`
@@ -67,7 +71,7 @@ export type StaffGapCode =
   | "no_instructor"
   | "over_ratio"
   // An **intro/DSD** session past its ratio, kept apart from `over_ratio`
-  // because the two are different phone calls (issue #1339). The entry-level
+  // because the two are different phone calls. The entry-level
   // cap is instructor-plus-assistant, so "Over student ratio" correctly
   // invites rostering a divemaster; the intro cap is instructor-to-student
   // alone and a divemaster does not move it by one seat. One word for both
@@ -77,10 +81,10 @@ export type StaffGapCode =
   // An entry-level session booked past its **per-instructor ceiling** (12
   // students per instructor, whatever the assistants): an assistant buys no
   // seat there either, so it is the instructor's phone call, like the intro
-  // cap (`remedy`, src/lib/course-ratios.ts; dive-domain review of #1677).
+  // cap (`remedy`, src/lib/training/course-ratios.ts).
   | "over_ratio_instructor"
   // A course session with nobody in the water: both `no_instructor` and the
-  // zero-crew case at once (issue #1338). It is its own code rather than
+  // zero-crew case at once. It is its own code rather than
   // either of them because the chip is the entire information budget of a
   // 135px cell, and the two words a manager needs are different phone calls —
   // "No crew" invites rostering any divemaster, and a divemaster cannot run a
@@ -95,7 +99,7 @@ export type StaffGapCode =
  * departure.
  *
  * `crew_below_target` is deliberately quiet: the shop's target "binds
- * nothing" (src/lib/divemaster-ratio.ts), so it is advice rather than a
+ * nothing" (src/lib/crew-and-boats/divemaster-ratio.ts), so it is advice rather than a
  * problem, and paying for it in the warning ink this surface reserves for a
  * boat with nobody in the water is how a warning channel stops meaning
  * anything. A code, never copy — the words come from the message bundle.
@@ -113,13 +117,13 @@ export const GAP_TONE: Record<StaffGapCode, "warning" | "neutral"> = {
 /**
  * The one place a course gap's *ratio kind* becomes a chip code.
  *
- * `courseCrewGap` (src/lib/course-ratios.ts) has always carried `ratio` on
+ * `courseCrewGap` (src/lib/training/course-ratios.ts) has always carried `ratio` on
  * `over_ratio` — the entry-level rule and the far tighter intro one measure
  * different things — and every caller but this surface already words the two
  * apart (`trips.detail.overRatioWarningIntro`, and `overRatioIntroDetailText`
  * in src/features/day/today/today-reader.ts). The staffing week collapsed them by placing
  * `courseGap.code` verbatim, which is how it came to offer a divemaster the one
- * ask that cannot help (issue #1339). Pure and exported so `src/features/crew-and-boats/staffing/store.ts`
+ * ask that cannot help. Pure and exported so `src/features/crew-and-boats/staffing/store.ts`
  * and the tests read the same mapping.
  *
  * Null for `none`: not a gap, so not a code.
@@ -144,42 +148,12 @@ export type CrewGap = {
 };
 
 /**
- * **The one decision of a departure's crew gap** (issue #2482), read by the
+ * **The one decision of a departure's crew gap**, read by the
  * staffing week (`src/features/crew-and-boats/staffing/store.ts`) and Today's crew rows
  * (`src/features/day/today/today-crew-gap-rows.ts`), so the two cannot disagree about whether
  * a boat is short. Pure: the counts come in, a code comes out.
  *
- * The agency training ratio first (`courseCrewGap`): a course session missing
- * its instructor is the more precise fact, and firing the shop's own target
- * underneath it would name one gap in two vocabularies. Then the shop's own
- * target (`divemasterRatioGap`), which reaches every departure it runs rather
- * than only the courses, and owns the two exemptions: a self-guided departure,
- * and one with nobody booked. Divers only (ADR 20261007-participant-types):
- * the ratio is a scuba-guiding ratio, and a snorkeler or a rider is not
- * supervised underwater.
- *
- * **No crew outranks the instructor gap** (issue #1338). A course session with
- * no crew at all satisfies both rules, and issue #732 settled that a departure
- * carries one row; the course gap winning outright meant an empty boat read as
- * "Course needs instructor", which a staffer takes to mean a divemaster is
- * already aboard. `divemasterRatioGap` decides, not a bare zero count, because
- * the count alone is also true where "No crew" would be wrong: a self-guided
- * departure wants no supervisor, and one with nobody booked has no one to
- * supervise. Both keep the instructor gap, which stays true and actionable.
- *
- * Which zero-crew code is the course/fun-dive split, read off `courseGap`
- * rather than the course so the two cannot disagree: with nobody in the water
- * `courseCrewGap` returns `no_instructor` for exactly the sessions with a
- * course. `uncrewed_course` says both words, because only an instructor closes
- * a course gap.
- *
- * Two things this is safe because of. Neither ratio code can be suppressed by
- * the zero-crew case: both require `instructorCount >= 1`
- * (src/lib/course-ratios.ts), which forces a non-zero in-water count. And the
- * shop's `diversPerDivemaster` cannot route a departure between the rows: with
- * divers aboard and nobody in the water, `ceil(divers / ratio) >= 1` across the
- * whole legal range, so `under_target` always holds and only the two
- * exemptions decide.
+ * Why, at length: `docs/engineering/code-notes/features-crew-and-boats-staffing-week-rules.md`, "crewGapFor".
  */
 export function crewGapFor(input: {
   course: CourseCrewGapCourse;
@@ -189,7 +163,7 @@ export function crewGapFor(input: {
   /**
    * Divers only, for the shop's scuba-guiding target and a course session's
    * ratio: its students are its divers, and a priced snorkeler or rider
-   * beside them is a passenger (G5 of #2226).
+   * beside them is a passenger.
    */
   bookedDivers: number;
   diversPerDivemaster: number | null;
@@ -218,7 +192,7 @@ export function crewGapFor(input: {
     return decided(courseGap.code === "no_instructor" ? "uncrewed_course" : "uncrewed_departure");
   }
   // Through the mapper, not `courseGap.code`: the chip keeps the intro cap
-  // apart from the entry-level one (issue #1339, `staffGapForCourseGap`).
+  // apart from the entry-level one (`staffGapForCourseGap`).
   const courseGapCode = staffGapForCourseGap(courseGap);
   if (courseGapCode) return decided(courseGapCode);
   // Short of the shop's target but not empty: the zero case returned above.
@@ -255,8 +229,8 @@ export type WeekGap = {
   meetings: readonly TripMeeting[];
   /**
    * Somebody rostered on it counts for less than their role says, because
-   * every rating the shop recorded for them lapses before the departure
-   * (issue #1853). Absent reads as no.
+   * every rating the shop recorded for them lapses before the departure.
+   * Absent reads as no.
    */
   ratingLapsed?: boolean;
   ratingUnverified?: boolean;
@@ -269,7 +243,7 @@ export type CrewClash = { tripId: string; title: string };
  * Every other departure this person crews whose hours overlap `window`.
  *
  * **The window, not the day**, and the same half-open predicate
- * `setTripCrew` refuses on (`src/db/trips-crew.ts`): a morning two-tank and an
+ * `setTripCrew` refuses on (`src/db/trips/trips-crew.ts`): a morning two-tank and an
  * afternoon single are an ordinary double shift for a divemaster, and calling
  * that a clash is the saturation failure #757 and #1203 already paid for once.
  * A departure that ties up exactly as the next one sails is not a clash either.
@@ -290,7 +264,7 @@ export type CrewClash = { tripId: string; title: string };
  * the legs that are still ahead.
  */
 /**
- * **One warning per clash** (UX audit 2026-10-07, item 34). A clash is a pair
+ * **One warning per clash**. A clash is a pair
  * of departures, and both of them name the other, so one person's day said the
  * same fact twice, once under each boat, side by side. The earlier departure
  * keeps the line and the later one drops the clash it already shares; a
@@ -330,16 +304,16 @@ export function clashingDepartures(
 /**
  * A departure placed in one day cell, carrying that day's own hours.
  *
- * `awayBlocks` are this person's own blackouts that overlap the run (issue
- * #1235). It **informs, never gates**: nobody is taken off a boat, and the
+ * `awayBlocks` are this person's own blackouts that overlap the run. It **informs, never gates**:
+ * nobody is taken off a boat, and the
  * owner's assignment is not refused — the week says the crew member told the
  * shop they were away, and the conversation is the shop's to have. Empty for
  * almost every chip.
  *
  * `clashes` are the other departures this same person crews at these very
- * hours (issue #1695) — a state `setTripCrew` refuses to write and three doors
+ * hours — a state `setTripCrew` refuses to write and three doors
  * manufacture anyway, of which `moveTrip` is only the loudest (they are named
- * on `crewClashes`, src/db/trips-crew.ts). Until now nothing said so outside
+ * on `crewClashes`, src/db/trips/trips-crew.ts). Until now nothing said so outside
  * the Move panel that made it. Informs, never gates, for the reason #1345
  * settled: the owner assigns crew. Empty for every honest chip, and empty
  * again once the meeting is home.
@@ -350,8 +324,8 @@ export type PlacedTrip = {
   startsAt: Date;
   endsAt: Date;
   /**
-   * **The shop day this window began on, when it is not this column's** (UX
-   * review 2026-10-13, item 21): a night boat out at 11:30 PM and back at 3:00
+   * **The shop day this window began on, when it is not this column's**: a night boat out at 11:30
+   * PM and back at 3:00
    * AM covers both days, and its second-day chip printed "11:30 PM – 3:00 AM"
    * above that morning's 7:00 AM boat, which read as two night boats. A chip
    * carrying this says what is true of its own day ("until 3:00 AM · from
@@ -375,7 +349,7 @@ export type PlacedTrip = {
 export type PlacedGap = PlacedTrip & {
   gap: StaffGapCode;
   /**
-   * **The gap is a lapse, not an empty seat** (issue #1853). The count behind
+   * **The gap is a lapse, not an empty seat**. The count behind
    * `gap` reads each rostered professional's recorded ratings, so a crew list
    * that names an instructor can still say "Course needs instructor"; the chip
    * says why under the code rather than showing one more shortfall. It informs:
@@ -388,35 +362,22 @@ export type PlacedGap = PlacedTrip & {
   /**
    * The reader is in this departure's story — they may ask for it, they have
    * asked, or they are already on its crew — and their being aboard will not
-   * close it (issue #1339): an intro session's cap is instructor-to-student,
+   * close it: an intro session's cap is instructor-to-student,
    * and they hold no instructor role.
    *
-   * **It informs, never gates** — the same rule `src/lib/crew-requests.ts`
-   * states for a blackout. The owner chose to warn rather than refuse: a
-   * divemaster on a DSD session is a legitimate ask (a second pair of hands in
-   * the water is worth having), so `viewerMayRequest` is untouched by this and
-   * the write is unchanged. What the line stops is the roster *reading* as
-   * closed once the request is approved.
-   *
-   * Deliberately **not** tied to the button being on screen. It shipped as
-   * "may request and would not close it", so the divemaster read it once,
-   * tapped, and `already_requested` took it away at the moment the belief it
-   * corrects ("I asked, so that shift is answered") sets in — and somebody
-   * already rostered on an over-ratio intro session, the most operationally
-   * live case there is, never saw it at all. A genuine blackout still hides it,
-   * because there is nothing there for the reader to be wrong about.
+   * Why, at length: `docs/engineering/code-notes/features-crew-and-boats-staffing-week-rules.md`, "viewerAskWontClose".
    */
   viewerAskWontClose: boolean;
 };
 
 /**
  * A request as the week draws it: the ask, plus whether approving it leaves the
- * gap exactly where it is (issue #1339).
+ * gap exactly where it is.
  *
  * The requester was warned before they tapped; the owner or manager working the
  * queue is the person who can actually close an intro-ratio gap, and saw only a
  * name and two buttons. `inWaterRole` rides on the request
- * (src/lib/crew-requests.ts) so the same sentence can sit beside Approve.
+ * (src/lib/crew-and-boats/crew-requests.ts) so the same sentence can sit beside Approve.
  */
 export type PlacedGapRequest = CrewAssignmentRequest & {
   /** Pending, on an intro-ratio gap, from somebody who is not an instructor. */
@@ -468,7 +429,7 @@ export type StaffWeekPerson = {
 };
 
 /**
- * **One person's week, summed** (fifth-loop ideas, item 52): "6 days · 8
+ * **One person's week, summed**: "6 days · 8
  * boats · 34 h" under each name, so the owner balancing the long-range day
  * reads one figure instead of seven columns. Days are the columns with a
  * shift or a crewed departure in them; boats are distinct departures; time is
@@ -521,7 +482,7 @@ function dayOf(startsAt: Date, timeZone: string, within: Set<CalendarDate>): Cal
 
 /**
  * What a cell sorts by: when it starts, then the title the reader sees, then
- * the row's own id (issue #2176). Start time alone left two boats at the same
+ * the row's own id. Start time alone left two boats at the same
  * minute in whatever order they arrived, and a stable sort over an unordered
  * source is still unordered, so the week traded them between loads. A shift
  * has no title and falls straight through to its id; a departure's id is its
@@ -641,7 +602,7 @@ export function staffWeek(input: {
   timeZone: string;
   /** The shop's own calendar date — from `nowDate()` through the shop's zone. */
   today: CalendarDate;
-  /** Every live blackout touching this week, whoever's (issue #1235). */
+  /** Every live blackout touching this week, whoever's. */
   blocks?: readonly AvailabilityBlock[];
   /** Live requests against this week's departures. */
   requests?: readonly CrewAssignmentRequest[];
@@ -653,7 +614,7 @@ export function staffWeek(input: {
   viewer?: {
     personId: string;
     isCrew: boolean;
-    /** Whether they can close an instructor-to-student gap themselves (#1339). */
+    /** Whether they can close an instructor-to-student gap themselves. */
     holdsInstructorRole: boolean;
   };
   /**
@@ -756,7 +717,7 @@ export function staffWeek(input: {
         })
       : null;
     const viewerMayRequest = Boolean(viewer?.isCrew) && viewerRefusal === null;
-    // **The fact belongs to the departure, not to the button** (issue #1339).
+    // **The fact belongs to the departure, not to the button**.
     // A reader is in this gap's story when they may ask for it, when they have
     // asked, and — the case that never had the line at all — when they are
     // already on its crew. `unavailable` and `past` are the two refusals that

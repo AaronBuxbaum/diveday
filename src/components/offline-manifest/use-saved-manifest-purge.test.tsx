@@ -7,13 +7,13 @@ import {
   loadOfflineManifest,
   purgeOfflineManifestsExceptShop,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import type {
   OfflineChecklistEvent,
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
-} from "@/lib/offline-manifests";
-import { pendingOfflineEventCount } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
 import { OfflineManifestList } from "./ManifestList";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures";
@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => search.params,
 }));
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   acknowledgeDiscardedOfflineRecords: vi.fn(),
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
@@ -38,8 +38,8 @@ vi.mock("@/lib/offline-manifest-store", () => ({
   subscribeOfflineManifestChanges: vi.fn(() => () => {}),
   syncOfflineManifest: vi.fn(),
 }));
-vi.mock("@/lib/offline-manifests", async (original) => ({
-  ...(await original<typeof import("@/lib/offline-manifests")>()),
+vi.mock("@/lib/boarding/offline-manifests", async (original) => ({
+  ...(await original<typeof import("@/lib/boarding/offline-manifests")>()),
   fetchOfflineManifestIdentity: vi.fn(() =>
     new Promise<string | null>((resolve) => (identity.resolver = resolve)).then((shopSlug) =>
       shopSlug ? { shopSlug } : null,

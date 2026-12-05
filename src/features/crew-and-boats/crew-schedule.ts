@@ -7,7 +7,7 @@
  * its own divemaster target. Off, all of that is gone. Who is aboard is not
  * planning, so every departure keeps its crew editor either way: the crew roll
  * call and the souls-on-board count read it, and a course session's agency
- * ratio refuses seats from it (`src/lib/course-ratios.ts`).
+ * ratio refuses seats from it (`src/lib/training/course-ratios.ts`).
  */
 export type CrewScheduleShop = {
   crewScheduleEnabled: boolean;

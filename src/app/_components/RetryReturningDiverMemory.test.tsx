@@ -2,12 +2,12 @@
 
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
-import { forgetReturningDiver, getReturningDiverDeviceSlots } from "@/lib/returning-diver";
-import { loadReturningDiver } from "@/lib/returning-diver.test-support";
+import { forgetReturningDiver, getReturningDiverDeviceSlots } from "@/lib/bookings/returning-diver";
+import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
+import { nowMs } from "@/lib/time/clock";
 import { RetryReturningDiverMemory } from "./RetryReturningDiverMemory";
 
-// A derived booking link (issue #2711): the path match must accept its dots.
+// A derived booking link: the path match must accept its dots.
 const readinessToken = `c2.${"r".repeat(22)}.${"t".repeat(43)}`;
 let pathname = `/ready/${readinessToken}`;
 const prepare = vi.fn();

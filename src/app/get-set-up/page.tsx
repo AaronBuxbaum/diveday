@@ -4,13 +4,13 @@ import { EntryShell } from "@/components/account/EntryShell";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { eventSource } from "@/lib/funnel";
-import { MIGRATION_GUIDES } from "@/lib/migration-guides";
+import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
+import { eventSource } from "@/lib/reports/funnel";
 import {
   SETUP_CURRENT_SYSTEM_KEYS,
   SETUP_CURRENT_SYSTEMS,
   setupPreselection,
-} from "@/lib/setup-requests";
+} from "@/lib/shop-setup/setup-requests";
 import { SetupRequestForm, type SetupRequestFormWords } from "./_components/SetupRequestForm";
 
 // `instant = true`: the frame paints from the static shell while the locale
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
  * the form posts back so the request reads per surface. Shops are still opened
  * by hand (ADR 20260925-shops-are-set-up-by-hand); this is how a shop asks.
  * A switching guide's tag also answers "What do you use today?" and "Which
- * one?" with that guide's system (2026-10-22).
+ * one?" with that guide's system.
  *
  * The nav's own demo button is hidden, as on `/onboard`: Send is the page's
  * one primary. The demo waits on the thank-you page, for a reader with a reply
@@ -87,8 +87,8 @@ export default async function GetSetUpPage({
         homeLink
         title={t("marketing.setUp.title")}
         description={
-          // What happens after Send, before the first box (issue #4319): who
-          // replies and how soon (Aaron, 2026-11-16), what they ask, when the
+          // What happens after Send, before the first box: who
+          // replies and how soon, what they ask, when the
           // shop is usable, and that asking is free.
           <ul className="space-y-1">
             {SETUP_NEXT_KEYS.map((key) => (

@@ -24,7 +24,7 @@ import { seedFacts } from "./shop-facts";
  *   Tuesday 21 July 2026, 09:30 in the shop's own zone — so the default week
  *   is Mon 20 – Sun 26 July and it is never empty.
  * - Paging is `?week=<ISO Monday>`, the schedule board's own grammar
- *   (`src/lib/week-board.ts`). The window form this replaced is gone, and with
+ *   (`src/lib/crew-and-boats/week-board.ts`). The window form this replaced is gone, and with
  *   it the `?from=`/`?to=` params — an old link is ignored, not refused.
  * - The grid and the day list are **both** in the DOM, one hidden by CSS at any
  *   width. The fleet drives at 1279px, above the grid's `lg` floor, so role

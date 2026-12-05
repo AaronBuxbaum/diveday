@@ -52,7 +52,7 @@ export type WaiverRailSegmentId = "release" | "medical" | "questions" | "sign";
  * rail is the thing already sitting there. Nothing ever links *forward*: a
  * diver cannot tap "Sign" to skip the release. The medical alert for the crew
  * sits beside the questionnaire, so its refusal points at Medical, the step it
- * is not part of (issue #2960).
+ * is not part of.
  */
 export function refusalRailAnchors({
   refusedAnchor,

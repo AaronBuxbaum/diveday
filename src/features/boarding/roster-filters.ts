@@ -1,4 +1,4 @@
-import type { ReadinessResult } from "@/lib/readiness";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
 
 /**
  * The two predicates the trip roster's filter chips count with.

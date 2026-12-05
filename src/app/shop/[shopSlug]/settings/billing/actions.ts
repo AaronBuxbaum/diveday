@@ -1,9 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageBilling } from "@/db/authz";
+import { canPersonManageBilling } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   billingConfigFromEnvironment,
@@ -21,10 +21,10 @@ import {
   snapshotShopPricing,
 } from "@/features/money/shop-subscriptions";
 import { parseForm } from "@/features/platform/form-parse";
-import { freeTimeEndsAt } from "@/lib/billing/standing";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { freeTimeEndsAt } from "@/lib/money/billing/standing";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The two doors out to Stripe from Settings > Billing (ADR

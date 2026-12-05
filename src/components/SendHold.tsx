@@ -2,7 +2,7 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { heldSendSecondsLeft } from "@/lib/held-sends";
+import { heldSendSecondsLeft } from "@/lib/messages/held-sends";
 
 export type SendHoldCopy = {
   /** "Sending…" — said for the whole hold, beside Undo. */
@@ -77,7 +77,7 @@ export function SendHold<Outcome>({
   /**
    * A send already held on the server before this rendered: the board's move
    * holds the reschedule notice itself, and the page it lands on shows the
-   * hold draining with Undo (ux review 2026-10-11, item 1).
+   * hold draining with Undo.
    */
   initialTicket?: HeldTicket | null;
   children: ReactNode;

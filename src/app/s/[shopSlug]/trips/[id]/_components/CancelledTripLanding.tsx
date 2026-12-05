@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { CancelledTripNotice } from "./BookingSections";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { CancelledTripNotice } from "./TripStateNotices";
 
 /**
  * **A cancelled departure's soft landing** (task 13), rather than the same bare

@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { bookingPayments, bookings, shops, trips } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { getOrderBookingContext } from "./order-booking";

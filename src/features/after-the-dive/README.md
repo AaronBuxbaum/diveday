@@ -13,7 +13,7 @@ connections, reviews and their replies, crew thanks and tips.
 
 ## Does not own
 
-The roll call and head counts (`boarding`), the recap link's token (`src/lib/recap-links.ts`), the
+The roll call and head counts (`boarding`), the recap link's token (`src/lib/after-the-dive/recap-links.ts`), the
 bearer-token check each page makes before it calls in here, and the words (the diver bundle).
 
 ## Invariants

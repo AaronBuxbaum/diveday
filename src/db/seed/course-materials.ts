@@ -1,9 +1,9 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courses, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
-import type { CourseLearningMaterial } from "@/lib/courses";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import type { CourseLearningMaterial } from "@/lib/training/courses";
 import { at } from "./clock";
 
 /**

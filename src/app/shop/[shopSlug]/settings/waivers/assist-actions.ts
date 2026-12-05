@@ -1,6 +1,6 @@
 "use server";
 
-import { canPersonManageWaiverTemplates } from "@/db/authz";
+import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { type WaiverPdfDraft, waiverDraftFromPdf } from "@/features/ai/file-assists";

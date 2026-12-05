@@ -19,7 +19,7 @@ const db = vi.hoisted(() => ({
 }));
 const card = vi.hoisted(() => ({ props: vi.fn() }));
 
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   resolveExpiredGroupHoldOrganizer: db.resolveExpiredGroupHoldOrganizer,
   resolveRevokedBookingCapability: db.resolveRevokedBookingCapability,
   staleBookingCapabilityForToken: db.staleBookingCapabilityForToken,
@@ -32,8 +32,8 @@ vi.mock("../booking-actions", () => ({ askToMoveFromCancelledAction: vi.fn() }))
 vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: db.getReadyPageData,
 }));
-vi.mock("@/db/payments", () => ({ getBookingPayment: db.getBookingPayment }));
-vi.mock("@/db/shops", () => ({ getShopById: db.getShopById }));
+vi.mock("@/db/money/payments", () => ({ getBookingPayment: db.getBookingPayment }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: db.getShopById }));
 vi.mock("@/features/bookings/seat-claims/store", () => ({
   issuePartySeatClaims: db.issuePartySeatClaims,
   partySeatsKeptAfterLeadCancel: db.partySeatsKeptAfterLeadCancel,

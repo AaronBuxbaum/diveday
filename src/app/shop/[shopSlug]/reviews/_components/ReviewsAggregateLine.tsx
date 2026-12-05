@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { ReviewAggregate } from "@/lib/reviews";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 
 /**
  * **How this shop is rated, said once** (ADR 20260827-people-not-lists,

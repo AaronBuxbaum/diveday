@@ -11,7 +11,7 @@ type Lens = { id: string; slug: string; name: string };
  * The lens chips stay visible on phones; the disclosure holds the advanced controls.
  * The form must stay directly before the list: `e2e/schedule-filters.spec.ts` and
  * `e2e/trip-admission.spec.ts` address the departures as `form + ul`. None of it renders in the
- * frame (issue #805): `FilterChips` is a `<nav>` landmark and the frame promises the host page none.
+ * frame: `FilterChips` is a `<nav>` landmark and the frame promises the host page none.
  */
 export function ScheduleFilterBar({
   month,

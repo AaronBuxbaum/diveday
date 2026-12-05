@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { FEATURE_PAGES, FEATURE_PHASES, featurePagePath } from "@/lib/feature-pages";
+import { FEATURE_PAGES, FEATURE_PHASES, featurePagePath } from "@/lib/public-site/feature-pages";
 import { RecapPageFallback } from "./MarketingScreenFallbacks";
 import { CaptainPhoneFrame, FeatureDirectory, MarketingMockup } from "./MarketingSections";
 
@@ -159,7 +159,7 @@ describe("CaptainPhoneFrame", () => {
 /**
  * The directory the homepage and the hub both render. It reads the registry,
  * so these pin that it lists every page there is, once, under its phase, and
- * that a page added to `src/lib/feature-pages.ts` needs no second edit here.
+ * that a page added to `src/lib/public-site/feature-pages.ts` needs no second edit here.
  */
 describe("FeatureDirectory", () => {
   it("links every feature page once, at its own path", () => {
@@ -189,7 +189,7 @@ describe("FeatureDirectory", () => {
   });
 
   // On the hub each row's checklist says "What’s in it" under the link that
-  // names the page, and counts nothing (visual review 2026-10-24, B44). Read
+  // names the page, and counts nothing. Read
   // as a list of controls out of context, twelve of those would name nothing,
   // so each is named by its page first.
   it("names each page's checklist on the hub by its page, with no count", () => {

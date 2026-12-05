@@ -1,8 +1,8 @@
 import { SectionCard } from "@/components/ui/card";
 import type { OffSeason } from "@/features/trips/off-season";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatShortDate } from "@/lib/format";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * The one sentence the card is allowed, already zoned and already worded.

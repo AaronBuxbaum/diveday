@@ -122,7 +122,7 @@ describe("distribute-env", () => {
 
   // The checked-in constants this used to cover are gone -- DiveDay's own
   // origin, sender, Connect client id and Sentry DSN now live in the code that
-  // reads them (src/lib/configured.ts), so `.env.manual` speaks for exactly
+  // reads them (src/lib/platform/configured.ts), so `.env.manual` speaks for exactly
   // the manual keys and nothing else. The refusal above is the rule that
   // remains, and it has its own case.
 

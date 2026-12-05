@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { departureBoatSafetySnapshot } from "@/db/boat-safety";
+import { departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
 import { boats, departureBoatSafetySnapshots, trips } from "@/db/schema";
-import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/boat-safety";
+import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/safety/boat-safety";
 import { seededShopContext } from "@/test/db";
 import { dateAt } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 
 /**
- * **The finished dawn boat's departure log has its papers on file** (issue
- * #3650): the demo's one sailed departure with a roll call used to read "No
+ * **The finished dawn boat's departure log has its papers on file**: the demo's one sailed
+ * departure with a roll call used to read "No
  * record of the boat's papers and safety kit was kept".
  */
 describe("the seeded dawn boat's safety snapshot", () => {

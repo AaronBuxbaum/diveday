@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IncidentExportDocument } from "@/lib/incident-export";
+import type { IncidentExportDocument } from "@/lib/safety/incident-export";
 
 const TRIP_ID = "5a5bd26d-553a-4c5c-9609-ca048049f010";
 const exportRead = vi.hoisted(() => vi.fn());
@@ -13,7 +13,7 @@ vi.mock("@/features/safety/incident-export", () => ({
     return { allowed: true, doc: await exportRead(...args.slice(1)) };
   },
 }));
-vi.mock("@/db/authz", () => ({ canPersonExportIncidentRecord: mayExport }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonExportIncidentRecord: mayExport }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -101,7 +101,7 @@ async function renderLog(print = true) {
 }
 
 /**
- * **The departure log is a sheet** (issue #2745, layer 2): what an owner
+ * **The departure log is a sheet** (layer 2): what an owner
  * reviews on screen is the page that comes out, so the sheet holds every fact
  * and no control at all. Nothing interactive reaches paper because nothing
  * interactive is rendered inside it, not because a stylesheet hides it.

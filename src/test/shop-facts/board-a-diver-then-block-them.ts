@@ -1,8 +1,8 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
+import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
 import { bookings, people, trips, waiverRecords } from "@/db/schema/index";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**

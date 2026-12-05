@@ -7,9 +7,9 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
 - **Schema** (source of truth — never read `drizzle/`): `src/db/schema/`, one file per area (26
   files, three over the Read guard's 900 lines). Locate a table with Grep and read the range.
 - **Client / test db factory**: `src/db/client.ts` (`getDb()`, `createTestDb()`).
-- **Queries and seed data**: `src/db/shops.ts`, plus two barrels over sibling modules —
-  `src/db/trips.ts` re-exports `trips-create/-series/-record/-schedule/-crew/-roster.ts`, and
-  the `src/db/seed/` folder's `index.ts` orchestrates the scenarios beside it. Import `@/db/trips`
+- **Queries and seed data**: `src/db/shop-setup/shops.ts`, plus two barrels over sibling modules —
+  `src/db/trips/trips.ts` re-exports `trips-create/-series/-record/-schedule/-crew/-roster.ts`, and
+  the `src/db/seed/` folder's `index.ts` orchestrates the scenarios beside it. Import `@/db/trips/trips`
   or `@/db/seed`; edit the sibling.
 - **Demo/seed data**: a new `src/db/seed/<scenario>.ts` plus one line in `src/db/seed/index.ts`'s
   orchestrator — never wedge rows into an existing scenario, which is how that file became the
@@ -17,15 +17,15 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   into blue-mantis (see the e2e rules: trouble states are seeded through
   a fact on `/api/test/shop`); `src/db/seed/front-desk.ts` says so at the row it deliberately
   seeds `succeeded`.
-- **The booking transaction** (capacity enforcement): `src/db/bookings/` — read its tests first.
+- **The booking transaction** (capacity enforcement): `src/db/bookings/bookings/` — read its tests first.
 - **Staff seating a diver**: one consequence path, `src/features/bookings/seat-diver.ts` (booking + waiver-on-join
   + activity trail + analytics). Never re-implement the post-booking side effects at a call site.
 - **Retention / pruning of append-only tables**: `src/features/records/retention/rules.ts` holds `RETENTION_DAYS` (the
   one table a human edits; the values are HD-11's call), `src/features/records/retention/store.ts` runs the bounded
   prune, `src/app/api/cron/retention/` is the weekly surface. The `stripe_webhook_events` window is
   asserted against Stripe's retry horizon, not merely commented.
-- **Recurring trips**: materialization in `src/db/trips-series.ts`, cadence math in
-  `src/lib/recurrence.ts`. A run has **no limit** (`trip_series.ends_on` null keeps going into a
+- **Recurring trips**: materialization in `src/db/trips/trips-series.ts`, cadence math in
+  `src/lib/trips/recurrence.ts`. A run has **no limit** (`trip_series.ends_on` null keeps going into a
   rolling `SERIES_HORIZON_DAYS` window). Every instance is an ordinary independent `trips` row — a
   deleted one leaves a `trip_series_skips` row so the roll never puts it back, and a moved one keeps
   its `series_occurrence_date` so the roll never re-fills the slot it left. **Narrowing a cadence
@@ -37,22 +37,22 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   migration, raced for real in `gear-reservations.postgres.test.ts`): catch 23P01 via
   `violatesExclusionConstraint`, never pre-check availability as truth. Service clocks are the
   newest `gear_service_events` row per kind and **inform, never gate**.
-- **Buddy teams**: `src/db/buddy-teams.ts` (its table is `buddy_team_members`; every word a human
+- **Buddy teams**: `src/db/boarding/buddy-teams.ts` (its table is `buddy_team_members`; every word a human
   reads says "team"). A team is two or more, a member is a booking **or** a crew person, and
   every act appends to `buddy_team_events` — informs, never gates (ADR 20260804-buddy-teams).
 - **Starting content a shop copies and then owns**: `src/content/dive-site-templates.ts` and
   `src/content/course-templates.ts`, both `i18n-exempt-file` — picking one **copies** its words onto the
   shop's row, and nothing is read back at render, so a later correction never rewrites what a shop
-  published. The **opposite** contract is `src/db/marine-life-catalog.ts`: 148 species as slug +
+  published. The **opposite** contract is `src/db/sites/marine-life-catalog.ts`: 148 species as slug +
   Latin binomial + category code and no prose; DiveDay writes the words once in every language
   (`marineLife.*` in `diver.json`), and `MARINE_LIFE_CATALOG` is `as const`, so a species added
   without its copy is a **compile** error (ADR 20260813-marine-life-is-diveday-copy). A species
   DiveDay does not carry lands in `marine_life_requests` — a table nothing renders.
-- **Date interests** (`interests` with `scope = 'date'`, `src/db/interests.ts`, `src/db/interest-dates.ts`): `course_id`
+- **Date interests** (`interests` with `scope = 'date'`, `src/db/bookings/interests.ts`, `src/db/bookings/interest-dates.ts`): `course_id`
   is nullable and `interests_scope_columns` refuses a row naming neither a course nor an interest (ADR
   20261017-one-interest-with-a-scope).
-- **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/secret-box.ts`)
-  and `src/db/integration-events.ts` (the at-least-once outbox); OAuth state in
+- **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/platform/secret-box.ts`)
+  and `src/db/shop-setup/integration-events.ts` (the at-least-once outbox); OAuth state in
   `integration_oauth_states`, consumed once and bound to the shop **and** the person who started it.
 
 ## Changing the schema
@@ -123,10 +123,10 @@ pointed at*: H-20260730-evidence-retention-period-deletion's bounded retention p
 teardown. This does **not** touch the rule above it: "There is no legacy" governs the *tree*; this
 one governs *rows at runtime*.
 
-`deleteTrip` (`src/db/trips-schedule.ts`) stamps `trips.deleted_at` and leaves all five child tables
+`deleteTrip` (`src/db/trips/trips-schedule.ts`) stamps `trips.deleted_at` and leaves all five child tables
 attached, and `scripts/check-live-trips.mjs` (in `pnpm check:repo`) fails the build on any read of
 `trips`, or any join from a surviving child table, that neither carries `liveTrip()`
-(`src/db/trips-live.ts`) nor says `diveday:allow-deleted-trips: <why>`. That gate exists because the
+(`src/db/trips/trips-live.ts`) nor says `diveday:allow-deleted-trips: <why>`. That gate exists because the
 failure is silent and public: an unfiltered read shows an anonymous visitor a departure the shop
 took off the board. `deleted_at` is the only spelling in the tree, internal names included.
 

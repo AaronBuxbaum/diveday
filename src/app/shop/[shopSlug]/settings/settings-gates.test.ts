@@ -3,7 +3,7 @@ import { dirname, join, normalize, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * **No page under `/settings` is an ungated reader (issue #2739), and the
+ * **No page under `/settings` is an ungated reader, and the
  * frame is not the gate.** `settings/layout.tsx` draws the rail only; a
  * redirect there would beat the page's own and replace its reason ("Billing is
  * limited to the owner") with the generic one. So each page names its gate

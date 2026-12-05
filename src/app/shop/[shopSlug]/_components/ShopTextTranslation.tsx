@@ -3,14 +3,14 @@ import {
   type TranslationEditorCopy,
 } from "@/components/assists/TranslationEditor";
 import type { DbExecutor } from "@/db/client";
-import { readsTranslations, readTranslations } from "@/db/shop-text-translations";
+import { readsTranslations, readTranslations } from "@/db/shop-setup/shop-text-translations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   sourceDigest,
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
   translationBoxId,
-} from "@/lib/assists/shop-translate";
+} from "@/lib/ai/assists/shop-translate";
 import { draftTranslationAction, saveTranslationAction } from "../content-assist-actions";
 
 function translationEditorCopy(t: StaffTranslator): TranslationEditorCopy {

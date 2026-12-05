@@ -8,23 +8,23 @@ import {
   setBookingHotelPickup,
   setBookingLastDived,
   setBookingReEntryAsk,
-} from "@/db/bookings";
-import { recordRentalFitNote } from "@/db/rental-fit";
-import { setWelcomeConsent } from "@/db/welcome-cues";
+} from "@/db/bookings/bookings";
+import { setWelcomeConsent } from "@/db/day/welcome-cues";
+import { recordRentalFitNote } from "@/db/gear/rental-fit";
 import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boarding/running-late";
 import { recordHelpRequest } from "@/features/messages/help-requests";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import { DIVE_RECENCY_BANDS } from "@/lib/dive-recency";
-import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { isDiver } from "@/lib/participant-types";
-import { RE_ENTRY_ASKS, reEntryOffersFor } from "@/lib/re-entry";
-import { WELCOME_HELLOS } from "@/lib/welcome-cue";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
+import { WELCOME_HELLOS } from "@/lib/day/welcome-cue";
+import { nowDate } from "@/lib/time/clock";
+import { RE_ENTRY_ASKS, reEntryOffersFor } from "@/lib/training/re-entry";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { base, bounceTarget, contextFor } from "./action-helpers";
 
 /**
- * **Day-of details, one form and one Save** (third UX review, item 24).
+ * **Day-of details, one form and one Save**.
  *
  * It was six forms with six Save buttons, so a diver who answered all six and
  * tapped the last Save kept one answer. Every question now posts together, and
@@ -48,7 +48,7 @@ import { base, bounceTarget, contextFor } from "./action-helpers";
  * - **A held seat** (`identityHeld`) writes nothing to the diver's record: the
  *   note and the welcome word are about the person, so they wait, as their own
  *   actions refused before.
- * - **The welcome word** (issue #1182, D22) is written only when the page
+ * - **The welcome word** is written only when the page
  *   offered it (`welcomeAsked`), and withdrawing is the same box unticked.
  */
 const dayOfSchema = z.object({
@@ -121,7 +121,7 @@ export async function saveDayOfDetailsFromReady(token: string, formData: FormDat
     }
     if (answers.welcomeAsked && data.welcomeOffer) {
       const shared = answers.welcomeShare === "on";
-      // The word that goes with the yes (#2425): kept only with the yes, so an
+      // The word that goes with the yes: kept only with the yes, so an
       // unticked box clears it in the write. The thread no longer asks for it
       // (visual review 2026-10-24, B27: the day-of step asks one question,
       // the crew note), so a save without the field leaves a word already on
@@ -176,7 +176,7 @@ export async function sayRunningLateAction(token: string) {
 }
 
 /**
- * **Taking "running late" back** (third UX review, item 26): the second tap
+ * **Taking "running late" back**: the second tap
  * on the same control. A closed seat (checked in, the boat gone) keeps its
  * record and the page simply reloads, since the block is no longer drawn.
  */

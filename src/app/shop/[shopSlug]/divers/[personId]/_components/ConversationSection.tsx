@@ -9,10 +9,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, textareaClassFor } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import type { ThreadEntry } from "@/db/inbound-messages";
+import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
 import {
   inboxMessageAnchor,
   REPLY_BODY_MAX_LENGTH,
@@ -21,7 +20,8 @@ import {
   type WhatsAppReopenMessage,
   whatsAppReopenSentAt,
   whatsAppReplyWindowOpen,
-} from "@/lib/inbox";
+} from "@/lib/messages/inbox";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { reopenWhatsAppAction, replyToDiverAction } from "../details-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
@@ -228,6 +228,7 @@ export function ConversationSection({
           {replyTo ? (
             <form action={replyToDiverAction.bind(null, shopSlug, personId)} className="grid gap-3">
               <input type="hidden" name="messageId" value={replyTo.message.id} />
+              {assist ? <input type="hidden" name="assistDraft" defaultValue="" /> : null}
               <Field
                 label={t(
                   replyTo.message.channel === "whatsapp"

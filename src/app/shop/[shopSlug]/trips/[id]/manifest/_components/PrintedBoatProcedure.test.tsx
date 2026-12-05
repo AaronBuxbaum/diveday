@@ -13,7 +13,7 @@ const copy = printedBoatProcedureCopy(staffTranslator("en-US"));
 
 /**
  * What the laminated boat card used to carry and nothing else printed once it
- * was cut (issue #2035, Aaron's yes on 2026-10-05): the missing-diver
+ * was cut (Aaron's yes on 2026-10-05): the missing-diver
  * procedure, and ruled blanks for where the oxygen and first aid kits are
  * kept, when they were last checked, and the oxygen pressure at that check.
  */
@@ -45,7 +45,7 @@ describe("the printed boat procedure", () => {
 
   it("prints the oxygen and first aid lines as blanks to fill by hand, never a value", () => {
     // DiveDay holds none of these facts, and a value it invented would be worse
-    // than a blank (issue #688): the crew who trusts it spends the minute
+    // than a blank: the crew who trusts it spends the minute
     // finding out.
     render(<PrintedKitBlanks copy={copy} headingId="kit" />);
     const section = screen.getByRole("region", { name: "Oxygen and first aid" });

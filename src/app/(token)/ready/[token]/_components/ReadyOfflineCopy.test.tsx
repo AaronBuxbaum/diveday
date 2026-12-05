@@ -2,11 +2,11 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/ready-offline";
+import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready-offline";
 import { ReadyOfflineCopy } from "./ReadyOfflineCopy";
 
-vi.mock("@/lib/ready-offline", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ready-offline")>()),
+vi.mock("@/lib/boarding/ready-offline", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/boarding/ready-offline")>()),
   keepReadyPageOnDevice: vi.fn(async () => true),
   forgetReadyPageCopy: vi.fn(async () => true),
 }));
@@ -38,7 +38,7 @@ describe("ReadyOfflineCopy", () => {
   });
 
   /**
-   * **The diver can take the copy off this device** (issue #2693): the copy is
+   * **The diver can take the copy off this device**: the copy is
    * kept silently on any browser that opens the link, a hotel PC or a shop
    * tablet among them. The control shows only once a copy is actually kept.
    */

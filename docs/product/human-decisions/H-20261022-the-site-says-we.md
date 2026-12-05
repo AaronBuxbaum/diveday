@@ -17,7 +17,7 @@ Aaron, in the project thread: “You can sign the about page with my name Aaron 
 
 ## What shipped
 
-`marketing.home.steps.check.note2` reads "We left it out on purpose" (es-ES "Lo dejamos fuera a propósito"). The `/pricing` line went with the margin note that carried it (item 8 deleted `notes.note4`). The builder's-note rule in [docs/design/brand.md](../../design/brand.md) now says the first person is "we", and `src/lib/marketing.test.ts` refuses a first-person singular in any en-US `noteN`.
+`marketing.home.steps.check.note2` reads "We left it out on purpose" (es-ES "Lo dejamos fuera a propósito"). The `/pricing` line went with the margin note that carried it (item 8 deleted `notes.note4`). The builder's-note rule in [docs/design/brand.md](../../design/brand.md) now says the first person is "we", and `src/lib/public-site/marketing.test.ts` refuses a first-person singular in any en-US `noteN`.
 
 ## Unblocks / follow-up
 

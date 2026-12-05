@@ -1,18 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { canPersonConfigureTrips } from "@/db/authz";
-import { recordShopActivity } from "@/db/shop-activity";
-import { copyWeekFromYearBefore } from "@/db/trips";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { copyWeekFromYearBefore } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { trackEvent } from "@/lib/analytics";
-import { calendarDateWeekday, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { shopPath } from "@/lib/staff-notices";
+import { trackEvent } from "@/lib/platform/analytics";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Last year's week, copied onto this empty one** (fifth loop, item 30).
+ * **Last year's week, copied onto this empty one**.
  * Its own file so the builder's actions stay one page; the gate is the
  * builder's own: the slug must be the session's shop (`requireShopSurface`)
  * and the reader must define trips (H-20260724-staff-role-reach), re-checked against live roles.

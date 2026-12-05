@@ -1,10 +1,15 @@
 import { fetchTidePredictions } from "@/features/sites/tide-predictions";
 import { fetchTideStation, stationLabel } from "@/features/sites/tide-stations";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { DiveMode, DockDayRhythm } from "@/lib/diver-planning";
-import { diveArrivalAt, type TidePreference, type TideWindow, tideWindowAt } from "@/lib/tides";
-import { hasSailed } from "@/lib/trips";
+import type { DiveMode, DockDayRhythm } from "@/lib/sites/diver-planning";
+import {
+  diveArrivalAt,
+  type TidePreference,
+  type TideWindow,
+  tideWindowAt,
+} from "@/lib/sites/tides";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The tide at every site a departure visits** — ADR 20260907-noaa-tide-predictions.
@@ -123,7 +128,7 @@ export async function tideWindowsForDeparture(input: {
   // *serial* four-second timeouts whenever NOAA was unreachable, on the
   // unauthenticated page a diver books from. `Promise.all` keeps the order.
   //
-  // **The station lookups go in the same breath, never after** (issue #1732).
+  // **The station lookups go in the same breath, never after**.
   // They are a second four-second bound per station, so a serial pass would
   // double that page's worst case rather than leaving it where it is: started
   // together, the slowest of the two is the whole cost. Both seams share an
@@ -158,7 +163,7 @@ export async function tideWindowsForDeparture(input: {
 }
 
 /**
- * **One reading per site** (owner, 2026-10-05). A two-tank day on the same
+ * **One reading per site**. A two-tank day on the same
  * reef read as the same site's water twice, one line under the other, which
  * looked like a mistake rather than two arrivals. The first dive's reading
  * stands for the site: it is the one the boat leaves the dock planning for.

@@ -4,10 +4,10 @@ import { RollCallTouchCue } from "@/components/RollCallTouchCue";
 import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
-import { crewDives, needsDecompressionCardReminder } from "@/lib/decompression-reminder";
-import { scopedId } from "@/lib/element-id";
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompression-reminder";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
+import { scopedId } from "@/lib/trips/element-id";
 import { DiverRollCallRow } from "./DiverRollCallRow";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import { HoldPlace } from "./HoldPlace";
@@ -97,7 +97,7 @@ export function DiverRollCall({
         )}
         t={t}
       />
-      {/* Only on a packet printed with the medical alerts (issue #2990). */}
+      {/* Only on a packet printed with the medical alerts. */}
       {context.paper &&
       context.printedMedicalAlerts &&
       context.printedMedicalAlerts.texts.size > 0 ? (
@@ -109,7 +109,7 @@ export function DiverRollCall({
           t={t}
         />
       ) : null}
-      {/* **A flex column, and no `divide-y`** (decision 4, issue #1054).
+      {/* **A flex column, and no `divide-y`**.
           A diver recorded not back aboard is pulled to the top *on screen* with
           `order-first`, because that row is where a crew member taps to record
           her back and it is otherwise three or four screens below the alarm.
@@ -148,7 +148,7 @@ export function DiverRollCall({
           />
         ))}
       </ul>
-      {/* The words for a press the touch guard refused, crew rows included (issue #2328). */}
+      {/* The words for a press the touch guard refused, crew rows included. */}
       {context.paper ? null : <RollCallTouchCue message={t("manifest.touchRefused")} />}
     </section>
   );

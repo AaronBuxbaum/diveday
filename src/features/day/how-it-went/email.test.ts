@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, people, shops, trips, userAccounts } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTrip, listStaff } from "@/db/trips";
-import { howItWentEmail } from "@/lib/notifications/how-it-went-email";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { howItWentEmail } from "@/lib/messages/notifications/how-it-went-email";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { readHowItWentEmailChoice, sendDueHowItWentEmails, setHowItWentEmailChoice } from "./email";
 

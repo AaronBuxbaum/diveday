@@ -8,7 +8,7 @@ import {
   readTypedPhone,
   readTypedTime,
   type TypedReading,
-} from "@/lib/forgiving-fields";
+} from "@/lib/people/forgiving-fields";
 import { controlClass } from "./form";
 
 export type ForgivingKind = "time" | "phone" | "name" | "money";

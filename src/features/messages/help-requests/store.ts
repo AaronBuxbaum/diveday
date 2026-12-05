@@ -1,8 +1,8 @@
 import { and, asc, eq, exists, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { recordDeskLine } from "@/db/operations";
+import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
   people,
@@ -12,11 +12,11 @@ import {
   tripHelpRequests,
   trips,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
 import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
-import { isStaff, STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
 export type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];
@@ -154,7 +154,7 @@ export async function listHandledHelpRequests(
 
 /**
  * Today's open and handled requests from one read of the requests (and one of the crew), so the
- * Reopen offer (issue #2939) costs the shop home no query of its own.
+ * Reopen offer costs the shop home no query of its own.
  */
 export async function listTodayHelpWork(
   db: AppDb,

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { createGearItem } from "@/db/gear";
+import { createGearItem } from "@/db/gear/gear";
 import {
   cards,
   type GearItemKindValue,

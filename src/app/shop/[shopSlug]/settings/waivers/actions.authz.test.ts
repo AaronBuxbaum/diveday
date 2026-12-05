@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { createCourseForm, listCourseForms } from "@/db/course-forms";
 import { courseForms, shops } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { createCourseForm, listCourseForms } from "@/db/training/course-forms";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -131,7 +131,7 @@ describe("publishing a waiver template", () => {
     // Not a bare "saved": the demo shop holds signed releases against the
     // version this just replaced, and every one of them stops counting the
     // instant it lands. The staffer is told how many rather than walking away
-    // believing nothing happened (issue #720).
+    // believing nothing happened.
     expect(to).toMatch(
       new RegExp(`^/shop/${shop.slug}/settings/waivers\\?notice=waiver-resigning&count=[1-9]\\d*$`),
     );
@@ -395,7 +395,7 @@ describe("writing a course form", () => {
   });
 
   /**
-   * The medical statement marker is the form's identity, not its words (#2337):
+   * The medical statement marker is the form's identity, not its words:
    * a post that names nothing about it leaves it alone, and only the form's own
    * hidden "unmarked" value, with the box unticked, clears it.
    */

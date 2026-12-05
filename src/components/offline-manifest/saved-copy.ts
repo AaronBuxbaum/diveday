@@ -1,4 +1,4 @@
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
 /**
  * The saved copy this view is showing on `?trip=<id>`, and what happened to it.

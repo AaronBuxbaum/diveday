@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffMessagesFor } from "@/i18n/staff-messages";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { ComputerDives } from "./ComputerDives";
 
 const actions = vi.hoisted(() => ({

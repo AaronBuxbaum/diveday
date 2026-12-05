@@ -7,13 +7,13 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips";
-import { sellableSeats } from "@/lib/boat-safety";
-import { isoDate, type MonthRef } from "@/lib/calendar";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { hasReturned } from "@/lib/trips";
-import { shiftWeek, weekDates, weekStartOf } from "@/lib/week-board";
-import { shopMonthBounds } from "@/lib/zoned";
+} from "@/db/trips/trips";
+import { shiftWeek, weekDates, weekStartOf } from "@/lib/crew-and-boats/week-board";
+import { sellableSeats } from "@/lib/safety/boat-safety";
+import { isoDate, type MonthRef } from "@/lib/time/calendar";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { shopMonthBounds } from "@/lib/time/zoned";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **The schedule's month**: every live, scheduled departure leaving in the shop's month, on the

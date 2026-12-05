@@ -17,8 +17,7 @@ const diver = {
  * the stacked field's 44px beside the `md` button's 48px, and the row is
  * `items-end`, so the button stood 4px above the box's top edge. The box
  * inside a `Field` is grouped with its caption, so the pixel probe's row
- * checks never compared the two; this was found by reading the code (review
- * of 2026-09-25).
+ * checks never compared the two; this was found by reading the code.
  *
  * jsdom lays nothing out, so this pins which element carries which size, not
  * the pixels. The row sits inside a shut disclosure, hence `hidden: true`.
@@ -69,7 +68,7 @@ describe("ErasePersonalData", () => {
   });
 
   /**
-   * **A refused name keeps the button level with the box** (issue #1985). The
+   * **A refused name keeps the button level with the box**. The
    * row was `flex items-end`, and the refusal renders under the box inside the
    * `Field`, so the button dropped to the bottom of the error line in exactly
    * the state someone reads hardest. The row is a grid whose two rows are the

@@ -1,4 +1,4 @@
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 
 /**
  * What both translators do when a message fails to compile or format.

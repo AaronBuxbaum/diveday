@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import type { AgencyCheckQuery } from "@/lib/agency-check";
+import type { AgencyCheckQuery } from "@/lib/certifications/agency-check";
 import {
   CHECK_REQUEST_TYPE,
   CHECK_RESULT_TYPE,
@@ -19,6 +19,7 @@ import {
   extensionPresence,
   extensionVersion,
   HELLO_REQUEST_TYPE,
+  MIN_EXTENSION_VERSION,
   PADI_SESSION_REQUEST_TYPE,
   PAGE_MESSAGE_SOURCE,
   type PadiSession,
@@ -27,8 +28,9 @@ import {
   parsePadiSession,
   SSI_MANUAL_REQUEST_TYPE,
   SSI_RETURNED_TYPE,
-} from "@/lib/cert-check-extension";
-import type { ElearningQuery } from "@/lib/elearning-check";
+  versionAtLeast,
+} from "@/lib/certifications/cert-check-extension";
+import type { ElearningQuery } from "@/lib/training/elearning-check";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(EXTENSION_READY_EVENT, onChange);
@@ -119,6 +121,13 @@ async function requestPage(
   query: object,
   onSsiReturn?: () => void,
 ): Promise<ExtensionCheckReply> {
+  // A page outlives the copy it was loaded with: Chrome may have updated or
+  // removed it since. Asking first turns a silent 45-second wait into the
+  // reload advice at once.
+  const hello = await requestExtensionHello();
+  if (!hello || !versionAtLeast(hello.version, MIN_EXTENSION_VERSION)) {
+    return { ok: false, reason: "extension_reloaded" };
+  }
   const data = await requestExtension(type, query, CHECK_TIMEOUT_MS, (requestId) => {
     if (!onSsiReturn) return;
     listenForSsiReturns();

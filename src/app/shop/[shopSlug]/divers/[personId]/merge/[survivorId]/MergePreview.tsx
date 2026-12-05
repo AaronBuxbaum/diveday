@@ -13,19 +13,19 @@ import {
   type DiverMergeRefusal,
   type DiverMergeSide,
   type DiverMergeWarning,
-} from "@/db/diver-merge";
+} from "@/db/people/diver-merge";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { isMinorOnDate } from "@/lib/age";
+import { isMinorOnDate } from "@/lib/people/age";
+import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
+import { normalizePersonName } from "@/lib/people/person-name";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   calendarDateInTimezone,
   formatCalendarDate,
   isValidCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { formatDateTimeTz } from "@/lib/format";
-import { normalizePersonName } from "@/lib/person-name";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFormStatus, type DiverNotice } from "../../_components/NoticeBanner";
 import { mergeDiverAction } from "../../record-actions";
 
@@ -170,7 +170,7 @@ function fieldDisplay(field: DiverMergeField, side: DiverMergeSide, value: strin
 /**
  * An email is one unbroken word, so its row takes the card's width: its label
  * on its own line under the name, then the two values, half the card each,
- * never a third (visual review 2026-10-24, layer 7).
+ * never a third (layer 7).
  */
 function FullWidthRows({
   label,
@@ -360,7 +360,7 @@ export function MergePreview({
     // Two live seats are resolved on the departure. A cancelled seat on the
     // kept record cannot be resolved any further, so that departure never asks
     // for it: keeping the other record leaves the cancelled seat behind
-    // (issue #2177), and the swap link below does exactly that.
+    //, and the swap link below does exactly that.
     const bothLive = preview.sharedDepartures.filter((departure) => !departure.keptSeatOver);
     const keptOver = preview.sharedDepartures.filter((departure) => departure.keptSeatOver);
     refusal = (

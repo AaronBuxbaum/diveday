@@ -78,7 +78,7 @@ describe("removed text a spec still quotes", () => {
     expect(textOf("src/db/seed/trips.ts", `  name: "Molasses Reef morning",`)).toEqual([
       "Molasses Reef morning",
     ]);
-    expect(textOf("src/lib/format.ts", `  return "a sentence in a helper";`)).toEqual([]);
+    expect(textOf("src/lib/time/format.ts", `  return "a sentence in a helper";`)).toEqual([]);
   });
 
   it("leaves alone text the same diff adds back, and fragments too short to mean anything", () => {
@@ -108,7 +108,7 @@ describe("routes", () => {
 
   it("never maps a test file: it changes no page", () => {
     expect(routeOf("src/app/edge-refusal-coverage.test.ts")).toBeNull();
-    expect(routeOf("src/lib/format.ts")).toBeNull();
+    expect(routeOf("src/lib/time/format.ts")).toBeNull();
   });
 
   it("matches a route written out or templated, and a page change only at its own depth", () => {
@@ -323,7 +323,7 @@ describe("what every push runs, and what only its tool's change runs", () => {
     ];
     expect(pick(["scripts/pixel-probe/collect.mjs"])).toEqual(["e2e/pixel-probe.spec.ts"]);
     expect(pick(["src/app/globals.css"])).toEqual(["e2e/pixel-probe.spec.ts"]);
-    expect(pick(["src/lib/format.ts"])).toEqual([]);
+    expect(pick(["src/lib/time/format.ts"])).toEqual([]);
   });
 });
 
@@ -410,7 +410,9 @@ describe("picking captures out of the visual spec", () => {
   });
 
   it("names nothing for a diff no capture reads", () => {
-    expect(selectCaptures({ changed: ["src/lib/clock.ts"], diff: new Map(), source }).size).toBe(0);
+    expect(
+      selectCaptures({ changed: ["src/lib/time/clock.ts"], diff: new Map(), source }).size,
+    ).toBe(0);
     expect(selectCaptures({ changed: [], diff: new Map(), source: "" }).size).toBe(0);
   });
 
@@ -545,7 +547,7 @@ describe("a locale value a spec reads by its key", () => {
     };
     const keys = changedLocaleKeysIn(
       (args) => blobs[args.join(" ")] ?? null,
-      ["src/i18n/locales/en-US/staff/today.json", "src/lib/clock.ts"],
+      ["src/i18n/locales/en-US/staff/today.json", "src/lib/time/clock.ts"],
       "a",
       "b",
     );

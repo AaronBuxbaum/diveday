@@ -80,7 +80,7 @@ function stepPx(tokens: string[], prefix: string): number {
 
 /**
  * **Every text control is 48px**, level with an `md` button wherever it
- * stands (issue #1987). The pixel probe's `mismatched-controls` cluster on
+ * stands. The pixel probe's `mismatched-controls` cluster on
  * 2026-09-25 found a 44px search box beside a 48px "Add diver" on seventeen
  * trip captures and the roster, and a 16px box beside a 14px "Go" or "Save"
  * wherever a row paired one with `sm`. A control's type is 16px and stays
@@ -252,7 +252,7 @@ describe("DateField", () => {
    * **Every temporal box wears the house glyph, not only a date.** A month,
    * time or date-and-time box kept the platform's solid black indicator,
    * further in than the date box's muted outline beside it, and iOS paints
-   * nothing at all in an empty one (K-54, issue #1415). A time takes a clock.
+   * nothing at all in an empty one. A time takes a clock.
    */
   it("draws the house glyph for a month, a time and a date-and-time as well", () => {
     for (const type of ["month", "time", "datetime-local"] as const) {
@@ -493,7 +493,7 @@ describe("ChoicePill and ChoiceRow", () => {
   });
 
   /**
-   * **Chosen and focused never look alike** (#2170). The ring a focused
+   * **Chosen and focused never look alike**. The ring a focused
    * radio's pill wears is an outline; the chosen look is the pill's own 2px
    * edge, fill and heavier label, hung on the pill holding a *checked* input. A keyboard landing
    * on an unanswered "Yes" focuses it without checking it, so that pill must
@@ -547,7 +547,7 @@ describe("ChoicePill and ChoiceRow", () => {
   /**
    * **A radio's ring is on its pill or row, a checkbox's on itself.** A
    * native radio's border-radius computes 0 however it is asked, so the global
-   * ring drew a square round a round dot (#2007). The radio switches its own
+   * ring drew a square round a round dot. The radio switches its own
    * outline off and the rounded box round it draws the ring. The rendered
    * shape is asked of a real browser in e2e/waivers.spec.ts; this pins which
    * element carries which class.
@@ -946,7 +946,7 @@ describe("Field error", () => {
  * control with `htmlFor`, where wrapping would put one `<label>` inside
  * another. `ImageFileInput` is that caller: its button *is* a label around the
  * file input, and nested labels are invalid HTML whose click forwarding has two
- * candidates to choose between (issue #807).
+ * candidates to choose between.
  */
 describe("Field around a child that labels itself", () => {
   it("wraps a plain composite child, so the caption still names it", () => {
@@ -1076,7 +1076,7 @@ describe("FormStatus", () => {
    * exactly one expression. `{undefined}` is falsy; `{undefined}{null}` is an
    * *array*, and an array is truthy — so the waiver editor, which appended a
    * conditional link beside its banner, rendered a bare ✅ with no message on a
-   * page at rest, and no test noticed (issue #790).
+   * page at rest, and no test noticed.
    */
   it("still renders nothing when a caller passes several empty children", () => {
     const { container } = render(

@@ -1,8 +1,8 @@
-import { COURSE_PERSONAL_GEAR } from "@/lib/course-personal-gear";
-import type { PersonalGearCode } from "@/lib/diver-planning";
-import type { BuddyAlert } from "@/lib/manifests";
-import type { PartyLeftReason } from "@/lib/party-teams";
-import type { RecurrenceCadence } from "@/lib/recurrence";
+import type { BuddyAlert } from "@/lib/boarding/manifests";
+import type { PartyLeftReason } from "@/lib/boarding/party-teams";
+import type { PersonalGearCode } from "@/lib/sites/diver-planning";
+import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";
+import type { RecurrenceCadence } from "@/lib/trips/recurrence";
 import { buddyAlertText, partyLeftReasonText } from "./buddy-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";
@@ -35,7 +35,7 @@ const PERSONAL_GEAR_CODES = everyCodeOf<PersonalGearCode>({
   boots: true,
 });
 
-/** A run's three cadences (`src/lib/recurrence.ts`). */
+/** A run's three cadences (`src/lib/trips/recurrence.ts`). */
 const RECURRENCE_CADENCES = everyCodeOf<RecurrenceCadence>({
   daily: true,
   weekly: true,

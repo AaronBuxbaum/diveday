@@ -1,17 +1,17 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canPersonManagePaymentSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import {
   connectProviderFromEnvironment,
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
-} from "@/lib/payments/connect";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/money/payments/connect";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Stripe's one fixed OAuth redirect target. The signed-in staff session and

@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { completeWaiver } from "@/db/waivers-completion";
-import { recordMedicalEvaluation } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { listStaff } from "@/db/trips/trips";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
-import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -38,9 +38,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
@@ -54,7 +54,7 @@ vi.mock("@/i18n/request", () => ({
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } = await import(
-  "@/lib/rate-limit"
+  "@/lib/platform/rate-limit"
 );
 const { default: DoctorReferralPage } = await import("./page");
 const { revealDoctorAnswersFromReady } = await import("../../waiver-actions");
@@ -66,15 +66,15 @@ afterEach(() => {
 });
 
 /**
- * **The doctor's page, against a real database** (fifth-loop ideas, item 17;
- * H-20261014-physician-form-for-referral, ADR 20261016-doctor-referral-page). The diver's readiness link is
- * its whole authority (issue #2743), so every case is the seat's record deciding
+ * **The doctor's page, against a real database** (H-20261014-physician-form-for-referral, ADR
+ * 20261016-doctor-referral-page). The diver's readiness link is
+ * its whole authority, so every case is the seat's record deciding
  * what renders.
  */
 /**
- * **The doctor's page, against a real database** (fifth-loop ideas, item 17;
- * H-20261014-physician-form-for-referral and ADR 20261016-doctor-referral-page, amended by the layer r5-3
- * reviews), on the diver's own thread link (issue #2743). The readiness link is
+ * **The doctor's page, against a real database** (H-20261014-physician-form-for-referral and ADR
+ * 20261016-doctor-referral-page, amended by the layer r5-3 reviews), on the diver's own thread
+ * link. The readiness link is
  * its whole authority for the page; the answers need the diver's date of birth
  * as well.
  */
@@ -94,7 +94,7 @@ describe("the doctor's page", () => {
       medicalAnswers,
       now,
     });
-    // The seat's own readiness link: the only door to its doctor's page (issue #2743).
+    // The seat's own readiness link: the only door to its doctor's page.
     const readiness = await issueBookingCapability(db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -131,7 +131,7 @@ describe("the doctor's page", () => {
     expect(html).not.toContain("Mar 9");
     expect(html).not.toContain("Question 3");
     expect(html).not.toContain("moderate exercise");
-    // The upload leads; the shop's email is the fallback (issue #2797).
+    // The upload leads; the shop's email is the fallback.
     expect(html).toContain(
       "Send a photo or PDF of the signed form here, with the physician’s signature and date in it.",
     );

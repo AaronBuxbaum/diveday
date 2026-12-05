@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { escapeRegExp } from "@/lib/escape-regexp";
+import { escapeRegExp } from "@/lib/platform/escape-regexp";
 import { ClassroomRecovery } from "./ClassroomRecovery";
 
 vi.mock("../../blowout-actions", () => ({

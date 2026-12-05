@@ -3,15 +3,15 @@
 /** Who crews a departure: day-of operating work, open to every staffer. */
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { withdrawCrewAwayAcknowledgement } from "@/db/crew-away-acknowledgements";
-import { recordTripActivity } from "@/db/operations";
-import { getShopPersonName } from "@/db/people";
-import { personClashesAfterMove } from "@/db/person-clashes";
-import { changeTripCrewOutcome, moveTripCrewMember, type TripCrewChange } from "@/db/trips";
+import { withdrawCrewAwayAcknowledgement } from "@/db/crew-and-boats/crew-away-acknowledgements";
+import { getShopPersonName } from "@/db/people/people";
+import { personClashesAfterMove } from "@/db/people/person-clashes";
+import { recordTripActivity } from "@/db/platform/operations";
+import { changeTripCrewOutcome, moveTripCrewMember, type TripCrewChange } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export async function updateTripCrewAction(
   shopSlug: string,
@@ -23,7 +23,7 @@ export async function updateTripCrewAction(
   // The outcome rather than the boolean, because the Crew panel has something
   // to say about one of the refusals: "you cannot put this person on two boats
   // at once" is a sentence a staffer can act on, and "that didn't save" is one
-  // they can only tap again over (issue #1695).
+  // they can only tap again over.
   const outcome = await changeTripCrewOutcome(db, s.user.shopId, tripId, change, {
     actorPersonId: s.user.personId,
   });
@@ -54,7 +54,7 @@ export async function updateTripCrewAction(
 }
 
 /**
- * **"No longer working it"** (issue #2678, dock review S2): takes back a
+ * **"No longer working it"**: takes back a
  * staffer's "working it anyway", so Today's row and the diver-side mark
  * return. Open to every staffer, like the crew itself; the write is scoped to
  * the session's shop and records who took it back.
@@ -78,7 +78,7 @@ export async function withdrawCrewAwayAcknowledgementAction(
 }
 
 /**
- * **Move a crew member to another boat in one step** (issue #4474): off this
+ * **Move a crew member to another boat in one step**: off this
  * departure and onto the other, keeping their job aboard, or neither
  * (`moveTripCrewMember`). Two crews on one person at once is refused there; a
  * seat they hold on an overlapping boat is a warning, read after the move

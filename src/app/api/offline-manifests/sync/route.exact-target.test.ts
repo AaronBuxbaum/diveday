@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { getTripManifest } from "@/db/manifests";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -12,9 +12,9 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { POST } = await import("./route");
 
 function postRequest(body: unknown) {

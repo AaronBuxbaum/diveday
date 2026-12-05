@@ -1,7 +1,7 @@
 # Certification
 
 - **Requirement** — what a dive site, a departure or the running total of several of them asks of
-  a diver, as one shape (`Requirement`, `src/lib/requirement.ts`): a minimum level, specialty cards
+  a diver, as one shape (`Requirement`, `src/lib/waivers/requirement.ts`): a minimum level, specialty cards
   and a nitrox card. Nothing set means it asks nothing, never unknown. Folding two is the strictest
   level, the union of specialties and the OR of nitrox (`unionRequirements`); readiness and trip
   admission both fold through it, so they cannot disagree about what a trip asks. It is stored as
@@ -16,7 +16,7 @@
   agency-specific but levels are broadly equivalent across agencies. Two different fields carry an agency name and they
   must not be confused: `certification_agency` is a **pg enum** — the agencies a diver's *card* may
   be recorded under — while `courses.agency` is **free text a shop types** for a course it teaches,
-  and is the one `src/lib/course-ratios.ts` reads. Nothing in readiness, trip admission, or the
+  and is the one `src/lib/training/course-ratios.ts` reads. Nothing in readiness, trip admission, or the
   nitrox fill gate reads either one; a card clears on its level and its verification state. See
   **Other agency** for what the enum still cannot say.
 - **C-card** — the certification card (physical or digital) a diver presents as proof. Has an
@@ -191,7 +191,7 @@
   Certification records door, the status ledger, the home's station, the held-card status — wears
   the **warning** tone, because a summary is where a staffer decides whether to open the file at
   all. Neither looks like a hand-verified card, so the two are never read as the same thing at a
-  busy desk. Only `src/lib/readiness.ts` decides who boards; the tones carry no gate
+  busy desk. Only `src/lib/boarding/readiness.ts` decides who boards; the tones carry no gate
   (`src/i18n/card-labels.test.ts` keeps this entry and the code in step).
 - **Processed with the agency** — the instructor's "Mark sent to PADI", after Certify, that the
   shop has submitted the student to the agency (PADI, SSI and the rest), dated and naming who
@@ -214,7 +214,7 @@
   card, age and ratio are the student's, and a priced snorkeler or rider beside the class is asked
   none of them. The card gate fails *closed*, the age gate fails open and is staff's alone. The
   boat's own limits are asked first, so a full boat is refused as full. One pure function,
-  `decideCourseAdmission` (`src/lib/course-admission.ts`). Distinct from **Trip admission**, which
+  `decideCourseAdmission` (`src/lib/training/course-admission.ts`). Distinct from **Trip admission**, which
   stands down on a course session.
 - **Course ladder** — the Courses page's "N did Discover Scuba in the last 12 months · M went on to Open Water",
   with the names of those who did not and an Invite to the next course's soonest session with a
@@ -263,7 +263,7 @@
   instructor who has not tapped both need somebody to act; the blocker then names that session
   (`endedCourseTripId`, `courseEndedBefore`) and the diver record's fix opens its roster. Every door
   that asks admission (booking, seat claims, blow-out offers, the next-dive card) reads the same
-  window (`src/lib/in-training.ts`), and Today says "Check the course result". A charter seat sold
+  window (`src/lib/training/in-training.ts`), and Today says "Check the course result". A charter seat sold
   only on a course seat is named in that course seat's Remove confirm and its move, and only there:
   a no-show, a type change or the course ending says nothing of it
   (`chartersRelyingOnCourseSeats`, issue #2058); it stays booked, a warning and never a gate, and
@@ -422,7 +422,7 @@
   blockers from the trip’s requirements and the diver’s waiver/cert evidence. Unknown,
   unconfigured, pending, expired, or insufficient evidence is never “ready.”
 - **Finding** — one thing DiveDay says about a seat or a departure, as a code and its values
-  (`src/lib/findings.ts`). Each code has one **strictness**: `blocks` (a readiness blocker) or
+  (`src/lib/boarding/findings.ts`). Each code has one **strictness**: `blocks` (a readiness blocker) or
   `informs` (an **advisory**). One table records it, and a code it does not know blocks. A finding is
   about a **booking** or a **departure**; a departure finding (crew, ratio, minimum seats,
   pre-departure check) is meant for the trip's own row, never beside a diver.
@@ -464,7 +464,7 @@
   refuses**: a diver this shop has never carded books as before, the same trade-off H-20260724-certification-levels-agency-rules settled
   for the course minimum-age gate. It exists to stop a diver **paying in full** for a dive they
   were never going to be allowed to do (DOM-M6) — it stops the money, never the manifest.
-  Admission and readiness read **one evidence ladder** (`standing` in `src/lib/readiness.ts`) at
+  Admission and readiness read **one evidence ladder** (`standing` in `src/lib/boarding/readiness.ts`) at
   two thresholds: `verified` for boarding, `sale` for admission. A refusal is the ladder's own
   blockers at the sale threshold, so it can never name an item readiness would clear (#2706).
   **A historical narrow exception ran from 2026-08-20 through 2026-08-27**: the public booking form
@@ -482,7 +482,7 @@
   admission rule, because continuing education dives at the sites it certifies people for — an AOW
   course's deep adventure dive is at an AOW site, and the site's inherent gate must not refuse the
   student the course exists to create. Lives in one pure function, `decideTripAdmission`
-  (`src/lib/trip-admission.ts`), called from exactly one place.
+  (`src/lib/bookings/trip-admission.ts`), called from exactly one place.
   See [20260803-trip-admission-at-booking](../../architecture/decisions/20260803-trip-admission-at-booking.md).
   Distinct from **course admission**, which is a course's own enrolment rule and fails *closed*.
 - **Admission advisory** — what a trip asks for that a diver's record does not yet answer, on a
@@ -532,7 +532,7 @@
   staff role carrying the rest.
 - **Requirable level** — the levels a **site or trip may demand**, which since 2026-08-21 is a
   *different and shorter* set than the ladder above: **Open Water, Advanced Open Water, Rescue**, and
-  that is the ceiling (`REQUIRABLE_CERTIFICATION_LEVELS`, `src/lib/readiness.ts`; issue #630, ADR
+  that is the ceiling (`REQUIRABLE_CERTIFICATION_LEVELS`, `src/lib/boarding/readiness.ts`; issue #630, ADR
   20260821-a-card-does-not-expire). Divemaster and Instructor are working ratings — crew hold them,
   course ratios count them, an instructor-led session is gated on one being assigned — and none of
   that is a shop telling a paying diver to hold a professional rating to board a charter. A "pros
@@ -568,7 +568,7 @@
 - **RAID** — Dive RAID International. **Open Water 20 ≈ Open Water**, **Advanced 35 ≈ Advanced
   Open Water** — and the numbers in those names are the depths, which is where DiveDay is wrong
   about a real diver: RAID's Advanced is a **35 m** qualification and DiveDay's Advanced Open Water
-  ceiling is **30 m** (`src/lib/depth-ceiling.ts`), so a RAID Advanced diver booked on a 32 m site
+  ceiling is **30 m** (`src/lib/certifications/depth-ceiling.ts`), so a RAID Advanced diver booked on a 32 m site
   draws a depth warning that is factually wrong about *that* diver. It stays a **warning and never a
   gate** (H-20260724-certification-levels-agency-rules, see **Depth ceiling**), so nobody is refused — but a warning that is routinely wrong
   is one a crew learns to click past, and the cost lands on the next warning, which may be right.
@@ -753,7 +753,7 @@
   water, tightening to 2 students per instructor for the open-water dive**, with **no assistant
   bonus** (PADI publishes none for DSD). A session on a pool departure (`trips.dive_mode = 'pool'`)
   is confined water and takes the 4:1 figure (`POOL_INTRO_COURSE_RATIO`); every other intro
-  session takes the 2:1 open-water figure (`INTRO_COURSE_RATIO`), both in `src/lib/course-ratios.ts`
+  session takes the 2:1 open-water figure (`INTRO_COURSE_RATIO`), both in `src/lib/training/course-ratios.ts`
   and derived from `DSD_RATIO` (Aaron, issue #4633, 2026-11-16). The pool session of an Open Water
   course keeps the entry-level ratio below. A DSD that also dives in open water is a boat or shore
   departure (2:1); the pool mode reads "Pool only (confined water)" in the builder. A certified assistant aboard
@@ -765,14 +765,14 @@
   an SSI Try Scuba and a NAUI intro session take the same cap. An intro session stays gated **even
   if a `minimum_certification_level` was typed onto its course row**: nobody on a DSD holds a card,
   so a stray value must not switch the tightest cap in the product off.
-  See `src/lib/course-ratios.ts`,
+  See `src/lib/training/course-ratios.ts`,
   [20260802-dsd-instructor-manual-ratio](../../architecture/decisions/20260802-dsd-instructor-manual-ratio.md),
   and [20260724-course-admission-standards](../../architecture/decisions/20260724-course-admission-standards.md).
   Before HD-6 resolved, DSD was mistakenly held to the looser 8→12:1 Open Water figure.
 - **Entry-level in-water ratio** — PADI's published maximum for **Open Water Diver training
   dives**: **8 students per instructor**, extendable by **2 per certified assistant** (a Divemaster
   or an Assistant Instructor, in DiveDay's role model) to a ceiling of **12 per instructor**. Enforced as a
-  booking gate (`src/lib/course-ratios.ts`, H-20260724-certification-levels-agency-rules) on a **PADI** course session that carries no
+  booking gate (`src/lib/training/course-ratios.ts`, H-20260724-certification-levels-agency-rules) on a **PADI** course session that carries no
   `minimum_certification_level` **and is not an intro course** — intro sessions take the tighter,
   agency-independent DSD rule above. The PADI scoping belongs to this figure only: 8/+2/12 is
   PADI's published number, and applying it to an SSI or NAUI course would be a
@@ -799,7 +799,7 @@
   in-water ratios** are sourced safety caps that refuse a seat; this is a preference, and a shop
   cannot loosen a published cap by typing a bigger number here. It replaced "Divers per departure"
   (`shops.shore_group_size`), which only a shop with no boat was asked for.
-  See `src/lib/divemaster-ratio.ts` and
+  See `src/lib/crew-and-boats/divemaster-ratio.ts` and
   [20260820-shop-divemaster-ratio](../../architecture/decisions/20260820-shop-divemaster-ratio.md).
 - **Refresher / ReActivate** — short course for certified divers returning after inactivity.
 - **Certifications issued here** — the certification cards the shop's own instructors issued in a

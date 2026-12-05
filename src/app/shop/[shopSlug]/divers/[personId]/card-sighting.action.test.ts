@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { cards, people } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -45,7 +45,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");

@@ -2,6 +2,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverMessageKey } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
 import { PERSONAL_GEAR_KEYS, RENTAL_ITEM_KEYS } from "@/i18n/packing-labels";
+import { offeredRentableItems } from "@/lib/gear/rentals";
 import {
   type DiveMode,
   type DockDayStep,
@@ -12,17 +13,16 @@ import {
   packingConfidence,
   packsLogbook,
   type SiteBottomTimes,
-} from "@/lib/diver-planning";
-import { formatTime } from "@/lib/format";
-import { offeredRentableItems } from "@/lib/rentals";
+} from "@/lib/sites/diver-planning";
+import { formatTime } from "@/lib/time/format";
 import { EXPOSURE_SUIT_KEYS } from "./exposure-suit";
 import type { RentalFit, Shop, Trip } from "./types";
 
 /**
- * `packingConfidence` returns codes, not prose (src/lib/diver-planning.ts) —
+ * `packingConfidence` returns codes, not prose (src/lib/sites/diver-planning.ts) —
  * these maps (and `RENTAL_ITEM_KEYS`, src/i18n/packing-labels.ts) are where
  * each one becomes a word in the diver bundle. Its own namespace:
- * `RentableItemKind` is also the code `src/lib/dive-prep.ts` (the staff-side
+ * `RentableItemKind` is also the code `src/lib/trips/dive-prep.ts` (the staff-side
  * rental prep list) resolves against the staff bundle — the English words
  * happen to match, but the two bundles stay independent on purpose.
  */
@@ -343,7 +343,7 @@ export function PackingSection({
   /**
    * This diver has a certification card on file. Read only on a course
    * session, where a student with none has no dives to log and is not told to
-   * bring a logbook (`packsLogbook`, issues #2795 and #4896).
+   * bring a logbook (`packsLogbook`).
    */
   holdsCertification: boolean;
   locale: string;

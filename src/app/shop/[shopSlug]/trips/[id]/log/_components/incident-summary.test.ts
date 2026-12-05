@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentExportDocument } from "@/lib/incident-export";
+import type { IncidentExportDocument } from "@/lib/safety/incident-export";
 import { incidentSummaryRows } from "./incident-summary";
 
 const mixedPassengers: IncidentExportDocument["departureSummary"] = {

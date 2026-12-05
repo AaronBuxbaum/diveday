@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { log } from "@/lib/log";
-import { keyLivemode } from "@/lib/payments/payment-sources";
-import { fromStripeAmountOrNull } from "@/lib/payments/stripe-amounts";
-import { stripeAnsweredStatus, stripeRequest } from "@/lib/payments/stripe-client";
-import { logStripeRequestThrew } from "@/lib/payments/stripe-request-log";
+import { keyLivemode } from "@/lib/money/payments/payment-sources";
+import { fromStripeAmountOrNull } from "@/lib/money/payments/stripe-amounts";
+import { stripeAnsweredStatus, stripeRequest } from "@/lib/money/payments/stripe-client";
+import { logStripeRequestThrew } from "@/lib/money/payments/stripe-request-log";
+import { log } from "@/lib/platform/log";
 
 /**
  * **What one Stripe payout carried**, asked of Stripe once, when the payout is
@@ -73,7 +73,7 @@ const balanceTransactionPageSchema = z.object({
       type: z.string().min(1),
       created: z.number().int(),
       fee: z.number().int(),
-      // The unit `fee` counts in (src/lib/payments/stripe-amounts.ts).
+      // The unit `fee` counts in (src/lib/money/payments/stripe-amounts.ts).
       currency: z.string().min(3).max(3).nullable().optional(),
     }),
   ),

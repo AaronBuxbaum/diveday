@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import {
   bookingReferrals,
   bookings,
@@ -12,8 +12,8 @@ import {
   tripCreditEntries,
   trips,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { buddyCreditEntryId } from "@/lib/trip-credit";
+import { buddyCreditEntryId } from "@/lib/money/trip-credit";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { BUDDY_CREDIT_SWEEP_LIMIT, grantBuddyCredits } from "./buddy-credit";

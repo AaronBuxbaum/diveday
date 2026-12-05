@@ -24,7 +24,7 @@ const seatSchema = z.string().uuid();
  * which of *their* seats: `openMinorSeatWaiver` re-reads that the seat is in
  * this lead's party, in this shop, unclaimed, declared a minor, not held and
  * still owing a release, and refuses anything else with one answer. The
- * release is signed on the lead's own link (issue #2743), at
+ * release is signed on the lead's own link, at
  * `partySeatWaiverPath`: no waiver link is minted, and nothing carries the
  * lead's token anywhere but the lead's own URL.
  */

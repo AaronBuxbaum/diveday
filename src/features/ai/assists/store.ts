@@ -1,7 +1,7 @@
 import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
 import {
   type AssistDarkReason,
@@ -12,23 +12,23 @@ import {
   shopMonthlyCapMicroUsd,
 } from "@/features/ai/claude";
 import { keepClaudeCallContent } from "@/features/ai/claude-call-content";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
 import {
   CLAUDE_MODELS,
   type ClaudeModel,
   MODEL_PRICES_MICRO_USD_PER_TOKEN,
-} from "@/lib/claude/models";
-import { type ClaudeProvider, claudeProviderFromEnv } from "@/lib/claude/provider";
+} from "@/lib/ai/claude/models";
+import { type ClaudeProvider, claudeProviderFromEnv } from "@/lib/ai/claude/provider";
 import {
   CLAUDE_CALL_MAX_MS,
   callStructured,
   type StructuredCall,
   type StructuredResult,
-} from "@/lib/claude/structured";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
-import { periodBounds } from "@/lib/cost-guardrails";
-import { log } from "@/lib/log";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+} from "@/lib/ai/claude/structured";
+import { periodBounds } from "@/lib/platform/cost-guardrails";
+import { log } from "@/lib/platform/log";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { e2eClaudeFixtureProvider } from "./e2e-fixtures";
 
 /**
@@ -134,7 +134,7 @@ export async function shopClaudeSpendMicroUsd(
 /**
  * Every shop's recorded spend over `[start, end)`, in USD: the number the
  * platform's usage guardrail compares with its ceiling (`anthropic_spend` in
- * `src/lib/cost-guardrails.ts`).
+ * `src/lib/platform/cost-guardrails.ts`).
  */
 export async function claudeSpendUsdBetween(db: AppDb, start: Date, end: Date): Promise<number> {
   const [row] = await db

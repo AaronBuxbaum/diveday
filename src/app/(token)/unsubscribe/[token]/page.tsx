@@ -27,7 +27,7 @@ export const metadata: Metadata = {
  * One route serves five token kinds, since each is the same "tap once to stop
  * these emails" shape and nobody clicking a footer link should need to know
  * which internal mechanism sent it. `resolveUnsubscribeToken` is the one place
- * that decides which kind a token is (issue #3659); this page only words it.
+ * that decides which kind a token is; this page only words it.
  */
 // `instant = true`: this route has a real static shell. Every request-scoped
 // read below sits inside this segment's `loading.tsx` boundary, so the frame

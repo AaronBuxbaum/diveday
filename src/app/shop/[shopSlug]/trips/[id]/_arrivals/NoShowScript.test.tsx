@@ -155,8 +155,8 @@ describe("NoShowSalvage", () => {
   });
 
   /**
-   * **The rebooking offer goes to the diver in one tap** (UX review
-   * 2026-10-11, item 14): beside each day's seating link, one button that
+   * **The rebooking offer goes to the diver in one tap**: beside each day's seating link, one
+   * button that
    * posts the departure and the diver, and nothing that charges or refunds.
    */
   it("puts one send button beside each offered day, posting the day and the diver", () => {

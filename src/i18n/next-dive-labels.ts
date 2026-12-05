@@ -1,9 +1,10 @@
-// **The leaf, not `@/lib/readiness`** — the same bundle rule
+// **The leaf, not `@/lib/boarding/readiness`** — the same bundle rule
 // `src/i18n/readiness-labels.ts` states at its own first import. This module is
 // read by the recap, one of the pages a diver opens on a boat.
-import type { CertificationLevel } from "@/lib/certification-levels";
-import type { NextDiveReason } from "@/lib/next-dive";
-import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
+
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import type { NextDiveReason } from "@/lib/people/next-dive";
 import type { DiverMessageKey } from "./messages";
 import type { StaffMessageKey } from "./staff-messages";
 

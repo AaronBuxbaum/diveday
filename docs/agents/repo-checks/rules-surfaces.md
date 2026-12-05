@@ -6,13 +6,13 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 
 - **Public pages** (landing, sign-in): `src/app/`. **Diver-facing shop pages**:
   `src/app/s/[shopSlug]/**` — its own namespace, no auth anywhere in it; path strings come from
-  `src/lib/public-routes.ts`; `/shop/**` is staff, without exception. Old public-URL redirects
+  `src/lib/public-site/public-routes.ts`; `/shop/**` is staff, without exception. Old public-URL redirects
   were removed under H-20260815-no-legacy.
 - **Where a diver can go**: the header nav in `src/components/PublicShopNav.tsx`, assembled once in
   `src/app/s/[shopSlug]/layout.tsx` and rendered by `src/components/PublicShopChrome.tsx`. Add a
   public destination there, never as a per-page cross-link; the whole header is dropped in
   a frame (`/s/<slug>/embed/**`).
-- **Where staff can go**: derive from `src/lib/staff-destinations.ts`, a registry of
+- **Where staff can go**: derive from `src/lib/platform/staff-destinations.ts`, a registry of
   destinations each filed under one **section** — Today, Schedule, Divers, Inbox, Money, Safety, Courses,
   Gear, Settings (ADR 20261001-logbook). It has **two** consumers:
   `src/components/ShopSectionNav.tsx` (the labelled sidebar from `lg` up, the phone tab bar below
@@ -32,7 +32,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 - **The four lines every staff page opens with**: one helper, `requireShopSurface` in
   `src/features/accounts/session.ts`: `requireStaffSession()` → the shop row read by `session.user.shopId` (never
   the URL slug) → `notFound()` when it is missing **or** disagrees with the slug → an optional live
-  `src/db/authz.ts` gate → a `?notice=` refusal redirect. Every refusal *throws*; there is no path
+  `src/db/accounts/authz.ts` gate → a `?notice=` refusal redirect. Every refusal *throws*; there is no path
   that returns after deciding against the caller, and `src/features/accounts/session.test.ts` pins that. Never
   `return null`, `redirect("/")`, or a bounce to the shop home for a cross-tenant miss — all of those
   are now `notFound()`.
@@ -47,7 +47,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   (`/trips/[id]?add=1`) when the boat is known, else the shop home's panel (`/shop/[slug]?call=1`),
   whose picker leads to that band; there is no `/new` route for it (#2737).
 - **The schedule builder**: `src/app/shop/[shopSlug]/schedule/board/_components/ScheduleBuilder.tsx`
-  + `schedule/board/actions.ts`; mutations in `src/db/trips-schedule.ts`. The add panel is the
+  + `schedule/board/actions.ts`; mutations in `src/db/trips/trips-schedule.ts`. The add panel is the
   **one place a trip is created**; the retired `/shop/[shopSlug]/trips/new` URL has no
   compatibility route (H-20260815-no-legacy; ADR 20260806-one-trip-create-form).
 - **Schedule is one place with two views** (ADR 20261001-logbook): Week (`schedule/board`, the
@@ -57,7 +57,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 - **A departure is five phases of one clock, plus Edit trip** (ADR 20261117-trip-page-clock,
   amending 20261001-logbook decision 3): `trips/[id]/page.tsx` shows Filling, Getting ready,
   Check-in, On the water or Wrapped up, picked by `?phase=` or, absent it, `clockPhaseOf`
-  (`src/lib/trip-clock.ts`, built on `tripPhaseOf`); `?view=edit` is Edit trip. Each phase is a
+  (`src/lib/trips/trip-clock.ts`, built on `tripPhaseOf`); `?view=edit` is Edit trip. Each phase is a
   panel in `_components/phases/`; the header (`TripHeader`), the strip (`TripPhaseStrip`) and the
   sentence (`trip-sentence.ts`, read through `trip-frame.ts`) are shared by all of them and by
   Gear (`prep/`, the packing list). The strip names the kind of work, never where people are:
@@ -99,9 +99,9 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   `FieldErrorFocus`, and `StatusInView`, which `FormStatus` carries), `button.ts` (`buttonClass`),
   `card.tsx` (`SectionCard`, `sectionCardClass`), `tone.ts` (`toneMark`). Readiness words: `src/i18n/readiness-labels.ts` — never spell a status
   inline. Heading levels come from `src/components/ui/typography.ts` (`pnpm check:type-ramp`).
-- **Paging a staff list**: `src/components/Pager.tsx` + `offsetPage` in `src/db/paging.ts`. Every
+- **Paging a staff list**: `src/components/Pager.tsx` + `offsetPage` in `src/db/platform/paging.ts`. Every
   paged staff list wears it with `words={staffPagerWords(t)}`, and the public reviews archive with
-  the diver bundle's words (ADR 20260803-one-pagination-model); keyset cursors (`src/db/cursor.ts`)
+  the diver bundle's words (ADR 20260803-one-pagination-model); keyset cursors (`src/db/platform/cursor.ts`)
   are the one earned exception. A list's **count must share the row query's exact scope** (joins,
   `where`, `having`, `now`), or the pager promises pages that render nothing.
 - **Link previews and icons** (`ImageResponse`): every surface that rasterizes at request time —
@@ -113,11 +113,11 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   in its segment's subtree**, so one in the *root* segment reaches the whole app — which is how the
   favicon and then the root card each put 3.07 MiB of renderer into every closure in it. The
   favicon and touch icon are committed PNGs now, re-rendered by `pnpm brand:icons` (issue #1361),
-  and DiveDay's card is a route handler named by `sharedLinkCardImage` in `src/lib/site-metadata.ts`
+  and DiveDay's card is a route handler named by `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts`
   (issue #1709); `src/app/_og/card.test.tsx` refuses a new root metadata module and holds every card
   to the shared chrome. **Every page that exports an `openGraph` block spreads `openGraphSite`**
-  (`src/lib/site-metadata.ts`): Next merges `metadata` shallowly, so a page-level block *replaces*
-  the root layout's. `sharedLinkCard` (`src/lib/marketing.ts`) is this plus the card image — and the
+  (`src/lib/public-site/site-metadata.ts`): Next merges `metadata` shallowly, so a page-level block *replaces*
+  the root layout's. `sharedLinkCard` (`src/lib/public-site/marketing.ts`) is this plus the card image — and the
   card is deliberately *not* inside `openGraphSite`, because a level that names `images` makes Next
   skip that segment's own `opengraph-image.tsx`. Structured data (`JsonLd`) never renders in
   a frame (`/s/<slug>/embed/**`) or on a bearer-token page.
@@ -153,7 +153,7 @@ with `space-y-10` rather than per-section `mt-*`. See
 **Beside the form, never in a banner at the top of the page.** Field-level refusals go on the field
 (`Field`'s `error` prop, which wires `aria-invalid`/`aria-describedby`); form-level ones go in the
 action row (`FormStatus`), with `FieldErrorFocus` to move the cursor to the offending box. A page's
-`?notice=` is routed to the form that produced it by `noticeForForm` (`src/lib/staff-notices.ts`);
+`?notice=` is routed to the form that produced it by `noticeForForm` (`src/lib/platform/staff-notices.ts`);
 the page banner is left for what is genuinely about the page.
 
 **And it has to be on screen, or it said nothing.** Putting the outcome in its own section fixed a
@@ -193,7 +193,7 @@ displayed in the shop's own zone, so every date/time render passes `shop.timezon
 locale. This is not a style preference: `Intl` falls back to the *host* zone when no zone is given,
 and every DiveDay server and CI box is UTC, so an omission renders a 7:30 AM departure as 11:30 AM —
 plausible, green, and four hours wrong on the screen a diver uses to decide when to leave. A value
-with no instant in it says `timeZone: "UTC"` explicitly (`src/lib/calendar-date.ts`).
+with no instant in it says `timeZone: "UTC"` explicitly (`src/lib/time/calendar-date.ts`).
 Biome's `timezone` rule enforces the rest ([Now Biome rules](biome.md#now-biome-rules)).
 
 ## Copy comes from a message bundle, never a component

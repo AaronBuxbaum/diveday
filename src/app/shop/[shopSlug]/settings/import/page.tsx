@@ -9,8 +9,8 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonImportShopData } from "@/features/records/import";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { IMPORT_HONESTY_TABLE, type ImportScopeRowId } from "@/lib/import";
-import { getMigrationGuide } from "@/lib/migration-guides";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { IMPORT_HONESTY_TABLE, type ImportScopeRowId } from "@/lib/records/import";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { DiveSiteImportPanel } from "./DiveSiteImportPanel";
 import { GearImportPanel } from "./GearImportPanel";
@@ -22,7 +22,7 @@ import { WebsiteSetupTab } from "./WebsiteSetupTab";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -32,7 +32,7 @@ export const instant = true;
 export const metadata: Metadata = { title: "Import — DiveDay" };
 
 /**
- * **One Import page, a tab per kind of file** (Aaron, 2026-10-03). Divers,
+ * **One Import page, a tab per kind of file**. Divers,
  * gear history and dive sites were three Settings pages and three rows on the
  * hub and the rail, each a file picker and a submit. `?what=` picks the tab;
  * anything else is the Divers tab, the one a switching shop arrives for.
@@ -48,7 +48,7 @@ function importTab(what: string | undefined): ImportTab {
  * This surface's words for {@link IMPORT_HONESTY_TABLE}'s rows — the staff
  * bundle's map, mirroring the diver-bundle `IMPORT_SCOPE_ROW_KEYS` the
  * /switching pages use (one bundle per surface; the table's rows and buckets
- * stay the single source in src/lib/import.ts).
+ * stay the single source in src/lib/records/import/).
  */
 const SCOPE_ROW_KEYS: Record<ImportScopeRowId, { what: StaffMessageKey; detail: StaffMessageKey }> =
   {

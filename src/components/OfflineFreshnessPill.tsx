@@ -1,4 +1,4 @@
-import type { OfflineManifestFreshness } from "@/lib/offline-manifests";
+import type { OfflineManifestFreshness } from "@/lib/boarding/offline-manifests";
 
 // `-strong` on the two hues that need it: on their own 10% fill the raw light
 // tokens measure 4.39:1 / 4.38:1, under AA's 4.5, where `-strong` reads 4.84:1.

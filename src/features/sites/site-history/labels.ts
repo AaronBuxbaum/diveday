@@ -1,13 +1,13 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { DAY_MS } from "@/lib/clock";
-import { formatDateWithYear, formatShortDate } from "@/lib/format";
+import { DAY_MS } from "@/lib/time/clock";
+import { formatDateWithYear, formatShortDate } from "@/lib/time/format";
 import type { SiteHistory } from "./rules";
 
 /** Past this, "Mon, Oct 12" leaves a reader guessing the year. */
 const YEAR_SAYS_MORE_AFTER_MS = 180 * DAY_MS;
 
 /**
- * **One planned site's last visit, as a row summary** (fifth-loop ideas, item 6):
+ * **One planned site's last visit, as a row summary**:
  * "Molasses: last dived Mon, Oct 12 (Sal Moretti): visibility 40 ft, current
  * light, to the north" or "Molasses: moved to French Reef last time (Mon, Oct
  * 12)". The Details tab and the manifest's plan read the same words. These

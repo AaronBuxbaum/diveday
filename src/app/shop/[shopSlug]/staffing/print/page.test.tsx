@@ -6,7 +6,7 @@ import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 const staffingView = vi.hoisted(() => vi.fn());
 const awayRead = vi.hoisted(() => vi.fn());
 
-// The week's one reader (issue #2757), assembled from the same two reads it
+// The week's one reader, assembled from the same two reads it
 // makes, so the roster still comes from the staffing view alone.
 vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   getStaffingPage: vi.fn(async () => ({
@@ -94,7 +94,7 @@ async function renderRota(week = "2026-10-26", person?: string) {
 }
 
 /**
- * **The crew rota is a sheet** (issue #2745, layer 2): the Crew screen's Print
+ * **The crew rota is a sheet** (layer 2): the Crew screen's Print
  * door lands here, and what comes out of the printer is this page's one
  * `PaperSheet`, with no control on it.
  */

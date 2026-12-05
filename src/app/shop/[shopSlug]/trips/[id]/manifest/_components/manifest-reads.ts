@@ -1,15 +1,21 @@
-import { canPersonReadMedicalAlertOnTrip, emergencyMedicalAlertStanding } from "@/db/authz";
-import { departureBoatSafetyFor, departureKitRecord } from "@/db/boat-safety";
-import { listTripBuddyTeams, planPartyTeams } from "@/db/buddy-teams";
+import {
+  canPersonReadMedicalAlertOnTrip,
+  emergencyMedicalAlertStanding,
+} from "@/db/accounts/authz";
+import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
+import { listTripBuddyTeams, planPartyTeams } from "@/db/boarding/buddy-teams";
+import { rollCallOpenOnTrip } from "@/db/boarding/manifests";
+import {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { listDiveSiteNames, listSiteFieldGuides } from "@/db/dive-sites";
-import { listExecutedDives } from "@/db/executed-dives";
-import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/incident-reports";
-import { rollCallOpenOnTrip } from "@/db/manifests";
-import { listBookingNotes, listDiverNotesForTrip } from "@/db/operations";
-import { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
-import { listCatchUpSince } from "@/db/trip-read-marks";
-import { getTripMeetingPointFields, listTripDives } from "@/db/trips";
+import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";
+import { departureBoatSafetyFor, departureKitRecord } from "@/db/safety/boat-safety";
+import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/safety/incident-reports";
+import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
+import { listCatchUpSince } from "@/db/trips/trip-read-marks";
+import { getTripMeetingPointFields, listTripDives } from "@/db/trips/trips";
 import { diveParticipationForTrip } from "@/features/after-the-dive/dive-participation";
 import { latestDeckCounts } from "@/features/boarding/deck-counts";
 import { readOfflineManifestRosterWithWindows } from "@/features/boarding/offline-manifest-snapshots";
@@ -20,10 +26,10 @@ import { lastAtSites } from "@/features/sites/site-history";
 import { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
 import { diveIntentTallyForTrip } from "@/features/trips/dive-intent";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { departureCrewCount } from "@/lib/boat-safety";
-import { nowDate, nowMs } from "@/lib/clock";
-import { manifestPhysicalCounts } from "@/lib/manifests";
-import { cancelledRollCall } from "@/lib/roll-call";
+import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
+import { cancelledRollCall } from "@/lib/boarding/roll-call";
+import { departureCrewCount } from "@/lib/safety/boat-safety";
+import { nowDate, nowMs } from "@/lib/time/clock";
 
 /**
  * **Everything the boat manifest reads, in the waves the page awaits them**:
@@ -42,7 +48,7 @@ export async function readManifestPage(
   // Start buddy membership and notes only after the roster's erasure epoch is
   // known, so the render proof cannot certify identity reads from before it.
   // The manifests and the erasure epoch they were read at, on the pool and
-  // writing nothing (issue #4391). The page shows these rows and the device
+  // writing nothing. The page shows these rows and the device
   // saves these same rows, so the screen and the copy cannot differ; the
   // save trades the epoch for a signed token, refused if an erasure landed
   // since (`issueOfflineManifestSnapshot`, `/api/offline-manifests/[tripId]/snapshot`).
@@ -155,23 +161,21 @@ export async function readManifestPage(
     // on a boat that is hours overdue.
     latestTripStage(db, shopId, tripId),
     // Where the boat meets, so the plan says what the diver's `/ready` says
-    // (UX review 2026-10-13, item 18).
     getTripMeetingPointFields(db, shopId, tripId),
     // Who may start an incident report here: a row marked not back aboard
-    // offers the missing diver report to them alone (safety sheet item 2).
+    // offers the missing diver report to them alone.
     mayStartTripIncidentReport(db, shopId, tripId, personId),
     // The departure's own boat, for the emergency card and the printed head
-    // (fourth review, item 11).
     vesselRows,
     // The oxygen and first aid kit the register holds aboard that boat, for
-    // the printed kit lines (fourth review, item 17).
+    // the printed kit lines.
     departureKitRecord(db, shopId, tripId),
     // What earlier crews on this boat said is wrong with it, and what this
-    // crew wrote (fifth-loop ideas, item 1).
+    // crew wrote.
     openSnagsForTrip(db, shopId, tripId),
     // Who booked together, and which parties one tap may team (item 50).
     planPartyTeams(db, shopId, tripId),
-    // The roll-call writers' own gate (#2285): a cancelled departure nobody
+    // The roll-call writers' own gate: a cancelled departure nobody
     // counted on draws no control that could only be refused.
     rollCallOpenOnTrip(db, shopId, tripId),
     // Who the owners were alerted about and are not found yet: their rows offer Found.
@@ -179,7 +183,7 @@ export async function readManifestPage(
     // Whether this reader may open a medical alert's words here (issue
     // #2960): the owner, a manager, or crew a manager put on this departure.
     canPersonReadMedicalAlertOnTrip(db, shopId, personId, tripId),
-    // Where they stand for opening one in an emergency instead (issue #2990):
+    // Where they stand for opening one in an emergency instead:
     // any active staffer, on the days of the trip in the shop's zone.
     emergencyMedicalAlertStanding(db, shopId, personId, tripId),
     guides,
@@ -188,9 +192,9 @@ export async function readManifestPage(
     history,
     windows,
     safety,
-    // What the captain counted on deck at each checkpoint (issue #4248).
+    // What the captain counted on deck at each checkpoint.
     latestDeckCounts(db, shopId, tripId),
-    // Who the crew said dived or sat out each dive (issue #4307); never read by the count.
+    // Who the crew said dived or sat out each dive; never read by the count.
     diveParticipationForTrip(db, shopId, tripId),
   ]);
   const completeManifests = offlineRoster?.manifests ?? null;
@@ -217,7 +221,7 @@ export async function readManifestPage(
     stageStrip: { stage, meetingWindows },
     meetingPoint,
     // What this reader may do here: start a report, and whose owners were
-    // alerted (issue #2694); whether they may read the medical alerts (issue
+    // alerted; whether they may read the medical alerts (issue
     // #2960). Never the words: they leave the server only through a recorded
     // tap or an explicit offline save (H-20261023-medical-alert-for-the).
     reader: {
@@ -248,7 +252,7 @@ export async function readManifestPage(
     kitRecord,
     siteHistory,
     partyPlan,
-    // A cancelled departure (#2285): closed when nobody was counted before the
+    // A cancelled departure: closed when nobody was counted before the
     // cancel, so no row draws a control the writer would refuse; still counting
     // when the count had begun, which keeps every control (dive-domain review,
     // 2026-10-09). Null when the departure is not cancelled.

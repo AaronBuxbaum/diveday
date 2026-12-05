@@ -17,16 +17,19 @@ vi.mock("@/features/reports/founder-metrics", () => ({
 vi.mock("@/features/messages/email-bounces", () => ({
   listEmailBounces: vi.fn().mockResolvedValue({ total: 0, lines: [] }),
 }));
+vi.mock("@/features/ai/draft-use", () => ({
+  countDraftUses: vi.fn(async () => ({ used: 2, edited: 1, discarded: 1 })),
+}));
 vi.mock("@/features/reports/funnel", () => ({
   countDemoEntriesBySource: vi.fn(),
   countSetupRequestsBySource: vi.fn(),
   countUnnotifiedSetupRequests: vi.fn(),
 }));
-vi.mock("@/lib/clock", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/clock")>();
+vi.mock("@/lib/time/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/time/clock")>();
   return { ...actual, nowDate: vi.fn() };
 });
-vi.mock("@/lib/notifications", () => ({ notify: vi.fn() }));
+vi.mock("@/lib/messages/notifications", () => ({ notify: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
@@ -40,8 +43,8 @@ vi.mock("@sentry/nextjs", () => ({
 const { getDb } = await import("@/db/client");
 const metrics = await import("@/features/reports/founder-metrics");
 const funnel = await import("@/features/reports/funnel");
-const { nowDate } = await import("@/lib/clock");
-const { notify } = await import("@/lib/notifications");
+const { nowDate } = await import("@/lib/time/clock");
+const { notify } = await import("@/lib/messages/notifications");
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");
 
@@ -182,6 +185,7 @@ describe("Monday's digest", () => {
       ],
       setupRequests: [{ source: "pricing", count: 2 }],
       unnotifiedSetupRequests: 0,
+      inboxDrafts: { used: 2, edited: 1, discarded: 1 },
       // "Told Already" stalled on the same step it was reported for: not again.
       stalls: [
         {

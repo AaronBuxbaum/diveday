@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { type ClientDiverMessageNamespace, messagesFor, messagesForNamespaces } from "./messages";
 import { toDiverLocale } from "./settings";
 
@@ -37,7 +37,7 @@ import { toDiverLocale } from "./settings";
  *   zone the server process happens to run in.
  * - `now`: through `nowDate()`, which the e2e fleet freezes — a live clock here
  *   would move relative time under every visual baseline.
- * - `formats`: none. DiveDay formats dates and money through `src/lib/format.ts`
+ * - `formats`: none. DiveDay formats dates and money through `src/lib/time/format.ts`
  *   against an explicit locale, not through next-intl's global presets.
  */
 export function DiverIntlProvider({

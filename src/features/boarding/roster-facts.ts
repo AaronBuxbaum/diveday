@@ -1,11 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, orders, people, priorVisits, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
-import { nowDate } from "@/lib/clock";
-import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/readiness";
-import { hasSailed } from "@/lib/trips";
+import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/boarding/readiness";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The four facts a roster row carries beside a name** — ADR
@@ -37,8 +37,8 @@ export type RosterFacts = {
    */
   importedOnly: boolean;
   /**
-   * They put themselves on file at the shop's counter QR, and when (issue
-   * #1236). Null for every record the shop typed in or imported itself.
+   * They put themselves on file at the shop's counter QR, and when. Null for every record the shop
+   * typed in or imported itself.
    */
   selfRegisteredAt: Date | null;
   /** An invoice raised against this diver is still `open`. */
@@ -116,7 +116,7 @@ export async function rosterFacts(
         and(eq(orders.shopId, shopId), inArray(orders.personId, ids), eq(orders.status, "open")),
       ),
     sharedInHorizonReadiness(db, shopId, now),
-    // The counter QR's own mark (issue #1236). One column off `people`, read
+    // The counter QR's own mark. One column off `people`, read
     // here rather than joined into the roster query, so the fact reaches every
     // surface that asks for roster facts rather than only the list.
     db
@@ -138,7 +138,7 @@ export async function rosterFacts(
   // of them before being reduced — so a person blocked on Thursday for a card
   // and on Friday for a medical hold reads as the medical hold. Pooling and
   // then calling `aboardBlockerKind` once keeps the worst-first ordering in the
-  // one place that owns it (`ABOARD_KIND_ORDER`, src/lib/readiness.ts) rather
+  // one place that owns it (`ABOARD_KIND_ORDER`, src/lib/boarding/readiness.ts) rather
   // than re-spelling it as a comparator here.
   const blockedSeats = evidence.trips.flatMap((trip) =>
     (evidence.readinessByTrip.get(trip.id) ?? []).filter(

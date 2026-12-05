@@ -77,7 +77,7 @@ on a staff screen. `pnpm check:locale` guards the whole UI tree against a regres
 public schedule and its calendar, the trip page (header, packing, dive briefings, forecast, share
 controls, booking form, confirmation, rental fit), the course page, and all three capability pages
 (`/waivers`, `/ready`, `/recap`) read from the message bundles. Two `src/lib` helpers that used to
-return English prose — `dockDayTimeline` and `siteFit` in `src/lib/diver-planning.ts` — now return
+return English prose — `dockDayTimeline` and `siteFit` in `src/lib/sites/diver-planning.ts` — now return
 keys, because `src/lib` never renders and a compiled-in sentence there is exactly the string a diver
 on a Spanish page reads in English forever.
 
@@ -94,7 +94,7 @@ whose translation is the same sign-off decision as the waiver body; and each pag
 reviewed, and translating a liability release or a medical screening question is a sign-off decision,
 not an engineering one (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit). Note that the waiver *template body* is shop data
 (`waiver_templates.body`), so it was never reachable by a UI dictionary anyway; the medical questions
-in `src/lib/medical.ts` are code and could be extracted, but must not be translated before that
+in `src/lib/waivers/medical.ts` are code and could be extracted, but must not be translated before that
 sign-off.
 
 ## Alternatives considered

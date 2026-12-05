@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, lt, notInArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, shops, staffShifts, tripAssignments, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing";
 import type { StaffGapCode } from "@/features/crew-and-boats/staffing-week";
-import { type CrewCall, crewCallAt } from "@/lib/dock-call";
+import { type CrewCall, crewCallAt } from "@/lib/boarding/dock-call";
 
 /** How many departures "Your week" names: the next three, never a list. */
 export const CREW_WEEK_LINES = 3;

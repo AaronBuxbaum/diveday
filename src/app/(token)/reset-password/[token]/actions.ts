@@ -4,18 +4,18 @@ import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { consumeAccountToken } from "@/db/account-tokens";
+import { consumeAccountToken } from "@/db/accounts/account-tokens";
+import { getAccountContact, setAccountPassword } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { getAccountContact, setAccountPassword } from "@/db/user-accounts";
+import { sendNotification } from "@/db/messages/notifications";
 import { toDiverLocale } from "@/i18n/settings";
-import { getAuth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications";
-import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/onboarding";
-import { hashPassword } from "@/lib/password-hashing";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { getAuth } from "@/lib/accounts/auth";
+import { hashPassword } from "@/lib/accounts/password-hashing";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Consumes the token and sets the new password atomically — a failure

@@ -12,13 +12,13 @@ vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => ({ id: "shop-1", defaultLocale: "en-US" })),
 }));
-vi.mock("@/db/rehearsals", () => ({
+vi.mock("@/db/demo/rehearsals", () => ({
   isRehearsalTrip: vi.fn(async () => true),
   rehearsalsWithEvidence: vi.fn(async () => new Set<string>()),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
-const { isRehearsalTrip, rehearsalsWithEvidence } = await import("@/db/rehearsals");
+const { isRehearsalTrip, rehearsalsWithEvidence } = await import("@/db/demo/rehearsals");
 const { RehearsalBanner } = await import("./RehearsalBanner");
 
 const TRIP = "11111111-1111-4111-8111-111111111111";

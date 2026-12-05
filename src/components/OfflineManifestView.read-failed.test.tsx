@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadOfflineManifest } from "@/lib/offline-manifest-store";
+import { loadOfflineManifest } from "@/lib/boarding/offline-manifest-store";
 import { OfflineManifestView } from "./OfflineManifestView";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => new URLSearchParams({ trip: "trip-1" }),
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   appendOfflineArrival: vi.fn(),
@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 /**
- * **A saved copy that cannot be opened** (issue 2637). A captain with no
+ * **A saved copy that cannot be opened**. A captain with no
  * signal reads the heading first. When the store read throws, a copy may well
  * exist; "nothing saved" would send them to memory instead of a reload or the
  * printed manifest.

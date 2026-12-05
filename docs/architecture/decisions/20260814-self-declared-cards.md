@@ -84,7 +84,7 @@ read, the specialty read, and the nitrox read. This is the amendment that ADR
 leak it was written near: a diver refused an Advanced-only charter could type "Instructor" into a
 marketing opt-in and be admitted on the next attempt, having asserted nothing. "Still a claim" is
 `self_declared_at IS NOT NULL AND status = 'pending'`, defined once as
-`isUnsightedSelfDeclaration` (`src/lib/readiness.ts`).
+`isUnsightedSelfDeclaration` (`src/lib/boarding/readiness.ts`).
 
 **4. Nothing filters.** Neither `sendLastMinuteDealBlast` nor `inviteWaitlistDiver` reads any of
 this. What changed is that the staff last-minute-deal panel now lists **who the blast would reach**,
@@ -276,7 +276,7 @@ implementation had to make that the paragraph above does not settle:
   nulled by `anonymizeDiver` alongside every other statement about the person, and carried in
   `people.csv` — it has no certification row to travel in, so it travels there or not at all.
 - **The answer arrives beside the ladder, never inside it.** `NO_CERTIFICATION_ANSWER`
-  (`src/lib/dive-declaration.ts`) is a sixth option on the select and a value the zod enum accepts;
+  (`src/lib/certifications/dive-declaration.ts`) is a sixth option on the select and a value the zod enum accepts;
   `DECLARABLE_CERTIFICATION_LEVELS` keeps its `satisfies` and its five rungs, and `toDiveDeclaration`
   splits the two kinds of answer at the parse boundary so `level` is a `CertificationLevel` all the
   way to the column. On the form it sits above the ladder, so the whole select reads in one
@@ -339,7 +339,7 @@ implementation had to make that the paragraph above does not settle:
 
 **A card sighting is now shape-checked, loosely.** `sightingSchema` bounded the number to 2–120
 characters, so **"xx"** promoted a self-declared "Instructor" to `verified`. It now requires three
-characters and at least one digit (`isPlausibleCardNumber`, src/lib/card-number.ts). Loose is the
+characters and at least one digit (`isPlausibleCardNumber`, src/lib/certifications/card-number.ts). Loose is the
 decision, not a shortcut: agency numbering genuinely varies, and a per-agency format table would
 refuse a real card the moment an agency renumbered or a shop met a body DiveDay has never seen —
 which pushes a staffer holding a genuine card back to deciding at the rail, the exact thing the
@@ -438,7 +438,7 @@ constraint was originally written for, including a self-declared row promoted to
 number, which is the exact sentence four places in this repo credit the database with holding. The
 nitrox twin is where it would have cost most — that row is the fill gate. Caught by the
 `dive-domain-expert` and `security-reviewer` passes independently; the tests that now pin it are in
-`src/db/self-declared-cards.test.ts`. `btrim` names its whitespace set explicitly for the same
+`src/db/certifications/self-declared-cards.test.ts`. `btrim` names its whitespace set explicitly for the same
 reason the conjunct exists: the bare form strips spaces and nothing else, so a lone tab satisfied a
 backstop whose whole job is holding when the layer above it did not.
 
@@ -603,7 +603,7 @@ so rather than at JWT expiry (`security-reviewer`, 2026-08-15). "Any staff" mean
 staff*, checked live, not any bearer of a token that used to say staff.
 
 Revisit if a pilot shop reports a sighting somebody was not entitled to make. Nothing about this
-decision blocks narrowing later: the predicate would be one `canPersonSightCard` in `src/db/authz.ts`
+decision blocks narrowing later: the predicate would be one `canPersonSightCard` in `src/db/accounts/authz.ts`
 and one call, and the form already has a place to say so.
 
 ## Amendment 2026-11-11 — a diver may bring the card to check-in

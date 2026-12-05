@@ -7,17 +7,17 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { resolveWeekStart } from "@/lib/week-board";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 type ShopSurface = Awaited<ReturnType<typeof requireShopSurface>>;
 
 /**
  * **The crew week, read once for both of its faces**: the Crew screen
  * (`staffing/page.tsx`) and the rota sheet printed from it
- * (`staffing/print/page.tsx`, issue #2745). A sheet reads what its page reads,
+ * (`staffing/print/page.tsx`). A sheet reads what its page reads,
  * so the paper on the noticeboard cannot drift from the week a manager just
  * reviewed.
  *
@@ -48,7 +48,7 @@ export async function readStaffingWeek({
   const now = nowDate();
   const today = calendarDateInTimezone(now, shop.timezone);
   // The same `?week=` grammar the schedule board pages by, over the same dates
-  // (`src/lib/week-board.ts`; ADR 20260827-clearwater-surface-language,
+  // (`src/lib/crew-and-boats/week-board.ts`; ADR 20260827-clearwater-surface-language,
   // decision 5). Total by construction: a malformed or missing value lands on
   // the week the shop is in rather than refusing the page.
   const weekStart = resolveWeekStart(weekParam, today);
@@ -89,7 +89,7 @@ export async function readStaffingWeek({
     // instructors would rebuild the "only the owner writes here" shape this
     // slice exists to open (ADR 20260902-crew-requests-and-blackouts).
     // `holdsInstructorRole` off the signed claims rather than a live read: it
-    // decides one advisory line and nothing else (#1339), and the write it
+    // decides one advisory line and nothing else, and the write it
     // sits beside is gated where it always was.
     viewer: {
       personId: session.user.personId,

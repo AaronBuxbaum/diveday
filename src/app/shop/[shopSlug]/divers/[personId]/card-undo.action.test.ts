@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,
   reviewCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
+import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { cards, people } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -36,7 +36,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
@@ -238,7 +238,7 @@ describe("undoing a one-tap card review", () => {
   });
 
   /**
-   * **A stale Undo wipes nothing** (issue #2612). Mark certified, the toast
+   * **A stale Undo wipes nothing**. Mark certified, the toast
    * stays on screen, the card is re-reviewed through the agency check, then the
    * first toast's Undo (or a replayed post) arrives: the agency-checked review
    * and its evidence must survive.

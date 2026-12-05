@@ -38,60 +38,61 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
-vi.mock("@/db/staff-reply", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/staff-reply")>();
+vi.mock("@/db/messages/staff-reply", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/staff-reply")>();
   return { ...actual, sendStaffReply: vi.fn() };
 });
 vi.mock("@/features/bookings/interest-replies", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/interest-replies")>();
   return { ...actual, sendInterestReply: vi.fn() };
 });
-vi.mock("@/db/orders", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/orders")>();
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return { ...actual, resendOrderInvoice: vi.fn() };
 });
-vi.mock("@/db/waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waiver-issue")>();
+vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
   return { ...actual, deliverWaiverBatch: vi.fn() };
 });
-vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
+vi.mock("@/features/after-the-dive/recap/recap-send.store", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/after-the-dive/recap/recap-send.store")>();
   return { ...actual, sendTripRecaps: vi.fn() };
 });
-vi.mock("@/db/held-sends", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/held-sends")>();
+vi.mock("@/db/messages/held-sends", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/held-sends")>();
   return { ...actual, holdSend: vi.fn() };
 });
-vi.mock("@/db/waivers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers")>();
+vi.mock("@/db/waivers/waivers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waivers")>();
   return { ...actual, retireMedicalRefusal: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
-const { checkRateLimit, RATE_LIMITS } = await import("@/lib/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
-const { sendStaffReply } = await import("@/db/staff-reply");
+const { auth } = await import("@/lib/accounts/auth");
+const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
+const { sendNotification } = await import("@/db/messages/notifications");
+const { sendStaffReply } = await import("@/db/messages/staff-reply");
 const { sendInterestReply } = await import("@/features/bookings/interest-replies");
-const { resendOrderInvoice } = await import("@/db/orders");
-const { deliverWaiverBatch } = await import("@/db/waiver-issue");
-const { retireMedicalRefusal } = await import("@/db/waivers");
+const { resendOrderInvoice } = await import("@/db/money/orders");
+const { deliverWaiverBatch } = await import("@/db/waivers/waiver-issue");
+const { retireMedicalRefusal } = await import("@/db/waivers/waivers");
 const { sendNewWaiverAction } = await import("./trips/[id]/roster-waiver-actions");
 const { replyToDiverAction } = await import("./divers/[personId]/details-actions");
 const { inviteStaffAction, resendInviteAction } = await import("./settings/team/actions");
 const { resendInvoiceAction } = await import("@/app/actions/invoices");
-const { sendTripRecaps } = await import("@/features/after-the-dive/recap/store");
-const { holdSend } = await import("@/db/held-sends");
+const { sendTripRecaps } = await import("@/features/after-the-dive/recap/recap-send.store");
+const { holdSend } = await import("@/db/messages/held-sends");
 const { sendRecapAction } = await import("./actions");
 const { replyToRequestAction } = await import("./requests/actions");
 const { holdDepartureNoteAction } = await import("./trips/[id]/departure-note-actions");

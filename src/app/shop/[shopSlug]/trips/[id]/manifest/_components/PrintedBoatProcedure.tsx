@@ -2,24 +2,23 @@ import {
   EmergencyReferenceCard,
   type EmergencyReferenceCopy,
 } from "@/components/EmergencyReferenceCard";
-import type { DepartureKitRecord } from "@/db/boat-safety";
+import type { DepartureKitRecord } from "@/db/safety/boat-safety";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateToUtcMidnight } from "@/lib/calendar-date";
-import { scopedId } from "@/lib/element-id";
-import type { DepartureEmergencyReference } from "@/lib/emergency-reference";
-import { formatDateWithYear } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
+import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { formatDateWithYear } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { scopedId } from "@/lib/trips/element-id";
 
 /**
- * The boat card's procedure and writable kit fields, on the printed manifest
- * (issue #2035).
+ * The boat card's procedure and writable kit fields, on the printed manifest.
  *
  * ADR 20261001-logbook removed the card; the packet retains the shop's
  * emergency reference. The printed manifest also carries the missing-diver
  * procedure and ruled fields for kit locations, check date, and oxygen
  * pressure.
  *
- * Do not invent values for the blanks (issue #688). Register facts about this
+ * Do not invent values for the blanks. Register facts about this
  * hull's kits appear on their own line; they do not answer where the kits are
  * aboard or what the crew's check measured. This is print-only; the screen
  * shows the live manifest.
@@ -143,8 +142,8 @@ export function PrintedKitBlanks({
 
 /**
  * Print-only composition: missing-diver procedure, emergency reference, and
- * kit lines for this departure's boat and register (issue #2035; review items
- * 11 and 17). The screen reference remains behind the manifest menus.
+ * kit lines for this departure's boat and register. The screen reference remains behind the
+ * manifest menus.
  */
 export function PrintedBoatPaper({
   idPrefix,

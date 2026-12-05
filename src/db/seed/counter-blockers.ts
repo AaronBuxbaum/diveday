@@ -12,7 +12,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 
 /**
@@ -51,7 +51,7 @@ export async function seedCounterBlockers(
      * same morning as `Morning Two-Tank — Molasses Reef`, and the shop has one
      * captain and one divemaster — so rostering the usual pair here put both of
      * them on two hulls at once, which `setTripCrew` refuses to write and the
-     * standing-clash marker reported on the demo board (issue #1781). The owner
+     * standing-clash marker reported on the demo board. The owner
      * takes the wheel and the second instructor assists: what a five-person
      * shop does on a morning with two boats out.
      */
@@ -107,7 +107,7 @@ export async function seedCounterBlockers(
       // `/s/blue-mantis` between two priced charters — `is_private` defaults to
       // false. With no price
       // it asked nobody for money and blocked every diver who booked it,
-      // forever (issue #692). $195: a shade above the seeded $180 wreck trip,
+      // forever. $195: a shade above the seeded $180 wreck trip,
       // for the deep penetration and the enriched air.
       //
       // The fixture is unaffected. What it needs is an *unpaid* booking, which

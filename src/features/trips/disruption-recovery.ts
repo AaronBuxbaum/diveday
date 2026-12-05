@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
   bookings,
   disruptionRecoveryEvents,
@@ -10,11 +10,11 @@ import {
   tripBlowouts,
   trips,
 } from "@/db/schema";
-import { seatHeld } from "@/db/trips";
-import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { isRecoveryOutcome, type RecoveryOutcome } from "@/lib/disruption-recovery";
-import { isUuid } from "@/lib/uuid";
+import { seatHeld } from "@/db/trips/trips";
+import { isStaff } from "@/lib/accounts/authz";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { isRecoveryOutcome, type RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 
 type Input = {
   shopId: string;

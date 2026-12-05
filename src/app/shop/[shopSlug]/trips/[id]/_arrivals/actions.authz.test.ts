@@ -5,7 +5,7 @@ import { staffSession } from "@/test/staff-session";
 
 /**
  * **Every door on the counter takes a session first, and something notices if
- * one stops** (`security-reviewer` pass on issue #1696).
+ * one stops**.
  *
  * The gate itself was never in doubt: every exported action opens with
  * `requireShopSurface(shopSlug)` (it was `requireStaffSession()` until a slug
@@ -33,9 +33,9 @@ import { staffSession } from "@/test/staff-session";
  *    merely unrecorded.
  *
  * There is no role list to check here. The counter's actions are the day's work
- * — arrivals, a seat given back, an identity attested — and `src/lib/authz.ts` is explicit that those stay open to every
+ * — arrivals, a seat given back, an identity attested — and `src/lib/accounts/authz.ts` is explicit that those stay open to every
  * live staff role; `requireShopSurface` re-reads the account on every call, so
- * "live" is a fact and not a 30-day-old claim (issue #701).
+ * "live" is a fact and not a 30-day-old claim.
  */
 
 vi.mock("next/navigation", () => ({

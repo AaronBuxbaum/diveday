@@ -6,13 +6,13 @@ import {
   enableTotp,
   getAccountSecurity,
   verifyAccountSecondFactor,
-} from "@/db/account-security";
+} from "@/db/accounts/account-security";
+import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/accounts/passkeys";
 import type { AppDb } from "@/db/client";
-import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/passkeys";
 import { accountSessions, accountStepUps, people, personRoles, userAccounts } from "@/db/schema";
-import { nowDate, nowMs } from "@/lib/clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
+import { TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { passkeyAuthenticator } from "@/test/passkey-authenticator";

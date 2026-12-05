@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { siteRunsLine } from "@/lib/site-runs";
+import { siteRunsLine } from "@/lib/sites/site-runs";
 import { arrivalCardFacts, arrivalDockCallLine } from "./arrival-card-facts";
 import { TripArrivalCard } from "./TripArrivalCard";
 
@@ -210,10 +210,10 @@ describe("the Sites row", () => {
 });
 
 /**
- * **The dock call is said once** (fifth-loop ideas, item 23). `/ready`'s
+ * **The dock call is said once**. `/ready`'s
  * masthead says "Aim to be at the dock by 8:30 AM"; this card, two screens
  * down, used to repeat the date, the range and the same sentence. It keeps
- * where to go. The saved card still says the dock call (issue #2034), through
+ * where to go. The saved card still says the dock call, through
  * `arrivalDockCallLine`, because it travels without the masthead: the trip
  * sails 9:00 AM New York time, so a 30-minute call is 8:30.
  */
@@ -242,11 +242,11 @@ describe("the dock call", () => {
 });
 
 /**
- * **The thread's one map** (2026-09-17 design review).
+ * **The thread's one map**.
  *
  * It used to sit in a trailing "Your dive shop" card that also restated this
  * card's address, phone, email and map link. The frame moved here; the card it
- * came from is gone. It stays opt-in, because `src/lib/maps.ts` deliberately
+ * came from is gone. It stays opt-in, because `src/lib/sites/maps.ts` deliberately
  * decides nothing about *whether* a surface should draw a map, and it yields
  * to the shop's own arrival photo, since two
  * 16:9 blocks stacked is the card shouting and a photo of the dock answers

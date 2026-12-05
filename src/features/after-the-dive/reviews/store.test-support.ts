@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { livePerson } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { fileScopedShopContext } from "@/test/db";
 
 export async function buildReviewContext(

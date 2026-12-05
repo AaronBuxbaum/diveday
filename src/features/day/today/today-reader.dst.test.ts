@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, trips } from "@/db/schema";
-import { listShopDayDepartures } from "@/db/trips-queries";
+import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { shopClock } from "@/features/day/shop-clock";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDayCloseout } from "./closeout-reader";
-import { todayNextDepartureTripId, todaysDepartures } from "./today-reader";
+import { todayNextDepartureTripId, todaysDepartures } from "./today-departure-reads";
 
 /**
  * **The two days a year the shop's day is not 24 hours long** (A§4 item 11).
  *
- * The suite's frozen clock (`TEST_FROZEN_CLOCK`, 2026-07-21) keeps every other
+ * The suite's frozen clock (`TEST_FROZEN_CLOCK`) keeps every other
  * db test in summer time, so nothing else here ever crosses a clock change.
  * This file moves the clock itself, per case, to the two 2026 changes in
  * `America/New_York`:

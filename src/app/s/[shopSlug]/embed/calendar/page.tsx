@@ -6,8 +6,8 @@ import { getDb } from "@/db/client";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestTranslator } from "@/i18n/request";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
-import { nowDate } from "@/lib/clock";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
+import { nowDate } from "@/lib/time/clock";
 import { EmbedChromeCollapse } from "../../_components/EmbedChromeCollapse";
 import { EmbedFooter } from "../../_components/EmbedFooter";
 import { SchedulePaperSheet } from "../../_components/SchedulePaperSheet";
@@ -24,7 +24,7 @@ export const instant = true;
 
 /**
  * The widget includes today’s departed trips and this many upcoming departures.
- * The link to the full schedule remains available for later trips (issue #805).
+ * The link to the full schedule remains available for later trips.
  */
 const EMBED_TRIP_LIMIT = 4;
 
@@ -36,10 +36,10 @@ export function generateMetadata(props: {
 }
 
 /**
- * **The framed calendar** (K-371; ADR 20260726-schedule-embed, amendment
- * 2026-11-03; issue #2744): `/s/<slug>/embed/calendar`, the path the loader
+ * **The framed calendar** (K-371, ADR 20260726-schedule-embed): `/s/<slug>/embed/calendar`, the
+ * path the loader
  * and the generator frame. It is framable because of where it is
- * (`isEmbedRoute` in `src/lib/embed-routes.ts`), and its `loading.tsx` is the
+ * (`isEmbedRoute` in `src/lib/public-site/embed-routes.ts`), and its `loading.tsx` is the
  * frame's own list rather than the storefront's.
  *
  * It composes the same reads and the same ledger rows the storefront does, and
@@ -113,7 +113,7 @@ export default async function EmbeddedSchedulePage({
     <>
       <EmbedChromeCollapse />
       <main className="w-full flex-1 px-3 py-4">
-        {/* On paper the frame is the schedule's sheet alone (#2745). */}
+        {/* On paper the frame is the schedule's sheet alone. */}
         <SchedulePaperSheet
           shop={shop}
           shopSlug={shopSlug}

@@ -1,12 +1,12 @@
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import { weekdayNames } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { weekdayNames } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   type RecurrenceCadence,
   type RecurrenceSummary,
   recurrenceSummary,
   type WeekdaySet,
-} from "@/lib/recurrence";
+} from "@/lib/trips/recurrence";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
@@ -14,7 +14,7 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  * Repeats card and the series page under Schedule both say about a run.
  */
 
-/** The run's hull in the yard: its window and the weeks it touches (#3988, #4010). */
+/** The run's hull in the yard: its window and the weeks it touches. */
 export type SeriesYardLine = {
   boat: string;
   from: CalendarDate;
@@ -24,7 +24,7 @@ export type SeriesYardLine = {
 };
 
 /**
- * `recurrenceSummary` returns codes, not prose (src/lib/recurrence.ts) — this
+ * `recurrenceSummary` returns codes, not prose (src/lib/trips/recurrence.ts) — this
  * map is where the cadence half of it becomes a word in the staff bundle.
  * Shared by the run's one line (`repeatsRowText`) and the series page.
  */
@@ -90,7 +90,7 @@ export function repeatsRowText(
     futureScheduledCount: number;
     /** Who crews every date, by name; empty when the run has no standing crew. */
     standingCrewNames: string[];
-    /** The run's hull in the yard: its window's last day, and the weeks it touches (#3988, #4010). */
+    /** The run's hull in the yard: its window's last day, and the weeks it touches. */
     yardLine: SeriesYardLine | null;
   } | null,
 ): string {
@@ -124,7 +124,7 @@ export function repeatsRowText(
 const YARD_DATES_SHOWN = 3;
 
 /**
- * **The run's hull in the yard** (issues #3988, #4010): which hull and until
+ * **The run's hull in the yard**: which hull and until
  * when, the weeks the nightly roll left off for it, and the weeks still on the
  * board inside the window, which sail into the yard unless the desk moves
  * them. The hull is the run's own (the one the roll copies forward), named so

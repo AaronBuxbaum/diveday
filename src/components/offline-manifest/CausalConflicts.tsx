@@ -1,6 +1,6 @@
 import { RollCallEvidencePanel } from "@/components/RollCallEvidencePanel";
 import { buttonClass } from "@/components/ui/button";
-import { offlineCausalContext } from "@/lib/roll-call-offline-causality";
+import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 import type { OfflineTripControls } from "./controls";
 import { useDeckMutation } from "./DeckFlow";
 import type { OfflineTripView } from "./trip-view";

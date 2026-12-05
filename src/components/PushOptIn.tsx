@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { applicationServerKey, pushSupport } from "@/lib/web-push-key";
+import { applicationServerKey, pushSupport } from "@/lib/messages/web-push-key";
 
 /** Every word this renders, resolved server-side — see AGENTS.md on copy. */
 export interface PushOptInCopy {

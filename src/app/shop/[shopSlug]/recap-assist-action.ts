@@ -4,7 +4,7 @@ import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { draftRecapLine, hasSentTripRecap } from "@/features/after-the-dive/recap";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **recap**: "Draft it" on the recap highlight. Claude's line from the logged

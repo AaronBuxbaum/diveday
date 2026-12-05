@@ -16,9 +16,9 @@ import { getSeriesPage } from "@/features/trips/trip-page";
 import { requestLocale } from "@/i18n/request";
 import { repeatsRowText } from "@/i18n/series-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, weekdayNames } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { formatShortDate, weekdayNames } from "@/lib/time/format";
 import { SeriesCadenceEditor, SeriesMoreActions } from "./_components/SeriesSection";
 
 // The staff family's contract (ADR 20260804-instant-navigation): this

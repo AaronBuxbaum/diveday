@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripBuddyTeam } from "@/db/buddy-teams";
+import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { BuddyTeamsPanel } from "./BuddyTeamsPanel";
 
@@ -283,8 +283,8 @@ describe("who came together (item 50)", () => {
 });
 
 /**
- * **"Team up each party" asks before teaming a party nobody has said is adult**
- * (issue 2808): one tick box per such party, carrying its exact seats, and the
+ * **"Team up each party" asks before teaming a party nobody has said is adult**:
+ * one tick box per such party, carrying its exact seats, and the
  * button stands even when that party is the only one to team.
  */
 describe("the one-tap party teams", () => {

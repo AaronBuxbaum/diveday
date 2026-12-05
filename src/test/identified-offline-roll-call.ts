@@ -1,6 +1,9 @@
-import type { RollCallCheckpoint } from "@/lib/manifests";
-import type { OfflineManifestSnapshot } from "@/lib/offline-manifests";
-import { canonicalRollCallEvidenceId, clientRollCallEvidenceId } from "@/lib/roll-call-causality";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import type { OfflineManifestSnapshot } from "@/lib/boarding/offline-manifests";
+import {
+  canonicalRollCallEvidenceId,
+  clientRollCallEvidenceId,
+} from "@/lib/boarding/roll-call-causality";
 
 /** Explicit fixture authorship for one identified saved statement, never legacy defaults.
  * Preserve client/server identities and existing unambiguous context when supplied.

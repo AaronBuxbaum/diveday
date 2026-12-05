@@ -1,14 +1,18 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { canPersonRefund, loadActiveStaffRoles } from "@/db/authz";
+import { canPersonRefund, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { recordOrderCollection } from "@/db/collection-ledger";
-import { enqueueOrderIntegrationEvent } from "@/db/integration-events";
-import { getOrderableCustomer, type NewCounterOrderInput, recordCounterOrder } from "@/db/orders";
+import { recordOrderCollection } from "@/db/money/collection-ledger";
+import {
+  getOrderableCustomer,
+  type NewCounterOrderInput,
+  recordCounterOrder,
+} from "@/db/money/orders";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { activityEvents, orders, people } from "@/db/schema";
-import { getShopCurrency } from "@/db/stripe-accounts";
-import { canManageOrders, isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { isUuid } from "@/lib/uuid";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { canManageOrders, isStaff } from "@/lib/accounts/authz";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { remainingCounterReceipt } from "./rules";
 
 /** Local receipt recording never creates a payment, invoice, email or card request. */

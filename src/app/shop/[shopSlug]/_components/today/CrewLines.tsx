@@ -1,10 +1,10 @@
 import type { CrewReading } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyScanned, monthNames } from "@/lib/format";
+import { formatMoneyScanned, monthNames } from "@/lib/time/format";
 
 /**
- * The reader's share of the week's paid tips on boats they crewed (`crewTipShare`;
- * UX review 2026-10-11, item 18; issue #2468): the crew seeing the shop pass
+ * The reader's share of the week's paid tips on boats they crewed (`crewTipShare`): the crew seeing
+ * the shop pass
  * tips on. A plain line, never coral. The only shop money shown below the
  * money gate, and not precedent for more (H-20261015-crew-see-tips-on). Zero renders nothing.
  */
@@ -28,7 +28,7 @@ function CrewTipsLine({
 }
 
 /**
- * **The reader's month on the boats** (fifth-loop ideas, item 51): "October:
+ * **The reader's month on the boats**: "October:
  * 14 boats · 26 dives · 31 hours on the water." Their own working record,
  * counted from the departures they crewed (`crewMonth`). Quiet, under the
  * tips line; nothing when they have not crewed this month.
@@ -56,7 +56,7 @@ function CrewMonthLine({
 }
 
 /**
- * **A diver said thanks** (loop 5, row 6): the line a diver left under their
+ * **A diver said thanks**: the line a diver left under their
  * review for this reader, in the diver's words and without their name. At most
  * two, newest first, and only those staff passed on. Plain, never coral.
  */

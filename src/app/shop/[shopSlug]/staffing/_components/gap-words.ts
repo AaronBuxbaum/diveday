@@ -11,15 +11,15 @@ export function staffingGapWords(t: StaffTranslator): GapWords {
   // All five now read at chip length. The two pulse keys were whole sentences
   // written for the trip page, where a full-width row has all the space a
   // sentence wants; here the day column is about 135px and "This course
-  // session has no instructor yet" took four lines beside "No crew" (#1125).
+  // session has no instructor yet" took four lines beside "No crew".
   //
   // `uncrewed_course` is the one that has to say two things in that column
-  // (issue #1338): a course session with nobody in the water needs an
+  //: a course session with nobody in the water needs an
   // instructor *and* has nobody supervising, and a chip saying only the second
   // sends a manager to phone any divemaster, who cannot close the first.
   //
   // `over_intro_ratio` is the second one that has to say a different thing in
-  // that column (issue #1339): "Over student ratio" is a true sentence about
+  // that column: "Over student ratio" is a true sentence about
   // an intro session and a useless one, because the cap it names is
   // instructor-to-student and the divemaster it invites raises it by nothing.
   return {

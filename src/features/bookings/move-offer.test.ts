@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, moveBooking } from "@/db/bookings";
+import { createBooking, moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "@/db/inbound-messages";
+import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "@/db/messages/inbound-messages";
 import { shops, trips } from "@/db/schema/index";
-import { createTrip, setTripStatus } from "@/db/trips";
-import { nowMs } from "@/lib/clock";
+import { createTrip, setTripStatus } from "@/db/trips/trips";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { MOVE_OFFER_CANDIDATES, strandedMoveAsk, strandedMoveOffer } from "./move-offer";
 
 /**
- * **The one boat a called-off seat is offered** (UX sheet 2026-10-22, item 5;
- * H-20261022-called-off-boat-offers): same kind, same shop, same price or lower, a seat free, not yet
+ * **The one boat a called-off seat is offered** (H-20261022-called-off-boat-offers): same kind,
+ * same shop, same price or lower, a seat free, not yet
  * left. Every exclusion is proved by a boat that would otherwise win, because
  * it is sooner than the one that qualifies.
  *

@@ -5,7 +5,7 @@ import { argumentsFor, classify } from "./plan";
 
 // The sweep's own parts, without a database: what discovery reads, how a
 // function is classified, and what the oracle calls a leak. The database half,
-// planted leaky and safe functions included, is src/db/cross-shop.sweep.test.ts.
+// planted leaky and safe functions included, is src/db/platform/cross-shop.sweep.test.ts.
 
 const SHOP_A_TRIP = "11111111-1111-4111-8111-111111111111";
 const SHOP_A_PERSON = "22222222-2222-4222-8222-222222222222";

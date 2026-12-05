@@ -5,14 +5,14 @@ import { ShopIdentityMenu } from "@/components/ShopIdentityMenu";
 import { localeEndonym } from "@/i18n/language-labels";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import {
   type StaffDestinationGates,
   type StaffNavOffers,
   staffDestination,
   staffNavSections,
   staffShopRoot,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import { commandPaletteCopy, signOutAction } from "./command-palette-props";
 import {
   type NavBlockedCount,
@@ -97,7 +97,7 @@ export function ShopNav({
   logoUrl?: string;
   /** Today's next departure's boarding, when the shop has a boat out today. */
   boatBoardingHref?: string;
-  /** Today's departures, for ⌘K before anything is typed (fifth loop, item 13). */
+  /** Today's departures, for ⌘K before anything is typed. */
   todayBoats?: readonly PaletteTodayBoat[];
   /** The signed-in staffer, so ⌘K's "Recent" on a shared device is theirs alone. */
   readerId?: string;

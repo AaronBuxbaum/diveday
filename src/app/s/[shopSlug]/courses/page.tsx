@@ -11,19 +11,23 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { ledgerRowRoomClass } from "@/components/ui/ledger";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { upcomingSessionsByCourse } from "@/db/trips";
+import { upcomingSessionsByCourse } from "@/db/trips/trips";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import { activeCourseAgencies, courseDoors, listActiveCourses } from "@/features/training/courses";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
-import { courseTotalCents, resolveCourseContentDepths } from "@/lib/courses";
-import { formatMoneyScanned } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { publicCoursePath, publicCoursesPath, publicSchedulePath } from "@/lib/public-routes";
-import { type CertificationLevel, certificationRank } from "@/lib/readiness";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { type CertificationLevel, certificationRank } from "@/lib/boarding/readiness";
+import { toShopCurrency } from "@/lib/money/money";
+import {
+  publicCoursePath,
+  publicCoursesPath,
+  publicSchedulePath,
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { formatMoneyScanned } from "@/lib/time/format";
+import { courseTotalCents, resolveCourseContentDepths } from "@/lib/training/courses";
 import { requestedAgencyFrom } from "./agency-param";
 import { CourseDates } from "./CourseDates";
 import { courseRowDate } from "./course-row-date";
@@ -118,7 +122,7 @@ export default async function PublicCoursesPage({
     requestedAgency && agencies.includes(requestedAgency) ? requestedAgency : (agencies[0] ?? null);
   // `{depth18}` markers in the shop's own prose resolve into the shop's unit
   // before anything on this page reads a field — the same one-shot pass the
-  // course page itself makes (src/lib/courses.ts).
+  // course page itself makes (src/lib/training/courses.ts).
   const depthFormat = courseDepthFormat(t, shop.depthUnit);
   const catalog = activeCourses.map((course) =>
     resolveCourseContentDepths(withLocalizedTemplateCopy(course, locale), depthFormat),
@@ -127,7 +131,7 @@ export default async function PublicCoursesPage({
   const courseList = catalog.filter(
     (course) => !selectedAgency || course.agency.trim().toLowerCase() === selectedAgency,
   );
-  // When each course next runs, the shelf's own read (fourth review, item 33).
+  // When each course next runs, the shelf's own read.
   const nextStarts = await upcomingSessionsByCourse(
     db,
     shop.id,

@@ -52,7 +52,7 @@ Everything in `marketing-page`'s claims policy applies here, plus:
   the case-study *template* (the question list) is the only artifact that can exist — not a filled
   example.
 - **The price never appears as a literal figure** — reference `earlyAccessPrice` in
-  `src/lib/marketing.ts` by name, the same as any other doc (`marketing.md`: "never restate the
+  `src/lib/public-site/marketing.ts` by name, the same as any other doc (`marketing.md`: "never restate the
   figure in prose, docs, JSON-LD literals, or images").
 - **Service commitments need product-owner sign-off**, same as the `SwitchingConcierge` claim —
   the concierge-migration offer, the weekly call, the shared founder thread, and the two-year price

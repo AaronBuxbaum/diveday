@@ -9,7 +9,7 @@ import { OpenOnArrival } from "@/components/OpenOnArrival";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   findPreview,
   previewIdFrom,
@@ -19,8 +19,8 @@ import {
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
-import { setUpHref } from "@/lib/funnel";
+import { setUpHref } from "@/lib/reports/funnel";
+import { nowDate } from "@/lib/time/clock";
 
 export const metadata: Metadata = {
   title: "Your preview — DiveDay",

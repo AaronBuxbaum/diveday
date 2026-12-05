@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TideWindow } from "@/lib/tides";
+import type { TideWindow } from "@/lib/sites/tides";
 import { staffTranslator } from "./staff-messages";
 import { staffTideWindowText } from "./tide-labels";
 

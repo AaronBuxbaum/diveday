@@ -1,16 +1,16 @@
 "use server";
 
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/orders";
-import { getShopById } from "@/db/shops";
+import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/money/orders";
+import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { majorToMinor } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { majorToMinor } from "@/lib/money/money";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { postedOrderId, postedRefundAmount } from "./order-form";
 import { afterOrderRefunded } from "./refund-activity";
 
@@ -36,7 +36,7 @@ async function isDemoShop(db: Awaited<ReturnType<typeof getDb>>, shopId: string)
  * dynamic-segment guard (`scripts/check-uuid-segments.mjs`) exists to stop on
  * routes, on a surface that moves money. The sibling refund door in
  * diver record (`divers/[personId]/`) already did this; here the money action was
- * the outlier (issue #699 security review).
+ * the outlier.
  */
 export async function refreshAction(formData: FormData) {
   const session = await requireStaffSession();
@@ -47,7 +47,7 @@ export async function refreshAction(formData: FormData) {
     revalidateAndRedirect(back, noticeUrl(back, "demo-disabled"));
     return;
   }
-  // Reading whether money came in asks no step-up (#4063).
+  // Reading whether money came in asks no step-up.
   const updated = orderId ? await refreshOrderStatus(db, session.user.shopId, orderId) : null;
   // A refresh can settle the order to paid or refunded, which enqueues an
   // integration event; drain it now rather than at the next cron tick (ADR
@@ -85,7 +85,7 @@ export async function refundAction(formData: FormData) {
     return;
   }
   if (!(await hasRequiredStepUp(db, session, "money"))) {
-    // Back from the challenge with the amount the staffer typed (#4063).
+    // Back from the challenge with the amount the staffer typed.
     const typed = postedRefundAmount(formData);
     const returnTo = typed ? `${back}?refundAmount=${encodeURIComponent(typed)}` : back;
     revalidateAndRedirect(back, stepUpChallengeUrl(session.user.shopSlug, "money", returnTo));
@@ -98,7 +98,7 @@ export async function refundAction(formData: FormData) {
   // a staffer types; the domain works in minor ones. An empty field means the
   // whole remaining balance, which is what this button did before it could do
   // anything else — so a shop that never touches the amount sees no change at
-  // all (issue #699).
+  // all.
   //
   // **The currency comes off the order, never off the form.** `majorToMinor`
   // scales by that currency's own minor units — two digits for USD, none for

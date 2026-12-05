@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { RollCallButtonCopy } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * The roll-call buttons' refusals for this departure: one shared copy for the

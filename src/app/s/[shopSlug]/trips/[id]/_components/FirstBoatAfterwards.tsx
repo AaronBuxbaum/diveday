@@ -6,12 +6,12 @@ import {
   readFirstBoatAfterwards,
 } from "@/features/trips/first-boat-afterwards";
 import type { DiverTranslator } from "@/i18n/messages";
-import { embedTripPath } from "@/lib/embed-routes";
-import { formatDayParts, formatTime } from "@/lib/format";
-import { publicTripPath } from "@/lib/public-routes";
+import { embedTripPath } from "@/lib/public-site/embed-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { formatDayParts, formatTime } from "@/lib/time/format";
 
 /**
- * **One quiet row after a refresher** (issue #4898): the next easygoing
+ * **One quiet row after a refresher**: the next easygoing
  * departure after the session, with its day, time and seats left, linking to
  * its own page. Nothing renders for a session that is not a refresher or when
  * no departure qualifies. A suggestion; the booking form and readiness are

@@ -9,11 +9,12 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(async () => ({})),
 }));
-vi.mock("@/db/booking-capabilities", async (original) => ({
-  ...(await original<typeof import("@/db/booking-capabilities")>()),
+vi.mock("@/db/bookings/booking-capabilities", async (original) => ({
+  ...(await original<typeof import("@/db/bookings/booking-capabilities")>()),
   verifyBookingCapability: vi.fn(async () => ({
     bookingId: "booking",
     shopId: "shop",
+    tripEndsAt: new Date("2099-10-26T16:00:00Z"),
     delivered: true,
   })),
 }));

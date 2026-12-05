@@ -1,6 +1,6 @@
 import type { SendHoldCopy } from "@/components/SendHold";
 import { sendHoldCopy } from "@/components/send-hold-copy";
-import type { HeldSendOutcome } from "@/db/held-sends";
+import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
@@ -14,13 +14,13 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 /**
  * Where the send happened, so the right route is revalidated after it lands
  * and the send is counted where it was made. `counter` is a counter rental:
- * its ticket, or the new-rental form before there is one (issue #2346).
+ * its ticket, or the new-rental form before there is one.
  */
 export type WaiverSendSurface = "today" | "roster" | "diver" | "counter";
 
 /**
  * Which way the shop asked DiveDay to hand the link over. Structurally the same
- * union as `WaiverSendChannel` in `src/db/waiver-issue.ts`, declared again here
+ * union as `WaiverSendChannel` in `src/db/waivers/waiver-issue.ts`, declared again here
  * because `src/db` may not import from `src/app` and this value has to be
  * readable by a Client Component (`pnpm check:architecture`). The two are
  * assigned across in `sendWaiversAction`, so a drift is a type error there
@@ -43,13 +43,13 @@ export type WaiverFallbackLink = {
   bookingId?: string;
   /**
    * A text can reach the seat: a number on file, a shop that can text, and a
-   * number not on the STOP list (issue #4039). "Send by text" is offered only
-   * then (issue #3984): without it a text could only fail.
+   * number not on the STOP list. "Send by text" is offered only
+   * then: without it a text could only fail.
    */
   textable?: boolean;
   /**
    * Where a seat no text can reach signs instead: its departure's counter
-   * queue, under its party's lead seat (issue #4039).
+   * queue, under its party's lead seat.
    */
   counter?: { shopSlug: string; tripId: string; leadBookingId: string };
   /**
@@ -66,9 +66,9 @@ export type WaiverFallbackLink = {
    * to pass on themselves, so it renders the copy control and no sentence.
    * `thread_only` is a Copy link tap on a booked seat, which has no link to
    * copy. `guardian_needed` is a minor whose address the party's lead typed:
-   * nothing was sent (issue #4003). `guardian_check` is Copy link on a
+   * nothing was sent. `guardian_check` is Copy link on a
    * minor's release with no seat, before the desk said a parent or guardian
-   * is at the counter: nothing was minted (issue #4019). */
+   * is at the counter: nothing was minted. */
   reason:
     | "link_only"
     | "thread_only"
@@ -127,14 +127,14 @@ export type WaiverSendCopy = {
   copyLink: string;
   copyFailed: string;
   sendByText: string;
-  /** A seat no text can reach: its counter queue (issue #4039). */
+  /** A seat no text can reach: its counter queue. */
   signAtCounter: string;
   reasonThreadOnly: string;
   reasonGuardianNeeded: string;
-  /** Copy link on a minor's release with no seat: the desk's question, and its yes (#4019). */
+  /** Copy link on a minor's release with no seat: the desk's question, and its yes. */
   guardianCheck: string;
   guardianConfirm: string;
-  /** The diver record's word for a minor's release with no seat that went nowhere (#4019). */
+  /** The diver record's word for a minor's release with no seat that went nowhere. */
   reasonGuardianNeededRelease: string;
   reasonNoEmailOne: string;
   reasonNoEmailOther: string;
@@ -212,7 +212,7 @@ export function waiverSendCopy(t: StaffTranslator): WaiverSendCopy {
 }
 
 /**
- * A held send's outcome (`src/db/held-sends.ts`) in the shape every waiver
+ * A held send's outcome (`src/db/messages/held-sends.ts`) in the shape every waiver
  * surface renders. Names arrive as the executor found them; an empty name is
  * `unnamedDiver`, the word the immediate path always used.
  */

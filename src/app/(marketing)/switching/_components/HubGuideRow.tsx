@@ -17,8 +17,7 @@ import { SUB_TITLE_CLASS } from "@/components/ui/typography";
  * with no `LedgerRow` anywhere on its page: its rules share their length with
  * the list's own top rule and the closing band's rule beneath it, both on the
  * column, and a rounded chip clear of both rules is the fill that suits a
- * spaced list (the pixel probe measured the old fill at 0px from the title,
- * 2026-09-25).
+ * spaced list (the pixel probe measured the old fill at 0px from the title).
  */
 /** The row's item: its rule and the 8px that keep the chip off it. Shared with its skeleton. */
 const ROW_ITEM_CLASS = "border-b border-border py-2";

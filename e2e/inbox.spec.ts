@@ -20,7 +20,7 @@ signedInAsOwner();
  * them, and the message it answers stays unanswered — which is exactly what
  * `sendStaffReply` promises for a send that did not go. The sent path, with
  * its answered stamp, is pinned against an injected provider in
- * `src/db/staff-reply.test.ts`.
+ * `src/db/messages/staff-reply.test.ts`.
  */
 test("a staffer reads the inbox, opens the record, and answers the diver", async ({ page }) => {
   // Three surfaces and a send in one flow — the worklist, the record behind a

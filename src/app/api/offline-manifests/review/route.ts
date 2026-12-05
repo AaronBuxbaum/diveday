@@ -3,12 +3,12 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { recordRollCall } from "@/db/manifests";
+import { recordRollCall } from "@/db/boarding/manifests";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 
 const checkpoint = z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-6]$/)]);
 const confirmation = z.object({

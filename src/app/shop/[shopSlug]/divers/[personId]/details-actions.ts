@@ -2,26 +2,31 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { sendStaffReply, sendWhatsAppReopen } from "@/db/staff-reply";
+import { sendStaffReply, sendWhatsAppReopen } from "@/db/messages/staff-reply";
+import { recordDraftUse } from "@/features/ai/draft-use";
 import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isPlausibleDateOfBirth } from "@/lib/age";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/inbox";
-import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { uuidParam } from "@/lib/uuid";
+import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/messages/inbox";
+import { isPlausibleDateOfBirth } from "@/lib/people/age";
+import {
+  blankableDiverEmailSchema,
+  diverNameSchema,
+  diverPhoneSchema,
+} from "@/lib/people/person-fields";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { uuidParam } from "@/lib/platform/uuid";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 const personSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts); blank-able
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts); blank-able
   // email is this form's own call — clearing a wrong address to "" is valid.
   fullName: diverNameSchema,
   email: blankableDiverEmailSchema,
   phone: diverPhoneSchema,
   diveInsurance: z.string().trim().max(120),
-  // Same bounds as `emergencyContactSchema` (src/lib/contact.ts), the shared
+  // Same bounds as `emergencyContactSchema` (src/lib/messages/contact.ts), the shared
   // shape the diver-facing /ready and /waivers capture already validates
   // against — kept in sync by hand since this form also allows clearing a
   // wrong entry to "", which that schema's `.optional()` fields don't need to.
@@ -64,7 +69,7 @@ export async function savePersonAction(shopSlug: string, personId: string, formD
     personId,
     ...fields,
     // "They're 18 or older" is this staffer's word, filed with them; it is
-    // what lets a stored date of birth be emptied (issue #2167).
+    // what lets a stored date of birth be emptied.
     adultAttestedByPersonId: adultAttested ? staff.user.personId : undefined,
   });
   // A record this staffer reached but cannot write is either removed since
@@ -86,14 +91,15 @@ export async function savePersonAction(shopSlug: string, personId: string, formD
   revalidateAndRedirect(base, backTo(base, notice, "details"));
 }
 
-const replyForm = z.object({ messageId: text(), body: text() });
+// `assistDraft` is what Claude drafted into the box, when it did: only its use is kept.
+const replyForm = z.object({ messageId: text(), body: text(), assistDraft: text() });
 
 /**
  * **Answer the diver, in the channel they wrote on** (ADR
  * 20260907-two-way-inbox).
  *
  * **Every live staff role may send as the shop.** Decided by the product owner
- * on 2026-09-10 as an amendment to H-20260724-staff-role-reach (issues #1505/#1518); the argument is
+ * on 2026-09-10 as an amendment to H-20260724-staff-role-reach; the argument is
  * decision 9 of that ADR, and the owner's call is H-20260724-staff-role-reach in
  * `docs/product/human-decisions/README.md`. What it means here is that the argument
  * which opened the inbox to reading extends to writing — there is no narrower
@@ -141,6 +147,15 @@ export async function replyToDiverAction(shopSlug: string, personId: string, for
     body: form.body,
     sentByPersonId: staff.user.personId,
   });
+  if (result.status === "sent") {
+    // A measurement, never a reason to show a sent reply as failed.
+    await recordDraftUse(db, {
+      shopId: staff.user.shopId,
+      replyId: result.replyId,
+      draft: form.assistDraft,
+      sent: form.body,
+    }).catch(() => null);
+  }
   // `noticeUrl` kebabs the code, so a domain reason spelt snake_case needs no
   // translation here.
   const notice = result.status === "sent" ? "reply-sent" : `reply-${result.reason}`;

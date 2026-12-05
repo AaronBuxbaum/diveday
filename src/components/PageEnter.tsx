@@ -15,7 +15,7 @@ let hasShownAPage = false;
 const RISE_MS = 150;
 
 /**
- * **A move between pages rises in** (issue #4263): `rise-in`'s own fade and
+ * **A move between pages rises in**: `rise-in`'s own fade and
  * eight pixels of travel, in the quick beat, so a tap lands somewhere rather
  * than swapping. It plays on the page's own content container (`targetId`) and
  * renders no element of its own: a wrapper between the layout and the page broke

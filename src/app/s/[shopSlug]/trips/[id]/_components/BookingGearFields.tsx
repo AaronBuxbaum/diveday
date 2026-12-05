@@ -4,9 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
-import { formatMoneyCents } from "@/lib/format";
-import type { ShopCurrency } from "@/lib/money";
-import { isDiver, type ParticipantType, rentsKind } from "@/lib/participant-types";
+import { isDiver, type ParticipantType, rentsKind } from "@/lib/bookings/participant-types";
 import {
   checkoutRentableItems,
   hasAnyRentalPricing,
@@ -15,14 +13,16 @@ import {
   quoteRentalFit,
   type RentableItemKind,
   type RentalPricing,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import type { ShopCurrency } from "@/lib/money/money";
+import { formatMoneyCents } from "@/lib/time/format";
 import {
   ItemPrice,
   RENTABLE_ITEM_HINT_KEYS,
   RENTABLE_ITEM_LABEL_KEYS,
   RentalQuoteAmount,
   widestItemPrice,
-} from "./RentalFitForm";
+} from "./RentalItemPrices";
 
 /**
  * The checkout-time gear picker for one party member — checkboxes and a live
@@ -37,7 +37,7 @@ import {
  * question ("Need rental gear?") starts off, and the per-item checkboxes only
  * appear — all unchecked — once the diver says yes (design/principles.md #8:
  * collapse the rare path). The one exception is the diver's own last choice
- * (`asLastTime`, fifth-loop ideas item 40): a known diver arriving through
+ * (`asLastTime`): a known diver arriving through
  * their handoff starts from what their last trip carried, ticked and said so
  * ("As on your last trip"), every box still theirs to untick. This is the one place `RentableItem.defaultRented`
  * is deliberately *not* consulted: it means "what a diver with no fit on file
@@ -51,8 +51,8 @@ import {
  * shop has priced rental gear online (`hasAnyRentalPricing`) — a shop that
  * hasn't priced anything keeps today's flow unchanged.
  *
- * **A course whose fee includes any gear rents nothing here** (issues #2795, #2796,
- * `checkoutRentableItems`): no rental question, no rental price and no gear
+ * **A course whose fee includes any gear rents nothing here** (`checkoutRentableItems`): no rental
+ * question, no rental price and no gear
  * total. Its sizes are asked on `/ready`. The nitrox fill, where the course
  * runs on it, is the step's one question and keeps its price.
  */
@@ -269,7 +269,7 @@ export function BookingGearFields({
                 />
                 {quote.setSavingsCents > 0 ? (
                   <span // `-strong`: this line sits inside the sunken price box, where the
-                    // raw hue measures 4.36:1 (issue #793).
+                    // raw hue measures 4.36:1.
                     className="mt-1 block font-medium text-success-strong"
                   >
                     {t("rental.fullSetSavings", {

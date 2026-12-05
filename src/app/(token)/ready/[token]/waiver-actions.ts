@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { openWaiverInThread, threadWaiverKey } from "@/db/waivers";
+import { openWaiverInThread, threadWaiverKey } from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import type { DoctorAnswersState, DoctorFormState } from "../../waivers/[token]/doctor/doctor-core";
 import {
@@ -16,7 +16,7 @@ import {
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
 
 /**
- * **The release is the thread's Sign step, not a second link** (issue #2743).
+ * **The release is the thread's Sign step, not a second link**.
  *
  * The diver signs on their own readiness link, at `/ready/<token>/waiver`: the
  * same form the waiver link draws (`waiverSigningForm`), reached by the
@@ -38,7 +38,7 @@ const waiverPath = (token: string) => `${base(token)}/waiver`;
  * (the key still comes from the capability), but a signature lands only on
  * the words the diver read. If the seat's release has changed since (a staff
  * resend on new terms, the Sign step tapped in another tab), the page draws
- * the current one again instead (records review of #2743, F1).
+ * the current one again instead (records review of #2743).
  */
 async function threadDoor(token: string, drawnRecordId: unknown): Promise<SigningDoor> {
   const ctx = await contextFor(token);

@@ -1,4 +1,4 @@
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { diverTranslator } from "@/i18n/messages";
 import { TripTerms } from "./TripTerms";
 import type { Shop, Trip } from "./types";

@@ -15,7 +15,7 @@ const shop = (units: Partial<Shop>) =>
   }) as Shop;
 
 /**
- * **The units sentence names every unit the shop was started on** (#2417):
+ * **The units sentence names every unit the shop was started on**:
  * currency, depth and water temperature, all three picked for where the shop
  * is, by country when it gave one and by timezone otherwise.
  */

@@ -19,7 +19,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Reading a private pulse is owner/manager work** (issue #1410).
+ * **Reading a private pulse is owner/manager work**.
  *
  * The moderation queue on `reviews/page.tsx` is public words and stays open to
  * every staff role. The "Asked us to fix" panel above it is not: it is the
@@ -30,7 +30,7 @@ const ctx = fileScopedShopContext();
  * The gate is `canReadPrivateRecapPulse`, the pulse's own predicate, rather
  * than the reports gate the panel first borrowed: the recap form promises the
  * diver a reader set in as many words, so widening revenue access must not
- * widen this (`src/lib/authz.test.ts` holds the sentence to the role set).
+ * widen this (`src/lib/accounts/authz.test.ts` holds the sentence to the role set).
  *
  * The page hides the panel from everybody else, and hiding is not a gate — a
  * hand-made form post reaches the action all the same (ADR-0006). Nothing

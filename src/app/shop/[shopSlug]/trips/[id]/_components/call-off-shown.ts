@@ -1,4 +1,4 @@
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * Whether Edit trip offers Call off (the weather call and cancelling the

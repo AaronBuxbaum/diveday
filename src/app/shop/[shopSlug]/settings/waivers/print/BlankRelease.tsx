@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/medical";
-import type { ShopQuestion } from "@/lib/waiver-questions";
+import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
+import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 
 /** Every word the blank release prints that is DiveDay's, in the reader's language. */
 export type BlankReleaseCopy = {
@@ -105,7 +105,7 @@ function ShopQuestionRow({
 }
 
 /**
- * **A release on paper, with nothing answered** (issue #2972): the live
+ * **A release on paper, with nothing answered**: the live
  * release text, the standard medical questionnaire with empty yes/no boxes,
  * the shop's own questions with blanks, and the signature lines, over the
  * version number so a counter's paper can be matched to the version recorded
@@ -133,7 +133,7 @@ export function BlankRelease({
     <article data-blank-release className="text-foreground">
       {/*
         The version is a table header because a header is the one thing a
-        browser repeats at the top of every printed page (issue #3752): a
+        browser repeats at the top of every printed page: a
         signature page parted from page 1 on the counter still names the
         release it belongs to. Layout only, so it is presentation to a screen
         reader; on screen it reads as the line above the release it always was.

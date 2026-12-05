@@ -98,7 +98,7 @@ export function OfflineNoSavedTrip({
   t: OfflineManifestTranslator;
   message: string;
   removedForOtherShop: boolean | null;
-  /** The store read threw (#2637): a copy may be there and failed to open. */
+  /** The store read threw: a copy may be there and failed to open. */
   readFailed: boolean;
   discardNotice: ReactNode;
   /** A tenant-neutral recovery path for pending copies retained from another shop. */
@@ -113,7 +113,7 @@ export function OfflineNoSavedTrip({
   // lost at all: a `?trip=` this device simply never saved, which is exactly
   // what the plain empty state is for.
   //
-  // A read that threw is the same mistake the other way round (#2637): the
+  // A read that threw is the same mistake the other way round: the
   // copy may be on this phone and only failed to open, and a captain who reads
   // "nothing saved" stops looking for it. So it gets its own heading and the
   // two things worth trying, and the error line beneath stays.

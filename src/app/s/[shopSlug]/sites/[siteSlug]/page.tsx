@@ -13,27 +13,31 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { getDb } from "@/db/client";
+import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import {
   getDiveSiteBySlug,
   listDiveSiteBriefingExtras,
   listUpcomingDeparturesForSite,
-} from "@/db/dive-sites";
-import { withTranslatedFields } from "@/db/shop-text-translations";
+} from "@/db/sites/dive-sites";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { fieldGuideCards } from "@/i18n/marine-life-labels";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestReaderUnits, requestTranslator } from "@/i18n/request";
 import { diveSiteDepthText } from "@/i18n/unit-labels";
-import { nowDate } from "@/lib/clock";
-import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
-import { formatShortDate, formatTimeRange } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicDiveSitePath, publicSchedulePath, publicTripPath } from "@/lib/public-routes";
-import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
-import { diveSitePageJsonLd } from "@/lib/structured-data";
-import { capacityLabel } from "@/lib/trips";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import {
+  publicDiveSitePath,
+  publicSchedulePath,
+  publicTripPath,
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { diveSitePageJsonLd } from "@/lib/public-site/structured-data";
+import { parseDiveSiteSlug } from "@/lib/sites/dive-site-slug";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTimeRange } from "@/lib/time/format";
+import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
+import { capacityLabel } from "@/lib/trips/trips";
 
 // `instant = true`: the frame paints from this segment's `loading.tsx` while
 // every request-scoped read below streams into it (ADR
@@ -46,7 +50,7 @@ export const instant = true;
  *
  * Memoized for the render: `generateMetadata` and the page body below both
  * need the same shop and the same site, and they used to read each of them
- * twice (issue #1737). `cache()` here is request-scoped, so a site the shop
+ * twice. `cache()` here is request-scoped, so a site the shop
  * renames is renamed on the next load.
  */
 const resolveSite = cache(async (shopSlug: string, siteSlug: string) => {
@@ -56,7 +60,7 @@ const resolveSite = cache(async (shopSlug: string, siteSlug: string) => {
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
   const site = await getDiveSiteBySlug(db, shop.id, slug);
-  // A site the shop closed for today has no public page (loop 5, row 5),
+  // A site the shop closed for today has no public page,
   // read on the shop's own day; the staff library keeps it.
   if (
     !site ||
@@ -150,7 +154,7 @@ export default async function DiveSitePage({
   // The recorded range in the shop's unit, the same line the departure page's
   // day rows print, so the two surfaces never name different depths for one
   // reef. The shop's note stands in only where no depth is recorded. The
-  // reader's unit follows the shop's when it differs (fifth-loop ideas, item 22).
+  // reader's unit follows the shop's when it differs.
   const readerDepth = (await requestReaderUnits(locale)).depth;
   const depth = diveSiteDepthText(t, site, shop.depthUnit, readerDepth);
   const difficulty = site.difficultyLevel ? diveSiteDifficultyLabel(site.difficultyLevel, t) : null;
@@ -204,8 +208,7 @@ export default async function DiveSitePage({
           is empty on purpose: the `<h1>` two lines above says which reef this
           is, and an alt text repeating it makes a screen reader say the name
           twice for a picture that carries no other fact. */}
-      {/* A lone second photo joins the cover in one strip (visual review
-          2026-10-24, B50); it stood alone under the cover, a third of the
+      {/* A lone second photo joins the cover in one strip; it stood alone under the cover, a third of the
           width, with nothing beside it. */}
       {cover && gallery.length === 1 ? (
         <div className="grid gap-3 sm:grid-cols-3">

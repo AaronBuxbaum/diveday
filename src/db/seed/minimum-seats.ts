@@ -11,7 +11,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 
 /**
@@ -63,7 +63,7 @@ export async function seedMinimumSeats(
      * shop's one captain is at the counter that same day running the refresher
      * and the Discover Scuba session — so rostering him here had him on the
      * water and in the pool at once, which `setTripCrew` refuses to write and
-     * the standing-clash marker reported on the demo board (issue #1781). The
+     * the standing-clash marker reported on the demo board. The
      * owner takes the long day offshore; the captain keeps the shop-side pair.
      */
     ownerId: string;

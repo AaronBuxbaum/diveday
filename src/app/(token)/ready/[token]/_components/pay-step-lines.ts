@@ -1,13 +1,7 @@
 import { deskPaymentSentence } from "@/i18n/desk-payment-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { partyMoneyTerms } from "@/lib/deposits";
-import type { DeskPayment } from "@/lib/desk-payment";
-import type { PackageDiveGroup } from "@/lib/dive-packages";
-import { formatMoneyCents, joinFacts } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import type { ParticipantType } from "@/lib/participant-types";
-import { seatRentalItems } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { seatRentalItems } from "@/lib/bookings/participant-types";
 import {
   chargedRentalKinds,
   nitroxAvailableOn,
@@ -16,7 +10,13 @@ import {
   type RentableItemKind,
   type RentalFitField,
   type RentalPricing,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import { partyMoneyTerms } from "@/lib/money/deposits";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import type { PackageDiveGroup } from "@/lib/money/dive-packages";
+import { toShopCurrency } from "@/lib/money/money";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatMoneyCents, joinFacts } from "@/lib/time/format";
 
 /** What the Pay step needs from the booking's receipt. */
 type Receipt = {
@@ -35,12 +35,12 @@ type Receipt = {
  * currency, not the shop's — a shop that switches currency next season must
  * not restate last season's charge (ADR 20260731-shop-currency).
  *
- * "N package dives left" (owner decision 2026-10-09) rides on it: the one
+ * "N package dives left" rides on it: the one
  * number a diver who bought a package asks, said where the money already is.
  * The caller counts it as `countSpendableDives` does, so a lapsed or spent dive
  * is never offered, and a diver who holds none hears nothing about packages.
  *
- * **A package dive is one tank** (H-20261014-package-dive-is-a, fourth UX review item 9). When this
+ * **A package dive is one tank** (H-20261014-package-dive-is-a). When this
  * booking spent some, the line says how many of what the diver held, and that
  * it is one per tank, so a two-tank boat using two is never a surprise.
  */
@@ -95,13 +95,13 @@ export function payStepIsPayable(canPay: boolean, code: string | undefined): boo
 }
 
 /**
- * **The optional breakdown under the compact balance** (issue #4309): the
+ * **The optional breakdown under the compact balance**: the
  * dives a diver holds, one row per cover and end date, soonest to end first
  * (`packageDiveGroups`), so a diver holding a lapsing fun-dive pack and an
  * open-ended pack can tell which one their next trip spends.
  *
- * The compact "N package dives left" stays the line (owner decision
- * 2026-10-09); this sits behind a disclosure and only when it adds something:
+ * The compact "N package dives left" stays the line; this sits behind a disclosure and only when it
+ * adds something:
  * two kinds of dive to tell apart, or an end date the line does not say.
  * Each row names its own cover, so no total reads as covering a course, and
  * nothing here speaks of seats: a dive pays for a tank, it does not hold one.
@@ -129,7 +129,7 @@ export function packageDiveBreakdown(
 }
 
 /**
- * **What is owed at the shop, said once** (fourth UX review, item 5). A
+ * **What is owed at the shop, said once**. A
  * pay-at-shop booking named no amount on the page the diver keeps, while
  * every unclaimed party seat stays with the lead "exactly as booked". The
  * same sentence as the lead's confirmation: "3 seats: $285.00, due at the
@@ -189,7 +189,7 @@ export function atShopMoneyLine(
   // The figure drops when a seat is claimed; say why, so the lead does not
   // read it as a discount (dive-domain review N5 of layer r4-1).
   const claimed = partySeats.filter((seat) => seat.claimed).length;
-  // Then how the desk takes it, when the shop has said (fifth-loop ideas, item 21).
+  // Then how the desk takes it, when the shop has said.
   return [
     line,
     claimed > 0 ? t("ready.partyClaimedSeatsPayOwn", { count: claimed }) : null,

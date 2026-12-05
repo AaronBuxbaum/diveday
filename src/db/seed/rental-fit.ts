@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import { rentalFitProfiles } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The fit book the front desk already keeps: sizes for the divers who have
@@ -38,7 +38,7 @@ export async function seedRentalFit(
          * The shelf is out of this diver's size: what the desk wrote on the
          * flag. It names a size the gear register really lacks (`gear.ts`)
          * — the note used to say "No XL BCD left" above a pick list offering
-         * BCD #6 · XL (UX review 2026-10-13, item 40).
+         * BCD #6 · XL.
          */
         staffFitNote?: string;
       },

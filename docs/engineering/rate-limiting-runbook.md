@@ -1,6 +1,6 @@
 # Rate-limiting runbook
 
-`src/lib/rate-limit.ts` is the shared per-source abuse-control seam for every
+`src/lib/platform/rate-limit.ts` is the shared per-source abuse-control seam for every
 public write boundary named in CR-013 — onboarding, sign-in, recap photo
 uploads, wait-list joins, bookings, and every action behind a booking
 capability token (readiness, waiver, schedule-confirmation) — plus everything
@@ -13,7 +13,7 @@ paragraph, is the list.
 
 Every policy below is written as `` `RATE_LIMITS.name` (capacity/window) ``.
 Those figures are **checked against the code** by a guard in
-`src/lib/rate-limit.test.ts`: a number edited here without editing
+`src/lib/platform/rate-limit.test.ts`: a number edited here without editing
 `RATE_LIMITS`, a number edited there without editing this table, or a policy
 added to `RATE_LIMITS` and never documented here, all fail `pnpm check`. Do not
 paraphrase a figure into prose — write it in that exact form or the guard
@@ -26,7 +26,7 @@ cannot see it.
 | "Try the live demo" (mints a seeded demo shop) | `src/app/actions/demo.ts` | IP | `RATE_LIMITS.demoCreate` (10/hour) |
 | Marking a browser as the founder's, so its demos send no alert | `src/app/api/demo/quiet/route.ts` | IP | `RATE_LIMITS.demoQuiet` (10/hour) |
 | The demo banner's role switch | `src/app/actions/demo.ts` `switchDemoRoleAction` | IP, checked before the slug is looked up | `RATE_LIMITS.demoSwitch` (30/hour); a staff role also needs a session in that shop or the signed demo seat (`src/features/demo/demo-seat.ts`) |
-| Sign-in | `src/lib/auth.ts` `authorize()` | IP **and** attempted email | `RATE_LIMITS.signInByIp` (60/15min) + `RATE_LIMITS.signInByEmail` (8/15min). The IP bucket is spent by every attempt, so a shop's wifi at opening time (password, then second factor, two tries each) has room for the whole crew. The email bucket is for guessing: a right password and a second-factor sign-in return their try (`refundRateLimit`), so only failures count against it |
+| Sign-in | `src/lib/accounts/auth.ts` `authorize()` | IP **and** attempted email | `RATE_LIMITS.signInByIp` (60/15min) + `RATE_LIMITS.signInByEmail` (8/15min). The IP bucket is spent by every attempt, so a shop's wifi at opening time (password, then second factor, two tries each) has room for the whole crew. The email bucket is for guessing: a right password and a second-factor sign-in return their try (`refundRateLimit`), so only failures count against it |
 | Password-reset request | `src/app/forgot-password/actions.ts` | IP **and** requested email, checked concurrently | `RATE_LIMITS.passwordResetRequestByIp` (30/hour) + `RATE_LIMITS.passwordResetRequestByEmail` (3/15min) |
 | "Can't find your link?" request | `src/app/s/[shopSlug]/actions.ts` `requestFindMyBookingAction` (IP) + `src/features/bookings/find-my-booking.ts` `sendFindMyBookingLinks` (email) | IP, checked synchronously; requested email, checked only once at least one matching booking actually needs a fresh mint | `RATE_LIMITS.findMyBookingByIp` (30/hour) + `RATE_LIMITS.findMyBookingByEmail` (3/15min) |
 | Account-token actions (verify, reset submit, invite accept, unsubscribe confirm) | `src/app/(token)/verify/[token]/actions.ts`, `reset-password/[token]/actions.ts`, `invite/[token]/actions.ts`, `unsubscribe/[token]/actions.ts` | IP, checked before the token is looked up | `RATE_LIMITS.accountTokenAction` (20/hour) |
@@ -91,7 +91,7 @@ Five notes the table can't carry:
   where that per-inbox invariant can't be enforced.
 - **`declarationByPerson` is keyed by the diver written *to*, never by whoever
   submitted the form**, and it is spent by both public joins through one helper,
-  `declarationWithinPersonBudget` (`src/lib/dive-declaration.ts`). Both forms
+  `declarationWithinPersonBudget` (`src/lib/certifications/dive-declaration.ts`). Both forms
   take a name, an email and a rung from an anonymous page and hand them to
   `recordSelfDeclaredCards`, which resolves the person by address; a per-IP
   bucket cannot see a rotating set of submitters, so without this anyone who
@@ -103,7 +103,7 @@ Five notes the table can't carry:
   never be turned away because somebody else sprayed the address they typed, and
   a dropped claim is what a malformed one already gets. A join that answered
   nothing spends nothing. What bounds the severity underneath it is
-  `src/db/self-declared-cards.ts`'s anti-displacement rule, which refuses to
+  `src/db/certifications/self-declared-cards.ts`'s anti-displacement rule, which refuses to
   write beside or over any real evidence the shop holds — this is the net for
   divers the shop knows nothing about.
 - **`addressLookup` is a spend bound, not a security boundary.** The action is
@@ -186,7 +186,7 @@ that code, not a sentence).
 
 ## How the limiter works
 
-Token bucket (`src/lib/rate-limit.ts`): each key gets a burst allowance
+Token bucket (`src/lib/platform/rate-limit.ts`): each key gets a burst allowance
 (`capacity`) that refills continuously (`refillPerMs`), not a fixed window —
 a legitimate user who used their burst a minute ago already has a little
 budget back, rather than waiting for a hard window edge. `checkRateLimit` is
@@ -262,7 +262,7 @@ everyone, so the key is rarely the question.
 
 ## Adjusting a limit
 
-Change the relevant entry in `RATE_LIMITS` (`src/lib/rate-limit.ts`) —
+Change the relevant entry in `RATE_LIMITS` (`src/lib/platform/rate-limit.ts`) —
 every policy is defined in that one object so the numbers stay reviewable in
 a single diff. There is no separate config file or environment variable for
 the thresholds themselves. **Update the table above in the same change**: the

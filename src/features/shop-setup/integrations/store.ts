@@ -11,8 +11,13 @@ import {
   type ShopIntegration,
   shopIntegrations,
 } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
-import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "@/lib/secret-box";
+import {
+  openSecret,
+  resolveSecretKey,
+  type SecretKey,
+  sealSecret,
+} from "@/lib/platform/secret-box";
+import { nowDate } from "@/lib/time/clock";
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
@@ -32,7 +37,7 @@ function encryptionKey(): SecretKey | IntegrationKeyRefusal {
  * **A plain SHA-256 rather than a password hash is deliberate, and CodeQL
  * disagrees.** `js/insufficient-password-hash` reads the value
  * `createIntegrationOAuthState` returns as a credential and this as a weak hash
- * of it; the reasoning it cannot see is the same one `src/lib/bearer-tokens.ts`
+ * of it; the reasoning it cannot see is the same one `src/lib/accounts/bearer-tokens.ts`
  * writes down for the identical primitive. The state is 32 bytes from a CSPRNG,
  * never user-chosen, so there is no dictionary to attack and no work factor
  * worth paying on a callback path a person is waiting on. What the digest is for
@@ -50,7 +55,7 @@ function now(): Date {
 /**
  * The live-connection predicate every active read carries.
  *
- * A disconnect stamps `deleted_at` rather than deleting the row (issue #1015),
+ * A disconnect stamps `deleted_at` rather than deleting the row,
  * so `shop_integrations` now holds the shop's whole connection history. Every
  * question about what a shop is connected to *right now* — the settings list,
  * the fan-out that decides who an order event is owed to, the dispatcher's join
@@ -167,7 +172,7 @@ export async function recordShopIntegration(
  * errors, the owner taps Disconnect and reconnects to fix it, and the
  * `order.paid` events the cron had not drained yet are sitting on the row that
  * was just stamped. Soft-deleting the connection stops them being destroyed
- * (issue #1015) but not stranded — `listDueIntegrationDeliveries` will never
+ * but not stranded — `listDueIntegrationDeliveries` will never
  * look at them again, so without this the orders quietly never reach the books.
  *
  * Only `pending`/`failed` rows move; a `delivered` one stays where it was sent
@@ -280,8 +285,8 @@ export async function markIntegrationHealthy(db: DbExecutor, integrationId: stri
  * Disconnect: stamp the row, and take the live credential with it.
  *
  * It used to be a plain `DELETE`, which two `ON DELETE CASCADE` children
- * followed — the undelivered outbox and the QuickBooks idempotency map (issue
- * #1015). The row now survives so a stuck queue is still findable and so the
+ * followed — the undelivered outbox and the QuickBooks idempotency map. The row now survives so a
+ * stuck queue is still findable and so the
  * shop's connection history reads honestly; the *token* does not, because a
  * disconnected integration holding a live sealed OAuth token is a credential
  * nobody is watching. `credentials_sealed` is `not null`, so it is emptied

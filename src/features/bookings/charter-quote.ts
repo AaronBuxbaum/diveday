@@ -1,8 +1,8 @@
-import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money/money";
 
 /**
- * **A private charter's quote, as the reply form posts it** (loop 5, row 11;
- * glossary "Charter inquiry"). The box holds the shop's major unit, the way
+ * **A private charter's quote, as the reply form posts it** (glossary "Charter inquiry"). The box
+ * holds the shop's major unit, the way
  * every price box does; the writer stores minor units in the shop's currency.
  * Blank is no quote. Anything that is not a positive amount under the price
  * ceiling is refused rather than sent to a diver as a number nobody meant.

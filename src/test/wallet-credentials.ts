@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import type { PassContent } from "@/lib/wallet-passes";
+import type { PassContent } from "@/lib/boarding/wallet-passes";
 
 /** Test-only identities, generated in memory. No real issuer, certificate or saved key. */
 export function generateWalletTestCredentials() {

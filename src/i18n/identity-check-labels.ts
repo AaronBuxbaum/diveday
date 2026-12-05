@@ -1,5 +1,5 @@
-import { identityReasonMessage } from "@/lib/identity-match";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import { identityReasonMessage } from "@/lib/people/identity-match";
 import { readinessBlockerText } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 
@@ -42,7 +42,7 @@ export function identityReasonText(
 
 /**
  * **A blocker's sentence for the crew**: the boat manifest, its printed sheet
- * and the copy a crew phone saves (dive-domain review 2026-10-06).
+ * and the copy a crew phone saves.
  *
  * Every blocker reads as everywhere else but the identity question. On a held
  * seat that one says the seat is unconfirmed and that the *desk* settles it,

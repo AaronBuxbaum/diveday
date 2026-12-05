@@ -1,16 +1,16 @@
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createCertification, reviewCertification } from "@/db/readiness";
+import { createCertification, reviewCertification } from "@/db/boarding/readiness";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, cards, people, trips } from "@/db/schema";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { firstActiveIntroCourse } from "@/features/training/courses/store";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { buildDiverChecklist } from "@/lib/readiness-summary";
+import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * **"I'm not certified yet" on `/ready`** (third UX review, item 23), against a
+ * **"I'm not certified yet" on `/ready`**, against a
  * real database: the diver's word lands as the stamp the public join writes,
  * never as a card, it is refused over a card the shop holds, and a seat that is
  * not a diver's cannot say it.
@@ -32,9 +32,9 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 

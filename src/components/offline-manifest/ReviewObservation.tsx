@@ -8,8 +8,11 @@ import {
   loadOfflineManifest,
   prepareOfflineRollCallConfirmation,
   releaseOfflineRollCallConfirmation,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestPayload, OfflineRollCallEvent } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type {
+  OfflineManifestPayload,
+  OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import { ReviewRoster } from "./ReviewRoster";
 import { readReviewContext } from "./read-review-context";

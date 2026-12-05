@@ -15,7 +15,7 @@ export type PackageOffer = {
   priceText: string;
   /**
    * Two or three short facts, one a line: the dives, the price per dive, how
-   * long the card lasts (visual review 2026-10-24, B39).
+   * long the card lasts.
    */
   facts: readonly string[];
   /** H-20261014-package-dive-is-a tank accounting, shared only when every option says the same. */
@@ -32,7 +32,7 @@ const INITIAL_STATE: PackagePurchaseState = {};
  * purchase, not as a row of forms. The button names the price of whichever
  * package is picked, so what the diver taps is what Stripe will ask for.
  *
- * "This is a gift" (issue #4629) asks for the recipient and the day their
+ * "This is a gift" asks for the recipient and the day their
  * email goes out, today by default in the shop's zone.
  */
 export function PackagePurchaseForm({
@@ -157,7 +157,7 @@ export function PackagePurchaseForm({
             />
           </Field>
         </div>
-        {/* The recipient, and when they hear (issue #4629). Their dives land
+        {/* The recipient, and when they hear. Their dives land
             on this email when the order is paid; there is no claim step. */}
         {giving ? (
           <div className="grid gap-4 sm:grid-cols-2">

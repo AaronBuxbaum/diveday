@@ -25,7 +25,7 @@ const toneClass = {
   // (4.21:1 on `/reviews`) or inside a tinted row (4.09:1 on `/check-in`, a
   // primary pill on a boarded row's green). The tint token resolves against
   // `--surface` once and is opaque, so the pill is the number the palette
-  // computed wherever it is mounted (issue #793).
+  // computed wherever it is mounted.
   success: "bg-success-tint text-success-strong",
   warning: "bg-warning-tint text-warning-strong",
   danger: "bg-danger-tint text-danger",
@@ -75,9 +75,9 @@ export function Badge({
    */
   toneMark?: boolean;
   /**
-   * Let the words wrap inside the pill. Off by default: a pill is one line
-   * (issue #2008). On only where the caller has decided a stadium beats a
-   * clipped word, as the 80px tiles of the still-to-board grid do (#1360).
+   * Let the words wrap inside the pill. Off by default: a pill is one line.
+   * On only where the caller has decided a stadium beats a
+   * clipped word, as the 80px tiles of the still-to-board grid do.
    */
   wraps?: boolean;
   className?: string;
@@ -97,7 +97,7 @@ export function Badge({
     // way (badge.test.tsx sweeps for one that does not).
     <span
       // `whitespace-nowrap`: a pill is one line, or it is a two-line stadium
-      // ("Buddy not back aboard" on the roll call, issue #2008). Where a pill
+      // ("Buddy not back aboard" on the roll call). Where a pill
       // can be wider than its column, the caller gives it a line of its own.
       className={`inline-flex items-baseline rounded-full font-medium ${wraps ? "" : "whitespace-nowrap "}${
         mark ? "gap-1" : ""

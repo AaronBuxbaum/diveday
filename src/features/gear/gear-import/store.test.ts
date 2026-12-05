@@ -8,7 +8,7 @@ import {
   priorGearAssignments,
   shops,
 } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareGearImport } from "./rules";
 import { commitGearImport } from "./store";

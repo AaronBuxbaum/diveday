@@ -1,8 +1,8 @@
 import type { NoticeTone } from "@/components/ui/tone";
 import { staffGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { GuardianRelationship } from "@/lib/guardian";
-import type { PaperWaiverRefusal } from "@/lib/paper-waiver-form";
+import type { GuardianRelationship } from "@/lib/people/guardian";
+import type { PaperWaiverRefusal } from "@/lib/waivers/paper-waiver-form";
 
 /**
  * Words for `PaperWaiverControl`, resolved server-side and passed down as plain
@@ -21,7 +21,7 @@ export type PaperWaiverCopy = {
   medicalAttestationLabel: string;
   /**
    * The same attestation with one clause more, for a diver who is a minor
-   * today (issue #1668, owner decision 2026-09-16).
+   * today.
    *
    * #1452 widened the *online* guardian consent on 2026-09-10 to name the
    * health questions, for the reason every agency form is built around: a
@@ -52,7 +52,7 @@ export type PaperWaiverCopy = {
     relationshipOptions: Array<{ value: GuardianRelationship; label: string }>;
     /**
      * The namesake confirmation, drawn only on a form that has already been
-     * refused for it (issue #1573). Resolved unconditionally like the rest —
+     * refused for it. Resolved unconditionally like the rest —
      * the surface decides whether it appears.
      */
     namesakeLabel: string;
@@ -61,7 +61,7 @@ export type PaperWaiverCopy = {
    * What a refusal says, **beside the form rather than in a page banner**
    * (`.claude/rules/surfaces.md`, "Where a form says what happened"). A refused
    * recording no longer navigates — it answers in `useActionState` carrying the
-   * typed values back (issue #1674) — so the words come down with the rest of
+   * typed values back — so the words come down with the rest of
    * the copy instead of being resolved from a `?notice=` on the way back in.
    */
   refusals: Record<PaperWaiverRefusal, { text: string; tone: NoticeTone }>;
@@ -82,7 +82,7 @@ export type PaperWaiverSurface = "roster" | "counter" | "diver";
  *
  * **These are the keys the three page-level notice tables already used** —
  * `TripNoticeBanner.tsx`, the counter's page (since folded into the Trip page)
- * and `src/lib/diver-notices.ts` — read
+ * and `src/lib/people/diver-notices.ts` — read
  * from here now that the refusal lands in the form instead of the banner. The
  * tones come across unchanged with them: the medical attestation is a
  * `warning` on the counter and the diver's record and a `danger` on the roster,

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **The month's departures as a ledger** — ADR 20260827-the-shops-shelves,
@@ -13,10 +13,10 @@ import { formatShortDate } from "@/lib/format";
  * the boat was, how many crew went, and whether any waivers are still out.
  * There are no meters. The seats and waivers bars that stood here drew the
  * same numbers the words already said, and the waiver bar coloured the part
- * that was *missing*, which read as backwards (Aaron, 2026-10-03). A ledger
+ * that was *missing*, which read as backwards. A ledger
  * row carries its own nouns, so the phone keeps all three facts.
  *
- * **The ink is on the gap, not the achievement** (issue 775). Seats are quiet
+ * **The ink is on the gap, not the achievement**. Seats are quiet
  * at every count: a half-full boat on a month being reviewed is a fact, not a
  * task. Waivers say "all in" quietly, and only the count still to collect
  * takes the warning tone, in words, so colour never carries it alone.
@@ -43,10 +43,10 @@ export type DepartureRow = {
   date: string;
   /** "9 of 12 seats". */
   seats: string;
-  /** "3 crew" — never a cost; DiveDay does not know wages (issue #700). */
+  /** "3 crew" — never a cost; DiveDay does not know wages. */
   crew: string;
   /**
-   * What the departure took, net of tax ("$855", fifth loop, item 26): the
+   * What the departure took, net of tax ("$855"): the
    * month figure's own basis, so the rows add up to it. Absent when the page
    * has no money for the row.
    */

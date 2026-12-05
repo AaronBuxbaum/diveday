@@ -4,7 +4,7 @@ import { type ReactNode, useActionState, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/form";
-import { MAX_IMAGE_BYTES } from "@/lib/storage/limits";
+import { MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
 import type { DoctorFormState } from "./doctor-core";
 
 const IDLE: DoctorFormState = { status: "idle" };
@@ -23,8 +23,8 @@ export type DoctorFormCopy = {
 };
 
 /**
- * **Send the signed doctor's form from the doctor's page** (issue #2797, ADR
- * 20261024-diver-sent-doctors-form). One file, a photo or a PDF; the action
+ * **Send the signed doctor's form from the doctor's page** (ADR 20261024-diver-sent-doctors-form).
+ * One file, a photo or a PDF; the action
  * stores it privately for the shop's staff and answers with an outcome only.
  * Once the shop has a form the section says so and offers nothing more, so a
  * forwarded copy of the link cannot replace it. This is the screen's; the

@@ -2,7 +2,7 @@ import type {
   OfflineBlobStore,
   OfflineMetaName,
   SealedManifestRecord,
-} from "@/lib/offline-blob-store";
+} from "@/lib/boarding/offline-blob-store";
 
 /**
  * An adapter that keeps everything in this JavaScript context: the second

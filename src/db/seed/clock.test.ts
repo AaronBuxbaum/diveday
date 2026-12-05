@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import {
   demoAtSeaDeparture,
   demoFinishedDuskDeparture,
@@ -23,7 +23,7 @@ describe("demoTodayDepartureStart", () => {
 
   it("never sails before the dawn boat is back, so one crew is never on two boats", () => {
     // Seeded at 12:30 AM EDT, now+5h is 5:30 AM: the dawn two-tank's own slot,
-    // crewed by the same captain and divemaster (UX audit 2026-10-07, item 4).
+    // crewed by the same captain and divemaster.
     const now = new Date("2026-07-20T04:30:00Z"); // 12:30 AM EDT
     const start = demoTodayDepartureStart(now, TZ);
     expect(start.toISOString()).toBe("2026-07-20T13:00:00.000Z"); // 9:00 AM EDT
@@ -52,7 +52,7 @@ describe("demoTodayDepartureStart", () => {
 });
 
 /**
- * **A shift sits on the boat's own local day** (UX review 2026-10-10, item 4).
+ * **A shift sits on the boat's own local day**.
  * Every demo shift read "5:30 PM – 5:30 AM": a fixed twelve hours from an hour
  * before the departure, straight across the shop's midnight.
  */
@@ -145,7 +145,7 @@ describe("demoTodayShifts", () => {
 });
 
 /**
- * **A boat leaving after 8 PM is a night dive** (issue #2440). Seeded in the
+ * **A boat leaving after 8 PM is a night dive**. Seeded in the
  * shop's evening, today's departure can only sail late, and it read as a
  * two-tank reef trip leaving at 11:30 PM.
  */
@@ -172,8 +172,8 @@ describe("sailsAfterDayBoats", () => {
 });
 
 /**
- * **The boat at sea, halfway through her roll call** (market sheet
- * 2026-10-22, item 1): every moment of her record sits in the past of the
+ * **The boat at sea, halfway through her roll call** (market sheet 2026-10-22): every moment of her
+ * record sits in the past of the
  * instant the demo is seeded, in the order a crew would make it, and she
  * sails at an hour a shop sails.
  */
@@ -230,8 +230,8 @@ describe("demoAtSeaDeparture", () => {
   });
 
   /**
-   * **A day boat's second tank is never an unplanned night dive** (dive-domain
-   * review of the demo reseed, item 2). Sunset in Key Largo on 22 October is
+   * **A day boat's second tank is never an unplanned night dive** (dive-domain review of the demo
+   * reseed). Sunset in Key Largo on 22 October is
    * about 6:50 PM EDT; at 7:50 PM a 5:00 PM day boat's dive 2 went in at 7:00,
    * after sunset, so the demo has no boat at sea rather than that one.
    */

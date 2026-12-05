@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { diveSites } from "@/db/schema";
-import type { TidePreference } from "@/lib/tides";
+import type { TidePreference } from "@/lib/sites/tides";
 
 /**
  * **Which NOAA station the demo's Key Largo sites read their tide from**

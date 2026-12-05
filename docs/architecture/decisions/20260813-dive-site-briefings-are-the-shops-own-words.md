@@ -15,7 +15,7 @@ it were not.
 | --- | --- |
 | "Welcoming dive" | `siteFit()` — a regex over `difficulty`/`depth_range`/`current_note` |
 | the sentence under it | one of three canned lines in `diver.json`, keyed by that regex's answer |
-| the paragraph under each landmark | `landmarkDetails` in `src/lib/dive-site-landmarks.ts`, a table keyed by **site name** and **landmark name** |
+| the paragraph under each landmark | `landmarkDetails` in `src/lib/sites/dive-site-landmarks.ts`, a table keyed by **site name** and **landmark name** |
 | "Stoplight parrotfish", its photo, its description, its tip | `dive_site_creatures` rows written only by the demo seed |
 | "See more by slowing down" | `diver.json` |
 
@@ -56,7 +56,7 @@ write all of them.**
   included, and the catalog gains a **preview** — `?view=catalog&template=<slug>` — that shows all of
   it before the import button.
 
-**DiveDay's catalogs are starting words, never app copy.** `src/db/marine-life-catalog.ts` (93
+**DiveDay's catalogs are starting words, never app copy.** `src/db/sites/marine-life-catalog.ts` (93
 western-Atlantic species with a description, a "how to actually see one" tip and a bundled photo) and
 `src/db/dive-site-templates.ts` (34 real Florida sites) are `i18n-exempt-file` for the same reason
 `src/db/course-templates.ts` is: picking one **copies** its words onto the shop's row, and nothing is
@@ -73,7 +73,7 @@ a shop's public page: correcting an entry would silently rewrite a briefing a sh
 a shop that wanted its own sentence about a fish would have to override a row it did not own.
 Copy-on-pick costs a few hundred bytes per site and makes the words unambiguously the shop's.
 
-**Make the species catalog a message-bundle registry** (the `src/lib/marketing.ts` pattern, keys not
+**Make the species catalog a message-bundle registry** (the `src/lib/public-site/marketing.ts` pattern, keys not
 words). Correct for anything the *app* says; wrong here. These strings land in a shop's row as free
 text a human then edits, in the shop's own language — the same reason `course-templates.ts` is
 exempt. Holding them as keys would mean 93 species × three fields × every locale for content no
@@ -87,7 +87,7 @@ written for another purpose, and there was no way for the shop to be right when 
 - One additive migration: three columns on `dive_sites`, two on `dive_site_creatures`, one enum. No
   DDL on `landmarks` — widening a `jsonb` `$type` is a TypeScript change, and the parser reads both
   shapes.
-- `src/lib/dive-site-landmarks.ts` no longer holds any English; `diver.json` loses
+- `src/lib/sites/dive-site-landmarks.ts` no longer holds any English; `diver.json` loses
   `site.landmarkDescriptions.*` in both locales.
 - The dive-site form grows two client editors (`LandmarkEditor`, `FieldGuideEditor`), both following
   `RouteEditor`'s shape: client state, one hidden JSON input, server-side normalisation. Their copy

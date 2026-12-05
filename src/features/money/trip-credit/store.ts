@@ -1,23 +1,23 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { lockDiverSession, readDiverSession } from "@/db/diver-sign-in";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "@/db/schema";
-import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
-import { liveTrip } from "@/db/trips";
-import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { seatCheckoutCharge } from "@/lib/deposits";
+import { liveTrip } from "@/db/trips/trips";
+import { isStaff } from "@/lib/accounts/authz";
+import { seatCheckoutCharge } from "@/lib/money/deposits";
 import {
   STAFF_TRIP_CREDIT_REASONS,
   type StaffTripCreditReason,
   safeTripCreditBalance,
   validTripCreditAmount,
-} from "@/lib/trip-credit";
-import { isUuid } from "@/lib/uuid";
+} from "@/lib/money/trip-credit";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { unsupportedTripCreditSource } from "./sources";
 
 type Scope = {

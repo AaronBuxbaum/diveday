@@ -7,7 +7,7 @@ import { diver } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/div
 import { LiveRollCallConflicts } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/LiveRollCallConflicts";
 import { tripManifest } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-page-test-fixtures";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCausalContext } from "@/lib/roll-call-causality";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { OfflineCausalConflicts } from "./CausalConflicts";
 import { DeckFlow } from "./DeckFlow";
 import { OfflineDeckRollCall } from "./DeckRollCall";

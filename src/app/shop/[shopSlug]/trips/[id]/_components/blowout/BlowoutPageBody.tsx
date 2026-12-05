@@ -5,15 +5,15 @@ import { ShopPageHeader, ShopStat } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { getBlowoutPage } from "@/db/blowouts";
+import { getBlowoutPage } from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/format";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import {
   callBlowoutAction,
   releaseBlowoutRefundsAction,
@@ -80,7 +80,7 @@ export async function BlowoutPageBody({
       // name ("Weather blow-out", above an `<h1>` already reading "Call a
       // blow-out?") and put the only link back to the trip in the actions slot
       // as a secondary button, where it competed with the one act on the page
-      // (principle 10, issue #823).
+      // (principle 10).
       eyebrow={t("trips.surfaces.trip")}
       returnTo={shopPath(shopSlug, "trips", tripId)}
       title={t(blowoutTitleKey(blowout))}

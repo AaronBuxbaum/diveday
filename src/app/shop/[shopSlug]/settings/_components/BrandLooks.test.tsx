@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { BRAND_DISPLAY_FONT_CODES, BRAND_LOOKS, DIVEDAY_BRAND_COLOR } from "@/lib/brand";
+import { BRAND_DISPLAY_FONT_CODES, BRAND_LOOKS, DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
 import { BrandColorField } from "./BrandColorField";
 import { BrandLooks } from "./BrandLooks";
 

@@ -1,6 +1,6 @@
-import type { PaletteAct, PaletteAnswerView } from "@/lib/search-results";
+import type { PaletteAct, PaletteAnswerView } from "@/lib/platform/search-results";
 
-export type { PaletteAct, PaletteAnswerView } from "@/lib/search-results";
+export type { PaletteAct, PaletteAnswerView } from "@/lib/platform/search-results";
 
 import {
   pointingLabelCopy,
@@ -8,13 +8,13 @@ import {
   readinessStatusText,
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type BlockerFix, blockerFixFor } from "@/lib/blockers";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { resolveCopy } from "@/lib/copy";
-import { formatTypedDate, readTypedDate } from "@/lib/forgiving-fields";
-import { formatShortDate, formatTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import type { ReadinessBlocker, ReadinessStatus } from "@/lib/readiness";
+import { type BlockerFix, blockerFixFor } from "@/lib/boarding/blockers";
+import type { ReadinessBlocker, ReadinessStatus } from "@/lib/boarding/readiness";
+import { formatTypedDate, readTypedDate } from "@/lib/people/forgiving-fields";
+import { resolveCopy } from "@/lib/platform/copy";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate, formatTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * Ask it, and it answers (ADR 20260906-before-you-ask, decision 3).

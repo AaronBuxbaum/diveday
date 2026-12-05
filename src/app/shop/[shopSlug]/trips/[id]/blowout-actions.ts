@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { canPersonRefund } from "@/db/authz";
-import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/blowouts";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { recordTripActivity } from "@/db/operations";
-import { refundBookingsForShopCancelledTrip } from "@/db/refunds";
-import { getTripWithBooked } from "@/db/trips";
+import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
+import { recordTripActivity } from "@/db/platform/operations";
+import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/trips/blowouts";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { recordRecoveryFollowUp } from "@/features/trips/disruption-recovery";
 import {
@@ -16,11 +16,11 @@ import {
 } from "@/features/trips/recovery-activities";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { trackEvent } from "@/lib/analytics";
-import { parseBlowoutPreferences } from "@/lib/blowout-preferences";
-import { isRecoveryOutcome } from "@/lib/disruption-recovery";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { trackEvent } from "@/lib/platform/analytics";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
+import { isRecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { blowoutPath } from "./_components/blowout/blowout-path";
 
 /**

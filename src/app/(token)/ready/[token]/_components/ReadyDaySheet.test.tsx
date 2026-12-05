@@ -72,7 +72,7 @@ function sheet(overrides: { pickup?: MastheadFacts["pickup"] } = {}) {
 }
 
 /**
- * **The diver's day on paper** (issue #2745): the thread prints this sheet and
+ * **The diver's day on paper**: the thread prints this sheet and
  * never its screen. What it carries is what the paper pass and the saved
  * arrival card carry; what it must never carry is what makes the thread a
  * bearer page.

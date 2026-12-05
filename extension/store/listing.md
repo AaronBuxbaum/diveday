@@ -4,7 +4,7 @@ What to paste into the Chrome Web Store developer dashboard (and Edge Add-ons, w
 zip and the same words) for the extension in this folder. `scripts/pack-extension.mjs` leaves this
 folder out of the zip. Publishing is Aaron's (#2253); the steps are in
 [the runbook](../../docs/engineering/cert-check-extension-runbook.md#publishing). Every claim here
-is readable off `extension/` and `src/lib/agency-check.ts`; change this file in the same change as
+is readable off `extension/` and `src/lib/certifications/agency-check.ts`; change this file in the same change as
 anything it describes.
 
 Each field below is one line, so it pastes without hard breaks.

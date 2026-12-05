@@ -5,9 +5,9 @@ import {
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/DeparturePaperIdentity";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicAppUrl } from "@/lib/notifications";
-import { capabilityPagePrintRule, PACKET_PAPER, paperAddress } from "@/lib/print-sheets";
-import { shopAddressLines } from "@/lib/shop-address";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { capabilityPagePrintRule, PACKET_PAPER, paperAddress } from "@/lib/platform/print-sheets";
+import { shopAddressLines } from "@/lib/shop-setup/shop-address";
 
 /** What a diver page's sheet reads off the shop. */
 export type PaperShop = {
@@ -28,7 +28,7 @@ export function PaperRule({ children }: { children: ReactNode }) {
 }
 
 /**
- * **A diver page on paper** (issue #2745): the public trip, course and
+ * **A diver page on paper**: the public trip, course and
  * schedule pages, framed or not, each print one sheet in the shop's paper and
  * never their screen. The sheet is drawn under the screen and shown only to
  * the printer (`data-paper-print-only`); on paper a page holding a sheet is

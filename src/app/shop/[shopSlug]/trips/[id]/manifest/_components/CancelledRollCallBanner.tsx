@@ -1,12 +1,12 @@
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CancelledRollCall } from "@/lib/roll-call";
+import type { CancelledRollCall } from "@/lib/boarding/roll-call";
 
 /**
- * **A cancelled departure says so above its head count** (#2285), and says
+ * **A cancelled departure says so above its head count**, and says
  * what that means for the roll call under it: closed when nobody was counted
  * before the cancel (the rows below carry no control), still open when the
- * count had begun (dive-domain review, 2026-10-09). Nothing for a departure
+ * count had begun. Nothing for a departure
  * that is not cancelled.
  */
 export function CancelledRollCallBanner({

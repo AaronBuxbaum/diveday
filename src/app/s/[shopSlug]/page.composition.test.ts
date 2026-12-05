@@ -65,7 +65,7 @@ describe("the public pages with sightings switched off", () => {
 });
 
 /**
- * A short welcome stands above the timetable (Aaron, 2026-11-11, #4336, option B): who the shop is
+ * A short welcome stands above the timetable (option B): who the shop is
  * first, the board one scroll later, the full story where it was.
  */
 describe("the public schedule's welcome band", () => {

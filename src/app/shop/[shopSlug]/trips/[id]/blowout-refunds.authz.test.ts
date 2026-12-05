@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { trips } from "@/db/schema";
-import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips";
-import { editSeriesCadence } from "@/db/trips-series";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { weekdaySetFrom } from "@/lib/recurrence";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips/trips";
+import { editSeriesCadence } from "@/db/trips/trips-series";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -25,7 +25,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * **Calling a departure off is the crew's; the refunds it triggers are not**
- * (H-20261013-call-off-queues-refunds, issue #2459). Four doors call departures off and the same rule holds
+ * (H-20261013-call-off-queues-refunds). Four doors call departures off and the same rule holds
  * at each: a caller without the refund right (`canRefund`, H-20260724-staff-role-reach) cancels and
  * tells the divers but leaves every capture where it is, and a refund holder
  * sends it back. The seam asserted is the Stripe-bound refund call itself, not
@@ -43,9 +43,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return {
     ...actual,
     refundBookingOnShopCancellation: vi.fn(async () => ({
@@ -59,7 +59,7 @@ vi.mock("@/db/refunds", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { refundBookingOnShopCancellation, refundBookingsForShopCancelledTrip } = await import(
-  "@/db/refunds"
+  "@/db/money/refunds"
 );
 const { callBlowoutAction, releaseBlowoutRefundsAction } = await import("./blowout-actions");
 const { callDayBlowoutAction } = await import("../../schedule/blowout/day/[date]/actions");

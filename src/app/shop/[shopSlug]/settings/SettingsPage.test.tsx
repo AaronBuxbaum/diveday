@@ -8,13 +8,16 @@ import { type Fact, FactLine } from "@/components/ui/FactLine";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { AppDb } from "@/db/client";
 import { boats, mediaDeletionAttempts, processorErasureObligations, shops } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
-import { setShopCrewScheduleEnabled, setShopDivingOptions } from "@/db/shops.test-support";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import {
+  setShopCrewScheduleEnabled,
+  setShopDivingOptions,
+} from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { CONNECTION_PROVIDERS, CONNECTION_STATES } from "@/features/shop-setup/connections/rules";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import type { Role } from "@/lib/accounts/authz";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 import {
   ariaLabelsIn,
@@ -39,13 +42,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // An empty header set negotiates down to the shop's default locale, same as a
 // real request that sends no Accept-Language.
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -151,7 +154,7 @@ describe("settings findability", () => {
     // Settings to add a colleague found no card. Discounts went the other way
     // once Money gave it a tab (ADR 20261001-logbook): one destination behind
     // two menus is the duplicate control principle 8 rules out
-    // (src/lib/staff-destinations.ts).
+    // (src/lib/platform/staff-destinations.ts).
     const hrefs = hrefsIn(await renderSettings("owner"));
     expect(hrefs).toContain(`/shop/${SHOP_SLUG}/settings/team`);
     expect(hrefs).not.toContain(`/shop/${SHOP_SLUG}/promos`);
@@ -505,7 +508,7 @@ describe("the diving options a shop runs", () => {
     const element = await renderSettings("owner");
     const names = inputNamesIn(element);
     // Boat, shore and pool are switches now: rows of the Features page
-    // (issue #2814), where `features/page.test.tsx` reads them.
+    //, where `features/page.test.tsx` reads them.
     for (const name of ["hasBoatDiving", "hasShoreDiving", "hasPoolDiving"]) {
       expect(names).not.toContain(name);
     }
@@ -535,7 +538,7 @@ describe("the diving options a shop runs", () => {
   it("asks for the divemaster target on the crew row, and leaves the switch to Features", async () => {
     // The target is only ever read while the shop plans its crew here
     // (`shopCrewTarget`), so it shows only while the switch is on; the switch
-    // is a row of the Features page (issue #2814).
+    // is a row of the Features page.
     const names = inputNamesIn(await renderSettings("owner"));
     expect(names).not.toContain("crewScheduleEnabled");
     expect(names).toContain("diversPerDivemaster");
@@ -572,13 +575,13 @@ describe("the diving options a shop runs", () => {
     const element = await renderSettings("owner");
     const hrefs = hrefsIn(element);
     expect(hrefs).not.toContain(`/shop/${SHOP_SLUG}/promos/packages`);
-    // The five whole-form rows that were pages wearing a disclosure (#1854)
+    // The five whole-form rows that were pages wearing a disclosure
     // are doors too; their editors are tested where they live now
     // (`_components/editors/editors.test.tsx`).
     for (const segment of ["profile", "dock-day", "emergency-reference", "rentals"]) {
       expect(hrefs).toContain(`/shop/${SHOP_SLUG}/settings/${segment}`);
     }
-    // The registers (glossary "Register and setting", #2659) sit beside dive
+    // The registers (glossary "Register and setting") sit beside dive
     // sites at `/shop/<slug>/<noun>`; the hub links to them and holds none.
     for (const noun of ["boats", "trip-tags", "safety-checklist"]) {
       expect(hrefs).toContain(`/shop/${SHOP_SLUG}/${noun}`);
@@ -699,8 +702,8 @@ describe("the rail and the pane say the same thing", () => {
   });
 
   /**
-   * **Nothing on the pane is missing from the map** (Aaron, 2026-10-03: the
-   * rail and the list disagreed). The counter card and the billing row were
+   * **Nothing on the pane is missing from the map** (2026-10-03: the rail and the list disagreed).
+   * The counter card and the billing row were
    * rows with no section id, so the test above never saw them and the rail
    * never named them.
    */
@@ -754,7 +757,7 @@ describe("the rail and the pane say the same thing", () => {
 
   it("groups the pane into inset groups rather than a stack of cards", async () => {
     // Decision 2's second anatomy, consumed from 6a rather than re-spelled.
-    // One per group, plus the Data group's Connections ledger (issue #2741).
+    // One per group, plus the Data group's Connections ledger.
     expect(findElements(await renderSettings("owner"), InsetGroup)).toHaveLength(
       SETTINGS_GROUPS.length + 1,
     );

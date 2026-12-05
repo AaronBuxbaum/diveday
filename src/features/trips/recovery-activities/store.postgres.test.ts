@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { recoveryActivities, recoveryActivityParticipants, shops, userAccounts } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { classroomFixture } from "./fixture.test-support";

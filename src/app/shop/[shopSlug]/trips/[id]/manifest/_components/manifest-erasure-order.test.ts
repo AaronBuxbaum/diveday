@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { getShopOfflineErasureEpoch } from "@/db/shops";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   signRosterConfirmation,
   verifyRosterConfirmation,
@@ -15,8 +15,8 @@ const latch = vi.hoisted(() => ({
   wait: undefined as Promise<void> | undefined,
   reads: 0,
 }));
-vi.mock("@/db/buddy-teams", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/buddy-teams")>();
+vi.mock("@/db/boarding/buddy-teams", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/boarding/buddy-teams")>();
   return {
     ...actual,
     listTripBuddyTeams: async (...args: Parameters<typeof actual.listTripBuddyTeams>) => {

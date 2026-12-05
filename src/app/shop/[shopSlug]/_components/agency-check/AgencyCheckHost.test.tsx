@@ -7,7 +7,7 @@ import type {
   AgencyListedAddResult,
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { AgencyCheckAll } from "./AgencyCheckAll";
 import { AgencyCheckHost, AgencyListedOffersSlot, agencyCheckCardsToRun } from "./AgencyCheckHost";
 import { AgencyCheckRow } from "./AgencyCheckRow";
@@ -670,7 +670,7 @@ describe("the other cards a match's page lists", () => {
 });
 
 /**
- * **A diver's nitrox and specialty cards on the same row** (issue #2592): each
+ * **A diver's nitrox and specialty cards on the same row**: each
  * wears its own kind's words, posts the table it is in, and keeps its own
  * Undo, so two cards at one agency can never be taken for one another.
  */

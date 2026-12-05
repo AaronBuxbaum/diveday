@@ -10,6 +10,8 @@ text for a person to review.
   (`booking-ask-assists.ts`, `content-assists.ts`, `desk-assists.ts`, `file-assists.ts`,
   `inbox-assists.ts`, `review-assists.ts`).
 - Drafting prompts: `description-draft.ts`, `website-reading.ts`.
+- Whether a sent reply used its draft: `draft-use.ts` (the code only, for the founder's digest);
+  the reply draft's golden set is `evals/assists/`.
 
 ## Does not own
 
@@ -33,11 +35,11 @@ names a key nothing sends, or a prompt file has moved.
 <!-- assist-index:start -->
 | Key | Prompt | Model | Most output |
 | --- | --- | --- | --- |
-| `inbox_sort` | `src/lib/assists/inbox.ts` | quick | 2,000 |
-| `inbox_draft` | `src/lib/assists/inbox.ts` | draft | 2,000 |
-| `reply_translate` | `src/lib/assists/inbox.ts` | quick | 4,000 |
-| `import_mapping` | `src/lib/assists/import-mapping.ts` | quick | 2,000 |
-| `shop_translate` | `src/lib/assists/shop-translate.ts` | quick, draft past 400 characters | 2,000 |
+| `inbox_sort` | `src/lib/ai/assists/inbox.ts` | quick | 2,000 |
+| `inbox_draft` | `src/lib/ai/assists/inbox.ts` | draft | 2,000 |
+| `reply_translate` | `src/lib/ai/assists/inbox.ts` | quick | 4,000 |
+| `import_mapping` | `src/lib/ai/assists/import-mapping.ts` | quick | 2,000 |
+| `shop_translate` | `src/lib/ai/assists/shop-translate.ts` | quick, draft past 400 characters | 2,000 |
 | `waiver_import` | `src/features/waivers/waiver-draft.ts` | draft | 16,000 |
 | `setup_website` | `src/features/ai/website-reading.ts` | draft | 8,000 |
 | `copywriter` | `src/features/ai/description-draft.ts` | draft | 1,200 |

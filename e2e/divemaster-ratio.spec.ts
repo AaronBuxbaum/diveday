@@ -7,14 +7,14 @@ import { openSettingsRow, openTripAbout, seededTripId } from "./helpers";
  * (ADR 20260820-shop-divemaster-ratio).
  *
  * What this guards is the join, and the fact that the join is **advice**. The
- * arithmetic has unit tests (`src/lib/divemaster-ratio.test.ts`) and so does
+ * arithmetic has unit tests (`src/lib/crew-and-boats/divemaster-ratio.test.ts`) and so does
  * the planner that reads it (`src/features/bookings/request-advisor.test.ts`), but neither
  * can see the two things that actually matter here: that a number a shop
  * types reaches the departure page at all, and that being under target
  * refuses nothing — the crew panel still edits, the roster still seats.
  *
  * That second half is the whole difference between this and the agency course
- * ratios beside it (`src/lib/course-ratios.ts`), which really do refuse a seat.
+ * ratios beside it (`src/lib/training/course-ratios.ts`), which really do refuse a seat.
  *
  * It takes a shop of its own (`privateShop`, ADR
  * 20260815-per-test-private-shops): `divers_per_divemaster` is a `shops`

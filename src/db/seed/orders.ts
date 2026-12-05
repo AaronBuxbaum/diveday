@@ -283,7 +283,7 @@ export async function seedOrders(
         // nothing. The seed was writing the original figure, which the new
         // "Refunded / Still held" pair on the detail page rendered literally —
         // a fully refunded order claiming to be sitting on the money it had
-        // just returned (CodeRabbit review on PR #949).
+        // just returned.
         amountPaidCents: plan.status === "refunded" ? 0 : plan.paidCents,
         refundedCents: plan.refundedCents ?? (plan.status === "refunded" ? plan.totalCents : 0),
         description: plan.description,

@@ -11,8 +11,8 @@ import {
   type FeaturePageSlug,
   featurePagePath,
   getFeaturePage,
-} from "@/lib/feature-pages";
-import { sharedLinkCard } from "@/lib/marketing";
+} from "@/lib/public-site/feature-pages";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { FeaturePageBody } from "../_components/FeaturePageBody";
 import { FeaturePageSkeleton } from "../_components/FeaturePageSkeleton";
 

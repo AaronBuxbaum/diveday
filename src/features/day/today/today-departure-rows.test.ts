@@ -1,18 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
-import { askAnytime } from "@/db/interests";
-import { setBookingNitrox } from "@/db/nitrox";
+import { cancelBooking } from "@/db/bookings/bookings";
+import { askAnytime } from "@/db/bookings/interests";
+import { setWelcomeConsent } from "@/db/day/welcome-cues";
+import { setBookingNitrox } from "@/db/gear/nitrox";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { boats, bookings, cards, interests, orders, people, shops } from "@/db/schema";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { getTripRoster } from "@/db/trips";
-import { listStaff } from "@/db/trips-crew";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { setWelcomeConsent } from "@/db/welcome-cues";
+import { getTripRoster } from "@/db/trips/trips";
+import { listStaff } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
@@ -90,7 +90,7 @@ describe("pushDepartureRows", () => {
     // The packing list reads on the departure (ADR 20260919-one-idea, slice 23c).
     expect(prep?.href).toBe("/shop/blue-mantis/trips/t1/prep#packing-list");
     expect(actions[1]?.detail).toBe("Not asked about kit.");
-    // Two divers with no contact share one row naming both (Aaron 2026-11-13).
+    // Two divers with no contact share one row naming both.
     expect(actions[3]?.detail).toBe("Missing emergency contact: Ana Ruiz, Cara Diaz");
     expect(actions[3]?.href).toBe("/shop/blue-mantis/trips/t1");
     // Orders cannot name a person: one row about the boat.
@@ -438,7 +438,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     expect(work.actions.some((action) => action.id.startsWith("last-minute-fill"))).toBe(false);
   });
 
-  /** The seats to fill are the seats on sale (H-20261009-certificate-caps-seats, #2388), not the stated number. */
+  /** The seats to fill are the seats on sale (H-20261009-certificate-caps-seats), not the stated number. */
   it("counts the seats to fill against the boat's certificate", async () => {
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
@@ -620,7 +620,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       staffTranslator("en-US"),
     );
     // One row for the boat naming every diver, never one per diver or
-    // "3 people have no emergency contact" (Aaron 2026-11-13).
+    // "3 people have no emergency contact".
     const [group, ...others] = contactRows(flagged);
     expect(others).toEqual([]);
     expect(group?.kind).toBe("emergency_contact");
@@ -718,7 +718,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
 });
 
 /**
- * **Saying hello is a line on the card, not a job** (fifth loop, item 10). A
+ * **Saying hello is a line on the card, not a job**. A
  * diver who shared that this is their first trip is named on today's
  * departure, and nothing in the queue (or its count) asks anyone to greet them.
  */

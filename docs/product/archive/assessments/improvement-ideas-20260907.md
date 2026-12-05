@@ -120,7 +120,7 @@ Lens: Stripe owns the arithmetic; the shop still loses money in the gaps around 
 - **N-15 Chargeback evidence pack.** On `charge.dispute.created`, assemble the booking's evidence
   (the policy shown at checkout, the waiver signature time, check-in, the roll-call *aboard*
   event, the recap opened) into one PDF and a pre-filled Stripe dispute submission; Today shows
-  "Dispute · respond by Friday". *Build:* webhook branch, `src/lib/payments/dispute-evidence.ts`,
+  "Dispute · respond by Friday". *Build:* webhook branch, `src/lib/money/payments/dispute-evidence.ts`,
   a Today row, an owner-only download. *Effort:* M. *Needs:* security.
 - **N-16 Seat transfer.** A paid diver hands their seat to a named friend from the thread: the
   friend gets a claim link, waiver-on-join, and is gated on their own evidence; the money stays
@@ -449,7 +449,7 @@ Grouped so no two batches edit the same files; each batch is one stacked chain, 
 the stacked-prs skill. Batches are independent of each other.
 
 1. **The boat's minutes** (manifest, staffing, gear): N-08, N-09, N-12, N-13, N-41. Owns
-   `src/lib/pre-departure-check.ts`, `staffing-week.ts`, `src/db/gear.ts`, the stage-event
+   `src/lib/boarding/pre-departure-check.ts`, `staffing-week.ts`, `src/db/gear/gear.ts`, the stage-event
    listener, `staff/staffing.json` and `staff/gear.json`.
 2. **The water and the diver's day** (sites, trip page, thread): N-01, N-04, N-06, N-39.
    Owns `src/features/sites/dive-sites/rules.ts`, `TripDayPlan.tsx`, `AfterState.tsx`, `night-before-brief.ts`,
@@ -458,7 +458,7 @@ the stacked-prs skill. Batches are independent of each other.
    `/board/[token]` route, `src/components/sound.ts`, the trip print route, the storefront's
    empty state.
 4. **Evidence and money** (owner-only documents): N-15, N-46, N-62. Owns
-   `src/lib/payments/`, `incident-export.ts`, `src/db/executed-dives.ts`, Reports' download.
+   `src/lib/money/payments/`, `incident-export.ts`, `src/db/after-the-dive/executed-dives.ts`, Reports' download.
 5. **Outside the app** (discovery, founder, proof): N-48, N-50, N-51, N-56, N-57, N-58, N-60.
    Owns `src/app/s/[shopSlug]/sites/`, `src/app/api/mcp/`, `scripts/simulate-day.mjs`, a
    platform reader, the What's new page.

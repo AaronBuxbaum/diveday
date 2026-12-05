@@ -26,7 +26,7 @@ import {
  * weather blow-out or the minimum-head-count sweep refunds unconditionally,
  * window or no window (ADR 20260813-shop-cancellation-refunds-itself). That
  * arm needs a connected account to show anything, so it is covered in
- * src/db/refunds.test.ts, where the Stripe seam is injectable — including the
+ * src/db/money/refunds.test.ts, where the Stripe seam is injectable — including the
  * case this file's second test asserts the opposite of: past the deadline, the
  * shop-cancelled arm still refunds.
  */

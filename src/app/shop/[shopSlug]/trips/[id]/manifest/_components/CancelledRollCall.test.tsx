@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { CancelledRollCallBanner } from "./CancelledRollCallBanner";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
 import { boardedAt, diver, diverContext, TRANSLATORS, t } from "./diver-roll-call-test-fixtures";
 
 /**
- * **A cancelled departure nobody counted on reads closed** (#2285). Every
+ * **A cancelled departure nobody counted on reads closed**. Every
  * roll-call write on it is refused (`rollCallOpenOnTrip`), so the page draws no
  * control that could only end in a refusal: no mark on the row, no exception
  * or back-aboard control in the person's sheet, diver or crew. The names and

@@ -9,8 +9,8 @@ import {
   listOfflineManifests,
   loadOfflineManifest,
   purgeOfflineManifestsExceptShop,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { SavedCopyAction } from "./saved-copy";
 
 /**
@@ -25,7 +25,7 @@ import type { SavedCopyAction } from "./saved-copy";
  * below: the URL a captain actually bookmarks is the one the list links to,
  * `?trip=<id>`, and the one `manifest-sw.js` replays after a failed reload —
  * so a purge that ran only on the list branch would miss exactly the person
- * SEC-D3 is about (security review, 2026-08-06). Runs on both branches, and
+ * SEC-D3 is about. Runs on both branches, and
  * again on every reconnect.
  *
  * It never blocks a render. The purge needs a server round trip to learn

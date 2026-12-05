@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { cachedFormatter } from "@/lib/intl-cache";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
-import type { RollCallCausalContext } from "@/lib/roll-call-causality";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { DangerDisclosure } from "./ui/disclosure";
 
 export type RollCallEvidenceCopy = {

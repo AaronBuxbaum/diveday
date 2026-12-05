@@ -1,8 +1,8 @@
 import { and, asc, count, eq, gt, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, shops, trips } from "@/db/schema/index";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import {
   liveBookingJoin,
   liveTrip,
@@ -10,9 +10,9 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 
-import { sellableSeats } from "@/lib/boat-safety";
+import { sellableSeats } from "@/lib/safety/boat-safety";
 import {
   THIN_BOATS_HORIZON_MS,
   THIN_BOATS_SHOWN,
@@ -42,7 +42,7 @@ export type ThinBoat = {
 
 /**
  * **The next two weeks' departures that could use divers**, soonest first
- * (fifth-loop ideas, item 43; the rule is `thinBoatNeed`). Public, scheduled,
+ * (the rule is `thinBoatNeed`). Public, scheduled,
  * real departures only: a private charter is not filled from a quiet day, and
  * a rehearsal is not a boat.
  */

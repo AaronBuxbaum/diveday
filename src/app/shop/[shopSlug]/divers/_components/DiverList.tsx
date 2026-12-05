@@ -12,7 +12,7 @@ import { FilterChips } from "@/components/ui/FilterChips";
 import { SearchField } from "@/components/ui/form";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { DiverFilter, DiverSort } from "@/features/people/divers";
-import { groupByLetter } from "@/lib/roster-rows";
+import { groupByLetter } from "@/lib/people/roster-rows";
 
 /**
  * One exceptional thing about a diver, as a pill.
@@ -172,7 +172,7 @@ export function DiverList({
     { label: copy.viewNeedsAttention, filter: "needs_attention" },
     { label: copy.viewMissingContact, filter: "missing_contact" },
     { label: copy.viewNotBack, filter: "not_back" },
-    // Three dive days or more, none in a year (issue #4246): staff decide who to call.
+    // Three dive days or more, none in a year: staff decide who to call.
     { label: copy.viewLapsedRegulars, filter: "lapsed_regulars" },
     ...(canRestore ? [{ label: copy.viewRemoved, filter: "removed" as DiverFilter }] : []),
   ];

@@ -1,12 +1,12 @@
-import { canPersonReadDiverMedicalForm } from "@/db/authz";
+import { canPersonReadDiverMedicalForm } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { recordDiverActivity } from "@/db/operations";
-import { getShopById } from "@/db/shops";
-import { getDiverMedicalForm } from "@/db/waivers";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
-import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/storage";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getDiverMedicalForm } from "@/db/waivers/waivers";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
+import { log } from "@/lib/platform/log";
+import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import {
   MEDICAL_CLEARANCE_PREFIX,
   medicalDocumentResponse,
@@ -16,7 +16,7 @@ import {
 
 /**
  * **The signed doctor's form a diver sent, for the staff who record the
- * answer** (issue #2797, ADR 20261024-diver-sent-doctors-form).
+ * answer** (ADR 20261024-diver-sent-doctors-form).
  *
  * The evaluation route's twin, one segment down, and the same shape on
  * purpose: the object sits under the private `medical-clearances/` prefix,
@@ -69,7 +69,7 @@ export async function GET(
     personId: form.personId,
     actorPersonId: session.user.personId,
     code: "diver_medical_form_opened",
-    // Which form: accepting it as the evaluation asks for this line (issue #2797).
+    // Which form: accepting it as the evaluation asks for this line.
     waiverRecordId: recordId,
   });
   if (!recorded) return notFound();

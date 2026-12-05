@@ -1,8 +1,8 @@
 import { ChoicePill } from "@/components/ui/form";
 import { languageNameIn } from "@/i18n/language-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { COMMON_SPOKEN_LANGUAGES } from "@/lib/spoken-languages";
+import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 export function StaffLanguagesValue({
   languages,
@@ -22,7 +22,7 @@ export function StaffLanguagesValue({
 }
 
 /**
- * One staff member's spoken languages (issue #708) — a checkbox per language
+ * One staff member's spoken languages — a checkbox per language
  * DiveDay can render, each labelled in the *reader's* own language
  * (`languageNameIn`) so the staffer filling this in recognises the option,
  * unlike the diver-facing badge below which uses each language's endonym.

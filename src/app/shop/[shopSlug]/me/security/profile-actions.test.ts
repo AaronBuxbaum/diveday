@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAccountSecurityPage } from "@/db/account-security";
+import { getAccountSecurityPage } from "@/db/accounts/account-security";
 import { people } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
@@ -19,7 +19,7 @@ const { saveStaffProfileAction } = await import("./staff-profile-actions");
 const { saveCrewPublicConsentAction } = await import("./profile-actions");
 const ctx = fileScopedShopContext();
 
-// The seeded demo crew already carry public profiles (#4928); these cases start from none.
+// The seeded demo crew already carry public profiles; these cases start from none.
 beforeEach(async () => {
   await ctx.db
     .update(people)

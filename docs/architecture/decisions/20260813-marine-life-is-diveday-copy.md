@@ -20,7 +20,7 @@ them. Nothing was read back at render, so a later correction to the catalog coul
 a shop had published.
 
 The same day's review filed the hole that reasoning leaves
-(`FU-20260813-marine-life-catalog-has-no-spanish`): `src/db/marine-life-catalog.ts` is English only,
+(`FU-20260813-marine-life-catalog-has-no-spanish`): `src/db/sites/marine-life-catalog.ts` is English only,
 and copy-at-pick-time means a Spanish-speaking shop that picks a species and saves — the overwhelmingly
 common path, since the whole point of a starting catalog is that most shops keep what it gives them
 — publishes an English card inside a Spanish briefing. The picker's own chrome was translated. Its
@@ -37,14 +37,14 @@ is the one taken here: stop making the shop the author of this particular thing.
 in what order, and nothing else. Every word on the card is DiveDay's, held in both locales'
 message bundles, and resolved for whoever is reading.**
 
-- `src/db/marine-life-catalog.ts` becomes a key registry — slug, Latin binomial, category code. No
+- `src/db/sites/marine-life-catalog.ts` becomes a key registry — slug, Latin binomial, category code. No
   prose. The 93 × 3 strings move to `marineLife.species.<slug>` in `diver.json`, English and Spanish,
   with the 18 category words under `marineLife.kinds.<code>`.
 - `MARINE_LIFE_CATALOG` is `as const`, so `MarineLifeSlug` is a union of the 93 slugs and
   `src/i18n/marine-life-labels.ts` can build `marineLife.species.${slug}.name` as a **typed** key.
   A species added without its copy, in either locale, is a compile error — not a slug rendered at a
   diver.
-- `parseFieldGuideSelection` (`src/lib/dive-site-field-guide.ts`) replaces
+- `parseFieldGuideSelection` (`src/lib/sites/dive-site-field-guide.ts`) replaces
   `parseDiveSiteCreatures`: a posted guide is a list of catalog slugs, deduped, capped at eight,
   with anything the catalog does not carry dropped at the boundary. It still reads the old
   `{ slug, name, … }` shape — for the slug only — so a stale open tab degrades rather than fails.

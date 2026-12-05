@@ -1,11 +1,10 @@
 import { and, asc, count, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/course-crew-counts";
 import {
   listCrewAssignmentRequests,
   listPendingTimeOff,
   readStaffingWeekAway,
-} from "@/db/crew-requests";
+} from "@/db/crew-and-boats/crew-requests";
 import {
   bookings,
   courses,
@@ -17,6 +16,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
+import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/training/course-crew-counts";
 import {
   bookedDiversCount,
   listStaff,
@@ -24,18 +24,18 @@ import {
   liveTrip,
   type StaffPerson,
   seatNotCancelled,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import {
   crewGapFor,
   type StaffGapCode,
   type TripMeeting,
 } from "@/features/crew-and-boats/staffing-week";
-import { STAFF_ROLES } from "@/lib/authz";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { courseSession } from "@/lib/course-ratios";
-import type { InWaterCrewCount } from "@/lib/crew-roles";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
-import { shiftsCoverWindow } from "@/lib/shift-coverage";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
+import { shiftsCoverWindow } from "@/lib/crew-and-boats/shift-coverage";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { courseSession } from "@/lib/training/course-ratios";
 
 /*
  * `capabilitiesForRoles` used to live here, deriving "Can teach" / "Can crew" /
@@ -57,9 +57,9 @@ import { shiftsCoverWindow } from "@/lib/shift-coverage";
  * names, one computation, and only Today's could actually assign anyone —
  * the roster's rows dead-ended on a link. What survived that is this summary,
  * composed from the same readers Today's detection runs on
- * (`courseCrewCountsByTrip`, src/db/course-crew-counts.ts + `courseCrewGap`,
- * src/lib/course-ratios.ts + `divemasterRatioGap`,
- * src/lib/divemaster-ratio.ts). There is still no second detector, and still no
+ * (`courseCrewCountsByTrip`, src/db/training/course-crew-counts.ts + `courseCrewGap`,
+ * src/lib/training/course-ratios.ts + `divemasterRatioGap`,
+ * src/lib/crew-and-boats/divemaster-ratio.ts). There is still no second detector, and still no
  * second set of words: {@link StaffingGapTrip} hands back the very departures
  * this walk counted, in Today's own codes, so the staffing week can put each
  * gap in the day it belongs to with a door into that trip's crew section —
@@ -68,7 +68,7 @@ import { shiftsCoverWindow } from "@/lib/shift-coverage";
  * ADR 20260827-the-shops-shelves).
  *
  * Advisory throughout: booking-time ratio enforcement stays in
- * `createBookingRecord` (src/db/bookings/). Nothing here refuses anything.
+ * `createBookingRecord` (src/db/bookings/bookings/). Nothing here refuses anything.
  */
 export type StaffingCrewGaps = {
   /** Scheduled departures overlapping the window — the summary's denominator. */
@@ -91,7 +91,7 @@ export type StaffingCrewGaps = {
  * instructor busy on Thursday and free for the two days they are teaching.
  * The meeting windows are `trip_schedule_days`, the same rows the schedule
  * board's week reads for exactly this reason (`weekBoard`,
- * src/db/trips-queries.ts).
+ * src/db/trips/trips-queries.ts).
  */
 export type StaffCrewingTrip = {
   tripId: string;
@@ -132,7 +132,7 @@ export type StaffingGapTrip = {
   meetings: TripMeeting[];
   /**
    * Whether somebody rostered on it counts for less than their role says
-   * because their recorded rating lapses before it (issue #1853) — the week
+   * because their recorded rating lapses before it — the week
    * says so beside the code rather than showing one more shortfall.
    */
   ratingLapsed: boolean;
@@ -165,7 +165,7 @@ export type StaffingView = {
  * The tiebreak both in-memory sorts below take, so neither depends on the order
  * its source happened to arrive in — the same `(title, id)` pair the query
  * above orders by, restated here because a stable sort over an unordered source
- * is still unordered (issue #1844).
+ * is still unordered.
  *
  * Code-unit comparison rather than `localeCompare`: half of this key is a uuid
  * nobody reads, and a collation that varies by host is the failure this exists
@@ -234,7 +234,7 @@ export async function getStaffingView(
           gt(trips.endsAt, from),
         ),
       )
-      // **Departure, then the name the reader sees, then id** (issue #1844).
+      // **Departure, then the name the reader sees, then id**.
       // `starts_at` alone left two departures at the same minute in whatever
       // order the server returned, and `tripMap` below preserves this order
       // while every in-memory sort over it is a *stable* sort — so that order
@@ -242,7 +242,7 @@ export async function getStaffingView(
       // places between loads with nothing underneath them changing.
       //
       // **Title before id**, as the schedule board's keyset page now orders
-      // too (`src/db/trips-queries.ts`, issue #2175). `trips.id` is
+      // too (`src/db/trips/trips-queries.ts`). `trips.id` is
       // `defaultRandom()`, so an id tiebreak is
       // stable within one database and *random across reseeds* — which is
       // exactly the shape the `staffing-week-crew-clash` capture was showing:
@@ -276,7 +276,7 @@ export async function getStaffingView(
           isNull(people.deletedAt),
         ),
       )
-      // An explicit order rather than the server's row order (issue #2176): the
+      // An explicit order rather than the server's row order: the
       // per-trip crew sets below are filled in this order.
       .orderBy(asc(people.fullName), asc(people.id)),
   ]);
@@ -314,7 +314,7 @@ export async function getStaffingView(
   // When each departure actually meets. `trips.starts_at`/`ends_at` bound the
   // whole run, so a three-day course is one 57-hour window and nothing else
   // here can tell which days of it a person is committed to — the same reason
-  // `weekBoard` joins these rows (src/db/trips-queries.ts). A departure with no
+  // `weekBoard` joins these rows (src/db/trips/trips-queries.ts). A departure with no
   // rows at all meets once, on its own window, which is every ordinary boat.
   const meetingsByTrip = await tripMeetings(db, shopId, [...tripMap.keys()]);
   const meetingsFor = (trip: typeof trips.$inferSelect): TripMeeting[] =>
@@ -349,11 +349,11 @@ export async function getStaffingView(
   // Today's own reader, not a second one: `courseCrewCountsByTrip`
   // (src/features/day/today/today-reader.ts) is what `instructor_missing` is computed from, and it
   // counts in-water crew by the one definition every ratio gate shares
-  // (`countInWaterCrew`, src/lib/crew-roles.ts) — a divemaster rostered as
+  // (`countInWaterCrew`, src/lib/crew-and-boats/crew-roles.ts) — a divemaster rostered as
   // this trip's captain is not their own assistant here either. It is the
   // supervision claim, so a professional whose every recorded rating lapses
   // before the departure counts for less here than on the booking gate, which
-  // reads the roster's claim on purpose (issue #1853, H-20260825-staff-credentials-renewal-clock).
+  // reads the roster's claim on purpose (H-20260825-staff-credentials-renewal-clock).
   const crewCounts = await courseCrewCountsByTrip(db, shopId, [...tripMap.keys()]);
   // A departure already home is nobody's morning. The week deliberately shows
   // up to six days behind the shop's own today, and `trip_status` is only
@@ -370,8 +370,8 @@ export async function getStaffingView(
   // count *is* the list's length.
   const gapTrips: StaffingGapTrip[] = [];
   // The one decision this walk makes, for one departure and one count — asked
-  // of both claims below (issue #1853). Today's crew rows ask the same
-  // function (`crewGapFor`, issue #2482), so the two cannot disagree.
+  // of both claims below. Today's crew rows ask the same
+  // function (`crewGapFor`), so the two cannot disagree.
   const gapCodeFor = (entry: TripEntry, counts: InWaterCrewCount): StaffGapCode | null =>
     crewGapFor({
       course: courseSession(entry.course, entry.trip.diveMode),
@@ -384,7 +384,7 @@ export async function getStaffingView(
   for (const entry of tripMap.values()) {
     if (entry.trip.endsAt < sailedBefore) continue;
     const counts = crewCounts.get(entry.trip.id) ?? NO_SUPERVISION;
-    // **One decision, asked of both claims** (issue #1853). The code placed is
+    // **One decision, asked of both claims**. The code placed is
     // the supervision claim's; the same decision on the roster's claim says
     // whether a lapse is what opened it, so the chip names a lapse only on a
     // gap the roster would not have drawn — never on every departure where
@@ -581,7 +581,7 @@ export async function deleteStaffShift(
 }
 
 /**
- * **The Crew week in one call** (issue #2757). The grid, options and own
+ * **The Crew week in one call**. The grid, options and own
  * consent share one roster read; the independent away/manager read is not part
  * of a transaction-wide snapshot. Requests hang off the gaps, so they are asked
  * for after the view knows which departures are short — one query, over the
@@ -601,7 +601,7 @@ export async function getStaffingPage(
     }),
     // The whole week's blackouts, whoever's: a person's own draw as quiet
     // chips in their row, and everybody's are needed to warn on an assignment.
-    // Each note only as this reader may read it (#2673).
+    // Each note only as this reader may read it.
     readStaffingWeekAway(db, shop.id, { from: week.firstDay, to: week.lastDay }, personId),
   ]);
   const crewRequests = await listCrewAssignmentRequests(

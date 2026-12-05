@@ -93,7 +93,7 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   "trip_sightings",
   "trip_conservation",
   "trip_assignments",
-  // "Working it anyway" on one crew assignment (issue #2678): current state of
+  // "Working it anyway" on one crew assignment: current state of
   // the departure's crew, read with it, and gone when the person comes off it.
   "crew_away_acknowledgements",
   "trip_help_requests",
@@ -101,7 +101,7 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   "interests",
   // Seat-level links are removed with either referenced record; they need no independent clock.
   "date_request_offer_bookings",
-  // The shop's replies to a date interest (issue #2555): read with the request,
+  // The shop's replies to a date interest: read with the request,
   // gone with it by cascade, and blanked by the erasure that blanks it.
   "interest_replies",
   "trip_blowouts",
@@ -113,7 +113,7 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   "recovery_activity_offers",
   "recovery_activity_participants",
   "recovery_activity_events",
-  // One row per departure, read as part of its departure log (#2300).
+  // One row per departure, read as part of its departure log.
   "departure_boat_safety_snapshots",
   // What the bench told a customer and the orders it raised (ADR
   // 20261008-work-order-follow-up). Read with the ticket or the piece they are
@@ -149,10 +149,10 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   // never an argument for expiring one on a clock.
   "waiver_records",
   "waiver_materiality_decisions",
-  // A manager's note that a broken seal was looked into (#3891): it speaks for
+  // A manager's note that a broken seal was looked into: it speaks for
   // the release it names and goes the way that release goes.
   "waiver_seal_acknowledgements",
-  // What a door typed into a release before signing (issue #4130): deleted
+  // What a door typed into a release before signing: deleted
   // when the release is signed, moved or erased, never aged out on a clock.
   "waiver_drafts",
   // Course forms (ADR 20261008-course-forms): the same signed evidence as the
@@ -177,11 +177,12 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   "payment_disputes",
   // A payout to the shop's bank, one row per Stripe payout (ADR 20261012-payouts-reach-diveday).
   "stripe_payouts",
-  // A refund Stripe reported failed after accepting it (issue #2291), owed until refunded again: books, not a trail.
+  // A refund Stripe reported failed after accepting it, owed until refunded again: books, not a
+  // trail.
   "stripe_refund_failures",
   "pricing_volume_statements", // a percent-plan shop's closed month, the books behind a fee (ADR 20261022-pricing-ab-test)
   "dive_package_entitlements",
-  "package_gifts", // which paid package order's dives went to whom, and when its email went (issue #4629)
+  "package_gifts", // which paid package order's dives went to whom, and when its email went
   // Credentials that live and die with the thing they open: revoked, spent, or
   // deleted with their parent. The token tables that are *not* here
   // (`capabilities`, for the account tokens; `account_sessions`,

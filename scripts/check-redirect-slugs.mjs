@@ -8,7 +8,7 @@ import process from "node:process";
  * `shopSlug` reaches a route handler as a path segment Next has already
  * decoded, so a `?` or a `#` in it turns the rest of a hand-built `Location`
  * into that segment's own query or fragment, and `../` normalises the `/shop/`
- * prefix away entirely. `shopPath` (`src/lib/staff-notices.ts`) exists for
+ * prefix away entirely. `shopPath` (`src/lib/platform/staff-notices.ts`) exists for
  * exactly this and escapes every segment. Five handlers hand-built the string;
  * one of them encoded the slug and four did not, which is the shape of a rule
  * that lives in one file's memory rather than in a check. A text scan: it
@@ -50,7 +50,7 @@ export async function redirectSlugProblems(root = process.cwd()) {
   for (const file of handlers) {
     if (!buildsRawSlugLocation(await readFile(file, "utf8"))) continue;
     problems.push(
-      `${path.relative(root, file).replaceAll(path.sep, "/")}: builds a Location from a raw \`\${shopSlug}\`. Use shopPath(shopSlug, …) from @/lib/staff-notices, which escapes each segment — a slug carrying ? or # rewrites the rest of the URL (issue 1569).`,
+      `${path.relative(root, file).replaceAll(path.sep, "/")}: builds a Location from a raw \`\${shopSlug}\`. Use shopPath(shopSlug, …) from @/lib/platform/staff-notices, which escapes each segment — a slug carrying ? or # rewrites the rest of the URL (issue 1569).`,
     );
   }
   return { problems, handlers: handlers.length };

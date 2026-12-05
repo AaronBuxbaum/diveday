@@ -47,7 +47,7 @@ card, and no agency asks for one (`dive-domain-expert`, 2026-08-21).
   forms' expiry input, the departure log's refresher line, and the CSV import's
   `certification_expires_at` column mapping with its two issue codes.
 - **A shop may no longer require a professional rating.** `REQUIRABLE_CERTIFICATION_LEVELS`
-  (`src/lib/readiness.ts`) is Open Water, Advanced Open Water, Rescue — a different set from
+  (`src/lib/boarding/readiness.ts`) is Open Water, Advanced Open Water, Rescue — a different set from
   `CertificationLevel`, which is what a person can *hold*. Divemaster and Instructor stay in the
   enum and on the record: crew hold them, `course-ratios.ts` counts them, and an instructor-led
   session is gated on one being assigned. The site and trip requirement `<select>`s and both zod
@@ -58,7 +58,7 @@ card, and no agency asks for one (`dive-domain-expert`, 2026-08-21).
 - **`waiver_records.expires_at`.** A waiver genuinely lapses. Unchanged.
 - **The Scuba Refresher course template.** A ReActivate-style refresher is a real product a shop
   sells. This removes a date on a card, not a course.
-- **Dive recency** (`bookings.last_dived_band`, `src/lib/dive-recency.ts`). "When did you last
+- **Dive recency** (`bookings.last_dived_band`, `src/lib/certifications/dive-recency.ts`). "When did you last
   dive?" is the question a card cannot answer, and a `dive-domain-expert` review already found it
   worth more than everything the booking gate catches
   ([20260821-currency-is-what-catches-people](20260821-currency-is-what-catches-people.md)). It
@@ -81,7 +81,7 @@ card, and no agency asks for one (`dive-domain-expert`, 2026-08-21).
   `verified` alone. That is the intent — the block was enforcing a rule the agencies do not have —
   but it is the one direction a safety gate should never move by accident, so it is stated here
   rather than left to be discovered: no diver is newly *refused* by this change, and some who were
-  refused are now cleared. `pnpm test src/lib/readiness.test.ts` is where that contract lives.
+  refused are now cleared. `pnpm test src/lib/boarding/readiness.test.ts` is where that contract lives.
 - Readiness no longer needs a timezone, so a caller cannot get one wrong. The shop's timezone is
   still threaded everywhere a *rendered* date needs it (`pnpm check:timezone` is unaffected).
 - A shop that genuinely wants a currency policy has one place to put it, and it is not a card:

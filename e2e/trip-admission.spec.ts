@@ -182,7 +182,7 @@ test.describe("as owner", () => {
     // assertion on it a race. `gate` is not in that list and stays put.
     //
     // The codes stay readable and an HMAC follows them, bound to this
-    // departure (src/lib/trip-admission-gate.ts) — unsigned, the param was an
+    // departure (src/lib/bookings/trip-admission-gate.ts) — unsigned, the param was an
     // instruction anyone could write.
     await expect(page).toHaveURL(
       /gate=certification_insufficient-advanced_open_water[^&]*\.[\w-]{40,}/,

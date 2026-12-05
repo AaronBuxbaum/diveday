@@ -1,11 +1,11 @@
-import type { ShopWaiverStanding } from "@/lib/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
  * The words and tone a diver's **shop-level** waiver standing wears.
  *
  * A release is signed once and carries across every booking a diver has at the
- * shop (`effectiveWaiverForBooking`, src/lib/waivers.ts), so this is a fact
+ * shop (`effectiveWaiverForBooking`, src/lib/waivers/waivers.ts), so this is a fact
  * about the person, not about Saturday's boat. `shopWaiverStanding` hands back a
  * code; this is the one resolver staff surfaces render it through, so the same
  * standing can never read differently on two screens — the rule
@@ -36,7 +36,7 @@ export function shopWaiverStatusText(t: StaffTranslator, status: ShopWaiverStand
  * not a standing it can see.
  *
  * `seal_failed` is the departure's verdict that a release was changed after
- * signing (issue #3953): the standing still reads signed, and the row must
+ * signing: the standing still reads signed, and the row must
  * not, so it takes the seat roster's word (`seatWaiverStanding`).
  *
  * `failed` is a **delivery** outcome (`diver.waiverRequest === "failed"`),

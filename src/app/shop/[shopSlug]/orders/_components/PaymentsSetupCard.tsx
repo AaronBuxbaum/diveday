@@ -1,7 +1,7 @@
 import { PaymentsConnectCta } from "@/components/PaymentsConnectCta";
 import { SectionCard } from "@/components/ui/card";
 
-/** Setup card above the ledger; rendered only for readers allowed to manage payment settings (UX audit 2026-10-07, item 20). */
+/** Setup card above the ledger; rendered only for readers allowed to manage payment settings. */
 export function PaymentsSetupCard({
   shopSlug,
   title,

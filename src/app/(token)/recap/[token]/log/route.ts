@@ -1,5 +1,5 @@
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import {
   type DiveLogEntry,
   diveLogCsv,
@@ -8,12 +8,12 @@ import {
   diveLogUddf,
 } from "@/features/after-the-dive/dive-log-export";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
-import { nowDate } from "@/lib/clock";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The diver's log entry as a file** (loop 5, row 13): `?format=csv` or
+ * **The diver's log entry as a file**: `?format=csv` or
  * `?format=uddf`, for the departure this signed recap link belongs to.
  *
  * Authorized exactly as the recap page is: the token in the path is the whole

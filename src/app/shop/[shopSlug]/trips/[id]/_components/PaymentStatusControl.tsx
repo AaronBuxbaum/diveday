@@ -9,7 +9,7 @@ import {
   MANUAL_PAYMENT_METHODS,
   type ManualPaymentMethodCode,
   type MarkRetry,
-} from "@/lib/payment-marks";
+} from "@/lib/money/payment-marks";
 
 /**
  * Every value the column can hold — which is not the same as every value this
@@ -17,7 +17,7 @@ import {
  * through a recorded partial refund still shows its own word in the
  * select (the filter below always keeps the current status), and it is
  * deliberately absent from `PAYMENT_STATUSES_ALL` in `RosterSection`, because
- * no amount of hand-setting a dropdown moves money (issue #699).
+ * no amount of hand-setting a dropdown moves money.
  */
 export type PaymentStatus =
   | "unpaid"
@@ -72,7 +72,7 @@ export type PaymentMarkDefaults = {
    */
   handMarkRefused?: boolean;
   /**
-   * The mark the server just refused (issue #2607): the status picked, the
+   * The mark the server just refused: the status picked, the
    * amount typed and the method chosen, so the sheet reopens holding them
    * instead of empty. Absent on every other render.
    */
@@ -105,7 +105,7 @@ export function PaymentStatusControl({
    * Which statuses this staffer may set. `waived` and `refunded` are decisions
    * *about* money rather than records of it, and `canRefund` gates that
    * write-off everywhere else, so they are absent for anyone else — hidden
-   * rather than explained (issue #714). The action refuses independently; a
+   * rather than explained. The action refuses independently; a
    * missing option is not a gate.
    */
   allowedStatuses: readonly PaymentStatus[];
@@ -115,8 +115,9 @@ export function PaymentStatusControl({
   /** e.g. "Refund-eligible until …" — shown only while the status is (deposit) paid. */
   refundNote: string | null;
   /**
-   * The diver holds unspent package dives this trip could take (issue #1697,
-   * H-20260916-unconfirmed-identity-withhold-cost). Shown only while money is still to be taken: a fare already
+   * The diver holds unspent package dives this trip could take
+   * (H-20260916-unconfirmed-identity-withhold-cost). Shown only while money is still to be taken: a
+   * fare already
    * collected stands, so the line exists to be read before the cash.
    */
   packageNote?: string | null;

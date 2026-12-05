@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents, bookings, personRoles, waiverRecords } from "@/db/schema";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,
@@ -24,8 +24,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 // The real writer, wrapped so one test can make the trail refuse the line.
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 vi.mock("@/features/accounts/session", async () =>
@@ -33,13 +33,13 @@ vi.mock("@/features/accounts/session", async () =>
 );
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDiverActivity } = await import("@/db/operations");
+const { recordDiverActivity } = await import("@/db/platform/operations");
 const { showMedicalAnswersAction, showMedicalAlertOnRecordAction } = await import("./actions");
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Who read a diver's medical questionnaire** (issue #2157). The full
+ * **Who read a diver's medical questionnaire**. The full
  * answers leave the server only through "Show answers", which puts the
  * reader on the diver's trail first, and only for an owner or manager.
  */
@@ -183,7 +183,7 @@ describe("showMedicalAnswersAction", () => {
 });
 
 /**
- * **"Show the alert" on the signed record** (issue #2960): owner and manager
+ * **"Show the alert" on the signed record**: owner and manager
  * only, and each read on the diver's trail before the words leave the server.
  */
 describe("showMedicalAlertOnRecordAction", () => {

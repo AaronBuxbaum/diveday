@@ -7,7 +7,7 @@ import {
 } from "./nitrox-mod";
 
 /**
- * **Safety-adjacent: the nitrox MOD line on `/ready`** (loop 5, row 9). A
+ * **Safety-adjacent: the nitrox MOD line on `/ready`**. A
  * planning aid, never a fill authorization: it is derived from the mix and the
  * 1.4 ceiling here, never taken from a caller, rounds every figure toward the
  * surface, and shows only once a verified card backs a nitrox request.

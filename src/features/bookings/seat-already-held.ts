@@ -1,19 +1,19 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { bookingRecipient } from "@/db/booking-address";
+import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
-import { type NotificationProvider, recipientLocale } from "@/lib/notifications/index";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Tell the holder of a seat that the booking form was tried with their
- * address** (#2691). The form answers with a neutral page, so the answer goes
+ * address**. The form answers with a neutral page, so the answer goes
  * here: to the address that owns it, naming the seat that address already
  * holds.
  *
@@ -107,8 +107,8 @@ export async function heldSeatOnTrip(
 }
 
 /**
- * **Tell a party's lead that the party did not book** (#2691, Aaron's
- * 2026-10-24 decision). `createBookingParty` rolls back every seat when one
+ * **Tell a party's lead that the party did not book** (Aaron's 2026-10-24 decision).
+ * `createBookingParty` rolls back every seat when one
  * member already holds one, and the form answers with a neutral page that
  * names nobody, so the outcome goes to the lead's typed address instead, in
  * words that say neither which member nor that anyone holds a seat.

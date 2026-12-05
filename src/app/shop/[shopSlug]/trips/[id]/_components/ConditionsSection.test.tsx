@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
-import type { AutomatedMarineForecast } from "@/lib/marine-forecast";
+import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 import {
   ConditionsOutlook,
   ConditionsOutlookOnceAnswered,
@@ -123,7 +123,7 @@ describe("ConditionsSection — the automated outlook", () => {
 });
 
 /**
- * **Whose water the tide line is** (issue #1732). The turn it names is a
+ * **Whose water the tide line is**. The turn it names is a
  * height turn rather than slack (ADR 20260907's 2026-09-07 amendment), so a
  * captain who knows the water applies their own site lag to it — and cannot
  * without knowing the station. Until this the name reached one surface, the
@@ -177,7 +177,7 @@ describe("ConditionsSection — whose tide", () => {
 });
 
 /**
- * **The page streams the outlook in** (code review 2026-10-10, item 1): it
+ * **The page streams the outlook in**: it
  * hands the slot the provider calls still in flight, and the slot renders the
  * same outlook once both have answered.
  */

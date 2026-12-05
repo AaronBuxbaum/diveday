@@ -18,12 +18,12 @@ import {
   sql,
   sum,
 } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
-import { levelCardLevel } from "@/db/card-columns";
-import { fareCheckout, tipCheckout, tipNetCents } from "@/db/checkout-purpose";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
+import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
-import { queryAll } from "@/db/query-helpers";
+import { fareCheckout, tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   boats,
   bookingCheckoutBookings,
@@ -42,18 +42,18 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
-import { canViewShopReports } from "@/lib/authz";
-import type { MonthRef } from "@/lib/calendar";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import type { CertificationLevel } from "@/lib/certification-levels";
-import { nowDate } from "@/lib/clock";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { seatListPriceCents } from "@/lib/deposits";
-import { emptyParticipantCounts } from "@/lib/participant-types";
-import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "@/lib/zoned";
+import { canViewShopReports } from "@/lib/accounts/authz";
+import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { seatListPriceCents } from "@/lib/money/deposits";
+import type { MonthRef } from "@/lib/time/calendar";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDaysBounds, shopMonthBounds, wallTimeToUtc } from "@/lib/time/zoned";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import type { MonthlyReportInput, ReportTrip } from "./rules";
 
 /**
@@ -74,10 +74,10 @@ export async function canPersonViewShopReports(
 
 /**
  * Bookings whose seat earned: the status that holds a seat, and no other. A
- * checked-in diver's seat is still `booked`; arrival is the trail's (issue #2702).
+ * checked-in diver's seat is still `booked`; arrival is the trail's.
  *
  * **Not the roster set**, which is every non-cancelled booking and has included
- * a released `no_show` since the counter gained a writer for it (issue #1209) —
+ * a released `no_show` since the counter gained a writer for it —
  * a name the crew still account for over a seat the shop may already have sold
  * again. Kept as its own list rather than `seatHeld` on purpose: a
  * later change to what holds a seat against capacity should reach a revenue
@@ -93,11 +93,10 @@ const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
  * constant is safe: what is summed is `amount_cents`, and that column holds
  * **what the shop still has**, not what it once charged. A partial refund
  * lowers it by exactly the amount that went back (`applyOrderUpdate`,
- * src/db/orders.ts), so revenue subtracts the refunded money by arithmetic
+ * src/db/money/orders/), so revenue subtracts the refunded money by arithmetic
  * rather than by inferring it from a status word. Leaving the state out
  * instead would have taken the *retained* portion to zero as well — a shop
- * that handed back $30 of a $200 charge would have reported $0 for that seat
- * (issue #699).
+ * that handed back $30 of a $200 charge would have reported $0 for that seat.
  */
 const COLLECTED_PAYMENT_STATUSES = ["paid", "deposit_paid", "partly_refunded"] as const;
 
@@ -107,7 +106,7 @@ const COLLECTED_PAYMENT_STATUSES = ["paid", "deposit_paid", "partly_refunded"] a
  * which still offered seats and belong in the fill-rate denominator.
  */
 async function monthTripSpine(db: DbExecutor, shopId: string, where: SQL | undefined) {
-  // The hull and the kind of day ride along (fifth loop, item 26): which boat
+  // The hull and the kind of day ride along: which boat
   // and which trip kind earned the money is the owner's monthly question, and
   // both are names on the departure's own row, re-scoped to the shop.
   return (
@@ -152,7 +151,7 @@ type DepartureMoney = { gross: number; tax: number; passThrough: number };
 type MoneyRow = { tripId: string; total: unknown; tax?: unknown; passThrough?: unknown };
 
 /**
- * **Each departure's own net** (fifth loop, item 26): `getMonthlyReport`'s six
+ * **Each departure's own net**: `getMonthlyReport`'s six
  * booking-borne money reads, each grouped by departure, tallied per departure
  * and in total. The month is the departures' sum plus the money no departure
  * names (counter orders, imported history), so a ledger row's net and the
@@ -201,7 +200,7 @@ function tallyByDeparture(reads: {
 
 /**
  * Seats a partner's link brought on this window's live departures, as a count
- * (issue #1294; `getMonthlyReport` says why never the slug). None while partner
+ * (`getMonthlyReport` says why never the slug). None while partner
  * links are off (the Features page); the seats keep their source and count again
  * once the switch is back on.
  */
@@ -422,7 +421,7 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
  * Returns the raw per-trip rows and the revenue total; all the derived rates
  * live in the pure `summarizeMonth` (src/features/reports/reporting/rules.ts) so this file stays a
  * thin, timezone-agnostic query — the caller converts the shop-local month into
- * the UTC window with src/lib/zoned.ts.
+ * the UTC window with src/lib/time/zoned.ts.
  *
  * A cancelled trip keeps its departure time, capacity, and bookings (only its
  * `status` flips), so every aggregate here filters it out — the page reports on
@@ -440,13 +439,13 @@ export async function getMonthlyReport(
   options: { currency?: string; timeZone?: string } = {},
 ): Promise<MonthlyReportInput> {
   // **The rule for deleted departures, and why the money joins skip it**
-  // (issue #1932). The trip spine, the waiver count and the referral count
+  //. The trip spine, the waiver count and the referral count
   // carry `liveTrip()`; the seven money queries below (`baseRevenue`,
   // `recoveredDeposits`, `currentCheckoutTax`, `currentPassThrough`,
   // `invoiceRevenue`, `invoiceBookingAmounts`, `tipTotals`) join on this alone.
   // That is not a gap, and adding `liveTrip()` to them would filter against a
   // state the product cannot produce: every one of them reaches `trips`
-  // *through* `bookings`, and `deleteTrip` (src/db/trips-schedule.ts) refuses
+  // *through* `bookings`, and `deleteTrip` (src/db/trips/trips-schedule.ts) refuses
   // with `has_roster` any departure that has ever held a booking, cancelled
   // ones included, under a row lock. So a deleted departure has no payment, no
   // checkout, no invoice and no tip, and the month's revenue and its seats
@@ -495,7 +494,7 @@ export async function getMonthlyReport(
   // feeds `currentRevenueCents`, from which `taxCents` is subtracted once at
   // the end, so the tax has to be in it. This figure is the opposite — it is
   // subtracted from revenue, so carrying the tax into it takes the tax on the
-  // fee off a second time and under-states what the shop kept (issue #1019).
+  // fee off a second time and under-states what the shop kept.
   //
   // `settled - tax` is Stripe's own settled figure net of the tax it reported
   // on the same session, which is the pre-tax basis `totalCents` is already on.
@@ -634,7 +633,7 @@ export async function getMonthlyReport(
           // shop still holds, so the row's own figure is already net of what
           // went back, and dropping the status entirely would report a
           // part-refunded invoice as no revenue at all rather than as less of
-          // it (issue #699).
+          // it.
           inArray(orders.status, ["paid", "partly_refunded"]),
           gt(orders.amountPaidCents, 0),
           not(
@@ -813,7 +812,7 @@ export async function getMonthlyReport(
 
   const waiverByTrip = new Map(waiverRows.map((row) => [row.tripId, Number(row.waiverComplete)]));
 
-  // **Each departure's own net** (fifth loop, item 26): the six booking-borne reads
+  // **Each departure's own net**: the six booking-borne reads
   // above by departure, so a row's net and the month are one sum (`tallyByDeparture`).
   const { tripMoney, monthMoney, counterCents } = tallyByDeparture({
     baseRevenue,
@@ -1049,8 +1048,8 @@ export async function pagedMonthlyReportTrips(
  * How many crew were assigned to each of these trips — the number only, never
  * a cost. DiveDay does not know what a shop pays anybody, so a thin departure
  * that sailed with a full crew is visible here as a fact about staffing, not
- * an inference about money (issue #700). One batched query rather than one
- * per row, the same shape `courseCrewCountsByTrip` (src/db/course-crew-counts.ts) uses for
+ * an inference about money. One batched query rather than one
+ * per row, the same shape `courseCrewCountsByTrip` (src/db/training/course-crew-counts.ts) uses for
  * the identical N+1 reason.
  *
  * `trip_assignments` carries no `shop_id` of its own (CR-007) — proven here by
@@ -1074,10 +1073,10 @@ export async function crewCountsByTrip(
 }
 
 /**
- * **The year's money, month by month** (fourth UX review, item 25): one
+ * **The year's money, month by month**: one
  * month report per month of the shop's year that has begun, each over the
  * departures that left before `now`, so the current month reads "so far" and
- * nothing on the books is counted. The year is the season (issue #2657): a
+ * nothing on the books is counted. The year is the season: a
  * season that starts mid-month opens and closes on a part of that month. The
  * year CSV writes one row per entry; the year view sums them through
  * {@link getYearToDate} instead, one read.
@@ -1145,22 +1144,7 @@ export async function getYearToDate(
  * over the departures that sailed and the divers who boarded them, in the
  * shop's own zone.
  *
- * It is the month report's opposite in one respect and its twin in every
- * other: no money crosses this boundary at all. The year page draws from it,
- * the printed card draws from it, and with the shop's yes DiveDay's homepage
- * draws from it — two of the three leave the shop, so the figure a shop would
- * least like a stranger to read is not carried here rather than carried and
- * hidden downstream. `getMonthlyReport` above keeps the money and is untouched.
- *
- * Separate grouped queries rather than one wide join, for the reason
- * `getMonthlyReport` states: a bookings count and a seats sum in one grouped
- * select double-count across the join's fan-out.
- *
- * "Sailed" is the same hour of grace every other departure check allows —
- * `startsAt <= now - DEPARTURE_BUFFER_MS`, applied as the constant rather than
- * through `hasSailed` because the comparison happens in Postgres, so what
- * crosses is the offset and not the predicate (the same call
- * `find-my-booking.ts` makes).
+ * Why, at length: `docs/engineering/code-notes/features-reports-reporting-store.md`, "getShopYear".
  */
 export async function getShopYear(
   db: DbExecutor,
@@ -1195,7 +1179,7 @@ export async function getShopYear(
   const localDay = sql<string>`to_char(${trips.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD')`;
 
   const localMonth = sql<string>`to_char(${trips.startsAt} at time zone ${timeZone}::text, 'YYYY-MM')`;
-  // **Divers are people** (issue #2663): `countDistinct` on the person, as
+  // **Divers are people**: `countDistinct` on the person, as
   // `seasonScale` counts the home's season, so the year and the hundredth-diver
   // line agree. Seats aboard stay a count of bookings: they fill the strip.
   const seated = and(
@@ -1328,7 +1312,7 @@ export async function getShopYear(
   };
 }
 
-/** One weekday's booking lead time, in the shop's own zone (fifth loop, item 34). */
+/** One weekday's booking lead time, in the shop's own zone. */
 export type WeekdayLeadTime = {
   /** ISO weekday of the departure, 1 Monday to 7 Sunday. */
   isoWeekday: number;
@@ -1341,8 +1325,8 @@ export type WeekdayLeadTime = {
 };
 
 /**
- * **How far ahead each day's boats sell** (fifth loop, item 34; glossary
- * "Booking lead time"): every seat that held on a departure that sailed in
+ * **How far ahead each day's boats sell** (glossary "Booking lead time"): every seat that held on a
+ * departure that sailed in
  * `[startUtc, endUtc)`, its booking time joined to its departure time,
  * grouped by the departure's weekday in the shop's zone.
  *
@@ -1400,14 +1384,14 @@ export async function bookingLeadTimes(
     .sort((left, right) => left.isoWeekday - right.isoWeekday);
 }
 
-/** The cards this shop issued in a window, by level (fifth loop, item 32). */
+/** The cards this shop issued in a window, by level. */
 export type CertifiedHere = {
   total: number;
   byLevel: { level: CertificationLevel; count: number }[];
 };
 
 /**
- * **"Certifications issued here"** (fifth loop, item 32): the cards this shop's own
+ * **"Certifications issued here"**: the cards this shop's own
  * instructors issued (`issued_by_shop_at`, ADR
  * 20260824-shop-issued-certification-is-verified) in `[startUtc, endUtc)`,
  * anchored to the tap that issued them. A card since deleted is not counted:
@@ -1442,7 +1426,7 @@ export async function certifiedHere(
 export type CrewYear = { certified: number; daysAtSea: number };
 
 /**
- * **Each team member's year** (fifth loop, item 32): the cards they issued
+ * **Each team member's year**: the cards they issued
  * and the shop-local days they were on a departure that sailed, for the Team
  * cards. Days, not departures, the year view's own rule; a departure counts
  * once it has sailed (`DEPARTURE_BUFFER_MS`), and never a cancelled one.

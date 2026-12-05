@@ -24,7 +24,7 @@ export const shopCounterLock = (shopId: string): SQL =>
 /**
  * What every insert naming the shop holds until it commits: the foreign-key
  * check's `KEY SHARE`. A shop lock taken `for update` waits behind this; one
- * taken `for no key update` does not (fourth review, row 16).
+ * taken `for no key update` does not.
  */
 export const insertInFlight = (shopId: string): SQL =>
   sql`select id from shops where id = ${shopId} for key share`;

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import { shops, shopWhatsappAccounts } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import type { WhatsAppDeliveryEvent } from "./rules";
 import { readWhatsAppDeliveredUsage, recordWhatsAppDeliveredUsage } from "./store";

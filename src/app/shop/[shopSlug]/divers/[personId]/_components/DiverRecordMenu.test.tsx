@@ -19,7 +19,7 @@ const remove = {
 };
 
 /**
- * Download and delete are buried behind one "⋯" (Aaron, 2026-11-05): nothing
+ * Download and delete are buried behind one "⋯": nothing
  * of either shows until it is opened, and delete still asks first.
  */
 describe("the diver record menu", () => {

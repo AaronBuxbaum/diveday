@@ -6,14 +6,14 @@ import { useMapState } from "./use-map-reachable";
 
 /**
  * The map behind a drawn route (`RouteFrameMap`, the library's basemap held
- * still), shown only once the tile host has answered (UX review 2026-10-10,
- * item 20). Until then, and for good when it cannot be reached (no signal on a
+ * still), shown only once the tile host has answered. Until then, and for good when it cannot be
+ * reached (no signal on a
  * boat, a network that blocks the host), the frame stays invisible and the
  * route draws alone over the panel's own surface: no half-painted tiles under
  * the line. `invisible`, never
  * unmounted, so the frame's box and the route's percentages never move.
  *
- * **It says which of three it is** (`data-map-state`, issue #2013): `waiting`
+ * **It says which of three it is** (`data-map-state`): `waiting`
  * until the provider answers, `reachable`, or `failed` once the probe errors or
  * {@link MAP_GIVE_UP_MS} pass with no answer. A tile that cannot load paints
  * nothing and says nothing, so the probe's error and the timeout are the only

@@ -6,7 +6,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * **A held seat's paid gear follows the answer to "who is this?"**
  *
  * The checkout keeps a held seat's paid rental pieces on the booking, never on
- * the matched person's fit (dive-domain review of issue #2144). Once the desk
+ * the matched person's fit. Once the desk
  * answers, they belong on a fit: on "Same person" only when the staffer keeps
  * the offer ticked, since it rewrites a standing record; on "Different person"
  * always, since the record is brand new and the gear is the seat's own.
@@ -23,9 +23,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/bookings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/bookings")>();
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/bookings/bookings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return {
     ...actual,
     confirmBookingIdentity: vi.fn(),
@@ -35,18 +35,18 @@ vi.mock("@/db/bookings", async (importOriginal) => {
     getShopBookingTripId: vi.fn(async () => "33333333-3333-4333-8333-333333333333"),
   };
 });
-vi.mock("@/db/waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waiver-issue")>();
+vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
   return { ...actual, sendReleasesOnceIdentityKnown: vi.fn(async () => "not_needed") };
 });
-vi.mock("@/db/rental-fit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/rental-fit")>();
+vi.mock("@/db/gear/rental-fit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/gear/rental-fit")>();
   return { ...actual, applyPaidRentalKindsToFit: vi.fn(async () => true) };
 });
 
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings");
-const { applyPaidRentalKindsToFit } = await import("@/db/rental-fit");
+const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings/bookings");
+const { applyPaidRentalKindsToFit } = await import("@/db/gear/rental-fit");
 const { confirmDiverIdentityAction, splitDiverIdentityAction } = await import(
   "./roster-identity-actions"
 );

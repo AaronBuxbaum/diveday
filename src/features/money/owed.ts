@@ -1,5 +1,5 @@
 /**
- * **What the shop is owed** (fourth UX review, item 23): one figure for the
+ * **What the shop is owed**: one figure for the
  * weekly owner job of chasing money, on the Orders page and in the Monday
  * email's money block.
  *
@@ -19,9 +19,9 @@
  */
 import { and, count, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { owedSeatsAfterSailing } from "@/db/money/seat-payments";
+import { queryAll } from "@/db/platform/query-helpers";
 import { orders } from "@/db/schema/index";
-import { owedSeatsAfterSailing } from "@/db/seat-payments";
 
 export type Owed = {
   currency: string;

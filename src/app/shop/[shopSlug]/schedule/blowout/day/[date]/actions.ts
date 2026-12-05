@@ -2,18 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { canPersonCallDayBlowout, canPersonRefund } from "@/db/authz";
-import { callDayBlowout, listDayBlowoutDepartures } from "@/db/blowouts";
-import { recordTripActivity } from "@/db/operations";
+import { canPersonCallDayBlowout, canPersonRefund } from "@/db/accounts/authz";
+import { recordTripActivity } from "@/db/platform/operations";
+import { callDayBlowout, listDayBlowoutDepartures } from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
-import { trackEvent } from "@/lib/analytics";
-import { parseBlowoutPreferences } from "@/lib/blowout-preferences";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/day-blowout";
-import { log } from "@/lib/log";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
+import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/trips/day-blowout";
 
 /**
  * **One weather call for the selected departures of a day** (ADR

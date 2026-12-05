@@ -38,7 +38,7 @@ const TOO_LATE = "/shop/x/orders/1?notice=payment-undo-too-late";
 const urls = { leaveUrl: LEAVE, tooLateHref: TOO_LATE };
 
 /**
- * **Record payment** (market sheet 2026-10-22, item 6; issue #3030): cash and
+ * **Record payment** (market sheet 2026-10-22): cash and
  * the card machine are live on a demo shop too, the room charge is not
  * offered there, and a tap holds the payment eight seconds with Undo before
  * anything is recorded.

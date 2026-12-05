@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { WhatsAppConnectRefusal } from "@/db/whatsapp-accounts";
+import type { WhatsAppConnectRefusal } from "@/db/messages/whatsapp-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   canPersonManageMessagingSettings,
@@ -16,9 +16,9 @@ import { whatsAppSignupConfigFromEnvironment } from "@/features/messages/whatsap
 import { requestLocale } from "@/i18n/request";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
-import { secretKeyFromEnvironment } from "@/lib/secret-box";
-import type { NoticeCodeOf } from "@/lib/staff-notices";
+import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";
 import {
   completeWhatsAppSignupAction,
@@ -30,7 +30,7 @@ import { EmbeddedSignupButton } from "./EmbeddedSignupButton";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -42,14 +42,13 @@ export const metadata: Metadata = { title: "WhatsApp — DiveDay" };
 
 // Every key here is also a `whatsapp.notice.<code>` key in the staff bundle —
 // the banner below looks the words up by the code itself — so the two are
-// renamed together or the banner renders nothing (src/lib/staff-notices.ts).
+// renamed together or the banner renders nothing (src/lib/platform/staff-notices.ts).
 //
 // The `satisfies` is what makes a missing tone a `pnpm typecheck` failure
 // rather than a silent no-banner: `NoticeCodeOf` is the kebab spelling of the
 // action's own `Notice` union plus the snake_case refusals `src/db` answers
 // with, which reach here normalised. Both halves of the drift are compile
 // errors now — a code with no tone, and a tone for a code nothing can emit
-// (issue #1768).
 const NOTICE_TONE = {
   connected: "success",
   disconnected: "success",
@@ -126,7 +125,7 @@ export default async function WhatsAppSettingsPage({
           }`}
           // A refused connection has to interrupt rather than queue behind
           // whatever a screen reader is already reading — same tone→role rule
-          // as `noticeRole` (src/lib/staff-notices.ts), which this hand-rolled
+          // as `noticeRole` (src/lib/platform/staff-notices.ts), which this hand-rolled
           // banner predates.
           role={NOTICE_TONE[banner] === "danger" ? "alert" : "status"}
         >

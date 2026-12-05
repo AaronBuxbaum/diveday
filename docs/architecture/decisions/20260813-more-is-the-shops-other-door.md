@@ -5,7 +5,7 @@
 
 ## Context
 
-The destination registry (`src/lib/staff-destinations.ts`) holds nineteen places, and the staff
+The destination registry (`src/lib/platform/staff-destinations.ts`) holds nineteen places, and the staff
 nav rendered five of them: Today, Check-in, Divers, Board, Orders. Both `daily` and `setup` nav
 groups were empty, so the header's fully built "More" menu rendered nothing, and fourteen
 destinations were reachable only through ⌘K, a contextual door, or a card on a page you had to

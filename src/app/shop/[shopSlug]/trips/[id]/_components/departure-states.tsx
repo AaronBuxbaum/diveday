@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { readTripBlowout } from "@/db/blowouts";
+import { readTripBlowout } from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { waitForNavigationGate } from "@/features/platform/e2e-test-routes";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { uuidParam } from "@/lib/uuid";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { uuidParam } from "@/lib/platform/uuid";
 import { BlowoutPageBody } from "./blowout/BlowoutPageBody";
 import { blowoutTitleKey } from "./blowout/title";
 import { MedicalAlertsPacketSheet } from "./MedicalAlertsPacketSheet";
@@ -50,7 +50,8 @@ export async function departureStateOf(
  * The tab title: the departure's, or its state's. The blow-out's title says
  * whether it was called off, so it is read only behind `requireShopSurface`: a
  * title read before the tenant gate would tell a stranger whether a guessed
- * departure was called off (issue 1569). The paper pass is never indexed. The packet's title is a fixed English one, as the route's was.
+ * departure was called off. The paper pass is never indexed. The packet's title is a fixed English
+ * one, as the route's was.
  */
 export async function departureMetadata({
   params,

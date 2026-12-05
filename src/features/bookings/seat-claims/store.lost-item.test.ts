@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { lostItems } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { claimPartySeat, issuePartySeatClaims } from "./store";
@@ -15,8 +15,8 @@ import { claimPartySeat, issuePartySeatClaims } from "./store";
 const ctx = fileScopedShopContext();
 
 /**
- * **A claimed seat takes its found item with it** (review of #3809, third
- * path): the item copies its owner from the seat, so the claimant owns it and
+ * **A claimed seat takes its found item with it** (third path): the item copies its owner from the
+ * seat, so the claimant owns it and
  * a Tell sent to the placeholder is not a Tell to them.
  */
 describe("claimPartySeat and a found item on the seat", () => {

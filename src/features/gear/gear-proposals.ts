@@ -1,5 +1,5 @@
-import { gearServiceKeepsUnitBack, groupUnitsForSize } from "@/lib/gear";
-import { sizedRentalKindOfGearKind } from "@/lib/rentals";
+import { gearServiceKeepsUnitBack, groupUnitsForSize } from "@/lib/gear/gear";
+import { sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
 
 /**
  * One piece a diver wants this departure, as the proposal reads it.
@@ -28,17 +28,17 @@ export type ProposalUnit = {
    */
   serviceConcern?: boolean;
   /**
-   * A regulator the shop keeps for enriched air (`gear_items.nitrox_designated`,
-   * issue #2207). Only `true` counts; null is "not said".
+   * A regulator the shop keeps for enriched air (`gear_items.nitrox_designated`). Only `true`
+   * counts; null is "not said".
    */
   nitroxDesignated?: boolean | null;
-  /** A wetsuit's thickness in millimetres (`gear_items.thickness_mm`, issue #2206). */
+  /** A wetsuit's thickness in millimetres (`gear_items.thickness_mm`). */
   thicknessMm?: number | null;
 };
 
 /**
  * What the departure says that a proposal reads: the wetsuit the boat is
- * running today (`trips.wetsuit_thickness_mm`, issue #2206). Absent or null
+ * running today (`trips.wetsuit_thickness_mm`). Absent or null
  * is "not said", and then no wetsuit is proposed.
  */
 export type ProposalDeparture = { wetsuitThicknessMm?: number | null };
@@ -60,8 +60,8 @@ export function proposalKey(bookingId: string, kind: string): string {
 }
 
 /**
- * **A unit offered for every piece the register can answer on its own** (UX
- * audit 2026-10-07, item 9). The Gear tab was one "Pick a unit…" select per
+ * **A unit offered for every piece the register can answer on its own**. The Gear tab was one "Pick
+ * a unit…" select per
  * piece, 23 on a seeded departure, every morning. This proposes the obvious
  * pick so staff confirm instead of choose; the rows it cannot answer stay
  * open with their picker.
@@ -78,8 +78,8 @@ export function proposalKey(bookingId: string, kind: string): string {
  *   on file, or a size that is only a starting point (`sizeIsAStart`), is no
  *   proposal: those are the rows a person has to fit. Exact-size matching
  *   reads the size label only, so it says nothing of a suit's cut.
- * - **A wetsuit only when its thickness is the departure's too** (issue
- *   #2206; Aaron 2026-10-13): the size *and* `thicknessMm` both match the
+ * - **A wetsuit only when its thickness is the departure's too**: the size *and* `thicknessMm` both
+ * match the
  *   day's `wetsuitThicknessMm`. The day not saying, or the unit not saying,
  *   is no proposal: the L diver on a February wreck day is otherwise handed
  *   the first free L, which may be a 3 mm shorty on a 7 mm day.
@@ -88,7 +88,7 @@ export function proposalKey(bookingId: string, kind: string): string {
  *   somebody, and handing it over is a person's call.
  * - **Never weights.** Lead is bulk stock, not a tagged unit to choose.
  * - **A nitrox diver's regulator only from the shop's designated set, and an
- *   air diver's only from outside it** (`nitroxDesignated`, issue #2207).
+ *   air diver's only from outside it** (`nitroxDesignated`).
  *   None when that side has nothing free. The second half is the shop's own
  *   policy read back: a set kept for enriched air is kept off air fills,
  *   which is the point of keeping one, so DiveDay does not hand it to an air

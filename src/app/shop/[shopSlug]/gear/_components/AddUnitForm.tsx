@@ -13,8 +13,8 @@ import {
 import type { NoticeTone } from "@/components/ui/tone";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { GEAR_KIND_ORDER } from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { createGearItemAction } from "../actions";
 
 /**

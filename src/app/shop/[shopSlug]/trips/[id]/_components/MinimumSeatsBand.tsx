@@ -1,8 +1,8 @@
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
-import { type MinimumSeatsPolicy, minimumSeatsState } from "@/lib/minimum-seats";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { type MinimumSeatsPolicy, minimumSeatsState } from "@/lib/trips/minimum-seats";
 
 /**
  * Where a departure stands against the head count it needs to run.

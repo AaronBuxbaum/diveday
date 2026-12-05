@@ -63,7 +63,7 @@
  * had to be written quoted, and the quotes arrived at SES as part of the
  * address: every production email failed for an unknown stretch while dev, CI,
  * and the tests stayed green (issue #517). So those values moved into the code
- * that reads them, behind `src/lib/configured.ts`, and their variables survive
+ * that reads them, behind `src/lib/platform/configured.ts`, and their variables survive
  * only as overrides for a fork or a self-hosted instance: `override` rows,
  * which name the variable and go nowhere.
  *
@@ -192,7 +192,7 @@ export const ENV_GROUPS = [
       "connection used for schema migrations (`pnpm db:migrate`), since DDL over a",
       "transaction-mode pooler is unreliable; it falls back to DATABASE_URL.",
       "The three DATABASE_POOL_* values tune the request-time pool for load testing",
-      "or a different plan; each falls back to a default in src/lib/db-pool-config.ts.",
+      "or a different plan; each falls back to a default in src/lib/platform/db-pool-config.ts.",
     ],
     keys: [
       {
@@ -212,7 +212,7 @@ export const ENV_GROUPS = [
         key: "DATABASE_POOL_MAX",
         from: "manual",
         targets: VERCEL,
-        absent: "the pool size is src/lib/db-pool-config.ts's default",
+        absent: "the pool size is src/lib/platform/db-pool-config.ts's default",
       },
       {
         key: "DATABASE_POOL_IDLE_TIMEOUT_MS",
@@ -241,9 +241,9 @@ export const ENV_GROUPS = [
     seam: null,
     doc: [
       "Dedicated signing keys for three bearer-token families, each optional. Unset,",
-      "recap links (src/lib/recap-links.ts) and buddy links (src/features/bookings/buddy-tokens.ts)",
+      "recap links (src/lib/after-the-dive/recap-links.ts) and buddy links (src/features/bookings/buddy-tokens.ts)",
       "sign with a key derived from AUTH_SECRET, and the waiver integrity seal",
-      "(src/lib/waiver-integrity.ts) signs with AUTH_SECRET itself. So rotating",
+      "(src/lib/waivers/waiver-integrity.ts) signs with AUTH_SECRET itself. So rotating",
       "AUTH_SECRET with these unset breaks every recap and buddy link in flight and",
       "makes every sealed waiver verify as invalid. Setting or changing one later has",
       "the same effect on what it signs. Waiver/course evidence can retain its original",
@@ -292,7 +292,7 @@ export const ENV_GROUPS = [
     seam: null,
     doc: [
       "Booking links (readiness, confirm, claim, handoff, course forms) are the row",
-      "id plus an HMAC tag (src/lib/booking-link-token.ts, ADR",
+      "id plus an HMAC tag (src/lib/bookings/booking-link-token.ts, ADR",
       "20261104-derived-booking-link-tokens). Each value is v<n>:<secret>, n from 2 to 9,",
       "the secret at least 32 bytes and never AUTH_SECRET itself; unset, links sign as",
       "version 1 under a key derived from AUTH_SECRET. To rotate, move the current value",
@@ -353,7 +353,7 @@ export const ENV_GROUPS = [
         key: "SES_FROM_EMAIL",
         from: "override",
         targets: NOWHERE,
-        absent: "mail is sent from the sender compiled into src/lib/configured.ts",
+        absent: "mail is sent from the sender compiled into src/lib/platform/configured.ts",
       },
     ],
   },
@@ -370,7 +370,7 @@ export const ENV_GROUPS = [
         from: "manual",
         targets: LOCAL_AND_VERCEL,
         absent:
-          "both alerts go to the ALERT_EMAIL mailbox in src/lib/platform-mail.ts, which is the right answer for every deployment that *is* DiveDay. Only a fork, a staging deploy, or a self-hosted instance has one to set",
+          "both alerts go to the ALERT_EMAIL mailbox in src/lib/platform/platform-mail.ts, which is the right answer for every deployment that *is* DiveDay. Only a fork, a staging deploy, or a self-hosted instance has one to set",
       },
     ],
   },
@@ -422,7 +422,7 @@ export const ENV_GROUPS = [
     seam: null,
     doc: [
       "The demo sign-in switch (ADR 20260724-per-visitor-demo-shops; read in",
-      "src/lib/demo-bypass.ts). Unset, the shared demo password signs in to a demo",
+      "src/lib/demo/demo-bypass.ts). Unset, the shared demo password signs in to a demo",
       "shop's staff accounts, and only a demo shop's. `off` turns that off for a",
       "deployment that should never have a demo tenant (a self-hosted install, a",
       "compliance-scoped environment); `on` turns it back on. Anything else is read",
@@ -512,7 +512,7 @@ export const ENV_GROUPS = [
       "secret key -- once a shop completes OAuth this key acts on its behalf via a",
       "Stripe-Account header, so no per-shop credential is stored.",
       "The Connect client id that pairs with this key is compiled in",
-      "(CONNECT_CLIENT_ID in src/lib/payments/connect.ts) rather than deployed;",
+      "(CONNECT_CLIENT_ID in src/lib/money/payments/connect.ts) rather than deployed;",
       "register the /api/stripe/connect/callback URL on DiveDay's own origin there as",
       "the single redirect URL for every shop. STRIPE_WEBHOOK_SECRET signs /api/webhooks/stripe,",
       'configured against that URL with "listen to events on Connected accounts"',
@@ -544,7 +544,8 @@ export const ENV_GROUPS = [
         key: "STRIPE_CONNECT_CLIENT_ID",
         from: "override",
         targets: NOWHERE,
-        absent: "Connect onboarding uses the client id compiled into src/lib/configured.ts",
+        absent:
+          "Connect onboarding uses the client id compiled into src/lib/platform/configured.ts",
       },
     ],
   },
@@ -874,7 +875,7 @@ export const ENV_GROUPS = [
     seam: "cloudwatch-logs",
     doc: [
       "Structured-log shipping to CloudWatch Logs (ADR 20260806-cloudwatch-log-shipping,",
-      "docs/engineering/cloudwatch-observability-runbook.md). Every line src/lib/log.ts",
+      "docs/engineering/cloudwatch-observability-runbook.md). Every line src/lib/platform/log.ts",
       "already writes to stdout is also buffered and sent to CLOUDWATCH_LOG_GROUP,",
       "where it stays queryable for a month and where the metric filters in",
       "infra/lib/observability.ts count the codes worth alarming on. Its own IAM user",
@@ -958,7 +959,7 @@ export const ENV_GROUPS = [
     seam: "arcgis",
     doc: [
       "ArcGIS location services -- the maps' place names drawn as sharp vector text",
-      "(src/lib/basemap.ts). NEXT_PUBLIC_ because the browser sends it with every",
+      "(src/lib/sites/basemap.ts). NEXT_PUBLIC_ because the browser sends it with every",
       "label request; restrict the key to DiveDay's domains in the ArcGIS dashboard.",
       "Vercel needs it in Production and Preview: a preview build inlines it too.",
     ],
@@ -997,7 +998,7 @@ export const ENV_GROUPS = [
       "Provider usage guardrails (ADR 20260806-provider-usage-guardrails,",
       "docs/engineering/cost-guardrails-runbook.md). GET /api/cron/usage polls Vercel's",
       "and Neon's own usage APIs daily and emails ALERT_EMAIL when a ceiling in",
-      "src/lib/cost-guardrails.ts is approached. Alert-only: nothing is ever disabled",
+      "src/lib/platform/cost-guardrails.ts is approached. Alert-only: nothing is ever disabled",
       "or throttled. Prefixed USAGE_ rather than VERCEL_/NEON_ because VERCEL_ is the",
       "namespace Vercel injects its own system variables into.",
       "",
@@ -1125,7 +1126,7 @@ export const ENV_GROUPS = [
         // allowlists derive from this single value (the CSP img-src in
         // src/features/platform/content-security-policy.ts, the image-optimizer patterns in
         // next.config.ts, and isManagedStorageUrl in
-        // src/lib/storage/blob-host.ts), and media URLs are stored absolute, so
+        // src/lib/platform/storage/blob-host.ts), and media URLs are stored absolute, so
         // changing it strands every row written before the change.
       },
     ],
@@ -1345,7 +1346,8 @@ export const ENV_GROUPS = [
         from: "harness",
         targets: NOWHERE,
         forbiddenInProduction: true,
-        absent: "the clock is the real one; src/lib/clock.ts refuses a frozen clock in production",
+        absent:
+          "the clock is the real one; src/lib/time/clock.ts refuses a frozen clock in production",
       },
       {
         key: "DIVEDAY_DISABLE_EXTERNAL_HTTP",
@@ -1415,7 +1417,7 @@ export const ENV_GROUPS = [
   {
     seam: null,
     doc: [
-      "DiveDay's public origin. Compiled into src/lib/configured.ts; the variable is",
+      "DiveDay's public origin. Compiled into src/lib/platform/configured.ts; the variable is",
       "an override for a fork or a self-hosted instance.",
     ],
     keys: [
@@ -1423,7 +1425,7 @@ export const ENV_GROUPS = [
         key: "APP_HOST",
         from: "override",
         targets: NOWHERE,
-        absent: "links and redirects use the origin compiled into src/lib/configured.ts",
+        absent: "links and redirects use the origin compiled into src/lib/platform/configured.ts",
       },
     ],
   },

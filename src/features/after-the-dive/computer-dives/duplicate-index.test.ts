@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { createDuplicateIndex } from "./duplicate-index";
 
 const dive = (over: Record<string, unknown>) =>

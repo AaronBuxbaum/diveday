@@ -1,4 +1,4 @@
-import { formatCalendarDate } from "../src/lib/calendar-date";
+import { formatCalendarDate } from "../src/lib/time/calendar-date";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {

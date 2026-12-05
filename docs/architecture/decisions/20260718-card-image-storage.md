@@ -13,7 +13,7 @@ paste-a-URL path.
 
 ## Decision
 
-- **A provider seam, mirroring the notification seam.** `src/lib/storage/` defines an
+- **A provider seam, mirroring the notification seam.** `src/lib/platform/storage/` defines an
   `ImageStorageProvider` with one `upload` method and a single `storeCardImage` entry point that
   validates content-type and size (≤5 MB, image/* only) before touching any provider.
 - **Vercel Blob is the provider**, matching the hosting choice — implemented over its documented

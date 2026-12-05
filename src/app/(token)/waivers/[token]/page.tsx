@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { DeadLink } from "@/components/DeadLink";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { getTripDiveSitesPeek } from "@/db/trips";
-import { getBookingTripId } from "@/db/waiver-signing";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getTripDiveSitesPeek } from "@/db/trips/trips";
+import { getBookingTripId } from "@/db/waivers/waiver-signing";
 import {
   closedCounterCode,
   doorNeedsDeskGuardian,
@@ -11,11 +11,11 @@ import {
   signedElsewhereShop,
   staleWaiverRecordForToken,
   waiverLinkDoor,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { autosaveWaiverDraftAction, completeWaiverAction, saveWaiverDraftAction } from "./actions";
 import { completedMedicalState } from "./completed-medical-state";
 import { counterDevice } from "./counter-device";
@@ -71,7 +71,7 @@ export default async function WaiverPage({
   // device alone for those branches.
   const anonT = diverTranslator(await requestLocale());
   // A counter link (a seat's QR, or Copy link on a release with no seat), or
-  // a release link mailed for a release with no seat (issue #3983). Nothing
+  // a release link mailed for a release with no seat. Nothing
   // else opens here: a seat's release is signed in its holder's thread.
   const door = await waiverLinkDoor(db, token, { device: await counterDevice() });
   const state = door ? await getWaiverForToken(db, door.key) : { state: "unavailable" as const };
@@ -79,7 +79,7 @@ export default async function WaiverPage({
 
   if (state.state === "unavailable") {
     // A Sign through this link found its release signed through another door
-    // (issue #4044): what was entered was not saved, and the card says so and
+    //: what was entered was not saved, and the card says so and
     // names the shop, never the release.
     const signedElsewhere = error === "signed" ? await signedElsewhereShop(db, token) : null;
     const signedShop = signedElsewhere ? await getShopById(db, signedElsewhere.shopId) : null;
@@ -100,7 +100,7 @@ export default async function WaiverPage({
       return <ExpiredLink token={token} shop={staleShop} t={staleT} sent={sent} />;
     }
     // A counter code that ran out or was replaced: its way on is a fresh code
-    // from the staff, so the card says that and names the shop (issue #3985).
+    // from the staff, so the card says that and names the shop.
     const closed = await closedCounterCode(db, token);
     const closedShop = closed ? await getShopById(db, closed.shopId) : null;
     if (closedShop) {
@@ -126,7 +126,7 @@ export default async function WaiverPage({
   if (state.state === "completed") {
     // A diver revisiting their own still-live link after a physician cleared
     // them was told a doctor still had to confirm — one surface saying "held"
-    // while every staff surface said cleared (issue #1252, security review N1).
+    // while every staff surface said cleared.
     const needsReview = isUnresolvedMedicalHold(state.record);
     const bookingId = state.record.bookingId;
     const bookingTripId = bookingId
@@ -146,7 +146,7 @@ export default async function WaiverPage({
         // just entered was not saved, and the receipt says so.
         notSaved={counter && error === "signed"}
         medicalState={completedMedicalState(state.record)}
-        // A waiver link opens no thread (issue #2743): a seat's release is on
+        // A waiver link opens no thread: a seat's release is on
         // the holder's own link, and so is its doctor's page; a counter QR's
         // is printed at the desk.
         showPrepHelp={false}
@@ -158,8 +158,8 @@ export default async function WaiverPage({
     );
   }
 
-  // A minor on a door the desk never vouched a guardian for (#4003), or on a
-  // mailed link to a contact a party's lead typed (#4019): Sign would refuse,
+  // A minor on a door the desk never vouched a guardian for, or on a
+  // mailed link to a contact a party's lead typed: Sign would refuse,
   // so the page says why before anyone fills it in.
   if (
     (door?.door === "counter" || door?.door === "release") &&
@@ -170,7 +170,7 @@ export default async function WaiverPage({
   return waiverSigningForm({
     db,
     record: state.record,
-    // Only the draft saved through this door comes back to it (issues #4008, #4130).
+    // Only the draft saved through this door comes back to it.
     draft: state.draft,
     shop,
     locale,
@@ -179,7 +179,7 @@ export default async function WaiverPage({
     completeAction: completeWaiverAction.bind(null, token),
     saveAction: saveWaiverDraftAction.bind(null, token),
     // A release link says how long it works; a counter link lasts the day
-    // and says its time only in its last hour (issue #4064).
+    // and says its time only in its last hour.
     linkExpiresAt: door?.door === "release" ? door.key.expiresAt : null,
     // The counter QR can be read by any camera, so it never shows the medical
     // answers the diver saved in their own thread (security review S2); it
@@ -187,11 +187,11 @@ export default async function WaiverPage({
     // (issue #4064: any phone opens it), so a refused Sign or a Save never
     // blanks the questionnaire on the phone that typed it (dock B1).
     // A release link likewise prefills only what was saved through itself:
-    // never a counter phone's answers, and never an old link's (issue #3983);
-    // `state.draft` is this link's own and no other door's (issue #4130).
+    // never a counter phone's answers, and never an old link's;
+    // `state.draft` is this link's own and no other door's.
     prefillMedical: door !== null && (door.door !== "counter" || door.ownDevice),
     // A counter QR's time left, said in its last hour, and its answers saved on each
-    // step, so the record holds them when it runs out (issue #3985); a fresh
+    // step, so the record holds them when it runs out; a fresh
     // code never shows the medical answers saved through this one (S2).
     counter:
       door?.door === "counter"

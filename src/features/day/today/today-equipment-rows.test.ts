@@ -1,12 +1,13 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createStaffCredential } from "@/db/accounts/staff-credentials";
 import {
   createGearItem,
   recordGearService,
   reserveGearUnit,
   returnGearReservation,
-} from "@/db/gear";
-import { recordRentalFit } from "@/db/rental-fit";
+} from "@/db/gear/gear";
+import { recordRentalFit } from "@/db/gear/rental-fit";
 import {
   boats as boatsTable,
   bookings as bookingsTable,
@@ -14,9 +15,8 @@ import {
   trips as tripsTable,
   workOrders as workOrdersTable,
 } from "@/db/schema";
-import { createStaffCredential } from "@/db/staff-credentials";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { shopClock } from "@/features/day/shop-clock";
 import {
@@ -25,8 +25,12 @@ import {
   setWorkOrderStatus,
 } from "@/features/gear/work-orders";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, formatCalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate, nowMs } from "@/lib/clock";
+import {
+  calendarDateInTimezone,
+  formatCalendarDate,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ACTION_KIND_META, type TodayAction } from "./today";
 import { pushEquipmentRows } from "./today-equipment-rows";
@@ -366,7 +370,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     );
     const rows = work.actions.filter((action) => action.kind === "gear_due_back");
     // One row for every return today, naming people and never the units,
-    // and opening the Rentals list (Aaron, 2026-10-09).
+    // and opening the Rentals list.
     expect(rows).toHaveLength(1);
     const [row] = rows;
     expect(row).toMatchObject({ id: "gear-due-back", detail: "Gear due back today." });

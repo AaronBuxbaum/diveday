@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ConnectivityStatus } from "@/components/ConnectivityStatus";
 import type { getTodayWork } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 
 type NextDeparture = NonNullable<Awaited<ReturnType<typeof getTodayWork>>["nextDeparture"]>;
 
@@ -31,7 +31,7 @@ export function TodayHeaderNotes({
 }) {
   return (
     <>
-      {/* First run says nothing here (UX review 2026-10-10, item 29): the
+      {/* First run says nothing here: the
             checklist below counts what is left, and its share row carries the
             address as a copy control rather than a URL printed in prose. */}
       {/* A day with no boats answers its follow-up question right here. */}
@@ -72,7 +72,7 @@ export function TodayHeaderNotes({
                 from the server every render — the boat has an encrypted device
                 copy, this does not — so a dropped signal means the counts, the
                 crew line and the blocked names are whatever they were when the
-                signal went (issue #819). */}
+                signal went. */}
       <ConnectivityStatus
         offlineLabel={t("shopHome.offlineLabel")}
         onlyWhenOffline

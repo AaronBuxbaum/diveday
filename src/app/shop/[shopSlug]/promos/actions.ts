@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManagePaymentSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   createShopPromoCode,
@@ -9,14 +9,14 @@ import {
   getShopPromoCodeById,
   retryShopPromoCode,
   setShopPromoEnabled,
-} from "@/db/shop-promos";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+} from "@/db/money/shop-promos";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money/money";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * Promo codes discount real money on the shop's own Stripe account, so they
@@ -33,7 +33,7 @@ async function requirePromoManager() {
   );
   // `shopPath`, not a template: the slug rides in on the session but is still
   // an ordinary string being spliced into a redirect target, and every segment
-  // it builds is escaped (src/lib/staff-notices.ts).
+  // it builds is escaped (src/lib/platform/staff-notices.ts).
   const promos = shopPath(session.user.shopSlug, "promos");
   if (!allowed) revalidateAndRedirect(promos, noticeUrl(promos, "not-authorized"));
   // Promo codes switched off (the Features page): the codes section is gone,

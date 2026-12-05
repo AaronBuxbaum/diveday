@@ -50,7 +50,7 @@ the silent fork becomes a refusal.
 
 The file-backed branch of `init()` takes an exclusive lock on the data directory before
 constructing the `PGlite` client — before, because after it there is already a second copy of the
-database in memory. `src/db/data-dir-lock.ts` holds the mechanism.
+database in memory. `src/db/platform/data-dir-lock.ts` holds the mechanism.
 
 **The claim is the filename, and no process ever writes to another's.** Each opener creates
 `<dataDir>/.diveday-lock.<pid>.<since>` and *then* reads the directory: if any other entry names a

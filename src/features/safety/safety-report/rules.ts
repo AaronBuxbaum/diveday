@@ -1,22 +1,22 @@
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  isCalendarDateExpired,
-  isValidCalendarDate,
-} from "@/lib/calendar-date";
-import type { CrewCredentialSnapshot } from "@/lib/crew-credential-snapshot";
+  inAfterDivePopulation,
+  isAccountedForAfterDive,
+  type RollCallState,
+} from "@/lib/boarding/roll-call-population";
+import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
 import {
   isCredentialedRole,
   lastDayOfDeparture,
   rolesMissingCredential,
   type TripCrewRole,
-} from "@/lib/crew-roles";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+} from "@/lib/crew-and-boats/crew-roles";
 import {
-  inAfterDivePopulation,
-  isAccountedForAfterDive,
-  type RollCallState,
-} from "@/lib/roll-call-population";
+  type CalendarDate,
+  calendarDateInTimezone,
+  isCalendarDateExpired,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
 
 /**
  * **The month's safety, read from what the shop already records** (the
@@ -244,7 +244,7 @@ export function rollCallClosure(
  * The credential kinds a person had lapsed on `divesOn`: every record of the
  * kind carries a real renewal date before that day. One current record of a
  * kind is enough, and a record with no date says nothing — the same reading
- * `lapsedRungs` makes for the supervision ratio (src/lib/crew-roles.ts).
+ * `lapsedRungs` makes for the supervision ratio (src/lib/crew-and-boats/crew-roles.ts).
  */
 export function lapsedCredentialKinds(
   credentials: readonly SafetyCredential[],
@@ -270,8 +270,8 @@ export function lapsedCredentialKinds(
 }
 
 /**
- * Whether a crew member's recorded credentials answer the job they sailed as
- * (issue #2548). The job is the per-trip role when the roster names one, else
+ * Whether a crew member's recorded credentials answer the job they sailed as.
+ * The job is the per-trip role when the roster names one, else
  * the standing roles they hold in the shop; a person with several standing
  * roles and no named job is answered when any one of them is. A job no
  * credential can answer (a deckhand, an owner aboard) is answered by anything

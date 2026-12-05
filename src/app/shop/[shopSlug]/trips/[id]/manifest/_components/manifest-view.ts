@@ -1,9 +1,9 @@
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import type { requireShopSurface } from "@/features/accounts/session";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
+import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
+import { nowDate } from "@/lib/time/clock";
 import type { ManifestActionContext } from "../actions";
 import { bindManifestActions } from "./bound-actions";
 import { buddyBuilderView } from "./buddy-builder-view";
@@ -50,9 +50,9 @@ export async function readManifestView({
   tripId: string;
   requestedCheckpoint?: string;
   buddyError?: string;
-  /** Set when several departures share one document (`src/lib/element-id.ts`). */
+  /** Set when several departures share one document (`src/lib/trips/element-id.ts`). */
   idPrefix?: string;
-  /** Only from "Print with medical alerts" (issue #2990), which recorded the print first. */
+  /** Only from "Print with medical alerts", which recorded the print first. */
   printedMedicalAlerts?: PrintedMedicalAlerts;
   locale: string;
   t: StaffTranslator;

@@ -2,21 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Toast } from "@/components/Toast";
-import { nowMs } from "@/lib/clock";
 import {
   beginOfflineTenantVerificationRound,
   primeOfflineManifestShell,
   purgeOfflineManifestsExceptShop,
   saveOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
-} from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 
 // Matches the single-trip cadence in OfflineManifestManager (ADR
 // 20260726-shopwide-offline-manifest-priming). Failures stay silent: the next
@@ -67,7 +67,7 @@ async function aloneAcrossTabs(fn: () => Promise<void>) {
 
 /**
  * The shortest gap between a finished save and the next one that a tab becoming visible or the
- * network returning may start (#4392). A staffer who unlocks a phone many times an hour used to
+ * network returning may start. A staffer who unlocks a phone many times an hour used to
  * start a full build of every departure in the window each time. The mount run and the interval
  * ignore it, and the freshness label on the copy still shows its true age.
  */

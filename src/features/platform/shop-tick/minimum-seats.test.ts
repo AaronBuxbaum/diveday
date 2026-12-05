@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { notificationDeliveries, notificationSendQueue, people } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import type { Notification } from "@/lib/notifications";
+import { createTrip } from "@/db/trips/trips";
+import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 

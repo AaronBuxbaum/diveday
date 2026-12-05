@@ -7,8 +7,8 @@
 import type { Page } from "@playwright/test";
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
-import { type FeaturePageSlug, featurePagePath } from "../src/lib/feature-pages";
-import { publicFindMyBookingPath } from "../src/lib/public-routes";
+import { type FeaturePageSlug, featurePagePath } from "../src/lib/public-site/feature-pages";
+import { publicFindMyBookingPath } from "../src/lib/public-site/public-routes";
 import { enrollSignInChallenge, startSignInChallenge } from "./auth-challenge";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openNewGuestForm } from "./helpers";
@@ -825,7 +825,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "switching-smartwaiver", scheme);
       });
 
-      // The twelve feature pages (`src/lib/feature-pages.ts`, H-20261005-public-pages-sell). One
+      // The twelve feature pages (`src/lib/public-site/feature-pages.ts`, H-20261005-public-pages-sell). One
       // template draws them all, so what differs from page to page is the copy
       // and the screen each one draws (`src/components/MarketingFeatureScreens.tsx`
       // and the three older drawings it reuses). Every page is captured because

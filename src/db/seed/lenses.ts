@@ -1,12 +1,12 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { tripLenses, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { lensSlugFrom } from "@/lib/trip-lenses";
+import { nowDate } from "@/lib/time/clock";
+import { lensSlugFrom } from "@/lib/trips/trip-lenses";
 
 /**
  * **The demo shop's trip tags** — ADR
- * 20260904-reef-all-the-way-down, decision 2 (issue #1162).
+ * 20260904-reef-all-the-way-down, decision 2.
  *
  * Six words in the order the canvas draws its rail, which is also the order
  * `listTripLenses` reads them: a lens has no `position` column, and insertion
@@ -66,7 +66,7 @@ const LENS_BY_TRIP_TITLE: Record<string, (typeof DEMO_LENSES)[number]> = {
   "Peak Performance Buoyancy — weekend": "Small life & cameras",
   // Every other departure that takes money in the demo's month, so Reports'
   // "By kind of trip" adds up to the departures rather than to "Other"
-  // (market sheet 2026-10-22, item 2). The sailed back-fill takes its word
+  // (market sheet 2026-10-22). The sailed back-fill takes its word
   // from `sailedTripShape` (`history.ts`).
   "Dawn Two-Tank — Molasses Reef": "Easygoing reef",
   "Two-Tank Reef — Benwood & Elbow": "Easygoing reef",

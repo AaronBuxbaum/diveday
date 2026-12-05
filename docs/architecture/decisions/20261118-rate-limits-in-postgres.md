@@ -6,7 +6,7 @@
 
 ## Context
 
-The limiter (`src/lib/rate-limit.ts`) needs one counter all serverless instances share, or a limit
+The limiter (`src/lib/platform/rate-limit.ts`) needs one counter all serverless instances share, or a limit
 is multiplied by however many instances are warm. ADR 20260801 added Upstash Redis for that: a
 third-party service, two env vars, a production deploy gate, a monthly bill, and an outage mode
 of its own. Rate limiting was the only thing that used it. Aaron asked (2026-11-18) why a second

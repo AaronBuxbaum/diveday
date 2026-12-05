@@ -56,7 +56,7 @@ const THREAD_LOADING = THREAD_PAGES.filter(
 /**
  * Pages whose shell lives in an extracted module: the readiness masthead, and
  * the waiver form the waiver link and the diver's own thread both draw, and
- * the doctor's page on the thread (issue #2743).
+ * the doctor's page on the thread.
  */
 const SHELL_OWNER: Record<string, string> = {
   "app/(token)/ready/[token]/page.tsx": "app/(token)/ready/[token]/_components/ReadyMasthead.tsx",
@@ -332,7 +332,7 @@ describe("the terminal outcomes are flat", () => {
     done.unmount();
     const expired = render(<ExpiredLinkCard title="Expired" text="Ask the shop." />);
     // The one coral on a shopless dead link is the brand's own stop in the
-    // DiveDay lockup above it (UX audit #28), the same lockup the sign-in door
+    // DiveDay lockup above it, the same lockup the sign-in door
     // wears: identity, not a moment spent on furniture. Nothing else carries it.
     const main = expired.container.querySelector("main");
     const lockup = main?.firstElementChild;

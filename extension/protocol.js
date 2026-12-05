@@ -1,5 +1,5 @@
 // The wire format between the DiveDay app and this extension. The app's copy
-// is src/lib/cert-check-extension.ts; src/lib/cert-check-extension.test.ts
+// is src/lib/certifications/cert-check-extension.ts; src/lib/certifications/cert-check-extension.test.ts
 // fails if the two drift.
 globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   VERSION: "1.8.0",
@@ -26,9 +26,9 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   // is handed it, since an injected function sees nothing outside itself).
   SIGN_IN_PATH: "log-?in|sign-?in|sign-?up|register|account|auth|profile",
   // How the DiveDay server reads a DiveChek record (DIVECHEK_RECORD in
-  // src/lib/agency-check/): the excerpt (fill.js) ends each record of the
+  // src/lib/certifications/agency-check/): the excerpt (fill.js) ends each record of the
   // diver's where the server ends it, so no neighbour's line comes back.
-  // src/lib/cert-check-extension-excerpt.test.ts fails if the two drift.
+  // src/lib/certifications/cert-check-extension-excerpt.test.ts fails if the two drift.
   DIVECHEK_RECORD: {
     recordLines: 4,
     dates: "mdy",
@@ -190,7 +190,7 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   },
   // The only words a page-shape report may carry (shape.js): a form's own
   // vocabulary. Every other word becomes "_", so no name, date or number on
-  // the page can leave it. The app's copy is src/lib/page-shape.ts.
+  // the page can leave it. The app's copy is src/lib/certifications/page-shape.ts.
   PAGE_SHAPE_WORDS: [
     "a",
     "about",

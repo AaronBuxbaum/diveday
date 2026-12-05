@@ -14,7 +14,7 @@ channel for divers who read a text but not email. This ADR adds the texting seam
 
 ## Decision
 
-- **One texting provider seam, Twilio, fetch-based.** `src/lib/notifications/sms.ts` exposes
+- **One texting provider seam, Twilio, fetch-based.** `src/lib/messages/notifications/sms.ts` exposes
   `SmsProvider.send({ channel, to, body })` with `channel` of `sms` or `whatsapp`, and
   `notifySms()`/`smsProviderFromEnvironment()` as the entry points — the exact shape as the Resend
   and Stripe seams, so it needs no new runtime dependency. WhatsApp is the same Twilio Messages call

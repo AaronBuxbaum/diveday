@@ -1,21 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { arrivalDockCallLine } from "@/components/arrival-card-facts";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
-import { getBookingPickupTime } from "@/db/bookings";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { getBookingPickupTime } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
-import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { getTripWithBooked, listTripScheduleDays } from "@/db/trips/trips";
 import { arrivalCardDocument, escapeHtml } from "@/features/boarding/arrival-card-document";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { courseDaysForMeetings } from "@/lib/courses";
-import { formatShortDate, formatTime, formatTimeRangeTz } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { publicTripPath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { type ShopAddressParts, shopAddressLines } from "@/lib/shop-address";
-import { uuidParam } from "@/lib/uuid";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { uuidParam } from "@/lib/platform/uuid";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { type ShopAddressParts, shopAddressLines } from "@/lib/shop-setup/shop-address";
+import { formatShortDate, formatTime, formatTimeRangeTz } from "@/lib/time/format";
+import { courseDaysForMeetings } from "@/lib/training/courses";
 
 /**
  * A deliberately boring HTML download: it is a saved post-booking place card,
@@ -100,7 +100,7 @@ export async function GET(
   const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl() ?? request.url).toString();
   const support = [shop.contactPhone, shop.contactEmail].filter(Boolean).join(" · ");
   // The "be at the dock by" line `/ready` gives, on the paper a diver has at
-  // the dock (issue #2034) — omitted, as there, for a diver being collected
+  // the dock — omitted, as there, for a diver being collected
   // from their hotel, and when the shop asks for no lead time.
   const pickupTime = await getBookingPickupTime(db, shop.id, capability.bookingId);
   const courseSession = trip.courseId !== null;

@@ -2,14 +2,14 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill, PriceField } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents } from "@/lib/format";
-import { minorToMajor } from "@/lib/money";
-import { MANUAL_PAYMENT_METHODS } from "@/lib/payment-marks";
+import { minorToMajor } from "@/lib/money/money";
+import { MANUAL_PAYMENT_METHODS } from "@/lib/money/payment-marks";
+import { formatMoneyCents } from "@/lib/time/format";
 import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
 import type { PartyPreview } from "./roster-model";
 
 /**
- * **Mark the party paid** (issue #2605): one cash payment for a whole party,
+ * **Mark the party paid**: one cash payment for a whole party,
  * on the lead's seat, instead of one mark per seat with the split done by hand.
  *
  * Two steps, both answered by the server. The first form sends the amount and

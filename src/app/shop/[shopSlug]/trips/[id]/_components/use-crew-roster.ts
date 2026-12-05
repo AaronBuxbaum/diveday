@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { TripCrewChange } from "@/db/trips";
-import type { TripCrewRole } from "@/lib/crew-roles";
+import type { TripCrewChange } from "@/db/trips/trips";
+import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 
 /**
@@ -41,8 +41,8 @@ export function useCrewRoster({
    *
    * A code rather than a sentence, resolved once at the foot of the block: the
    * three writes here share one status line, and two of them can be turned
-   * down for a reason a staffer would act on differently (`crew_clash`, issue
-   * #1695). The name travels with it because the panel is the one thing that
+   * down for a reason a staffer would act on differently (`crew_clash`). The name travels with it
+   * because the panel is the one thing that
    * knows who was picked — the write reports the impossibility, not who it
    * happened to.
    */
@@ -92,7 +92,7 @@ export function useCrewRoster({
       if (res.ok) {
         setLocalCrew([...localCrew, person]);
       } else {
-        // **The refusal says which refusal it was** (issue #1695). A crew
+        // **The refusal says which refusal it was**. A crew
         // clash is the one reason here whose fix is not "tap it again": this
         // person is on another boat at these very hours, which is the same
         // impossibility the rows above report for a departure already standing
@@ -111,7 +111,7 @@ export function useCrewRoster({
       // `redirect()` — and those sentinels reach this catch on the client too.
       // Swallowing one turned a refusal into "That didn't save", so the
       // navigation happened *and* the row claimed a transport error. Measured
-      // on the check-in queue's twin of this catch (issue #819); this is the
+      // on the check-in queue's twin of this catch; this is the
       // same shape `scripts/lint-rules/redirectInTry.grit` refuses on the server.
       unstable_rethrow(error);
       setAssignRefusal({ code: "refused", name: person.fullName });

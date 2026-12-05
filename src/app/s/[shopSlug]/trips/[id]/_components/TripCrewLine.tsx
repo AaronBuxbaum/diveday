@@ -1,11 +1,11 @@
 import { GroupLabel } from "@/components/ui/group-label";
-import type { PublicCrewMember } from "@/db/trips";
+import type { PublicCrewMember } from "@/db/trips/trips";
 import { languageNameIn } from "@/i18n/language-labels";
 import { diverTranslator } from "@/i18n/messages";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
- * **The people, not a faceless crew label** (issue #1181, delight report D21).
+ * **The people, not a faceless crew label**.
  *
  * The page has always been able to say *"we speak German"* — an aggregate that
  * names nobody, which is what `ConditionsLine`'s own docblock calls the

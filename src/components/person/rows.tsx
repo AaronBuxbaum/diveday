@@ -4,7 +4,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import { CERTIFICATION_ROW_STATE_BADGE } from "@/i18n/card-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
-import type { CertificationCardRowState } from "@/lib/certification-cards";
+import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 
 /**
  * **The three rows every people surface repeats** — ADR
@@ -59,7 +59,7 @@ const FILE_ROW_CLASS = `flex flex-col gap-3 ${FILE_ROW_INSET} sm:flex-row sm:ite
  * **A certification card, on the record and anywhere else a card is met.**
  *
  * `state` is computed once by `certificationCardRowState`
- * (`src/lib/certification-cards.ts`) and never re-derived here. That matters
+ * (`src/lib/certifications/certification-cards.ts`) and never re-derived here. That matters
  * more than it looks: flattening the two shipped display unions into four
  * values is exactly where H-20260725-two-findings-dive-domain gets lost — an imported *level* card genuinely
  * clears and an imported *specialty* or *nitrox* card does not — and a row

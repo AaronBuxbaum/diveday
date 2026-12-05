@@ -16,7 +16,7 @@ export function rescheduleCountLine(forms: CountForms, count: number, locale: st
 /**
  * Words for `RescheduleHold`, resolved server-side for the seats the
  * hold was made for (the house pattern for a staff Client Component).
- * `placeOnly` is a notice about the meeting point alone (#2443). The count
+ * `placeOnly` is a notice about the meeting point alone. The count
  * lines travel as templates; the client fills the one count it needs.
  */
 export function rescheduleHoldCopy(

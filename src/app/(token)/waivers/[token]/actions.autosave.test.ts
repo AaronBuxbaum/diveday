@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { capabilities, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
-import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/medical";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { nowDate } from "@/lib/time/clock";
+import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimedDevice,
@@ -17,7 +17,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A slow signer keeps what they typed** (issue #3985): the counter form
+ * **A slow signer keeps what they typed**: the counter form
  * saves its draft on each step without leaving the page, a closed code says
  * to ask the staff for a fresh one, and the throttle is the claimed phone's,
  * not the shop Wi-Fi's.
@@ -37,9 +37,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("@/i18n/request", async (importOriginal) => {
@@ -63,8 +63,8 @@ vi.mock("next/headers", () => ({
 }));
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit, rateLimitKey } = await import("@/lib/rate-limit");
-const { closedCounterCode } = await import("@/db/waivers");
+const { checkRateLimit, rateLimitKey } = await import("@/lib/platform/rate-limit");
+const { closedCounterCode } = await import("@/db/waivers/waivers");
 const { autosaveWaiverDraftAction } = await import("./actions");
 
 async function counterSeat() {

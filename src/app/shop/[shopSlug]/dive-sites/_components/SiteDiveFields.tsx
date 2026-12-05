@@ -1,8 +1,8 @@
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type DepthUnit, depthInUnit, maxEnteredDepth } from "@/lib/depth-units";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/dive-site-difficulty";
-import { DOCK_DAY_LIMITS } from "@/lib/diver-planning";
+import { type DepthUnit, depthInUnit, maxEnteredDepth } from "@/lib/sites/depth-units";
+import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
+import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**
@@ -18,7 +18,7 @@ export function SiteDiveFields({
   t: StaffTranslator;
   depthUnit: DepthUnit;
   values?: SiteFieldValues;
-  /** Why the max depth is read-only to this reader (issue #3706); absent, it is editable. */
+  /** Why the max depth is read-only to this reader; absent, it is editable. */
 }) {
   const unitKey = depthUnit === "feet" ? "Feet" : "Meters";
   // The folded section's preview reads these off the two depth inputs, in
@@ -52,7 +52,7 @@ export function SiteDiveFields({
           </select>
         </Field>
         {/* Beside difficulty because it is the same kind of fact about the
-            place, for the people who stay at the surface (issue #2214). Not
+            place, for the people who stay at the surface. Not
             said is its own answer: it never reads as no. */}
         <Field label={t("diveSites.form.snorkelLabel")} hint={t("diveSites.form.optionalHint")}>
           <select

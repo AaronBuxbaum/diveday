@@ -2,15 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageTripTags } from "@/db/authz";
+import { canPersonManageTripTags } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { createTripLens, deleteTripLens, renameTripLens } from "@/features/trips/trip-lenses";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { LENS_NAME_MAX } from "@/lib/trip-lenses";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { LENS_NAME_MAX } from "@/lib/trips/trip-lenses";
 import { registerBlock } from "../register-block";
 
 /** A tag's name as typed, trimmed and cut to the longest a tag may be. */
@@ -21,7 +21,7 @@ const lensIdForm = z.object({ lensId: formValue() });
 
 /**
  * **The shop's trip tags** — ADR
- * 20260904-reef-all-the-way-down, decision 2 (issue #1162).
+ * 20260904-reef-all-the-way-down, decision 2.
  *
  * The same three actions the fleet has, for the same reason: this is
  * a shop-owned vocabulary with a soft delete, and its notice codes ride the

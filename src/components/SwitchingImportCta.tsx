@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { auth } from "@/lib/auth";
-import { canImportShopData } from "@/lib/authz";
+import { auth } from "@/lib/accounts/auth";
+import { canImportShopData } from "@/lib/accounts/authz";
 
 /**
  * The other direction of the import/switching link (task 163): a switching

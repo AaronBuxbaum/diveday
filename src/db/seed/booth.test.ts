@@ -1,9 +1,8 @@
 import { and, asc, eq, gt, gte, isNotNull, lt, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seatCheckedIn } from "@/db/arrival-provenance";
-import { weatherCallsInWindow } from "@/db/blowouts";
-import { diverPackageBalance } from "@/db/dive-packages";
-import { listTripReadiness } from "@/db/readiness";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { diverPackageBalance } from "@/db/money/dive-packages";
 import {
   bookingPayments,
   bookings,
@@ -16,7 +15,8 @@ import {
   tripBlowouts,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { weatherCallsInWindow } from "@/db/trips/blowouts";
+import { liveTrip } from "@/db/trips/trips-live";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { openLostItemsByPerson } from "@/features/day/lost-items/store";
 import { moneyByBoat, moneyByKind } from "@/features/money/departure-money";
@@ -29,8 +29,13 @@ import {
 } from "@/features/reports/reporting/store";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { getSafetyMonth } from "@/features/safety/safety-report/store";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { sameMomentYearBefore, shopDayBounds, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import {
+  sameMomentYearBefore,
+  shopDayBounds,
+  shopMonthBounds,
+  utcToWallTime,
+} from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   LOST_MASK,
@@ -50,7 +55,7 @@ function thisMonth() {
 }
 
 /**
- * **What a booth visitor is shown** (market sheet 2026-10-22, items 2 and 4):
+ * **What a booth visitor is shown** (market sheet 2026-10-22):
  * each fact asserted through the read the page itself makes.
  */
 describe("the demo's booth stories", () => {
@@ -155,7 +160,7 @@ describe("the demo's booth stories", () => {
       .select({ id: bookings.id })
       .from(bookings)
       .where(
-        // Checked in reads the arrival trail, not a seat status (issue #2702).
+        // Checked in reads the arrival trail, not a seat status.
         and(eq(bookings.tripId, fromSession[0]?.tripId ?? ""), seatCheckedIn),
       );
     expect(seats).toHaveLength(2);
@@ -215,8 +220,8 @@ describe("the demo's booth stories", () => {
   });
 
   /**
-   * **The month's safety record reads clean** (visual triage of PR #2918,
-   * item 1c). The course session sailed a hull with two students and an
+   * **The month's safety record reads clean** (item 1c). The course session sailed a hull with two
+   * students and an
    * instructor and wrote no head count at all, so the Safety tab read
    * "Roll calls closed 7 of 8" and "2 seats never marked at the dock" over a
    * seed whose every boat came home counted. A boat still at sea is not in
@@ -269,7 +274,7 @@ describe("the demo's booth stories", () => {
   });
 
   /**
-   * **A new shop's Today is not red** (Aaron, 2026-11-12): the two-day course
+   * **A new shop's Today is not red**: the two-day course
    * counted its dives with no meeting day, so each day read as never counted
    * and Today raised an unclosed roll call, divers and crew, for both.
    */
@@ -339,7 +344,7 @@ describe("the demo's booth stories", () => {
 });
 
 /**
- * **Reports for the demo month add up** (market sheet 2026-10-22, item 2):
+ * **Reports for the demo month add up** (market sheet 2026-10-22):
  * every departure that sold seats is on a hull and has a kind, so "By boat"
  * and "By kind of trip" each total the departures; night dives read After
  * dark; courses agree between the money lines and the kinds; and boats sell

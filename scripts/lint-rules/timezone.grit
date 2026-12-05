@@ -21,6 +21,6 @@ file(body=$body) where {
       r"\"timeZone\"",
       r"'timeZone'"
     },
-    register_diagnostic(span=$call, message="timezone: this date names no timeZone, so it renders in the host zone (UTC on every server). Use a src/lib/format.ts helper (timeZone is a required parameter there), or pass timeZone explicitly.", severity="error")
+    register_diagnostic(span=$call, message="timezone: this date names no timeZone, so it renders in the host zone (UTC on every server). Use a src/lib/time/format.ts helper (timeZone is a required parameter there), or pass timeZone explicitly.", severity="error")
   }
 }

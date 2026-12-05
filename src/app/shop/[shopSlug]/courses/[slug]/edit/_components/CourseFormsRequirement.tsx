@@ -12,9 +12,9 @@ import {
   listCourseFormAgeBounds,
   listCourseFormRequirements,
   listCourseForms,
-} from "@/db/course-forms";
+} from "@/db/training/course-forms";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { courseFormAwaitingText } from "@/lib/course-forms";
+import { courseFormAwaitingText } from "@/lib/training/course-forms";
 import { CourseSection } from "./CourseSection";
 
 /**
@@ -76,7 +76,7 @@ function courseFormsNotice(
  * who a form added now would ask to sign, before the tap.
  *
  * Under each form, an optional age: the form is then asked only of students
- * that age or younger on the session's first day (issue #2265), as PADI asks
+ * that age or younger on the session's first day, as PADI asks
  * its youth acknowledgment of 10- and 11-year-olds. Blank asks everyone.
  */
 export function CourseFormsRequirement({
@@ -94,14 +94,14 @@ export function CourseFormsRequirement({
 }: {
   id: string;
   label: string;
-  /** Closed behind its name on the editor (visual review 2026-10-24, A11). */
+  /** Closed behind its name on the editor. */
   closed?: boolean;
   /** Opened by a forms notice, so the answer is not behind a shut disclosure. */
   open?: boolean;
   forms: readonly CourseFormSummary[];
   /** The ids this course requires now, in order. */
   required: readonly string[];
-  /** The age bound on each required form that has one (issue #2265). */
+  /** The age bound on each required form that has one. */
   ageBounds?: ReadonlyMap<string, number>;
   notice: { tone: NoticeTone; text: string } | undefined;
   /** The waivers page, where forms are written; each form is an anchor on it. */
@@ -126,8 +126,7 @@ export function CourseFormsRequirement({
       as="fieldset"
       description={t("courses.edit.forms.description")}
     >
-      {/* Part of the editor's one form now, saved by its one Save (visual
-            review 2026-10-24, A11). The marker says this reader was shown the
+      {/* Part of the editor's one form now, saved by its one Save. The marker says this reader was shown the
             list, so a save without it never reads as "ask for no forms". */}
       <input type="hidden" name="formsSection" value="1" />
       {forms.length === 0 ? (

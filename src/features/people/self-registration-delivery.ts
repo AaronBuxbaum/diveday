@@ -1,13 +1,13 @@
 import { canReceiveText, homeNumberingArea } from "@/features/messages/phone-line-type";
-import { nowMs } from "@/lib/clock";
-import { toE164 } from "@/lib/phone";
+import { toE164 } from "@/lib/people/phone";
 import {
   checkRateLimit,
   RATE_LIMITS,
   type RateLimitConfig,
   type RateLimitStore,
   rateLimitKey,
-} from "@/lib/rate-limit";
+} from "@/lib/platform/rate-limit";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * Why an anonymous registrant's release will not go out by text, or null when
@@ -17,12 +17,11 @@ export type AnonymousTextRefusal =
   | "demo_shop"
   | "unreadable_number"
   | "foreign_number"
-  /** A `+1` number outside the shop's own NANP country, or in none (issue #2151). */
+  /** A `+1` number outside the shop's own NANP country, or in none. */
   | "foreign_area_code";
 
 /**
- * **The one number the counter QR will text, or why not** (issue #2092,
- * security review 2026-10-06).
+ * **The one number the counter QR will text, or why not**.
  *
  * The QR is anonymous, and a text costs the shop money per message, more for a
  * premium international route. Without a gate the form is an SMS-pumping
@@ -33,7 +32,7 @@ export type AnonymousTextRefusal =
  *
  * For a `+1` shop the calling code is not enough: it is shared by the US,
  * Canada and the Caribbean, where premium routes live. So the area code must
- * be one of the shop's own country's (`homeNumberingArea`, issue #2151).
+ * be one of the shop's own country's (`homeNumberingArea`).
  * Staff-initiated texts are not gated here: a person chose that recipient.
  */
 export function anonymousTextRecipient(
@@ -58,13 +57,12 @@ export type SelfRegistrationDelivery =
   /** The shop's daily text cap is spent: a burst worth a look, logged at warn. */
   | "shop_text_cap"
   | "no_contact"
-  /** A home number on a line that is not a mobile: premium, shared-cost, a landline (issue #2289). */
+  /** A home number on a line that is not a mobile: premium, shared-cost, a landline. */
   | "not_mobile"
   | AnonymousTextRefusal;
 
 /**
- * **Whether the counter QR sends this registrant their release** (issues #1236,
- * #2092; security review 2026-10-06).
+ * **Whether the counter QR sends this registrant their release**.
  *
  * Every answer but `"send"` drops the send and keeps the registration: the
  * diver is on file either way, and the shop can send the release itself. The
@@ -74,8 +72,8 @@ export type SelfRegistrationDelivery =
  *   pointed at a stranger's inbox.
  * - **Text**, for a diver who gave only a phone: billed to the shop per
  *   message, so first the gate (`anonymousTextRecipient`: the shop's own
- *   calling code, never a demo shop), then the line type (`canReceiveText`:
- *   a mobile line, never a premium range or a landline, issue #2289), then a
+ *   calling code, never a demo shop), then the line type (`canReceiveText`: a mobile line, never a
+ * premium range or a landline), then a
  *   bucket per number in E.164 shared
  *   by every shop, then the shop's daily cap. The number is checked before the
  *   shop, so a number already refused never spends one of the shop's texts.

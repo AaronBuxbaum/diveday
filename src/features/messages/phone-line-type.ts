@@ -1,9 +1,8 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/mobile";
-import { CALLING_CODES } from "@/lib/phone";
+import { CALLING_CODES } from "@/lib/people/phone";
 
 /**
- * **Whether a stored number is a line a text reaches** (Aaron, 2026-10-13,
- * issue #2289; ADR 20261014-phone-line-type-metadata).
+ * **Whether a stored number is a line a text reaches** (ADR 20261014-phone-line-type-metadata).
  *
  * The counter QR's country gate (`homeNumberingArea`, below) reads the calling
  * code and, for `+1`, the country the metadata assigns the number to. Inside a
@@ -22,7 +21,7 @@ import { CALLING_CODES } from "@/lib/phone";
  * registrant is still stored and the shop sends the release itself.
  *
  * A module of its own rather than a line in `phone.ts`: that file's calling
- * code table is read in the browser (`src/lib/forgiving-fields.ts`), and the
+ * code table is read in the browser (`src/lib/people/forgiving-fields.ts`), and the
  * metadata is about 100 kB the browser has no use for. This is read only on
  * the server, by `selfRegistrationReleaseDelivery` (and never from a module a
  * client component imports, which is why `anonymousTextRecipient` lives there).
@@ -40,7 +39,7 @@ export function canReceiveText(e164: string): boolean {
  * and put in service that the installed `libphonenumber-js` metadata (1.13.15)
  * does not know yet, so `isValid()` refuses every number in them. The old
  * hand-kept table accepted these, so dropping them would turn newly issued
- * phones in new overlays away as "foreign" (review finding M3). Source:
+ * phones in new overlays away as "foreign". Source:
  * https://nationalnanpa.com/ area-code assignments. No newer release is
  * installed to refresh from; delete an entry once the package knows it (the
  * test "lags the metadata" fails when it does). Colorado 983 is in the list
@@ -69,7 +68,7 @@ function inLaggingNanpArea(e164: string, country?: string): boolean {
 /**
  * Whether an E.164 number is in the shop's own country: under its calling
  * code and, for a `+1` country, a number the metadata assigns to that country
- * (issue #3249, replacing a hand-kept area-code table).
+ * (replacing a hand-kept area-code table).
  *
  * `"foreign_code"` for another calling code, `"foreign_area_code"` for a `+1`
  * number in another NANP country or in none, and `"home"` otherwise. A country
@@ -82,7 +81,7 @@ function inLaggingNanpArea(e164: string, country?: string): boolean {
  * number is valid *and* its resolved country is exactly the shop's. The `mobile`
  * build resolves no country for the premium 900/976, toll-free 8XX and personal
  * 5XX ranges, a code nobody has been assigned, or a wrong length, so all of
- * those refuse; US territories (787, 671, 340, ...) resolve to their own
+ * those refuse; US territories (787, 671, 340,...) resolve to their own
  * country codes, not `US`. Anything the metadata cannot place refuses, which
  * fails toward not texting. A newly assigned code the installed metadata does not know
  * yet is refused until the package is updated, unless it is in

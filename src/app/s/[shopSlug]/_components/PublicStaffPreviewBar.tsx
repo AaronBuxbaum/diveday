@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /** Mounted only after the server's live same-shop staff check. Path selects a return door. */
 export function PublicStaffPreviewBar({

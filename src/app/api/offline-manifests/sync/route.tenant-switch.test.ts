@@ -1,4 +1,4 @@
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { eq } from "drizzle-orm";
@@ -7,16 +7,16 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, personRoles, rollCallEvents, shops, userAccounts } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/auth";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { POST } from "./route";
@@ -25,11 +25,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
 
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const fileCtx = fileScopedShopContext();

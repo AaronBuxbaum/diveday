@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import {
   bookings,
   computerDives,
@@ -12,15 +12,16 @@ import {
   shops,
   tripSightings,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { diverTranslator } from "@/i18n/messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { getRecapPageData, type RecapPageData } from "./recap/store";
+import type { RecapPageData } from "./recap/recap-types";
+import { getRecapPageData } from "./recap/store";
 import { buildAfterStateProps, recapBuddyLinkUrl } from "./recap-after-state";
 
 const ctx = fileScopedShopContext();
@@ -292,7 +293,7 @@ describe("buildAfterStateProps", () => {
   });
 
   /**
-   * **Never a seat they already hold** (fifth-loop ideas, item 37). The seat is
+   * **Never a seat they already hold**. The seat is
    * said on `/ready`, which only its holder opens; the forwardable recap link
    * says nothing about the diver's other bookings.
    */

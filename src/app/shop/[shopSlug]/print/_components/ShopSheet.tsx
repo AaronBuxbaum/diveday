@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateWithYear, formatTimeTz } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { type PrintSheetPaper, storefrontAddress } from "@/lib/print-sheets";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { type PrintSheetPaper, storefrontAddress } from "@/lib/platform/print-sheets";
+import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
 
 /**
  * The fold line's left half: when the sheet came out of the printer, in the
@@ -34,8 +34,8 @@ export function sheetAttribution(
 }
 
 /**
- * **One sheet of the shop's paper with the shop's own head and foot** (issue
- * #2745): the band with the shop's mark and name, and the sheet's own name at
+ * **One sheet of the shop's paper with the shop's own head and foot**: the band with the shop's
+ * mark and name, and the sheet's own name at
  * its far end when it has one ("Manifest", "Rental", "Claim tag"); the fold
  * line with the print time and the storefront's address. What sits between
  * is the caller's, and holds no control.

@@ -306,7 +306,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
     metricName: "RateLimitStoreFailures",
     title: "Rate limiting is failing open",
     why:
-      "`src/lib/rate-limit.ts` deliberately allows a request when its store is unreachable -- refusing real " +
+      "`src/lib/platform/rate-limit.ts` deliberately allows a request when its store is unreachable -- refusing real " +
       "divers is the worse failure. That decision is only safe while somebody is told it is happening.",
     events: ["rate_limit.store_failed"],
     threshold: 5,
@@ -329,7 +329,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
     // is what makes it the right place to watch. 100 in a quarter hour is
     // ~7/minute sustained against a product whose real sign-in traffic is a few
     // dozen shop staff a day; one locked-out owner cannot reach it (the per-email
-    // cap is 8 per 15 minutes, per src/lib/rate-limit.ts).
+    // cap is 8 per 15 minutes, per src/lib/platform/rate-limit.ts).
     threshold: 100,
     periodMinutes: 15,
     response:
@@ -415,7 +415,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
  *
  * `$.level = "error"` and `$.event = "..."` read the fields `log()` writes, so
  * the pattern is only as stable as those key names -- which is exactly why
- * `src/lib/log.ts` documents the line shape as a contract rather than a detail.
+ * `src/lib/platform/log.ts` documents the line shape as a contract rather than a detail.
  */
 export function filterPatternFor(signal: LogSignal): string {
   if (signal.level) return `{ $.level = "${signal.level}" }`;
@@ -448,7 +448,7 @@ export function alarmNameFor(signal: LogSignal): string {
  * Google and Vercel both score Core Web Vitals with, because a median hides the
  * quarter of visits that were actually bad.
  *
- * `field` must match the key `src/lib/observability/web-vitals.ts` writes;
+ * `field` must match the key `src/lib/platform/observability/web-vitals.ts` writes;
  * `observability.test.ts` reads that file and fails on drift, because a metric
  * filter naming a field the line no longer carries extracts nothing forever
  * without erroring.
@@ -542,7 +542,7 @@ export function mutationDurationFilterPattern(): string {
  * it sent, the time those statements took summed (`db_ms`), and the wall time
  * from its first statement to the response's end
  * (`render.db_queries`, written once per render pass by `reportRenderQueries`
- * in `src/lib/observability/query-timing.ts`; that file says exactly what `ms`
+ * in `src/lib/platform/observability/query-timing.ts`; that file says exactly what `ms`
  * measures and what it does not).
  *
  * Undimensioned for the same reason as `MUTATION_DURATION_SIGNAL`: a `Route`

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 import { at, shopDay } from "./today-shared";
 
 describe("today-shared", () => {

@@ -12,11 +12,11 @@ step-up and passkeys.
 - Diver sign-in (ADR 20261125-diver-sign-in): `diver-sign-in.ts` (the emailed link, the
   `diveday_diver` cookie scoped to one shop's `/s/<slug>` pages, and who it names) and
   `diver-profile.ts` (My profile's read and the diver's own contact edit). The rows are
-  `src/db/diver-sign-in.ts`, two `capabilities` purposes.
+  `src/db/accounts/diver-sign-in.ts`, two `capabilities` purposes.
 
 ## Does not own
 
-The permission predicates (`src/db/authz.ts`), the edge proxy (`src/proxy.ts`) and the sign-in
+The permission predicates (`src/db/accounts/authz.ts`), the edge proxy (`src/proxy.ts`) and the sign-in
 pages in `src/app`. A diver's bearer links belong to the area that issues them.
 
 ## Invariants

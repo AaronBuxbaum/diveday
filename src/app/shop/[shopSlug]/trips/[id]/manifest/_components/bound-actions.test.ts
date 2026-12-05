@@ -46,7 +46,7 @@ describe("bindManifestActions", () => {
   it("binds the roll call and the buddy teams to the open checkpoint", () => {
     const actions = bindManifestActions(context);
     expect(actions.rollCall).toEqual({ name: "rollCallAction", context });
-    // The count on deck belongs to the checkpoint that is open (issue #4248).
+    // The count on deck belongs to the checkpoint that is open.
     expect(actions.recordDeckCount).toEqual({ name: "recordDeckCountAction", context });
     expect(actions.buddyTeams.teamUpPartiesAction).toEqual({
       name: "teamUpPartiesAction",

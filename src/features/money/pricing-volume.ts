@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
 import {
   bookingCheckouts,
   collectionEntries,
@@ -8,13 +9,18 @@ import {
   shopSubscriptions,
   shops,
 } from "@/db/schema/index";
-import { getShopCurrency } from "@/db/stripe-accounts";
 import { realShop } from "@/features/reports/founder-metrics";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { percentFeeCents } from "@/lib/billing/pricing-plans";
-import { addMonths, compareMonths, type MonthRef, monthKey, parseMonthKey } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
+import {
+  addMonths,
+  compareMonths,
+  type MonthRef,
+  monthKey,
+  parseMonthKey,
+} from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 
 export type PricingStatement = typeof pricingVolumeStatements.$inferSelect;
 

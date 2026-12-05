@@ -1,19 +1,19 @@
 import { SectionCard } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { listYourDays } from "@/features/bookings/your-days";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatOrdinal, formatShortDate, formatTime } from "@/lib/format";
+import { formatOrdinal, formatShortDate, formatTime } from "@/lib/time/format";
 import { openYourDayAction } from "../your-days-actions";
 import { YourDayRow, type YourDayRowWords } from "./YourDayRow";
 
 /**
  * **"Your days with Blue Mantis Divers"**: a regular's other bookings with the
- * shop, from this one's page (fifth-loop ideas, item 38; H-20261014-other-days-send-fresh; ADR
+ * shop, from this one's page (H-20261014-other-days-send-fresh, ADR
  * 20261016-fresh-link-per-booking-row).
  *
- * Every row opens that day's own page (#4059). Reads its own rows, so the
+ * Every row opens that day's own page. Reads its own rows, so the
  * page mounts it in one line; renders nothing when there is no other day, on a
  * held seat, whose holder may not be the person on file, or on a link that was
  * not delivered: the one a booking or a seat claim redirects to proves only a
@@ -26,7 +26,7 @@ export async function YourDays({
   className = "mt-10",
 }: {
   /** This page's own reads: the booking it opened and what was read for it. */
-  ready: { db: AppDb; token: string; bookingId: string; data: ReadyPageData; delivered: boolean };
+  ready: { db: AppDb; token: string; bookingId: string; data: ReadyPageHead; delivered: boolean };
   locale: DiverLocale;
   t: DiverTranslator;
   className?: string;

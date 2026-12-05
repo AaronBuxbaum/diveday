@@ -3,8 +3,8 @@
 import QRCode from "qrcode";
 import { requireShopSurface } from "@/features/accounts/session";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { uuidParam } from "@/lib/uuid";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * The counter tablet's QR for one seat's release: a `waiver_link` capability
@@ -16,7 +16,7 @@ export async function issuePartyWaiverQrAction(
   tripId: string,
   leadBookingId: string,
   bookingId: string,
-  /** The desk confirmed a parent or guardian is here to co-sign a minor's release (#3986). */
+  /** The desk confirmed a parent or guardian is here to co-sign a minor's release. */
   guardianPresent?: unknown,
 ): Promise<{ ok: true; qr: string } | { ok: false; guardianCheck?: true }> {
   const { db, shop, session } = await requireShopSurface(shopSlug);

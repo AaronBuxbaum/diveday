@@ -1,5 +1,5 @@
 /**
- * **A saved row's one status line** (visual review 2026-10-24, B01): the
+ * **A saved row's one status line**: the
  * person's roll-call state first, then each fact the chips beside the name
  * used to carry, in their order, joined by " · ". A pure join, so nothing a
  * chip said can fall off the line: an absent fact is `null` and skipped, and

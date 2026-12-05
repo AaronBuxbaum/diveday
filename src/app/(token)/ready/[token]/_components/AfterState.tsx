@@ -8,9 +8,9 @@ import { SectionCard } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { fieldGuideCards } from "@/i18n/marine-life-labels";
-import { flySafeMessageKey } from "@/lib/fly-safe";
-import { cachedFormatter } from "@/lib/intl-cache";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { flySafeMessageKey } from "@/lib/safety/fly-safe";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { afterNotices } from "./after-notices";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { BuddyShareButton } from "./BuddyShareButton";
@@ -52,8 +52,8 @@ import { WhatsNextRow } from "./WhatsNextRow";
  * 4. **The one ask.** The review is the page's single primary, and the
  *    carry-it-to-Google door is the one thing that may take that weight off
  *    it — after a rating has just landed, never beside it.
- * 5. **The other thing worth saying, privately** — the pulse (D40, issue
- *    #1200). Outside the review's `<form>`, because a private field inside a
+ * 5. **The other thing worth saying, privately** — the pulse. Outside the review's `<form>`,
+ * because a private field inside a
  *    public one is a trap and a diver who has already left a review must still
  *    be able to reach it. It is the **first quiet door** and shut at rest: it
  *    stood open at the review's own weight until 2026-09-17, so one page asked
@@ -65,7 +65,7 @@ import { WhatsNextRow } from "./WhatsNextRow";
  *    state's spine uses one screen earlier. A door shows only the controls
  *    that can do something: the photo form's caption and submit appear with
  *    the file, not before it.
- * 7. **One next dive, and one reason it is that one** (D35, issue #1195) —
+ * 7. **One next dive, and one reason it is that one** —
  *    over candidates `decideTripAdmission` has already cleared, so the card
  *    never points at a boat this diver could not board.
  * 8. **One link** at the foot, and the shop's next public departure beside it
@@ -84,7 +84,7 @@ import { WhatsNextRow } from "./WhatsNextRow";
  * to a group chat cannot exist on one of two URLs rendering one surface. The
  * keepsake's own shareable artifact — an image with no bearer URL in it — is
  * `SavePostcard`, which draws the record into a canvas in the browser from a
- * value object that has no URL field at all (issue #1081).
+ * value object that has no URL field at all.
  *
  * **Slice 16i of ADR 20260904-reef-all-the-way-down** is what added items 5, 7
  * and 8 above, replaced the face's sentence with its number (H-20260904-reef-go-all-way c), and put
@@ -172,7 +172,7 @@ export function AfterState({
     // state's header *is* its moment. The measure is the shell's own exported
     // constant, so the thread's one column still cannot drift.
     //
-    // **What prints is the record's sheet, never this screen** (issue #2745):
+    // **What prints is the record's sheet, never this screen**:
     // `RecordPaper` swaps the page for the logbook sheet before any print.
     <RecordPaper
       sheet={
@@ -294,7 +294,7 @@ export function AfterState({
         ) : null}
 
         {/* What a course day left the student holding — before the review ask,
-          which stays the page's one primary (issues #1196, #1205). */}
+          which stays the page's one primary. */}
         {course ? (
           <CourseAfterState
             t={t}
@@ -330,7 +330,7 @@ export function AfterState({
             It used to be a standing section at the review's own weight: five
             chips, a textarea and a "Send it to the shop" button, all open, so
             the page asked one question twice and a diver had to work out which
-            one the page wanted (2026-09-17 design review). It is the first
+            one the page wanted. It is the first
             quiet door now, directly under the review, shut at rest — a
             complaint is a minority act at a minority moment, which is exactly
             what disclosure is for (principle 8). It opens on arrival only when
@@ -411,7 +411,7 @@ export function AfterState({
           ) : null}
         </ul>
 
-        {/* ——— One next dive, and one reason it is that one (D35, issue #1195).
+        {/* ——— One next dive, and one reason it is that one.
           Renders nothing when the board has nothing this diver can dive. */}
         <NextDiveCard
           t={t}
@@ -422,15 +422,14 @@ export function AfterState({
           reason={nextDiveWorded?.reason ?? ""}
           levelCovers={nextDiveWorded?.levelCovers ?? null}
         />
-        {/* ——— **The seat they already hold, in the pick's place** (fifth-loop
-          ideas, item 37). A regular booked on Dec 5 is told so rather than
+        {/* ——— **The seat they already hold, in the pick's place**. A regular booked on Dec 5 is told so rather than
           sold another seat; `/recap` never carries it. */}
         {bookedNext ? (
           <SectionCard padding="lg" className="mt-10" title={t("recap.nextDiveHeading")}>
             <p className="text-base">{t("recap.bookedNext", bookedNext)}</p>
           </SectionCard>
         ) : null}
-        {/* ——— One course or one package, never both (issue #4328). */}
+        {/* ——— One course or one package, never both. */}
         <WhatsNextRow row={whatsNext} />
 
         {/* ——— Every other day with the shop, each row sending its own fresh

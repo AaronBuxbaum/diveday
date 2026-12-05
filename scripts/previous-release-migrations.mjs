@@ -67,7 +67,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
  * Without these the inferred type of every return is a union of object literals
  * whose `ok` is widened to `boolean`, which does not discriminate — so
  * `if (!result.ok) ... result.reason` fails to compile even though it is exactly
- * how these are meant to be used. `src/db/migrations.postgres.test.ts` is that
+ * how these are meant to be used. `src/db/platform/migrations.postgres.test.ts` is that
  * caller, and it is the reason this file carries types at all.
  *
  * @typedef {{ ok: false, reason: string }} Failure

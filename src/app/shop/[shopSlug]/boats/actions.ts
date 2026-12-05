@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageBoats } from "@/db/authz";
+import { canPersonManageBoats } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
-import { getShopById } from "@/db/shops";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   type BoatPapersInput,
@@ -17,17 +17,17 @@ import {
 } from "@/features/crew-and-boats/boats";
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { type BoatSeatsRefusal, boatSeatsRefusal } from "@/lib/boat-safety";
-import { isValidCalendarDate } from "@/lib/calendar-date";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
+import { type BoatSeatsRefusal, boatSeatsRefusal } from "@/lib/safety/boat-safety";
 import {
   normalizeCallSign,
   normalizeMmsi,
   normalizeWorkingChannel,
-} from "@/lib/emergency-reference";
-import { parseServiceWindow } from "@/lib/service-window";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/storage";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/safety/emergency-reference";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { parseServiceWindow } from "@/lib/trips/service-window";
 import { registerBlock } from "../register-block";
 import { boatRowId } from "./certificate-error";
 
@@ -59,12 +59,12 @@ function boatDescription(form: BoatForm): string | null {
 }
 
 /**
- * The certificate's two limits (passengers, and total persons with the crew,
- * #2302) and the boat's four paper dates, as the fleet row posts them. Every
+ * The certificate's two limits (passengers, and total persons with the crew) and the boat's four
+ * paper dates, as the fleet row posts them. Every
  * one optional, and an empty box is a cleared value; anything that is not a
  * whole number of people or a real calendar day refuses the save rather than
  * being dropped, so a typo is never stored as "nothing said" (roadmap N-10).
- * The radio identity rides with them (fourth review, item 11): an MMSI that is
+ * The radio identity rides with them: an MMSI that is
  * not nine digits refuses the save the same way.
  */
 function boatPapers(
@@ -99,7 +99,7 @@ function boatPapers(
   ) {
     return "invalid";
   }
-  // The hull in the yard (loop 5, row 5): both days or neither, in order.
+  // The hull in the yard: both days or neither, in order.
   const yard = parseServiceWindow({
     from: form.outOfServiceFrom ?? "",
     until: form.outOfServiceUntil ?? "",

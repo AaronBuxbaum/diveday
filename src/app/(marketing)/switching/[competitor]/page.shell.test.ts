@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * **A guide's URL data is read behind a `<Suspense>` boundary, never in the
- * page itself** (issue #2546, ADR 20260804-instant-navigation).
+ * page itself** (ADR 20260804-instant-navigation).
  *
  * With Partial Prefetching the App Shell is one artifact shared by every
  * guide. A page that awaited `params` at its top answered 200 until its cached

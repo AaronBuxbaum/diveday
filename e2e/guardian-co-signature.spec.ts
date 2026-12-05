@@ -1,4 +1,4 @@
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
@@ -166,7 +166,7 @@ test("a minor's release asks for a parent, refuses without one, and names who co
  * The online half of the same rule does **not** move, and the test above pins
  * that: a guardian typing the diver's own name into `/waivers/[token]` is
  * still refused, because online the shop has no evidence a second person is
- * in the room. `src/db/waivers.test.ts` holds the adversarial version.
+ * in the room. `src/db/waivers/waivers.test.ts` holds the adversarial version.
  */
 // story: GUARD-04
 test("a namesake parent can co-sign on paper, on the staffer's own attestation", async ({

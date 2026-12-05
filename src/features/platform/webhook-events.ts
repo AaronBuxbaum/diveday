@@ -1,8 +1,8 @@
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { stripeWebhookEvents } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 export type ClaimStripeWebhookEventInput = {
   /** Stripe's own event id (`evt_...`) — globally unique. */

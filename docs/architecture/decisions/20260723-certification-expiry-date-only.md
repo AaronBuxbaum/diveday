@@ -18,7 +18,7 @@ impossible dates like `2026-02-31`.
 - **`certifications.expires_at` and `specialty_certifications.expires_at` are `date` columns**
   (`mode: "string"`), not `timestamptz`. There is no time-of-day or timezone component to get
   wrong because none is stored — the value is a calendar date, full stop.
-- **A new shared type, `CalendarDate` (`src/lib/calendar-date.ts`)**, is a branded `string` alias
+- **A new shared type, `CalendarDate` (`src/lib/time/calendar-date.ts`)**, is a branded `string` alias
   for the `"YYYY-MM-DD"` shape. It sorts and compares correctly as a plain string (`a < b`) because
   ISO date-only strings sort lexicographically in the same order they sort chronologically — no
   parsing needed for expiry comparisons.
@@ -27,8 +27,8 @@ impossible dates like `2026-02-31`.
   not just the regex shape. The diver-actions form schema (`dateSchema` in
   `src/app/shop/[shopSlug]/divers/[personId]/details-actions.ts`) uses it instead of a bare regex.
 - **`calendarDateInTimezone(now, timezone)`** converts an instant to the shop's own local calendar
-  date (reusing `src/lib/zoned.ts`'s `utcToWallTime`), and every expiry comparison —
-  `src/lib/readiness.ts`'s readiness gate, the diver-detail card badges, the CSV export's
+  date (reusing `src/lib/time/zoned.ts`'s `utcToWallTime`), and every expiry comparison —
+  `src/lib/boarding/readiness.ts`'s readiness gate, the diver-detail card badges, the CSV export's
   "best card" ranking — compares against that shop-local `todayLocal`, never a raw `Date`. A card
   is valid through the end of its own local day and expires only once the shop's local calendar
   rolls past it, in either UTC-offset direction.

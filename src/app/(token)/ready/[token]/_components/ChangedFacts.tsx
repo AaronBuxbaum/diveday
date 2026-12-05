@@ -3,10 +3,10 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import type { DiverRentalFit, RentalFitItem } from "@/db/rental-fit";
+import type { DiverRentalFit, RentalFitItem } from "@/db/gear/rental-fit";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { SIZED_RENTAL_KINDS, sizeForRentalItem } from "@/lib/rentals";
+import { SIZED_RENTAL_KINDS, sizeForRentalItem } from "@/lib/gear/rentals";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * **"Anything changed?"** — the one question a returning diver is asked, and

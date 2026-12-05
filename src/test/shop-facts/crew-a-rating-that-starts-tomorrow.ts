@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { courses, people, personRoles, staffCredentials, tripAssignments } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
+import { createTrip } from "@/db/trips/trips";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **An instructor crewed on a course whose rating starts tomorrow** (`futureCrew`):

@@ -6,8 +6,8 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { FormStatus } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { tripPacketPath } from "@/lib/print-sheets";
-import { type FormNotice, shopPath } from "@/lib/staff-notices";
+import { tripPacketPath } from "@/lib/platform/print-sheets";
+import { type FormNotice, shopPath } from "@/lib/platform/staff-notices";
 import { cancelTripAction } from "../../details-actions";
 import { recordTripPrintPdfAction } from "../../print-actions";
 import { BlowoutDoors } from "../BlowoutDoors";
@@ -118,8 +118,7 @@ export function CallOffCard({
       aria-label={t("trips.clock.edit.callOff")}
       className={`${CARD} scroll-mt-24`}
     >
-      {/* **One quiet door at rest** (design review of the final screens, finding
-          12): the weather call, the day's and cancelling are destructive, so
+      {/* **One quiet door at rest** (design review of the final screens): the weather call, the day's and cancelling are destructive, so
           they wait behind "Call it off…"; an answer arrives with it open. */}
       <AutoOpenDetails
         openOnHash="call-off"

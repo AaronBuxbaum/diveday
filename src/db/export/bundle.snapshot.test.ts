@@ -5,7 +5,7 @@ import path from "node:path";
 import { count, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, interests, people, trips } from "@/db/schema";
-import type { CsvValue, ExportTable } from "@/lib/export";
+import type { CsvValue, ExportTable } from "@/lib/records/export";
 import { fileScopedShopContext } from "@/test/db";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from ".";
 

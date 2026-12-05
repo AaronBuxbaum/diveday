@@ -12,7 +12,7 @@
  * records are not removed for inactivity; requested erasure is separate
  * (`src/features/records/anonymize.ts`). Related operational rows may have their own windows.
  * `setup_requests` records a prospective shop and has its own window rationale
- * below (code review 2026-10-11, item 14).
+ * below.
  *
  * **`trip_credit_entries` is deliberately unbounded.** These entries are the
  * promotional balance itself; pruning a grant, debit, or restoration changes
@@ -25,22 +25,21 @@
  *
  * **`certification_junior_reviews` is deliberately unbounded.** Corrections
  * stay with the card; requested erasure removes the person's evidence, and
- * deleting the card cascades it (#2810, 2026-10-27).
+ * deleting the card cascades it.
  *
  * **`gear_service_events` is deliberately unbounded.** Service, hydro-test and
  * inspection history is equipment evidence; retiring a unit keeps its history,
  * while deleting the unit cascades it. Chosen over a five-year post-retirement
- * window (product owner, 2026-08-20).
+ * window (product owner).
  *
  * **`trip_stage_events` is deliberately unbounded.** A later incident review
  * may need to know when the crew changed a departure's stage; a useful growth
- * window would erase that evidence. Chosen over 30 days (issue #1397,
- * 2026-09-10).
+ * window would erase that evidence. Chosen over 30 days.
  *
  * **`dive_not_made_events` is deliberately unbounded.** The crew's record
  * that a planned dive was not made, and its undo, is roll-call evidence an
- * incident review reads beside the counts (issue #4681, Aaron's safety
- * contract of 2026-11-19: the record and the undo both stay on the trail).
+ * incident review reads beside the counts (Aaron's safety contract of 2026-11-19: the record and
+ * the undo both stay on the trail).
  *
  * **`buddy_team_events`, `roll_call_events`, and
  * `booking_arrival_events` are deliberately unbounded.** Desk arrivals,
@@ -51,48 +50,46 @@
  * **`boarding_observations` is deliberately unbounded.** Each row is the desk
  * seeing a diver at the dock, and what became of it (the seat taken back, or
  * why not). It is the same evidence as a desk arrival, and a physical boarding
- * observation is never lost (Aaron, issue #4474, 2026-11-14). Its person
+ * observation is never lost. Its person
  * references are actors, kept on erasure like the other desk trails.
  *
  * **`safety_drills` and `safety_drill_participants` are deliberately
  * unbounded.** The drill log is what an insurer renewal reads: when the shop
  * last drilled oxygen, a missing diver, a person overboard or a fire, and who
- * took part. A window would erase the history a renewal asks for (loop 5,
- * row 2, decided 2026-11-02, issue #3648).
+ * took part. A window would erase the history a renewal asks for.
  *
  * **`pre_departure_check_events` is deliberately unbounded.** It records who
  * confirmed the shop's safety checklist before departure, evidence an incident
- * review may need later (ADR 20260824-pre-departure-safety-check; dive-domain
- * review, 2026-10-13).
+ * review may need later (ADR 20260824-pre-departure-safety-check).
  *
  * **`offline_review_refusals` is deliberately unbounded.** Its random
  * confirmation IDs contain no roster or note; removing a refusal would allow
  * the same delayed request to write after a no-write receipt. The shop delete
- * cascades it. This is required by the refusal contract (#4787, 2026-11-19),
+ * cascades it. This is required by the refusal contract,
  * until a separately verified expiry protocol makes pruning safe.
  *
  * **`roll_call_deck_counts` is deliberately unbounded**, for the same reason
  * as the checklist above: it is what the crew counted on deck at each
  * checkpoint, beside the per-person roll call it was compared with, and an
- * incident review reads the two together (issue #4248, 2026-11-16).
+ * incident review reads the two together.
  *
  * **`dive_participation_notes` is deliberately unbounded.** The newest note per
  * seat and dive is what stops a diver's recap and log entry file naming a dive
- * they sat out; pruning the trail would put that dive back on an old record
- * (issue #4307, 2026-11-20). Its person reference is the staffer who said it.
+ * they sat out; pruning the trail would put that dive back on an old record.
+ * Its person reference is the staffer who said it.
  *
  * **`trip_change_events` and `review_moderation_events` are deliberately
  * unbounded.** The shop activity log reads these as the record of changes and
  * moderation; a note on the diver's own review is redacted on erasure, a mention is not, and staff
  * identities resolve live (`src/features/records/anonymize.ts`). Chosen over the activity
- * window (issue #2316, 2026-10-13; ADR 20260813-review-moderation-has-a-floor).
+ * window (ADR 20260813-review-moderation-has-a-floor).
  *
  * **`notification_send_queue` is pruned only after its sealed payload clears.**
  * The window takes `sent` or `failed` rows with a null payload; queued,
  * processing and payload-retaining unresolved rows remain ineligible. A final
  * unreadable attempt clears its payload and can later age out. Terminal writes
- * also clear auxiliary personal-data fields (`src/db/notifications.ts` and
- * `notifications.test.ts`; code review 2026-10-11, item 14).
+ * also clear auxiliary personal-data fields (`src/db/messages/notifications/` and
+ * `notifications.test.ts`).
  *
  * **Other tables without a window are not one retention category.** The safety,
  * equipment and operational evidence above are unbounded by decision; see
@@ -101,8 +98,8 @@
  * a clock does not govern. `waiver_records` and course-form records remain
  * unresolved under H-20260730-evidence-retention-period-deletion.
  */
-import { isDeskOnlyCode } from "@/lib/activity";
-import { DAY_MS } from "@/lib/clock";
+import { isDeskOnlyCode } from "@/lib/records/activity";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * How long Stripe itself keeps retrying a webhook delivery in live mode
@@ -237,7 +234,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    */
   integration_oauth_states: 2,
   /**
-   * 400 days. One row per send (issue #2728): the durable proof that a shop
+   * 400 days. One row per send: the durable proof that a shop
    * did (or did not) reach a diver — the record a "you never told me the trip
    * was cancelled" conversation turns on. A season plus a full year, so last
    * year's incident is still answerable during this year's same week. Carries
@@ -254,7 +251,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * (one short row per operational act).
    *
    * It is also the longest window on personal data anywhere here: `params`
-   * holds the actor's and the diver's names as words (`src/lib/activity.ts`),
+   * holds the actor's and the diver's names as words (`src/lib/records/activity.ts`),
    * not ids resolved live. Erasure redacts them on request, by id and by name
    * (`src/features/records/anonymize.ts`); this window bounds only what nobody asked to
    * erase. ADR 20260803-append-only-retention says the same.
@@ -281,7 +278,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
   account_passkey_challenges: 0,
   /**
    * The same 90 days past `expires_at` as the account tokens, for the same shape
-   * of row: a hashed one-time link (issue #1288) that is dead the moment it is
+   * of row: a hashed one-time link that is dead the moment it is
    * spent, superseded, or expired, and that carries the shop's front-desk
    * address -- a business address, but still one with no reason to sit in a
    * table forever.
@@ -289,8 +286,8 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
   shop_contact_email_confirmation_tokens: 90,
   /**
    * A year from `issued_at`, for the links mailed to a shop's own addresses
-   * (the shore contact's confirm and stop links and the bookkeeper's stop
-   * link; issue #3721). A stop link never expires on its own, because an
+   * (the shore contact's confirm and stop links and the bookkeeper's stop link). A stop link never
+   * expires on its own, because an
    * opt-out that stops working leaves somebody unable to stop the mail; a
    * year is longer than any shop goes between alerts, and each alert brings a
    * fresh one. The rows hold the address, so they do not sit forever either
@@ -303,7 +300,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    */
   capabilities: 365,
   /**
-   * The same 90 days past `expires_at` again (H-20260916-far-deletion-promise-reach, issue #1726): a booking
+   * The same 90 days past `expires_at` again (H-20260916-far-deletion-promise-reach): a booking
    * link — readiness, confirm, claim, handoff, course forms — is a hashed
    * bearer credential, and the readiness and confirm pages mint one per tap,
    * so the table grows with traffic rather than with bookings. Revoking a row
@@ -312,13 +309,13 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * **A link that still works is never eligible**: the clock is the row's own
    * expiry, never `revoked_at` or its age, so the window starts only once
    * the link has stopped working and can never cut into its life. What ends 90 days after expiry is the dead-link page's
-   * courtesy — naming the shop that issued it (issue #801) and offering a fresh
-   * link to the address on the booking (issue #850). A link that old is a past
+   * courtesy — naming the shop that issued it and offering a fresh
+   * link to the address on the booking. A link that old is a past
    * trip's, and the page falls back to its plain notice.
    */
   booking_capabilities: 90,
   /**
-   * 2555 days (7 years). A booking's money as entries (DATA-M3, issue #2716);
+   * 2555 days (7 years). A booking's money as entries (DATA-M3);
    * the `booking_payments` view is their fold, so this is also how long a
    * booking's payment state is kept. Matched to the ordinary financial-records
    * horizon rather than to anything operational. Listed here rather than left
@@ -406,7 +403,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
   /**
    * 30 days, measured on `created_at`. A row is what one Claude call said:
    * the instructions, the shop context, the request with every image and
-   * document a placeholder, and the answer (Aaron, 2026-10-23). It holds
+   * document a placeholder, and the answer. It holds
    * divers' words, kept only so the founder can find out why an assist
    * answered what it did; a problem is found within a month or not by reading
    * old prompts. The cost row beside it (`claude_usage`) keeps its 400 days.
@@ -463,7 +460,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * reason to sit here after that, and one that did lives on as the shop. Its
    * single-use setup link is deleted with it (`on delete cascade`), and is long
    * expired by then. This reverses that ADR's "kept until someone asks" for
-   * this one table (code review 2026-10-11, item 14); `people` and
+   * this one table; `people` and
    * `interests` keep the product owner's 2026-08-14 decision above.
    */
   setup_requests: 365,
@@ -484,7 +481,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * in a report and its addenda go with it by cascade. Erasure does not wait
    * for this: `anonymizeDiver` unlinks a diver from a report at once and
    * leaves the words staff wrote, unless a report under a legal hold links
-   * them, when the erasure is refused until the hold is released (#3805).
+   * them, when the erasure is refused until the hold is released.
    */
   incident_reports: 2555,
   /**
@@ -517,8 +514,8 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
 export const PRUNE_BATCH_LIMIT = 5_000;
 
 /**
- * **A lunch note is cleared this many days after its boat sailed** (fifth-loop
- * ideas, item 56; security review N5). Its one purpose is that day's galley,
+ * **A lunch note is cleared this many days after its boat sailed**. Its one purpose is that day's
+ * galley,
  * and a diver's own words about what they eat say something about their
  * health or faith, so the column is nulled rather than kept with the booking.
  * Not a row prune: the booking itself stays. The window leaves room for a
@@ -538,9 +535,9 @@ export function dietaryNoteCutoff(now: Date): Date {
 }
 
 /**
- * **30 days for a desk-only line**, and the shortness *is* the feature
- * (issues #1202, #1187, #2701). A desk-only line (`DESK_ONLY_CODES` in
- * `src/lib/activity.ts`) is a same-day handoff: a unit swapped, a pickup set,
+ * **30 days for a desk-only line**, and the shortness *is* the feature.
+ * A desk-only line (`DESK_ONLY_CODES` in
+ * `src/lib/records/activity.ts`) is a same-day handoff: a unit swapped, a pickup set,
  * a diver asking the crew for a hand. Nothing reads one after the boat is
  * home, and a per-person catch-up that could still be replayed a season later
  * is precisely the surveillance feed #1202's boundary refuses. The row carries

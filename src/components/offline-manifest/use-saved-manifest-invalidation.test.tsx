@@ -8,8 +8,8 @@ import {
   loadOfflineManifest,
   readDiscardedOfflineRecords,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures";
 
@@ -27,8 +27,8 @@ const purgeState = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => search.params }));
-vi.mock("@/lib/offline-manifest-store", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/offline-manifest-store")>();
+vi.mock("@/lib/boarding/offline-manifest-store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/boarding/offline-manifest-store")>();
   return {
     ...actual,
     acknowledgeDiscardedOfflineRecords: vi.fn(),

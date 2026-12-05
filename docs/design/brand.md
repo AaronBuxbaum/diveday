@@ -135,7 +135,7 @@ Color rules:
 - A vendor's “close enough” teal is not automatically DiveDay teal. Ask for a proof on the actual
   garment or material.
 - **Outbound email carries both columns literally.** A message cannot reach the tokens, so
-  `wrapEmailHtml` (`src/lib/notifications/email.ts`) writes the light values inline and the dark ones
+  `wrapEmailHtml` (`src/lib/messages/notifications/email.ts`) writes the light values inline and the dark ones
   — deep slate, slate ink's dark value, dark sea teal — in the single `@media
   (prefers-color-scheme: dark)` block in its `<head>`. Both halves move together: the document
   declares `color-scheme: light dark`, which is a promise that it renders correctly in both and stops
@@ -313,7 +313,7 @@ described under "The about page" below.
 - **The screen is the proof**, and the notes beside it are how a reader checks the heading against
   it. A feature page carries three.
 - **The demo opens on that screen.** A feature page's own "Try the live demo" carries the page's
-  role and landing (`src/lib/feature-pages.ts`), so the visitor arrives on the screen they just
+  role and landing (`src/lib/public-site/feature-pages.ts`), so the visitor arrives on the screen they just
   read about rather than on Today. A page that shows several screens on the way to its argument
   (the homepage's five steps) links each to its feature page instead, whose door opens the demo on
   that screen; the switching hub's annotated screen keeps its link-weight `ScreenDoor`, as below.
@@ -335,7 +335,7 @@ screen, with short notes from the person who built it pointing at specific thing
 - Every screen a visitor could open leads to **one door into the demo as that role**, and the
   page's one primary stays the shared pair. On a feature page that door is the hero's; under a
   screen on a page that argues something else it is the screen's own (`ScreenDoor`, link-weight,
-  tagged per screen in `src/lib/funnel.ts`), or, on the homepage, the feature page's name, one tap
+  tagged per screen in `src/lib/reports/funnel.ts`), or, on the homepage, the feature page's name, one tap
   from that page's door. The homepage's screens carried `ScreenDoor`s until 2026-10-05, when its
   steps began to end in their feature pages (H-20261005-public-pages-sell).
 - A heading over a screen says what the shop gets from it, and the screen's name in the builder's

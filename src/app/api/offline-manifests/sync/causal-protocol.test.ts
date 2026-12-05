@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
 import { rollCallEvents } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -15,9 +15,9 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("./route");

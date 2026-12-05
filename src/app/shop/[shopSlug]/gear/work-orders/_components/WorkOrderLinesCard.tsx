@@ -6,13 +6,13 @@ import { TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { WorkOrderLine } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderLineKindLabel } from "@/i18n/work-order-labels";
-import { formatMoneyCents } from "@/lib/format";
-import { minorToMajor, type ShopCurrency } from "@/lib/money";
 import {
   WORK_ORDER_TEXT_LIMITS,
   workOrderLineTotalCents,
   workOrderQuantityInput,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import { minorToMajor, type ShopCurrency } from "@/lib/money/money";
+import { formatMoneyCents } from "@/lib/time/format";
 import { LINE_ADD_REFUSAL_KEYS } from "../_lib/line-add-feedback";
 import { LINE_EDIT_REFUSAL_FIELDS, type LineEditFeedback } from "../_lib/line-edit-feedback";
 import { WorkOrderAddLine } from "./WorkOrderAddLine";

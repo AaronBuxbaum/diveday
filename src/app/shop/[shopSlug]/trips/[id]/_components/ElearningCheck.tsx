@@ -6,7 +6,7 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { requestElearningPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
-import type { ElearningQuery } from "@/lib/elearning-check";
+import type { ElearningQuery } from "@/lib/training/elearning-check";
 import type { ElearningCheckResult } from "../elearning-actions";
 
 /** Every word this control renders, translated on the server. */

@@ -4,8 +4,8 @@ import { diveSites, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 
 /**
- * **The demo's depths are numbers in metres, read in the demo's unit** (issue
- * #2426). Blue Mantis reads depths in feet, and a range the seed wrote as prose
+ * **The demo's depths are numbers in metres, read in the demo's unit**. Blue Mantis reads depths in
+ * feet, and a range the seed wrote as prose
  * could name the other unit beside a converted maximum, so a Florida diver read
  * two units on one briefing. The seed now writes `depth_min_meters` and
  * `max_depth_meters`, and every surface prints them through the shop's unit.

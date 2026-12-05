@@ -1,5 +1,4 @@
-import { TANK_FILL_O2_PERCENT } from "@/lib/counter-rentals";
-import type { RentalItemKind } from "@/lib/dive-prep";
+import { TANK_FILL_O2_PERCENT } from "@/lib/gear/counter-rentals";
 import {
   GEAR_ITEM_STATUSES,
   type GearItemKind,
@@ -8,7 +7,8 @@ import {
   type GearReturnOutcome,
   type GearServiceKind,
   type GearServiceState,
-} from "@/lib/gear";
+} from "@/lib/gear/gear";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { rentalItemLabel } from "./rental-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
@@ -68,7 +68,7 @@ export function gearStatusLabel(t: StaffTranslator, status: GearItemStatus): str
  * cannot ask one at a time. The palette is the case: `src/features/platform/search.ts` returns
  * the status *code* with each gear hit (domain returns codes), and the words
  * have to be resolved once, server-side, before crossing into the client
- * component (issue #719).
+ * component.
  */
 export function gearStatusLabels(t: StaffTranslator): Record<GearItemStatus, string> {
   return Object.fromEntries(
@@ -138,8 +138,7 @@ export function gearPhaseLabel(t: StaffTranslator, phase: GearReservationPhase):
 }
 
 /**
- * **How a rental set came home**, in the reader's own language (issue #1186,
- * delight report D26).
+ * **How a rental set came home**, in the reader's own language.
  *
  * Past tense in all three, because every one of them is a report of something
  * that already happened at a counter — a present-tense "needs service" would
@@ -158,7 +157,7 @@ export function gearReturnOutcomeLabel(t: StaffTranslator, outcome: GearReturnOu
 }
 
 /**
- * A counter tank's recorded gas (issue #2257): "Air" at 21% oxygen, otherwise
+ * A counter tank's recorded gas: "Air" at 21% oxygen, otherwise
  * "EANx 32". The percent is the stored oxygen figure, never rounded here.
  */
 export function tankFillLabel(t: StaffTranslator, o2Percent: number): string {
@@ -168,7 +167,7 @@ export function tankFillLabel(t: StaffTranslator, o2Percent: number): string {
 }
 
 /**
- * A counter tank's gas menu (#2257): a placeholder nobody can submit, air,
+ * A counter tank's gas menu: a placeholder nobody can submit, air,
  * then EANx 22 to 40. Shared by the rent-out form and the ticket's correction.
  */
 export function tankFillOptions(

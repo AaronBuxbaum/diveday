@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   buddyTeamEvents,
@@ -132,7 +132,7 @@ export async function seedBuddyPairs(
 }
 
 /**
- * **The dawn boat sailed with its divers paired** (fourth review, item 52).
+ * **The dawn boat sailed with its divers paired**.
  * Its departure log is the demo's proof-of-safety page, and every diver row
  * read "No buddy team recorded" under a Boat tab saying "No teams yet · 8
  * divers not on a team": eight people in the water unpaired, on the one

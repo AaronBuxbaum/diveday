@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diveSites } from "@/db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { departuresOnWeekday, weekdayPatternFor } from "./store";
 

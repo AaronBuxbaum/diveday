@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { IncidentReportLine } from "@/db/incident-reports";
+import type { IncidentReportLine } from "@/db/safety/incident-reports";
 import type { SafetyMonth } from "@/features/safety/safety-report/rules";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SafetyLists } from "./SafetyLists";

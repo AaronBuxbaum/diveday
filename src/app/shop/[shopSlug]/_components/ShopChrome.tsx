@@ -10,8 +10,8 @@ import { ShopNav, ShopNavSidebar } from "@/components/ShopNav";
 import { SkipLink } from "@/components/SkipLink";
 import { StaffActivity } from "@/components/StaffActivity";
 import { getDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
-import { shopRenderFacts } from "@/db/shop-render-facts";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";
 import { shopClock } from "@/features/day/shop-clock";
 import {
@@ -24,19 +24,19 @@ import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { isStaff, staffDestinationGates } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
-import { formatTime } from "@/lib/format";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-features";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-setup/shop-features";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
 import { settingsShortcutsFor } from "../settings/settings-groups";
 
 /**
  * **Everything above a staff page that has to be asked of this request** — the
  * session, the shop row, the negotiated locale, the demo roles, the tenant
- * gate, the nav and its badge (issue #1446).
+ * gate, the nav and its badge.
  *
  * It lives here rather than in `layout.tsx` for one reason: a layout wraps its
  * page, so no `<Suspense>` boundary can be placed between the two. Every await
@@ -118,7 +118,7 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // the "slug and session agree" invariant above.
   if (session?.user && !shop) notFound();
   // The shell renders in a pass of its own (`src/features/boarding/blockers.ts`), so it
-  // reports its own line; see `src/lib/observability/query-timing.ts`.
+  // reports its own line; see `src/lib/platform/observability/query-timing.ts`.
   if (ownShop) reportRenderQueries("/shop/[shopSlug] (chrome)", after, { fallback: true });
 
   const showBanner = shop?.isDemo ?? false;
@@ -177,14 +177,14 @@ const loadShopChrome = cache(async (shopSlug: string) => {
           label: staffT("shared.shopNavLinks.badgeBlocked", { count: total }),
         }))
       : undefined;
-  // Courses and Gear stand in the nav by Features switch (desk-ops-02, #5069); only a shop that
+  // Courses and Gear stand in the nav by Features switch (desk-ops-02); only a shop that
   // switched the bench off is asked whether it keeps a fleet, from the facts Today shares
   // (`shopRenderFacts`).
   const [todays, facts] =
     showNav && shop && clock
       ? await Promise.all([
           // Today's boats: the boarding door below, and ⌘K's "Today" group
-          // before anything is typed (fifth loop, item 13), from one read.
+          // before anything is typed, from one read.
           todaysDepartures(db, shop.id, clock),
           shop.workOrdersEnabled ? null : shopRenderFacts(db, shop.id),
         ])
@@ -399,7 +399,7 @@ export function ShopSidebarSkeleton() {
  * where a reserved band is simply the page starting where it will stay.
  *
  * **Marked `data-suspense-placeholder`**, which `capture()` in
- * `e2e/visual-harness.ts` waits to see gone (issue #2514). The band stands above
+ * `e2e/visual-harness.ts` waits to see gone. The band stands above
  * `<main>`, where the wait for the page's own skeleton cannot see it, so a
  * shot could fire while it stood: `today-empty` at 390 came back on one run
  * with a blank band for the header and no tab bar, 62px shorter for the tab

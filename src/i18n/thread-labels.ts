@@ -1,11 +1,11 @@
-import type { ReadinessBlockerCode } from "@/lib/readiness";
-import type { ThreadStep, ThreadStepId, ThreadStepState } from "@/lib/thread-steps";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { ThreadStep, ThreadStepId, ThreadStepState } from "@/lib/boarding/thread-steps";
 import type { DiverMessageKey } from "./messages";
 
 /**
  * The diver's thread, in words (ADR 20260827-the-divers-thread, decision 3).
  *
- * `src/lib/thread-steps.ts` returns ids and states and no copy at all, exactly
+ * `src/lib/boarding/thread-steps.ts` returns ids and states and no copy at all, exactly
  * as `readiness-summary.ts` returns codes — this is the one place either
  * becomes a sentence, so a step cannot be named two ways on two surfaces.
  *
@@ -42,7 +42,7 @@ export const THREAD_STEP_STATE_KEYS: Record<Exclude<ThreadStepState, "done">, Di
 };
 
 /**
- * **What the thread asks next, as a status heading** (UX review 2026-10-10, item 9).
+ * **What the thread asks next, as a status heading**.
  *
  * The status head leads with this line, so it says the act rather than naming
  * the step ("Next: sign your waiver"). The step row under
@@ -130,7 +130,7 @@ export const SIGN_NEXT_KEYS: Record<SignNextCode, DiverMessageKey> = {
   waiver_lapsed: "thread.next.freshWaiver",
   waiver_runs_out: "thread.next.freshWaiver",
   waiver_pending: "thread.next.signWaiver",
-  // The release on file changed after signing (issue #3885): the diver signs
+  // The release on file changed after signing: the diver signs
   // again on a link only the shop can send, and this page, open to whoever
   // holds the link, never says the record changed.
   waiver_seal_failed: "thread.next.askForWaiver",
@@ -143,7 +143,7 @@ export const SIGN_NEXT_KEYS: Record<SignNextCode, DiverMessageKey> = {
 
 export function threadNextKey(step: Pick<ThreadStep, "id" | "item">): DiverMessageKey {
   if (step.id === "sign") {
-    // The release is on file and the course forms are what is left (issue #2266).
+    // The release is on file and the course forms are what is left.
     if (step.item?.state === "done") return "thread.next.signForms";
     const code = step.item?.code;
     return code && Object.hasOwn(SIGN_NEXT_KEYS, code)

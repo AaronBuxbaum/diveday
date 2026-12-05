@@ -5,7 +5,7 @@ import { EmbedHeightReporter } from "./EmbedHeightReporter";
 
 /**
  * The frame's half of the height contract `public/embed.js` reads
- * (`src/lib/embed-loader.test.ts` pins the loader's half).
+ * (`src/lib/public-site/embed-loader.test.ts` pins the loader's half).
  */
 const postMessage = vi.fn();
 const observe = vi.fn();
@@ -33,7 +33,7 @@ describe("the embed's height report", () => {
   /**
    * An empty page inside a frame is still as tall as the frame (the root's
    * scroll height never drops below the viewport), so measuring could never
-   * say "nothing here". The empty widget says it outright (#2317).
+   * say "nothing here". The empty widget says it outright.
    */
   it("reports exactly 0 for a widget with nothing to show, and stops there", () => {
     render(<EmbedHeightReporter empty />);

@@ -6,8 +6,8 @@ import {
   listDueIntegrationDeliveries,
   markIntegrationDeliveryDelivered,
   markIntegrationDeliveryFailed,
-} from "@/db/integration-events";
-import { log } from "@/lib/log";
+} from "@/db/shop-setup/integration-events";
+import { log } from "@/lib/platform/log";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent, quickBooksConfigFromEnvironment } from "./quickbooks";
 import { markIntegrationError, markIntegrationHealthy } from "./store";
@@ -29,13 +29,13 @@ const MINIMUM_USEFUL_DELIVERY_SLICE_MS = 1_000;
  * `:00` tick (ADR 20260919-integration-delivery-is-write-driven, amended).
  *
  * A first attempt is dispatched on write, not on this cron. The cron is the
- * retry path: `markIntegrationDeliveryFailed` (`src/db/integration-events.ts`)
+ * retry path: `markIntegrationDeliveryFailed` (`src/db/shop-setup/integration-events.ts`)
  * backs off `min(60, 2 ** (attempt - 1))` minutes, and the hourly pass is the
  * real floor under every rung. The trade-off is that a failed delivery retries
  * at the next hour, or at the next write that drains, so the dead-letter
  * horizon is longer than a shorter poll would give.
  *
- * Mirrors `config/crons.json`; `src/lib/cron-schedule.test.ts` fails if the two
+ * Mirrors `config/crons.json`; `src/lib/time/cron-schedule.test.ts` fails if the two
  * drift.
  */
 export const INTEGRATIONS_CRON_CRONTAB = "3 * * * *";
@@ -103,7 +103,7 @@ export async function dispatchDueIntegrationDeliveries(
     );
     // The stored payload names the customer by id and nothing else; the name
     // and email are read here, at the moment of sending, so a 400-day-old event
-    // row never holds a diver's identity (issue #1016).
+    // row never holds a diver's identity.
     let result: { status: "delivered" } | { status: "failed"; code: string; retryable: boolean };
     try {
       const event = await hydrateIntegrationEventPayload(db, candidate.event);

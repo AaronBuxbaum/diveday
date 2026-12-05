@@ -35,7 +35,7 @@ in [route-map.md](route-map.md).
 | `pnpm lint:fix` | Biome autofix |
 | `pnpm agent:doctor` | Node against `.nvmrc`, `gh`, `origin/main`'s age, `node_modules`, stray processes, remote branches with no open PR and the stack, each with its fix; a row only a human can change (the Node, the branches) is `info` and stays out of the two-line summary the session-start block carries |
 | `node scripts/stack-map.mjs` | the stack HEAD is in — layers bottom to top, the top, other tips, merged sub-branches, each layer's paths — derived from remote refs (`--json` for a machine); the per-prompt line carries the position |
-| `node scripts/agent-evals.mjs` | the agent setup's golden tasks (`evals/agents/tasks.json`, ten): each runs headless twice in plan mode and the report names the tasks that flipped; `--validate` is offline and free; the first baseline is `evals/agents/baseline-2026-11-02.txt` (9 of 20 runs passed). Costs real tokens, so it is run by hand after changing `AGENTS.md`, a rule, a skill description or a reviewer agent, never in CI |
+| `node scripts/agent-evals.mjs` | the agent setup's golden tasks (`evals/agents/tasks.json`, ten): each runs headless twice in plan mode and the report names the tasks that flipped; `--validate` is offline and free; the first baseline is `evals/agents/baseline-2026-11-02.txt` (9 of 20 runs passed). Costs real tokens, so it runs by hand after changing `AGENTS.md`, a rule, a skill description or a reviewer agent, and monthly in `.github/workflows/agent-evals.yml`, never in CI |
 | `pnpm check:env` / `pnpm env:manual` | the two structural facts about configuration, and the one file a human edits — see `.claude/rules/infra.md` |
 | `pnpm check:repo` | the static guards over the repository, spawned concurrently so one run reports every failure rather than the first. Each guard names itself and prints the offending line; the ones whose *why* is not obvious from that message are written up one per file under [docs/agents/repo-checks/](repo-checks.md), and a failing guard prints its file's path. `node scripts/check-repo.mjs --list` prints the rules index |
 | `pnpm check:follow-ups` | every open `needs-triage` issue is still actionable cold. The one guard that calls `gh`, so it is not in `check:repo`: it runs daily in `.github/workflows/follow-ups.yml`, and locally reports **SKIPPED** when `gh` cannot answer ([docs/agents/issue-tracker.md](issue-tracker.md)'s "Filing a follow-up") |
@@ -215,9 +215,9 @@ of history markers in each `src` file's comments may only fall (`pnpm check:comm
   automatically right: these tools do not know this repository's rules.
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`
   entry saying why not** (Aaron, 2026-10-23). The switch is a `shops` boolean in
-  `SHOP_FEATURES` (`src/lib/shop-features.ts`) with a row on Settings → Features
+  `SHOP_FEATURES` (`src/lib/shop-setup/shop-features.ts`) with a row on Settings → Features
   (`settings/features/feature-rows.ts`); off hides every door to it and deletes nothing. The
-  answer is recorded once in `src/lib/feature-coverage.ts`: every staff destination (a
+  answer is recorded once in `src/lib/shop-setup/feature-coverage.ts`: every staff destination (a
   `Record`, so an unclassified one fails typecheck) and every boolean on `shops`
   (`feature-coverage.test.ts` names any it does not know). A destination mapped to a switch
   (or to several, `{ anyOf }`, when one page holds more than one feature) leaves the nav, the

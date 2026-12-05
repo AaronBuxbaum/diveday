@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CourseTemplateField } from "@/lib/course-template-sync";
+import type { CourseTemplateField } from "@/lib/training/course-template-sync";
 
 /** What each field a template update can carry is called in the "Template update" panel. */
 export function courseTemplateFieldLabels(t: StaffTranslator): Record<CourseTemplateField, string> {

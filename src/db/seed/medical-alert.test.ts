@@ -1,11 +1,11 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/authz";
-import { getTripManifests } from "@/db/manifests";
-import { medicalAlertsForTrip } from "@/db/medical-alerts";
-import { listTripReadiness } from "@/db/readiness";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
+import { getTripManifests } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { medicalAlertsForTrip } from "@/db/safety/medical-alerts";
 import { tripAssignments, trips, waiverRecords } from "@/db/schema";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { seededShopContext } from "@/test/db";
 import {
   DEMO_MEDICAL_ALERT,

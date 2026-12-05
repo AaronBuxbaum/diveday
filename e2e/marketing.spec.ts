@@ -4,11 +4,11 @@ import { offerFigure } from "../src/app/(marketing)/pricing/faq";
 import { planCopyParams } from "../src/features/money/billing";
 import { pricingConfig } from "../src/features/money/pricing-flags";
 import { diverTranslator } from "../src/i18n/messages";
-import { configuredPricing, termsFor } from "../src/lib/billing/pricing-plans";
-import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/feature-pages";
-import { capabilityGroup, productCapabilityIndex } from "../src/lib/marketing";
-import { MIGRATION_GUIDES } from "../src/lib/migration-guides";
-import { SWITCH_EMAIL } from "../src/lib/platform-mail";
+import { configuredPricing, termsFor } from "../src/lib/money/billing/pricing-plans";
+import { SWITCH_EMAIL } from "../src/lib/platform/platform-mail";
+import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
+import { capabilityGroup, productCapabilityIndex } from "../src/lib/public-site/marketing";
+import { MIGRATION_GUIDES } from "../src/lib/public-site/migration-guides";
 import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
@@ -677,7 +677,7 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   // The export band's drawing ends in its own door into the demo as the
   // owner (issue #1955): link weight, so the count above does not move and the
   // band holds no primary, and tagged by name so a typo or a recycled tag
-  // fails here rather than opening a second bucket (src/lib/funnel.ts).
+  // fails here rather than opening a second bucket (src/lib/reports/funnel.ts).
   const exportForm = page
     .getByRole("main")
     .locator("form")
@@ -716,7 +716,7 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   // the fold at all — the header carries the demo now, not the trial (#934)
   // — so a reader who scrolled the objection layer had nothing left to act
   // on. Tagged for its position, so it can be shown to have earned its place
-  // rather than folding into the page's own bucket (src/lib/funnel.ts).
+  // rather than folding into the page's own bucket (src/lib/reports/funnel.ts).
   // The shared close's heading says what the shop gets (visual review
   // 2026-10-24, B15).
   await expect(
@@ -797,7 +797,7 @@ test("/product holds one primary per screen across both of its doors", async ({ 
   }
 
   // The hero and the close keep the page's original tag so their history
-  // holds (src/lib/funnel.ts); `product-index` stays registered for the
+  // holds (src/lib/reports/funnel.ts); `product-index` stays registered for the
   // history it collected, and no door carries it.
   const tags = await main
     .locator('input[name="source"]')
@@ -1014,7 +1014,7 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   // Two positions, in DOM order, each tagged for itself — a reader who moved
   // at the standards is a different moment from one who read the whole page
   // and reached the close, and folded into one bucket neither could be read
-  // on its own (src/lib/funnel.ts). Asserted as a list rather than a
+  // on its own (src/lib/reports/funnel.ts). Asserted as a list rather than a
   // presence: the page total is the thing this split exists to stop.
   const aboutTags = await aboutMain
     .locator('input[name="source"]')
@@ -1379,7 +1379,7 @@ test("migration guides walk a shop from an incumbent export into the importer", 
 test("an unknown incumbent answers 404, not 200 with the not-found page", async ({ page }) => {
   for (const path of [
     // An incumbent with no guide. `checkfront` appears once in
-    // `src/lib/migration-guides.ts`, inside a Rezdy source URL, and names no
+    // `src/lib/public-site/migration-guides.ts`, inside a Rezdy source URL, and names no
     // guide.
     "/switching/checkfront",
   ]) {
@@ -1401,7 +1401,7 @@ test("an unknown incumbent answers 404, not 200 with the not-found page", async 
 });
 
 test("an unknown feature page answers 404, and every listed one answers 200", async ({ page }) => {
-  // The feature pages are a closed list (`src/lib/feature-pages.ts`), refused
+  // The feature pages are a closed list (`src/lib/public-site/feature-pages.ts`), refused
   // at the edge like the switching guides above: a kiosk page was never built,
   // and a slug in the wrong case is not a page either.
   for (const path of ["/product/kiosk", "/product/Waivers"]) {
@@ -1645,7 +1645,7 @@ test("the homepage's spreadsheet door survives, tagged, and lands on the columns
   // untagged link is a silent regression of the same size as a missing one,
   // and it cannot be seen by eye on a rendered page. `#columns` is the other
   // half: the link's words promise the column table, which is three blocks
-  // below where a bare path lands (src/lib/funnel.ts, switchingHref).
+  // below where a bare path lands (src/lib/reports/funnel.ts, switchingHref).
   await expect(spreadsheetDoor).toHaveAttribute(
     "href",
     "/switching/spreadsheet?from=home-records-arriving#columns",
@@ -1862,7 +1862,7 @@ test("every public marketing page unfurls as a card, not a bare URL", async ({ p
     );
     // A page's own `openGraph` block replaces the root layout's rather than
     // merging into it, so these two drop off silently the moment a page says
-    // anything about itself — see src/lib/site-metadata.ts.
+    // anything about itself — see src/lib/public-site/site-metadata.ts.
     expect(await content('meta[property="og:site_name"]'), `${path} og:site_name`).toBe("DiveDay");
     expect(await content('meta[property="og:type"]'), `${path} og:type`).toBe("website");
     // Policy (docs/product/marketing.md): `summary_large_image` wherever the

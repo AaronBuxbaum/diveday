@@ -1,16 +1,15 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import {
   DemoSightingCleanupBlocked,
   refuseEncounteredDockSightings,
-} from "@/db/demo-sighting-guard";
-import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
+} from "@/db/demo/demo-sighting-guard";
 import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
-} from "@/db/private-photo-demo-guard";
-import { isTransactionExecutor } from "@/db/query-helpers";
+} from "@/db/demo/private-photo-demo-guard";
+import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   accountSecurity,
   accountSessions,
@@ -146,8 +145,9 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { DAY_MS, nowMs } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { deleteHeldSendsAndDeskRows } from "@/db/trips/departure-notes";
+import { log } from "@/lib/platform/log";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * The life and death of a minted demo shop.
@@ -218,7 +218,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   // A dispute references the order or checkout it is about, so it goes first.
   await db.delete(paymentDisputes).where(eq(paymentDisputes.shopId, shopId));
   await db.delete(stripePayouts).where(eq(stripePayouts.shopId, shopId));
-  // So does a failed refund (issue #2291).
+  // So does a failed refund.
   await db.delete(stripeRefundFailures).where(eq(stripeRefundFailures.shopId, shopId));
   // The shop is going, so its prepaid dives go with it. Entitlements reference
   // bookings, orders *and* the package they came from, so they go before all
@@ -283,7 +283,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   await db.delete(courseForms).where(eq(courseForms.shopId, shopId));
   // Per-channel delivery state hangs off the waiver record, so it goes first.
   await db.delete(waiverDeliveries).where(eq(waiverDeliveries.shopId, shopId));
-  // So does an acknowledgement of a broken seal (#3891).
+  // So does an acknowledgement of a broken seal.
   await db.delete(waiverSealAcknowledgements).where(eq(waiverSealAcknowledgements.shopId, shopId));
   await db.delete(waiverDrafts).where(eq(waiverDrafts.shopId, shopId));
   await db.delete(waiverRecords).where(eq(waiverRecords.shopId, shopId));
@@ -396,7 +396,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   await db
     .delete(processorErasureObligations)
     .where(eq(processorErasureObligations.shopId, shopId));
-  // The contact-email confirmation links (issue #1288) reference `shops` with
+  // The contact-email confirmation links reference `shops` with
   // no cascade; a demo whose owner saved a front-desk address holds one, and
   // it stranded the private e2e shop's teardown on the final `delete(shops)`
   // the first time the flow was exercised -- the exact 23503 below describes.
@@ -451,7 +451,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
       // do. Nothing writes this table yet — no OAuth provider is configured —
       // so today this deletes nothing and costs one statement; the day a
       // provider is enabled it is the difference between this path working and
-      // FK-violating mid-run (issue #1594).
+      // FK-violating mid-run.
       await db
         .delete(authProviderAccounts)
         .where(inArray(authProviderAccounts.userAccountId, demoAccountIds));
@@ -567,7 +567,7 @@ export async function purgeMintedDemoShops(
 
 /**
  * Hard ceiling on how many minted demo shops may exist at once — the aggregate
- * bound the per-IP rate limit can't provide (security review, finding 1).
+ * bound the per-IP rate limit can't provide.
  * `DEMO_SHOP_MAX_LIVE` overrides it; a non-positive or non-numeric value keeps
  * the default.
  */

@@ -29,8 +29,8 @@ refused.
 **The staffer's confirm tap is the release.** There is no second tap, no timer, no close-of-day
 sweep, and no `seat_released_at` column.
 
-1. **The seat boundary is a status set, named once.** `SEAT_HELD_STATUSES` (`src/lib/no-show.ts`) is
-   `booked` and `checked_in`; `seatHeld` (`src/db/trips-queries.ts`) is its single spelling as a
+1. **The seat boundary is a status set, named once.** `SEAT_HELD_STATUSES` (`src/lib/boarding/no-show.ts`) is
+   `booked` and `checked_in`; `seatHeld` (`src/db/trips/trips-queries.ts`) is its single spelling as a
    `where` clause. `cancelled` never held a seat and `no_show` no longer does, so the boat reads one
    seat lighter the instant the mark commits and the next diver claims it through `bookSpot`'s
    ordinary capacity transaction. No new write path, no reservation, no hold.
@@ -38,7 +38,7 @@ sweep, and no `seat_released_at` column.
 2. **Only the seat *counts* take the predicate.** The roster, the manifest, the gear register and
    the buddy builder still read every non-cancelled booking, and must: a diver the desk wrote off is
    still a name the crew has to account for at roll call. The manifest marks that row instead of
-   dropping it (`notHere`, `src/lib/manifests.ts`), because a released seat that renders like a
+   dropping it (`notHere`, `src/lib/boarding/manifests.ts`), because a released seat that renders like a
    diver still walking down the dock sends a crew member chasing a name the desk settled forty
    minutes ago.
 
@@ -46,7 +46,7 @@ sweep, and no `seat_released_at` column.
    confirmed once; a `not_boarded` or `cleared` tap at the rail releases nothing, because a mis-tap
    at the boat must never sell a diver's seat out from under them. In the other direction the rail
    overrules: boarding a diver the desk released takes the seat straight back
-   (`reclaimReleasedSeat`, `src/db/manifests/`) rather than refusing a body somebody is looking
+   (`reclaimReleasedSeat`, `src/db/boarding/manifests/`) rather than refusing a body somebody is looking
    at, and carrying more people than seats is then something the manifest *says*
    (`summary.overCapacity`) rather than something it prevents.
 

@@ -23,11 +23,11 @@ practical — no background job or async delivery is needed.
   `image_urls[]` value referenced anywhere in the bundle's rows into a deduped, sorted
   `photoUrls: string[]` on `ExportBundleInput`.
 - The download route (`src/app/shop/[shopSlug]/settings/export/download/route.ts`) calls the new
-  `fetchExportPhotos` (`src/lib/export.ts`) after the CSVs are built, and zips each fetched photo
+  `fetchExportPhotos` (`src/lib/records/export.ts`) after the CSVs are built, and zips each fetched photo
   into the bundle at `photos${new URL(url).pathname}` — the same path segment the URL already
   carries (`cards/`, `recap/`, `dive-sites/`, `courses/`), so a reader can always find a CSV's
   `image_url` at the matching `photos/...` path with no lookup table.
-- **Only `isManagedBlobUrl` URLs are ever fetched** (`src/lib/storage/index.ts`'s existing check for
+- **Only `isManagedBlobUrl` URLs are ever fetched** (`src/lib/platform/storage/index.ts`'s existing check for
   DiveDay's own `*.public.blob.vercel-storage.com` objects) — never an external link a shop pasted
   before uploads existed, and never a bundled template asset path like `/dive-sites/default.jpg`.
   This keeps the export from ever making a live request to a host outside DiveDay's own storage, the

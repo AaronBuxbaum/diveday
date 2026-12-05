@@ -3,16 +3,16 @@
 import { z } from "zod";
 import type { HeldTicket } from "@/components/SendHold";
 import { getDb } from "@/db/client";
+import { holdSend } from "@/db/messages/held-sends";
 import {
   checkDepartureNote,
   type DepartureNoteRefusal,
   departureNoteAudience,
-} from "@/db/departure-notes";
-import { holdSend } from "@/db/held-sends";
+} from "@/db/trips/departure-notes";
 import { requireStaffSession } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
-import { nowMs } from "@/lib/clock";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The trip page's "Note to everyone" (batch 4, J4): the hold half of a held

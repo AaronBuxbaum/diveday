@@ -4,9 +4,9 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { formatReportMoney, type MonthlyReport } from "@/features/reports/reporting";
 import type { ShopYearCell, ShopYearSummary } from "@/features/reports/shop-year";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatMonthDay, monthNames, shortMonthNames } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatMonthDay, monthNames, shortMonthNames } from "@/lib/time/format";
 import { type MonthFigure, MonthFigures } from "./MonthFigures";
 import { StripLegend } from "./StripLegend";
 import { YearStrip, type YearStripCopy } from "./YearStrip";
@@ -30,7 +30,7 @@ import { YearStrip, type YearStripCopy } from "./YearStrip";
 const SITES_SHOWN = 5;
 
 /**
- * **The year's money** (fourth UX review, item 25): net revenue, tax and tips
+ * **The year's money**: net revenue, tax and tips
  * for the departures that have sailed this year, the figures an owner pages
  * ten months to add in January. Already formatted; the CSV is twelve month
  * rows of the same.
@@ -38,7 +38,7 @@ const SITES_SHOWN = 5;
 export type YearMoney = {
   report: Pick<MonthlyReport, "revenueCents" | "taxCents" | "tipsCents" | "tipCount">;
   currency: string;
-  /** Counter money in the year with no tax split out (issue #2674); the line shows when above 0. */
+  /** Counter money in the year with no tax split out; the line shows when above 0. */
   counterTaxIncludedCents?: number;
 };
 
@@ -53,8 +53,8 @@ export function YearReport({
 }: {
   year: ShopYearSummary;
   /**
-   * Last year's figure under this year's, already worded ("291 by this date
-   * in 2025"; fifth loop, item 25). Absent until the shop has a second season.
+   * Last year's figure under this year's, already worded ("291 by this date in 2025"). Absent until
+   * the shop has a second season.
    */
   lastYear?: { divers?: string; boats?: string };
   /** Quiet lines under the figures: the weather days, the cards issued here. */
@@ -240,7 +240,7 @@ export function YearReport({
   );
 }
 
-/** The words on the strip's days, the year's and the month's alike (issue #2664). */
+/** The words on the strip's days, the year's and the month's alike. */
 export function stripCopy(t: StaffTranslator, locale: string, firstDay: string): YearStripCopy {
   return {
     monthsLabel: t("reports.chooseMonth"),

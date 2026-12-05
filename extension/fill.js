@@ -585,7 +585,7 @@ function readAgencyPage() {
  * within the `AFTER` lines the server reads as one record), and the lines
  * under it that are a course, a status or a date, never past `AFTER` lines
  * from the name line (or the email's, with no name line above it), the
- * record the server reads (src/lib/elearning-check.ts). Never a line
+ * record the server reads (src/lib/training/elearning-check.ts). Never a line
  * carrying any other address, never past one, never a line with no course,
  * status or digit on it (the next student's name), and never the line just
  * above another address, which names that address's student, unless it is a
@@ -605,7 +605,7 @@ function excerptAround(text, email, firstName, lastName) {
   const COUNT = /(^| )\d+ (students?|results?|records?)( found)?( |$)/;
   const WHY =
     /(^| )(no results?|no records?|no matching|no students?|not found|could not find|unable to find|0 results|sign ?in|log ?in|password|session (has )?expired)( |$)/;
-  // The server's status words (src/lib/elearning-check.ts), folded.
+  // The server's status words (src/lib/training/elearning-check.ts), folded.
   const STATUS_WORDS = [
     "incomplete",
     "not complete",
@@ -703,7 +703,7 @@ function excerptAround(text, email, firstName, lastName) {
  * for: each of their records, from the line naming them (first and last name
  * in either order, accents and case aside, or split over two labelled lines)
  * to the line where the server ends it (`readAgencyPage` in
- * src/lib/agency-check/): the first line that could be someone else's, or
+ * src/lib/certifications/agency-check/): the first line that could be someone else's, or
  * the `recordLines`-th line under the name. Every other line comes back only
  * as the words on it that say why or how many ("no results", "2 divers
  * found", "sign in"), once each, above the records: never a neighbour's name,
@@ -727,7 +727,7 @@ function excerptAroundName(text, firstName, lastName) {
   const reading = globalThis.DiveDayCertCheck?.DIVECHEK_RECORD;
   if (!reading) throw new Error("excerptAroundName needs protocol.js");
   const GAP = "…";
-  // foldText in src/lib/agency-check/.
+  // foldText in src/lib/certifications/agency-check/.
   const fold = (value) =>
     String(value || "")
       .normalize("NFD")

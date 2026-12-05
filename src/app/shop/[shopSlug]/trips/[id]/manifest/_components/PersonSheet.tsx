@@ -7,7 +7,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { SHEET_PANEL_CLASS, SheetHeader } from "@/components/ui/sheet";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 import type { PersonStatusTone } from "./person-status-tone";
 
 /**
@@ -96,7 +96,7 @@ export function PersonSheet({
   subtitle: string;
   /**
    * What roll call says of this person here, as a line under the name rather
-   * than a chip beside the close (visual review 2026-10-24, B08). Words always
+   * than a chip beside the close. Words always
    * carry it; the ink only repeats them.
    */
   status: { text: string; tone: PersonStatusTone };
@@ -266,7 +266,7 @@ export function PersonSheet({
             the row's middle: it is the room the mark's 5px focus ring needs
             whenever the mark sets the row's height — on the last row, flush
             with the card's `overflow-hidden`, the ring lost its bottom 5px
-            without it (#1981). */}
+            without it. */}
         {mark ? <div className="shrink-0 py-2.5 ps-3 pe-3">{mark}</div> : null}
       </div>
       {overlay ? createPortal(overlay, document.body) : null}

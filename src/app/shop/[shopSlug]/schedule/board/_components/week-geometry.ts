@@ -2,8 +2,8 @@
  * **The week board's geometry, for the board and its loading skeleton alike**
  * (docs/design/pixel-craft.md, class 11: a skeleton has the loaded page's
  * geometry, so nothing shifts when content arrives). The skeleton drew the
- * seven-column grid for weeks after the board became one list of days
- * (#1923); spelled once here, a change to the rail or the row moves both.
+ * seven-column grid for weeks after the board became one list of days;
+ * spelled once here, a change to the rail or the row moves both.
  *
  * A plain module rather than exports of `WeekBoard.tsx`: that file is a
  * Client Component, and a Server Component importing a string from one gets a

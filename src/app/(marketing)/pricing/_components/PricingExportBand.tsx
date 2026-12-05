@@ -5,7 +5,7 @@ import { MarketingMockup } from "@/components/MarketingSections";
 import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { fullShopExport } from "@/lib/marketing";
+import { fullShopExport } from "@/lib/public-site/marketing";
 
 /** `/pricing`'s "what happens to my records if I leave?" band. */
 export function PricingExportBand({ locale }: { locale: DiverLocale }) {
@@ -34,10 +34,10 @@ export function PricingExportBand({ locale }: { locale: DiverLocale }) {
             </h2>
             {/* The export promise, said here only, beside the screen it
                 describes; the drawing carries the detail, so the band
-                lists none of it (visual review 2026-10-24, B10). The door is
+                lists none of it. The door is
                 link-weight, so this band holds no primary and the page's two
                 pairs stay its only ones; it opens the demo as the owner, the
-                role that downloads the export (issue #1955). */}
+                role that downloads the export. */}
             <p className="mt-6 max-w-xl text-base leading-7 text-pretty text-muted">
               {t(fullShopExport.termsKey)}
             </p>

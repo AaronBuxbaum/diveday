@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageStaffAccounts } from "@/db/authz";
+import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-notices";
+import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import {
   decideCrewAssignmentRequest,
   decideCrewAvailabilityBlock,
@@ -12,17 +12,17 @@ import {
   recordCrewAvailabilityBlock,
   requestCrewAssignment,
   tripRatioGapNeedsInstructor,
-} from "@/db/crew-requests";
-import { getShopById } from "@/db/shops";
-import { changeTripCrew } from "@/db/trips";
+} from "@/db/crew-and-boats/crew-requests";
+import { getShopById } from "@/db/shop-setup/shops";
+import { changeTripCrew } from "@/db/trips/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { WEEK_PARAM, weekStartOf } from "@/lib/week-board";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-board";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 const shiftSchema = z.object({
   personId: z.string().uuid(),
@@ -128,8 +128,8 @@ export async function deleteShiftAction(week: string, formData: FormData) {
 }
 
 /**
- * **Crew requests and availability, with a manager's answer** (issue #1235,
- * ADR 20260902-crew-requests-and-blackouts).
+ * **Crew requests and availability, with a manager's answer** (ADR
+ * 20260902-crew-requests-and-blackouts).
  *
  * A crew member can request their own assignment; the domain write checks
  * their live shop roles and refuses requests for anyone else. Availability can
@@ -296,13 +296,13 @@ export async function decideCrewRequestAction(week: string, formData: FormData) 
     revalidateAndRedirect(path, noticeUrl(path, "request-approved-not-assigned", at));
     return;
   }
-  // **An approval that changed nothing says so** (issue #1339). A real
+  // **An approval that changed nothing says so**. A real
   // assignment can move a session's capacity by not one seat (an intro session,
   // or an entry-level one past its per-instructor ceiling), and the
   // plain "Approved, and they're on the crew" was the last thing the queue said
   // about it — at 06:40 on a Saturday nobody re-reads the chip afterwards. Why
   // the boat is asked here rather than the requester's roles inferred from is
-  // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-requests.ts); this
+  // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-and-boats/crew-requests.ts); this
   // call site only turns its answer into the notice.
   const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
     db,

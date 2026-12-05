@@ -31,7 +31,7 @@ const copy: FieldGuideEditorCopy = {
 /**
  * **The species box and its Add are one row, so they are one size.** The box
  * was the stacked field's 44px with its 16px type, and Add was `sm`: the same
- * height, and a 14px word beside a 16px one (`dive-site-edit`, 2026-09-25).
+ * height, and a 14px word beside a 16px one (`dive-site-edit`).
  * A control's type cannot come down to 14px, so the row is `md` and the box
  * stands at md's 48px.
  *

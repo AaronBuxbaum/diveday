@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
-import type { DateInterestRow } from "@/db/interest-dates";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import type { DateRequestMatch } from "@/lib/date-requests";
+import type { DateRequestMatch } from "@/lib/bookings/date-requests";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **The same request, seen from a day it did not ask for first.**
@@ -16,7 +16,7 @@ import type { DateRequestMatch } from "@/lib/date-requests";
  * down to the phone number, and a staffer reading the page top to bottom could
  * not tell thirteen interests from five.
  *
- * So the full record renders once, under `homeDate` (`src/lib/date-requests.ts`),
+ * So the full record renders once, under `homeDate` (`src/lib/bookings/date-requests.ts`),
  * and every other group it reaches gets this: who, how many, and which day
  * holds the rest of it, named in words (that day is a heading on this page,
  * and the page has one link idiom, the row act; A23). One line, because
@@ -40,7 +40,7 @@ export function RequestReferenceRow({
   /**
    * The day's one act, the same on every request it answers (visual review
    * A23), so a day reached only by second choices and flexible neighbours
-   * still has a door (layer 3 review, run B, item 1). Absent for a reader
+   * still has a door (layer 3 review, run B). Absent for a reader
    * the schedule builder refuses.
    */
   openDeparture?: { href: string; label: string };
@@ -51,8 +51,7 @@ export function RequestReferenceRow({
   return (
     <LedgerRow as="li">
       {/* One line from `sm`: the words, then the day's act at the end of the
-          same line; a phone wraps the act under them (visual review
-          2026-10-24, A23). */}
+          same line; a phone wraps the act under them. */}
       <div className="flex min-w-0 flex-col items-start gap-x-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="min-w-0 text-sm text-muted">
           <span className="font-medium">{name}</span>

@@ -1,7 +1,7 @@
 import { SEGMENT_CORNER, segmentedGridTrackClass } from "@/components/ui/segmented";
 
 /**
- * **The boat's one segmented control** (visual review 2026-10-24, B06): the
+ * **The boat's one segmented control**: the
  * manifest's "Where the boat is" strip, its Dock / Dive 1 / Dive 2 switch,
  * and the saved copy's checkpoint switch wear one track, one segment and one
  * selected state, so two selectors stacked at the rail read as one idiom.

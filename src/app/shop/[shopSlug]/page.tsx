@@ -29,7 +29,7 @@ import { YourSessions } from "@/app/shop/[shopSlug]/_components/today/YourSessio
 import { YourWeek } from "@/app/shop/[shopSlug]/_components/today/YourWeek";
 import { FlashParams } from "@/components/FlashParams";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { ConfirmRentalFitOutcome } from "@/db/rental-fit";
+import type { ConfirmRentalFitOutcome } from "@/db/gear/rental-fit";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   assembleDaySpine,
@@ -46,15 +46,15 @@ import { requestLocale } from "@/i18n/request";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { daySpineSummaryText } from "@/i18n/today-labels";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/form-drafts";
-import { formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { type NoticeCodeOf, noticeFromParam } from "@/lib/staff-notices";
-import { utcToWallTime } from "@/lib/zoned";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/platform/form-drafts";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatMonthDay, formatTime, formatWeekday } from "@/lib/time/format";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { AUTH_NOTICES } from "./_components/auth-notices";
 import { CallPanelSlot } from "./_components/call/CallPanelSlot";
 
@@ -129,7 +129,7 @@ export const metadata: Metadata = {
  * The ADR rejected a view (or phase) control outright: the clock already
  * knows. A `?view=` therefore no longer selects anything and is not read here
  * — a request carrying one is redirected to the bare home by `src/proxy.ts`,
- * while `?call=1` opens the Add a booking panel above the day (#2737).
+ * while `?call=1` opens the Add a booking panel above the day.
  */
 export default async function ShopPage({
   params,
@@ -221,7 +221,7 @@ async function TodayBody({
   const t = staffTranslator(locale);
   // `Object.hasOwn`, not `AUTH_NOTICES[notice]`: `notice` is an attacker-supplied
   // query param, and a bare lookup resolves `?notice=constructor` off the
-  // prototype (src/lib/staff-notices.ts).
+  // prototype (src/lib/platform/staff-notices.ts).
   const authNoticeKey = noticeFromParam(notice, AUTH_NOTICES);
 
   const now = nowDate();
@@ -281,7 +281,7 @@ async function TodayBody({
   const firstBoatEver = eveningClose.allHome && !sailedBefore;
   // **The setup checklist stands until every step is done or the owner hides it** (desk-ops-01):
   // a shop that typed a boat at sign-up has a departure on its first morning and everything else
-  // still to do. A demo shop is excluded (issue #806). The release step outlives the checklist
+  // still to do. A demo shop is excluded. The release step outlives the checklist
   // (`ReleaseStillSample`, item 21).
   const showFirstRunChecklist = firstRun !== null;
   // **The first morning proper**: the checklist and no departure at all, so there is no day to
@@ -339,7 +339,7 @@ async function TodayBody({
   const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
   const urgentJobs = actions.filter((action) => action.urgency === "now").length;
   after(() => trackEvent({ name: "blockers_surfaced", count: blockedToday, urgent: urgentJobs }));
-  // **One reading of Needs you for every role** (UX review 2026-10-10, item 2):
+  // **One reading of Needs you for every role**:
   // the sentence under the date counts the rows of the reader's own list about
   // the boat it names, and the spine is handed the same reading for its count
   // and its all-clear line.
@@ -548,8 +548,7 @@ async function TodayBody({
       )}
 
       {/* **"Your week"**: the reader's next three departures, on any day, quiet or not, at a
-          shop that plans its crew in DiveDay. Any role with an assignment (fourth review, item
-          14), minus the sessions "Your sessions" already lists; nothing for nobody rostered. */}
+          shop that plans its crew in DiveDay. Any role with an assignment, minus the sessions "Your sessions" already lists; nothing for nobody rostered. */}
       {shop.crewScheduleEnabled ? (
         <Suspense fallback={null}>
           <YourWeek

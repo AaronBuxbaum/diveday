@@ -3,13 +3,13 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { dayLoadOutLine } from "@/i18n/load-out-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DayLoadOut } from "@/lib/closeout-kinds";
-import { shopPath } from "@/lib/staff-notices";
+import type { DayLoadOut } from "@/lib/day/closeout-kinds";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { EveningReading } from "./DaySpine";
 import { DayTakings } from "./DayTakings";
 
 /**
- * **Tomorrow from tonight** (fifth-loop ideas, item 2): once today's boats are
+ * **Tomorrow from tonight**: once today's boats are
  * due back, or on a day with none (`loadOutDue`), what tomorrow needs from the
  * fill station and the gear room tonight, added across every departure, and
  * the printed day for tomorrow.

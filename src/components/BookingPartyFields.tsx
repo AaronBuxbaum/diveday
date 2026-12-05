@@ -6,12 +6,12 @@ import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsent
 import { buttonClass } from "@/components/ui/button";
 import { ChoicePill, ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
-import { JUNIOR_MINIMUM_AGE } from "@/lib/age";
-import type { DepthUnit } from "@/lib/depth-units";
-import { suggestEmailTypo } from "@/lib/email-typo";
-import { juniorRuleForAge } from "@/lib/junior-rule";
-import type { ParticipantType } from "@/lib/participant-types";
-import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { juniorRuleForAge } from "@/lib/certifications/junior-rule";
+import { JUNIOR_MINIMUM_AGE } from "@/lib/people/age";
+import { suggestEmailTypo } from "@/lib/people/email-typo";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { emptyMember, usePartyMembers } from "./use-party-members";
 
 // **One slot per bookable seat, derived rather than listed.** This was a
@@ -182,7 +182,7 @@ export function BookingPartyFields({
   leadOnly?: boolean;
   /**
    * A boat departure's facts for a child's age: with it, "Under 18" also asks
-   * the age and says the junior rule for it (issue #4897). Absent (a course,
+   * the age and says the junior rule for it. Absent (a course,
    * where the course page states its own rule) the box asks nothing more.
    */
   junior?: JuniorFacts;
@@ -206,7 +206,7 @@ export function BookingPartyFields({
   // same no-email walk-in path a counter booking already uses — a fresh
   // person row with no email, never a second row sharing the lead's address
   // (which would collide with it as "already booked" the moment a second
-  // member opted in — see src/db/bookings/ and its "rolls back the whole
+  // member opted in — see src/db/bookings/bookings/ and its "rolls back the whole
   // party" test). On by default: most parties are a family or a couple
   // booking together, and the box is one tap to untick for the friend who
   // wants their own reminders.
@@ -316,7 +316,7 @@ export function BookingPartyFields({
       {limit < MAX_PUBLIC_PARTY_SIZE && increasedToLimit && size === limit ? (
         // The shop's address and number stand once in the page body, in
         // the "Questions?" line under this card, and once in the footer
-        // (visual review 2026-10-24, B23); this line points there.
+        //; this line points there.
         <p className="-mt-2 text-sm text-muted">
           {groupRequestHref ? (
             <a
@@ -562,7 +562,7 @@ function LeadEmailChoice({
 }
 
 /**
- * **The parent's "Under 18"** (H-20261013-under-18-on-party, 2026-10-13). The form asks nobody a date
+ * **The parent's "Under 18"** (H-20261013-under-18-on-party). The form asks nobody a date
  * of birth, so without this a parent who booked a twelve-year-old watched her
  * sign her release alone. Stamped on the seat (`minor-N`); the waiver then asks
  * a parent or guardian to co-sign. Controlled so a refused submit keeps the
@@ -570,7 +570,7 @@ function LeadEmailChoice({
  * booking asks again.
  *
  * The last box of each diver's block, drawn as a bordered box at the inputs'
- * width and type size (Aaron, 2026-10-22): as a bare checkbox row between the
+ * width and type size: as a bare checkbox row between the
  * fields it read as a gap in the form rather than a question in it.
  */
 function UnderEighteenChoice({
@@ -607,7 +607,7 @@ function UnderEighteenChoice({
 }
 
 /**
- * **The child's age, and the junior rule for it** (issue #4897). A whole number,
+ * **The child's age, and the junior rule for it**. A whole number,
  * optional, never a birth date. The line under it states the limits as the Open
  * Water course page words them; it informs and never stops a booking, and an
  * age under the agency's minimum says the shop will be in touch.

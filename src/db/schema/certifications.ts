@@ -44,7 +44,7 @@ import { trips } from "./trips";
 export const cardKind = pgEnum("card_kind", ["level", "specialty", "nitrox"]);
 
 /**
- * **How a card was archived** (issue #3701): `staff` when a staffer deleted it
+ * **How a card was archived**: `staff` when a staffer deleted it
  * from the diver's record by hand, `system` when DiveDay archived it in favor of
  * other evidence (an agency check taken back, a card an agency listing
  * replaced, a self-declared claim a sighted card replaced). Only a `staff`
@@ -55,7 +55,7 @@ export const cardKind = pgEnum("card_kind", ["level", "specialty", "nitrox"]);
 export const cardDeletionKind = pgEnum("card_deletion_kind", ["staff", "system"]);
 
 /**
- * **A diver's card, of any kind** (issue #2722): evidence belongs to a person;
+ * **A diver's card, of any kind**: evidence belongs to a person;
  * requirements decide whether it is sufficient for a trip.
  *
  * `kind` decides which of `level` and `specialty` is set (`cards_kind_shape`),
@@ -66,7 +66,7 @@ export const cardDeletionKind = pgEnum("card_deletion_kind", ["staff", "system"]
  */
 /**
  * What an agency check last came to, short of a match (extension-certs-12):
- * the verdict codes of `judgeAgencyPage` (src/lib/agency-check/) but
+ * the verdict codes of `judgeAgencyPage` (src/lib/certifications/agency-check/) but
  * `match`, which certifies the card instead. A code, never the page's words.
  */
 export const agencyCheckVerdict = pgEnum("agency_check_verdict", [
@@ -123,7 +123,7 @@ export const cards = pgTable(
      * apart from `identifier` above — which is what the *shop* holds. Level
      * cards only (`cards_declared_identifier_level_only`).
      *
-     * The three public forms started asking for one on 2026-08-21 (issue #630)
+     * The three public forms started asking for one on 2026-08-21
      * so the verify queue has something to pre-check before the dive date. It
      * would have been cheaper to write it into `identifier`, but a
      * `security-reviewer` pass found two things wrong with that, and both are
@@ -187,7 +187,7 @@ export const cards = pgTable(
      * with `reviewedAt` still null, so `importedAt IS NOT NULL AND reviewedAt IS
      * NULL` is exactly the "verified, awaiting a staff confirm" set. A level
      * card clears boarding on arrival; a **specialty** card does not, because
-     * `specialtyBlocker` (src/lib/readiness.ts) holds a specialty gate until the
+     * `specialtyBlocker` (src/lib/boarding/readiness.ts) holds a specialty gate until the
      * confirm stamps `reviewedAt` — a spreadsheet cell is not a card sighting
      * (ADR 20260725-import-specialty-cards). The stamp stays forever.
      */
@@ -200,7 +200,7 @@ export const cards = pgTable(
      * `importedAt`: a CSV the shop uploaded out of its own prior system is a
      * materially more trustworthy thing.
      *
-     * `decideTripAdmission` (src/lib/trip-admission.ts) **believes** a
+     * `decideTripAdmission` (src/lib/bookings/trip-admission.ts) **believes** a
      * still-pending self-declared level card at the sale, and
      * `calculateReadiness` does not at the boat (ADR
      * 20260820-attested-at-booking-verified-at-boarding). Verifying one is
@@ -211,15 +211,15 @@ export const cards = pgTable(
     selfDeclaredAt: timestamp("self_declared_at", { withTimezone: true }),
     /**
      * **This shop's own instructor certified this diver, on this session**: a
-     * per-student "Certified" tap on a course session's roster (issue #717),
+     * per-student "Certified" tap on a course session's roster,
      * never automatic.
      *
      * A **level** card lands `verified`: an accountable instructor on this
      * shop's roster is the evidence (ADR
      * 20260824-shop-issued-certification-is-verified). A **specialty or nitrox**
      * card lands `pending` and clears nothing until a staffer confirms it
-     * against the card (issue #975, ADR
-     * 20260827-shop-issued-specialty-cards-are-attested): a wrong nitrox fill is
+     * against the card (ADR 20260827-shop-issued-specialty-cards-are-attested): a wrong nitrox fill
+     * is
      * the highest-consequence failure in this app, and an instructor's tap is
      * not somebody looking at a card. The stamp stays forever.
      */
@@ -279,7 +279,7 @@ export const cards = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("cards_person_id_idx").on(table.personId),
     index("cards_shop_person_kind_idx").on(table.shopId, table.personId, table.kind),
     index("cards_junior_status_verifier_idx").on(table.juniorStatusVerifiedByPersonId),
@@ -350,7 +350,7 @@ export const cards = pgTable(
     // **`is not null` leads, and is load-bearing.** A CHECK passes when its
     // expression is TRUE *or NULL*, and `length(btrim(NULL)) > 0` is NULL, so a
     // predicate leading with the length test alone accepts a numberless
-    // verified row (caught by a `dive-domain-expert` pass, 2026-08-15).
+    // verified row (caught by a `dive-domain-expert` pass).
     check(
       "cards_identifier_present_unless_unsighted",
       sql`(${table.identifier} is not null and length(btrim(${table.identifier}, E' \\t\\n\\r\\f\\v')) > 0) or (${table.selfDeclaredAt} is not null and ${table.status} = 'pending') or (${table.issuedByShopAt} is not null and (${table.kind} = 'level' or ${table.status} = 'pending')) or (${table.listedFromCertificationId} is not null and ${table.kind} <> 'level' and ${table.status} = 'pending')`,
@@ -451,7 +451,7 @@ export const priorVisits = pgTable(
     sourceReference: text("source_reference"),
     /**
      * What re-running the same import twice keys on. Derived in
-     * `src/lib/import.ts` (`priorVisitDedupeKey`): the source's booking/order id
+     * `src/lib/records/import/payments.ts` (`priorVisitDedupeKey`): the source's booking/order id
      * when the file has one, otherwise the row's own date/title/amount. A second
      * import of the same file must not double a diver's history, and an orders
      * export is exactly the file an owner re-runs as their roster grows.

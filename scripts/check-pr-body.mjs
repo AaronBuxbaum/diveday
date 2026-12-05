@@ -6,7 +6,7 @@
 // manifests, roll call, readiness, cert gating, medical flags and erasure; `security-reviewer`
 // for auth, tokens, personal or medical data, and export/import. Nothing checked it. Between
 // 2026-10-07 and 2026-10-10, 17 of 85 merged pull requests mentioned a reviewer anywhere, while
-// `src/lib/manifests.ts`, `src/features/bookings/seat-diver.ts` and the course-form seal all changed. A launch
+// `src/lib/boarding/manifests.ts`, `src/features/bookings/seat-diver.ts` and the course-form seal all changed. A launch
 // that is not written down cannot be told from one that never happened, so the body is where
 // it is recorded (`.github/pull_request_template.md`), and this reads it.
 //
@@ -80,8 +80,6 @@ export const SAFETY_FRAMINGS = ["dock operator"];
 export const REVIEWS = [
   {
     agent: "dive-domain-expert",
-    // Two independent runs, one per framing (docs/agents/working-rules.md, "Safety-critical
-    // surfaces"). Until 2026-11-01 one answered line passed, so one run read as two.
     framings: SAFETY_FRAMINGS,
     surface:
       "safety-critical (manifests, roll call, readiness, cert gating, medical, waivers, erasure, the booking transaction)",
@@ -214,13 +212,17 @@ export function seenFilledAnswered(section, screens = []) {
 }
 
 /**
- * The path the reviewer patterns read: lowercased, with a feature's area folder left out, so
- * `src/features/certifications/cert-scan.ts` reads as `src/features/cert-scan.ts`. The area names
+ * The path the reviewer patterns read: lowercased, with the area folder of `src/features`,
+ * `src/lib` or `src/db` left out, so `src/features/certifications/cert-scan.ts` reads as
+ * `src/features/cert-scan.ts` and `src/db/certifications/card-columns.ts` as `src/db/card-columns.ts`. The area names
  * a part of the shop; a pattern is about the concept, and an area called `waivers` must not make
  * every file in it a waiver surface (ADR 20261121-feature-areas).
  */
 export function reviewPath(file) {
-  return file.toLowerCase().replace(/^src\/features\/[^/]+\/(?=[^/])/, "src/features/");
+  return file
+    .toLowerCase()
+    .replace(/^src\/features\/[^/]+\/(?=[^/])/, "src/features/")
+    .replace(/^src\/(lib|db)\/(?!schema\/|seed\/|export\/)[^/]+\/(?=[^/])/, "src/$1/");
 }
 
 /** For each reviewer, the changed paths that need it. Reviewers with none are left out. */

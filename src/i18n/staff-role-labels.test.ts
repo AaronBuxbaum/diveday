@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ROLES } from "@/lib/authz";
+import { ALL_ROLES } from "@/lib/accounts/authz";
 import { DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
 import {
@@ -14,8 +14,7 @@ import {
  * The boat manifest rendered `member.roles.join(", ")` straight out of
  * `effectiveCrewRoles` for as long as every role code happened to be one
  * lowercase English word. `assistant_instructor` is the first that reads as a
- * database value, and the roll-call sheet is the document that goes ashore
- * (issue #1680).
+ * database value, and the roll-call sheet is the document that goes ashore.
  */
 describe("staff role labels", () => {
   for (const locale of DIVER_LOCALES) {

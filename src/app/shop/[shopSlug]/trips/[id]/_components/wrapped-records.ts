@@ -1,7 +1,7 @@
-import { seenSiteFor } from "@/lib/sightings";
+import { seenSiteFor } from "@/lib/sites/sightings";
 
 /**
- * **The records Wrapped up points to** (issue #4683): what the crew saw and
+ * **The records Wrapped up points to**: what the crew saw and
  * what was left aboard, each a short row that opens the record where it is
  * kept. Recording stays where it is (the Seen group on Roll call, Left aboard
  * under More); these only say there is something to read. Codes and counts;

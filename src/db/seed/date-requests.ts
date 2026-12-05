@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import { interests } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, dateAt } from "./clock";
 
 /**
@@ -11,7 +11,7 @@ import { at, dateAt } from "./clock";
  * Its own scenario rather than rows wedged into `course-inquiries.ts`:
  * that one exists to represent the three states of the `person_id` link, and
  * this one exists to make the requests list say something. What it has to show
- * is the grouping (src/lib/date-requests.ts), which needs at least:
+ * is the grouping (src/lib/bookings/date-requests.ts), which needs at least:
  *
  * - **two people on the same day**, so a group's count is more than one and a
  *   shop can see the departure waiting to be scheduled;

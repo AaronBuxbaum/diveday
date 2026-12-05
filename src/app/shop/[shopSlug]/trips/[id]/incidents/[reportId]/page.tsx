@@ -5,14 +5,14 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
-import { getIncidentReportPage } from "@/db/incident-reports";
+import { getIncidentReportPage } from "@/db/safety/incident-reports";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatShortDate, formatTimeZoneName } from "@/lib/format";
-import { incidentFilingGaps } from "@/lib/incident-reports";
-import { noticeForForm, noticeFromParam } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { incidentFilingGaps } from "@/lib/safety/incident-reports";
+import { formatDateTimeTz, formatShortDate, formatTimeZoneName } from "@/lib/time/format";
 import {
   addIncidentAddendumAction,
   addIncidentPersonAction,
@@ -112,7 +112,7 @@ export default async function IncidentReportPage({
       />
       {/* Opened from the manifest's "Start a missing diver report": the roll
           call is still running, so the way back to it is the first thing
-          under the title (domain review 2026-10-16). */}
+          under the title. */}
       {backToManifest ? (
         <Link href={backToManifest} className={buttonClass({ variant: "secondary" })}>
           {t("incidents.missingDiver.backToManifest")}

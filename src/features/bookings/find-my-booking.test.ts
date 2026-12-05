@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   activityEvents,
@@ -11,9 +11,9 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { createTrip, setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { createTrip, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendFindMyBookingLinks } from "./find-my-booking";
 
@@ -24,8 +24,8 @@ const failBooking = vi.hoisted(() => ({ id: null as string | null }));
 // for — everything else (including `hasLiveDeliveredReadinessLink` and
 // `revokeBookingCapabilities`, which most tests below still use directly)
 // passes through to the real module untouched.
-vi.mock("@/db/booking-capabilities", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/booking-capabilities")>();
+vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/booking-capabilities")>();
   return {
     ...actual,
     issueBookingCapability: vi.fn(async (db: unknown, input: { bookingId: string }) => {
@@ -36,11 +36,11 @@ vi.mock("@/db/booking-capabilities", async (importOriginal) => {
 });
 
 const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapabilities } =
-  await import("@/db/booking-capabilities");
+  await import("@/db/bookings/booking-capabilities");
 
 /**
- * **What "Can't find your link?" is allowed to do, and what it must not**
- * (issue #723). This function is never awaited by the response its caller
+ * **What "Can't find your link?" is allowed to do, and what it must not**.
+ * This function is never awaited by the response its caller
  * sends — `requestFindMyBookingAction`'s identical-response guarantee lives
  * there, not here — so these tests are about the mail it actually sends: only
  * to the stored address, only for a current booking on a future departure,
@@ -50,7 +50,7 @@ const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapa
 const APP_ORIGIN = "https://diveday.test";
 
 const sent = vi.fn();
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendAndRecordNotification: (_db: unknown, notification: unknown) => {
     sent(notification);
     return Promise.resolve({ status: "sent", providerMessageId: "test" });
@@ -61,15 +61,15 @@ vi.mock("@/db/notifications", () => ({
 // process-wide in-memory bucket keyed by email) is out of scope for most of
 // these tests — mocked to always-allow here, and overridden per-test below
 // for the two tests that are specifically about this limiter.
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
   };
 });
 
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
@@ -404,7 +404,7 @@ describe("sendFindMyBookingLinks", () => {
   });
 
   /**
-   * **Finding 1** (`security-reviewer`, issue #723): the per-inbox limiter
+   * **Finding 1**: the per-inbox limiter
    * must be spent only once real work is pending, never merely by an email
    * being well-formed and unthrottled by IP — a live readiness capability is
    * the common case for a healthy booking, so spending upfront would let
@@ -452,7 +452,7 @@ describe("sendFindMyBookingLinks", () => {
   });
 
   /**
-   * **Finding 2** (`security-reviewer`, issue #723): one booking's mint
+   * **Finding 2**: one booking's mint
    * throwing — a lock-wait or serialization failure under concurrent
    * requests is a real trigger, not just a hypothetical — must not silently
    * stop every booking after it for the same address.

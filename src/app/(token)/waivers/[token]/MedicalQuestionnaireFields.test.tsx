@@ -5,8 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { MedicalQuestionnaire } from "@/lib/medical";
-import { RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import type { MedicalQuestionnaire } from "@/lib/waivers/medical";
+import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 
 /**
@@ -20,7 +20,7 @@ import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
  * Those child answers are now unreachable on screen. If they survive in state,
  * a diver who corrected their answer is still carrying a hidden yes.
  *
- * The words are English by design here (`src/lib/medical.ts` is
+ * The words are English by design here (`src/lib/waivers/medical.ts` is
  * `i18n-exempt-file`: published UHMS/DMSC wording, pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), so these
  * tests read the real questionnaire rather than inventing prompts — a question
  * renumbered upstream shows up here.
@@ -143,7 +143,7 @@ describe("a closed branch carries no hidden yes", () => {
    * yes is still in state, reopening the box shows it, and any submission built
    * from that state reports a referral the diver never stood behind.
    *
-   * **A reopened Box asks again** (issue #1135, owner ruling 2026-09-02). This
+   * **A reopened Box asks again** (owner ruling 2026-09-02). This
    * case used to assert the opposite — that each child read "explicitly no" —
    * which is what a `next[child.id] = false` produces. Both are honest about
    * the *record*: `readMedicalAnswers` writes false for every child of a closed
@@ -226,7 +226,7 @@ describe("prefilled answers", () => {
   });
 
   it("does not open a seeded Box's questions for a diver who never saw them", async () => {
-    // **The draft-restore hole** (issue #1135). A refused signature saves a
+    // **The draft-restore hole**. A refused signature saves a
     // draft — most often a mistyped signer name — and a draft written by the
     // old form reader carried an explicit `false` for every child of every
     // unanswered Box. Seeded like that, the diver corrects the name, honestly
@@ -319,7 +319,7 @@ describe("answers made before hydration", () => {
 
   it("drops a Box's children when the pre-hydration tap closed it", async () => {
     // The mirror of the case above, and the third door into the response map
-    // (issue #1135). The effect harvests every checked radio out of the DOM
+    //. The effect harvests every checked radio out of the DOM
     // without going through `answer()`. A Box server-rendered open with a
     // checked child, closed by a tap before the bundle attaches, leaves those
     // children checked in the DOM — nothing hid them — so the harvest would
@@ -530,7 +530,7 @@ describe("form wiring", () => {
 });
 
 /**
- * **A list, not a card per statement** (UX review 2026-10-10, item 14). The
+ * **A list, not a card per statement**. The
  * statements are rows of one panel with a rule between them and the answers
  * directly under the words; no question carries a border or a fill of its
  * own. The wording is untouched (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit): the groups are still named by

@@ -4,10 +4,10 @@ import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/u
 import type { ReferralPaper } from "@/features/training/referral-student";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { ElearningCodeControl } from "./ElearningCodeControl";
 
-/** A referral student's line and its two papers, worded by the row (loop 5, row 10). */
+/** A referral student's line and its two papers, worded by the row. */
 export type ReferralControls = {
   /** "Referral student: theory and pool done elsewhere · marked Nov 5". */
   markedLine: string;
@@ -15,7 +15,7 @@ export type ReferralControls = {
 };
 
 /**
- * The course session's two acts of teaching (issues #717, #975, #1196, #1205):
+ * The course session's two acts of teaching:
  * certify this student, and what they do next. Each renders only when its
  * action is present, which is only on a course session's own roster.
  */
@@ -63,7 +63,7 @@ export function SeatCourseControls({
    * evidence, and the instructor reads it there.
    */
   certifyMaterialsNote?: string | null;
-  /** Tick the card this session issued processed with its agency (ideas item 46). */
+  /** Tick the card this session issued processed with its agency. */
   markCardProcessedAction?: (formData: FormData) => void;
   /** The card Certify issued here: its agency's name, and "Processed with PADI · Oct 25" once ticked. */
   processedCard?: {
@@ -72,7 +72,7 @@ export function SeatCourseControls({
     agency: string;
     doneLine: string | null;
   } | null;
-  /** Mark a referral student or tick a paper (loop 5, row 10); only on a course session. */
+  /** Mark a referral student or tick a paper; only on a course session. */
   referralStudentAction?: (formData: FormData) => void;
   /** Null while the seat is not a referral. */
   referral?: ReferralControls | null;
@@ -159,7 +159,7 @@ export function SeatCourseControls({
         />
       ) : null}
 
-      {/* **A referral student** (loop 5, row 10): theory and pool done with
+      {/* **A referral student**: theory and pool done with
           another instructor, here for the open-water dives. The desk then
           collects two papers, each ticked with its date. Bookkeeping that
           gates nothing; the instructor still reads the referral form. */}
@@ -173,7 +173,7 @@ export function SeatCourseControls({
       ) : null}
 
       {/* The one path from "this shop taught and ran this course" to a card
-          row (issues #717 and #975) — a per-student tap, collapsed by
+          row — a per-student tap, collapsed by
           default. Present only on a course session's own roster. */}
       {certifyDiverAction ? (
         <details className="mt-3">
@@ -241,7 +241,7 @@ export function SeatCourseControls({
         </details>
       ) : null}
 
-      {/* **"Processed with PADI"** (fifth-loop ideas, item 46): after Certify,
+      {/* **"Processed with PADI"**: after Certify,
           the instructor ticks that the agency has the student's details. It
           records the shop's act and issues nothing; the same tap takes it
           back. */}

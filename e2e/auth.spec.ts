@@ -1,6 +1,6 @@
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { diverTranslator } from "../src/i18n/messages";
-import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { enrollSignInChallenge, startSignInChallenge } from "./auth-challenge";
 import { expect, makeActivitySafe, READ_ONLY, test } from "./fixtures";
 import { STAFF_DAY_HEADING, signOut } from "./helpers";
@@ -8,7 +8,7 @@ import { seedFacts } from "./shop-facts";
 
 /**
  * A session is a database row under Better Auth (`account_sessions`, the `session` model in
- * `src/lib/auth.ts`): a live sign-in through the form inserts one and signing out deletes it.
+ * `src/lib/accounts/auth.ts`): a live sign-in through the form inserts one and signing out deletes it.
  * So READ_ONLY holds only where no sign-in succeeds. The redirect reads nothing, and a refused
  * password reads the account and writes nothing, since the fleet disables the rate limiter
  * that would otherwise keep counters. The sign-in-and-out test writes, and carries no tag.

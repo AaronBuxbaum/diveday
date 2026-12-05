@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { noLevel } from "@/test/admission-refusals";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 
@@ -8,7 +8,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * **"Move to another departure" answers in the roster's own words** (ADR
  * 20261013-staff-move-a-seat): a seat that stayed says why, a moved seat says
  * whether the diver heard, and a seat that is not on this departure is refused
- * before anything moves. `moveSeat` is mocked here; `src/db/bookings-move.test.ts`
+ * before anything moves. `moveSeat` is mocked here; `src/db/bookings/bookings-move.test.ts`
  * is the contract for the move itself.
  */
 
@@ -28,7 +28,7 @@ vi.mock("@/features/bookings/seat-diver", async (importOriginal) => {
   return { ...actual, moveSeat: vi.fn(), moveParty: vi.fn() };
 });
 vi.mock("@/features/bookings/interest-roll", () => ({ carryInterests: vi.fn() }));
-vi.mock("@/db/person-clashes", () => ({ seatClashesAfterMove: vi.fn(async () => []) }));
+vi.mock("@/db/people/person-clashes", () => ({ seatClashesAfterMove: vi.fn(async () => []) }));
 vi.mock("./roster-booking", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./roster-booking")>();
   return { ...actual, requireRosterBooking: vi.fn() };
@@ -39,7 +39,7 @@ const { moveParty, moveSeat } = await import("@/features/bookings/seat-diver");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { requireRosterBooking } = await import("./roster-booking");
 const { carryInterests } = await import("@/features/bookings/interest-roll");
-const { seatClashesAfterMove } = await import("@/db/person-clashes");
+const { seatClashesAfterMove } = await import("@/db/people/person-clashes");
 const { carryWaitlistAction, moveSeatAction } = await import("./roster-seating-actions");
 
 const SHOP_SLUG = "reef-life";

@@ -8,7 +8,7 @@ import {
   shopIntegrations,
   shops,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,
@@ -23,7 +23,7 @@ import { insertTip } from "@/test/tips";
 const fileCtx = fileScopedShopContext();
 
 /**
- * "Send earlier checkouts" (issue #2606), run for real against a seeded
+ * "Send earlier checkouts", run for real against a seeded
  * database with the session and Next's `redirect` faked: the owner gate read
  * from live roles, the day read in the shop's zone, and the integration
  * resolved inside the shop before anything is queued.

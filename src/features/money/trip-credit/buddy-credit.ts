@@ -1,10 +1,10 @@
 import { and, asc, eq, gt, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { isNewerMark } from "@/db/boarding/roll-call-order";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { numberedDiveDay } from "@/db/dive-days";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
-import { isNewerMark } from "@/db/roll-call-order";
-import { seatMarks } from "@/db/roll-call-subject";
+import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
   bookingReferrals,
   bookings,
@@ -14,10 +14,10 @@ import {
   tripCreditEntries,
   trips,
 } from "@/db/schema";
-import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
-import { notRehearsal, seatHeld } from "@/db/trips";
-import { rungOffsetMs } from "@/lib/departure-clock";
-import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/trip-credit";
+import { numberedDiveDay } from "@/db/trips/dive-days";
+import { notRehearsal, seatHeld } from "@/db/trips/trips";
+import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/money/trip-credit";
+import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /** Referrals one tick may credit; the rest wait an hour. */
 export const BUDDY_CREDIT_SWEEP_LIMIT = 200;
@@ -27,11 +27,11 @@ export type BuddyCreditSweepSummary = { granted: number; busy: number; skipped: 
 type Candidate = { shopId: string; buddyBookingId: string; referrerPersonId: string };
 
 /**
- * **A friend who booked through a diver's link has dived** (issue #4260, ADR
+ * **A friend who booked through a diver's link has dived** (ADR
  * 20261125-buddy-referral-trip-credit): the referrals whose referrer is owed
  * the shop's buddy credit.
  *
- * "Dived" is the shared dive-day rule (`numberedDiveDay`, `src/db/dive-days.ts`)
+ * "Dived" is the shared dive-day rule (`numberedDiveDay`, `src/db/trips/dive-days.ts`)
  * narrowed by everything a credit should not survive: the seat is still held
  * (`no_show` and cancelled earn nothing), the departure is scheduled, real and
  * an hour past its return, and no standing departure roll call says the seat

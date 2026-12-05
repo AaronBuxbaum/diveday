@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, staffShifts, trips } from "@/db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { HOUR_MS, nowDate, nowMs } from "@/lib/clock";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { CREW_WEEK_LINES, crewWeekFor } from "./crew-week";
 
@@ -140,7 +140,7 @@ describe("crewWeekFor", () => {
   });
 
   /**
-   * **Said once** (fourth review, item 14): an instructor's Today lists their
+   * **Said once**: an instructor's Today lists their
    * sessions above, so "Your week" leaves those out before it counts three,
    * and still names the boat they crew.
    */

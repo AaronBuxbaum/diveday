@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { parseForm } from "@/features/platform/form-parse";
 import {
@@ -13,12 +13,12 @@ import {
   previewContactImportMatches,
 } from "@/features/records/import";
 import { declinedSizeNote } from "@/i18n/import-notes";
-import { parseImportAssist } from "@/lib/assists/import-mapping";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { ImportFatalCode, ImportFatalParams } from "@/lib/import";
-import { prepareContactImport } from "@/lib/import";
-import { parseManualImportMapping } from "@/lib/import-manual-mapping";
+import { parseImportAssist } from "@/lib/ai/assists/import-mapping";
+import type { ImportFatalCode, ImportFatalParams } from "@/lib/records/import";
+import { prepareContactImport } from "@/lib/records/import";
+import { parseManualImportMapping } from "@/lib/records/import-manual-mapping";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /** The pasted or uploaded CSV, as text the client read off the file. */
 const contactsForm = z.object({

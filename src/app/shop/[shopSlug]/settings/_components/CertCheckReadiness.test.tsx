@@ -2,7 +2,7 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MIN_EXTENSION_VERSION } from "@/lib/cert-check-extension";
+import { MIN_EXTENSION_VERSION } from "@/lib/certifications/cert-check-extension";
 import {
   type CertCheckReadinessCopy,
   CertCheckReadinessFixes,

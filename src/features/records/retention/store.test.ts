@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import * as schema from "@/db/schema/index";
 import {
   accountSessions,
@@ -12,8 +12,8 @@ import {
   tripReadMarks,
   userAccounts,
 } from "@/db/schema/index";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { pendingProofRetentionFixtures } from "@/test/retention-pending-sign-in";
 import { setupRequestForRetention } from "@/test/retention-setup-request";
@@ -221,7 +221,7 @@ describe("pruneExpiredRecords", () => {
     ]);
   });
 
-  // H-20260916-far-deletion-promise-reach (issue #1726): booking links age out on the same clock, and the
+  // H-20260916-far-deletion-promise-reach: booking links age out on the same clock, and the
   // assertion that protects a diver is the narrow one — a row whose
   // `expires_at` is still ahead survives *whatever* its `revoked_at` or its
   // age, because a revoked link can still be inside its life and the dead-link
@@ -230,7 +230,7 @@ describe("pruneExpiredRecords", () => {
     const { db, shop, entry } = await retentionContext();
     const window = RETENTION_DAYS.booking_capabilities;
     const live = new Date(NOW.getTime() + 60 * 60 * 1000);
-    // One live row per booking, purpose and audience (issue #2711), so each
+    // One live row per booking, purpose and audience, so each
     // unrevoked row takes its own purpose; rows are told apart by id.
     type Purpose = "readiness" | "confirm" | "claim";
     const link = (purpose: Purpose, expiresAt: Date, revokedAt: Date | null = null) => ({
@@ -282,7 +282,7 @@ describe("pruneExpiredRecords", () => {
     expect(await db.select().from(bookingPaymentEvents)).toHaveLength(before.length);
   });
 
-  // The newest entry is the booking's payment state (issue #2716): pruning it
+  // The newest entry is the booking's payment state: pruning it
   // would turn a seat paid years ago into one that sailed owing.
   it("prunes old money entries but never a booking's newest one", async () => {
     const { db, shop, entry } = await retentionContext();
@@ -330,8 +330,8 @@ describe("pruneExpiredRecords", () => {
   });
 
   it("prunes a stale shift handoff and leaves this morning's alone", async () => {
-    // The catch-up strip's window (issues #1202, #1187), a per-code rule inside
-    // `activity_events` (#2701): the prune is what enforces the boundary. A
+    // The catch-up strip's window, a per-code rule inside
+    // `activity_events`: the prune is what enforces the boundary. A
     // check-in is the shop's trail first, desk-flagged or not, and keeps its years.
     const { db, shop, reef, entry } = await retentionContext();
     expect(activityRetentionDays("counter_check_in")).toBe(RETENTION_DAYS.activity_events);
@@ -953,9 +953,9 @@ function classifyTables(tableNames: readonly string[]) {
  *
  * "Deliberate" is the whole value of that list, so the cheapest half of it is
  * checked mechanically: the file's leading docblock must carry a paragraph
- * naming the table, and that paragraph must cite the decision — a date, an ADR
- * id, or an issue number. Whether the argument is any good is a reviewer's
- * call; that somebody wrote one is a test's.
+ * naming the table that gives a reason after its bold lead. Whether the
+ * argument is any good is a reviewer's call; that somebody wrote one is a
+ * test's.
  */
 function unarguedUnboundedTables(source: string, names: readonly string[]): string[] {
   const docblock = source.slice(0, source.indexOf("*/"));
@@ -965,10 +965,8 @@ function unarguedUnboundedTables(source: string, names: readonly string[]): stri
   const paragraphs = docblock
     .split(/\n \*\n/)
     .map((text) => text.replace(/^\s*\*[ \t]?/gm, "").replace(/\s+/g, " "));
-  const cites = /\d{4}-\d{2}-\d{2}|ADR \d{8}-|#\d+/;
-  return names.filter(
-    (name) => !paragraphs.some((text) => text.includes(name) && cites.test(text)),
-  );
+  const reason = (text: string) => text.replace(/\*\*[^*]*\*\*/g, "").trim().length >= 40;
+  return names.filter((name) => !paragraphs.some((text) => text.includes(name) && reason(text)));
 }
 
 describe("retention classification", () => {
@@ -999,20 +997,20 @@ describe("retention classification", () => {
     expect(classifyTables(renamed).orphaned).toEqual(["activity_events"]);
   });
 
-  it("holds every deliberately unbounded trail to a paragraph that cites its decision", () => {
+  it("holds every deliberately unbounded trail to a paragraph that argues it", () => {
     const source = readFileSync("src/features/records/retention/rules.ts", "utf8");
     expect(
       unarguedUnboundedTables(source, UNBOUNDED_BY_DECISION),
       "a table is unbounded by decision with no paragraph in src/features/records/retention/rules.ts saying " +
-        "who decided and when",
+        "why",
     ).toEqual([]);
   });
 
-  it("refuses an unbounded trail whose paragraph is missing or cites nothing", () => {
+  it("refuses an unbounded trail whose paragraph is missing or gives no reason", () => {
     const source = [
       "/**",
-      " * **`argued_events` is deliberately unbounded.** Chosen by the product owner,",
-      " * 2026-09-10, over a 30-day window.",
+      " * **`argued_events` is deliberately unbounded.** Chosen by the product owner",
+      " * over a 30-day window.",
       " *",
       " * **`asserted_events` is deliberately unbounded.** Because it is.",
       " */",

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/locale-cookie";
 import { isDiverLocale } from "@/i18n/settings";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * Remember the language this reader picked.

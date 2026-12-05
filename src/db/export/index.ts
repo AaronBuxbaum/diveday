@@ -17,25 +17,25 @@
  * hands what it read to those lists. `bundle.snapshot.test.ts` pins the
  * output so a change to that wiring cannot move a cell unnoticed.
  *
- * **What row order a file owes, written once (H-20260916-tiebreaker-user-visible-list, issue #1795).** A CSV a
+ * **What row order a file owes, written once (H-20260916-tiebreaker-user-visible-list).** A CSV a
  * shop reads or diffs gets an order a person can predict: `bookings.csv` (by
  * seat time, then the diver's name) and `buddy_teams.csv` (by team, then the
  * team's members' names), in both bundles. Every other file exists to carry the
  * shop's data somewhere else and be re-imported, so its order promises nothing
  * beyond being stable within one database — which is why its
  * `orderBy(createdAt, id)` clauses are exempt from the time-id-order guard
- * (`scripts/check-time-id-order.mjs`, issue #1762): the id is unique, so the
+ * (`scripts/check-time-id-order.mjs`): the id is unique, so the
  * order is total, merely arbitrary across databases. A file that moves to the
  * "a person reads it" side gets its key here and a sentence at its clause.
  */
 
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
-import { sortBuddyMemberRowsByTeam } from "@/db/buddy-teams";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
+import { sortBuddyMemberRowsByTeam } from "@/db/boarding/buddy-teams";
+import { countRollCallMarks, splitRollCallRows } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { queryBatches } from "@/db/query-helpers";
-import { shopRehearsalIds } from "@/db/rehearsals";
-import { countRollCallMarks, splitRollCallRows } from "@/db/roll-call-subject";
+import { shopRehearsalIds } from "@/db/demo/rehearsals";
+import { queryBatches } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingReferrals,
@@ -68,16 +68,16 @@ import {
   workOrderLines,
 } from "@/db/schema";
 import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
-import { canExportShopData, STAFF_ROLES } from "@/lib/authz";
-import { splitCardsByKind } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
+import { canExportShopData, STAFF_ROLES } from "@/lib/accounts/authz";
+import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
+import { splitCardsByKind } from "@/lib/certifications/card-ledger";
+import { withoutRehearsals } from "@/lib/demo/rehearsal-export";
 import {
   type DiverExportBundleInput,
   EXPORT_FILE_NOTES,
   type ExportBundleInput,
-} from "@/lib/export";
-import { isUnsightedSelfDeclaration } from "@/lib/readiness";
-import { withoutRehearsals } from "@/lib/rehearsal-export";
+} from "@/lib/records/export";
+import { nowDate } from "@/lib/time/clock";
 import { exportCountScope } from "./count-scope";
 import { readDepartureAuditExportContext } from "./departure-audit";
 import { DIVER_EXPORT_FILES } from "./diver-files";
@@ -100,7 +100,7 @@ export type ExportBundleScope =
   | { kind: "diver"; shopId: string; personId: string };
 
 /**
- * **The one bundle loader** (#2358): reads the scope's rows under one
+ * **The one bundle loader**: reads the scope's rows under one
  * transaction and builds its bundle's files. The shop's files take the shop
  * columns of each shared spec and the diver's the diver columns
  * (`shopFile` / `diverFile`, `./shared-files`); every plain read goes
@@ -209,8 +209,8 @@ async function readSafetyRecordRows(tx: AppTransaction, scope: ShopExportScope) 
 /**
  * What a departure was checked against as it left: the shop's checklist lines
  * and every tap on them, the boat's papers and kit at the departure roll call
- * (`departure_boat_safety_snapshots`, issue 2300), and the snags a crew noted
- * against an item for the boat's next crew (fifth-loop ideas, item 1).
+ * (`departure_boat_safety_snapshots`), and the snags a crew noted
+ * against an item for the boat's next crew.
  */
 async function readDepartureCheckRows(tx: AppTransaction, scope: ShopExportScope) {
   const checklistItemRows = await readScoped(tx, "preDepartureChecklistItems", scope);
@@ -273,9 +273,9 @@ async function readTripAssignmentRows(tx: AppTransaction, shopId: string) {
 }
 
 /**
- * The days each crew member said they were away (issue #1235; live rows only,
- * a deleted holiday is not the shop's roster) and every "working it anyway"
- * said about them, live or taken back (#2678, records review S2).
+ * The days each crew member said they were away (live rows only, a deleted holiday is not the
+ * shop's roster) and every "working it anyway"
+ * said about them, live or taken back (records review S2).
  */
 async function readCrewAwayRows(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;
@@ -300,7 +300,7 @@ async function readCrewAwayRows(tx: AppTransaction, scope: ShopExportScope) {
  * it names from this.
  */
 async function loadCardExportRows(tx: AppTransaction, scope: ShopExportScope | DiverExportScope) {
-  // One read of every kind (issue #2722): `cards.csv` writes them all, and the
+  // One read of every kind: `cards.csv` writes them all, and the
   // rollups below sort them by kind.
   const cardRows = await readScoped(tx, "cards", scope);
   const juniorReviewRows = await readScoped(tx, "certificationJuniorReviews", scope);
@@ -491,7 +491,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
     .where(eq(staffShifts.shopId, shopId))
     .orderBy(asc(staffShifts.startsAt), asc(staffShifts.id));
 
-  // The crew's own two tables (issue #1235), and every "working it anyway".
+  // The crew's own two tables, and every "working it anyway".
   const { crewAwayRows, crewAwayAcknowledgementRows } = await readCrewAwayRows(tx, scope);
 
   const crewRequestRows = await tx
@@ -512,7 +512,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   // frozen clock every booking a test or an e2e run writes ties by
   // construction. The tie used to go to `asc(bookings.id)` — a
   // `defaultRandom()` uuid — which is the same defect `roll_call_events`
-  // above already refuses by ordering on `seq` (issue #1753).
+  // above already refuses by ordering on `seq`.
   //
   // `people` is joined only to reach `full_name`; `getTableColumns` keeps
   // the row shape flat, exactly as the `trip_dives` and `trip_assignments`
@@ -533,7 +533,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
 
   const tipRows = await readTipRows(tx, scope);
 
-  // A booking's payment state is its newest entry (issue #2716). The entries
+  // A booking's payment state is its newest entry. The entries
   // come oldest first, so the map keeps the last one per booking.
   const paymentEventRows = await readScoped(tx, "bookingPaymentEvents", scope);
   const paymentByBooking = new Map(paymentEventRows.map((row) => [row.bookingId, row]));
@@ -563,7 +563,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
 
   const rollCallMarks = splitRollCallRows(await readScoped(tx, "rollCallEvents", scope));
 
-  // **`buddy_teams.csv` is a file a person reads** (H-20260916-tiebreaker-user-visible-list, issue #1795): teams
+  // **`buddy_teams.csv` is a file a person reads** (H-20260916-tiebreaker-user-visible-list): teams
   // in the panel's order — formation time, then the members' names, then
   // `pair_id` last — each team's rows together. The name is the one the file
   // prints in `person_name`. The old `asc(created_at), asc(pair_id)` was not an
@@ -899,7 +899,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   //
   // **Ordered by the departure, not by the diver's name.** Every row here
   // is the *same* person, so the key `bookings.csv` uses in the shop
-  // bundle is a constant here and buys nothing (issue #1753). What a diver
+  // bundle is a constant here and buys nothing. What a diver
   // reading their own history can predict is the boat: seat time, then the
   // departure's own clock and title, with the booking id last as the only
   // resort. The tie above it is real — `createBooking` stamps `created_at`
@@ -931,7 +931,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   const tripTitle = new Map(tripRows.map((row) => [row.id, row.title]));
   const tripStartsAt = new Map(tripRows.map((row) => [row.id, row.startsAt]));
 
-  // A booking's payment state is its newest entry (issue #2716). The entries
+  // A booking's payment state is its newest entry. The entries
   // come oldest first, so the map keeps the last one per booking.
   const paymentEventRows = await readScoped(tx, "bookingPaymentEvents", scope);
   const paymentByBooking = new Map(paymentEventRows.map((row) => [row.bookingId, row]));
@@ -942,7 +942,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   // rows below; no other person's row is ever written to a file (see the
   // shared-row decisions above). Only people who are or were staff here, and
   // the diver themselves: an actor column that points at another diver (a
-  // malformed historical reference) resolves to no name, never theirs (#3880).
+  // malformed historical reference) resolves to no name, never theirs.
   // "Were" matters (layer-2 dock review S1): removing a staffer deletes their
   // role rows but keeps their account, disabled, and the divemaster who
   // checked a diver aboard last season is exactly who a subject-access request
@@ -1077,7 +1077,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
     .where(and(eq(tripReviews.shopId, shopId), diverOwnRows(tripReviews.personId, personId)))
     .orderBy(asc(tripReviews.createdAt), asc(tripReviews.id));
   const reviewIds = reviewRows.map((row) => row.id);
-  // The diver's private word about their day (#3862), taken back ones included.
+  // The diver's private word about their day, taken back ones included.
   const recapPulseRows = await tx
     .select()
     .from(recapPulses)
@@ -1615,7 +1615,7 @@ export async function canPersonExportShopData(
 }
 
 /** The backups page's page depth, so that page reads through this one module. */
-export { PAGE_SIZE } from "@/db/paging";
+export { PAGE_SIZE } from "@/db/platform/paging";
 
 /** Public introductions hold personal pictures even when their shop display is off. */
 function profileAndRecapPhotoUrls(

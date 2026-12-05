@@ -1,5 +1,5 @@
 import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
-import { FORM_DRAFT_FIELD_MAX } from "@/lib/form-drafts";
+import { FORM_DRAFT_FIELD_MAX } from "@/lib/platform/form-drafts";
 import {
   CART_CONFIRMED_FIELD,
   CART_FILLS_FIELD,

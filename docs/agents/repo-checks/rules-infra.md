@@ -7,7 +7,7 @@ For `infra/`, `config/`, `.env.example` and the deploy scripts; the rules themse
   `config/env-registry.mjs`: per key, who produces it (`stack` / `derived` / `manual`), which
   destinations carry it, and what being absent costs. **A value this repository already knows is
   not configuration and does not go here** — DiveDay's own origin, sender, Connect client id and
-  Sentry DSN are compiled in beside the code that reads them, behind `src/lib/configured.ts`, with
+  Sentry DSN are compiled in beside the code that reads them, behind `src/lib/platform/configured.ts`, with
   their variables surviving only as overrides; deploying a value the repo already knows is a round
   trip that can corrupt it, and once did (issue #517). Everything derives from the registry:
   `.env.example` is generated (`node scripts/render-env-example.mjs --write`), `.env.manual` is the
@@ -25,7 +25,7 @@ For `infra/`, `config/`, `.env.example` and the deploy scripts; the rules themse
   [docs/engineering/infrastructure-runbook.md](../../engineering/infrastructure-runbook.md).
 - **Logs, metrics, alarms, dashboards**: what is counted and alarmed is one registry,
   `infra/lib/observability.ts`, expanded in §13 of the stack; add a signal there, never a graph at a
-  call site. An `$.event` code (`src/lib/log.ts`) and a vital's `field` are contracts a test reads
+  call site. An `$.event` code (`src/lib/platform/log.ts`) and a vital's `field` are contracts a test reads
   out of `src/` — renaming one silently stops a metric filter counting. All browser telemetry
   mounts through the one `src/app/observability-client.tsx` so the capability-URL redaction cannot
   be bypassed. Setup, thresholds, cost and troubleshooting in

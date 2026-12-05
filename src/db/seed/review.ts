@@ -9,7 +9,7 @@ import { at } from "./clock";
  * `reviewedByPersonId` from their own session. The seed never did, so every
  * carded diver in the demo read back as "Certified — reviewer not recorded" on
  * the departure log — the page a shop reaches for when something has gone wrong
- * and the one place the question is actually asked (issue #625). The product
+ * and the one place the question is actually asked. The product
  * looked as though it did not capture the answer; it captured it everywhere
  * except the data anyone ever looks at.
  *

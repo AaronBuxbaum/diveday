@@ -204,8 +204,8 @@ describe("no component draws its own ring", () => {
  * sat outside any layer it beat `outline-none` on everything it rings, so the
  * class did nothing. In `@layer base` the utility wins, and `outline-none` on
  * an `a`, `button`, `input`, `select`, `textarea` or `summary` leaves a
- * keyboard user nothing to see. Three already did when the rule moved
- * (review, 2026-09-25); the command palette's field draws its ring inset now.
+ * keyboard user nothing to see. Three already did when the rule moved;
+ * the command palette's field draws its ring inset now.
  *
  * What is left alone: a lowercase tag the global rule never rings, which in
  * this codebase is always a `tabIndex={-1}` container a script moves focus
@@ -237,7 +237,7 @@ const FOCUS_SHOWN_ELSEWHERE: readonly (readonly [file: string, anchor: string, s
       "focus-visible:after:focus-ring-inset",
     ],
     // A visible radio (`radioClass`): its outline would be a square round a
-    // round dot, so the pill or row round it is ringed (#2007).
+    // round dot, so the pill or row round it is ringed.
     [
       "components/ui/form.tsx",
       "} focus-visible:outline-none",

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
 import {
   boardedAt,
   dangerToned,
@@ -36,7 +36,7 @@ afterEach(cleanup);
 describe("the rail numbering is the roster's order and nothing else", () => {
   /**
    * **The coupling `getTripRoster` calls load-bearing, asserted from the
-   * screen** (domain review of issue #1720).
+   * screen**.
    *
    * That query's docblock says "the index of this array **is** the rail
    * numbering", and three surfaces compute it positionally off the prop —
@@ -124,7 +124,7 @@ describe("the screen worries only with reason (decision 4)", () => {
         }),
         // Readiness never gates boarding after a dive — the diver is already
         // aboard — so a desk blocker is not an alarm at the rail. Boarded at
-        // the dock: a row that cannot say so keeps its blocker (#2286).
+        // the dock: a row that cannot say so keeps its blocker.
         diver({
           bookingId: "00000000-0000-4000-8000-000000000003",
           fullName: "Amara Osei",
@@ -259,7 +259,7 @@ describe("a recorded alarm sorts to the top, and paper does not (decision 4)", (
 });
 
 /**
- * **"Running late, said 7:42"** (#2319): the diver's own word on the dock row,
+ * **"Running late, said 7:42"**: the diver's own word on the dock row,
  * so the rail does not call missing someone who said they are on the way.
  * Quiet text under the name, never a capsule and never in the mark, and gone
  * the moment the crew board them.
@@ -318,7 +318,7 @@ describe("a diver who said they are running late", () => {
 });
 
 /**
- * **This heading is what makes the abbreviated checkpoint track safe** (#1320).
+ * **This heading is what makes the abbreviated checkpoint track safe**.
  * Below `sm` the manifest's checkpoint switch says only "Dock" / "Dive 2"
  * (*Muelle* / *Inm. 2*), and a short word is a handle for a choice only while
  * the choice is spelled out somewhere on the same screen. That somewhere is

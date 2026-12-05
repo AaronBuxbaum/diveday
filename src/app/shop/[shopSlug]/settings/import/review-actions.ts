@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { diveSitePhotoUrlsHeldByShop } from "@/db/dive-site-photos";
+import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   commitGearImport,
@@ -23,9 +23,9 @@ import {
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
 } from "@/features/sites/dive-sites";
-import { MAX_IMPORT_BYTES } from "@/lib/import";
-import { mapImportColumns, parseImportColumnMapping } from "@/lib/import-column-mapping";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { MAX_IMPORT_BYTES } from "@/lib/records/import";
+import { mapImportColumns, parseImportColumnMapping } from "@/lib/records/import-column-mapping";
 
 export type FileImportReview = {
   error?: string;

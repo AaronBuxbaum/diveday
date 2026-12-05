@@ -20,27 +20,31 @@ vi.mock("@/features/platform/navigation", () => ({
 }));
 // All upload data operations below are mocked, so this unit needs only an opaque handle.
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
+vi.mock("@/db/people/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
+  return { ...actual, isRecapOpen: vi.fn(async () => true) };
+});
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/after-the-dive/recap/recap-photos.store")>();
   return {
     ...actual,
-    isRecapOpen: vi.fn(async () => true),
     canAddRecapPhoto: vi.fn(async () => ({ ok: true })),
     addRecapPhoto: vi.fn(async () => ({ ok: true, photo: { id: "photo" } })),
   };
 });
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/platform/storage", () => ({
   storeRecapImage: vi.fn(async () => ({ status: "stored", url: "https://img/reef.jpg" })),
   deleteStoredImage: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestFirstHandLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
-vi.mock("@/db/recap-links", () => ({
+vi.mock("@/db/after-the-dive/recap-links", () => ({
   recapTokenFor: vi.fn(async (_db: unknown, bookingId: string) => `recap-for-${bookingId}`),
   openRecapLink: vi.fn(async (_db: unknown, token: string) => token.replace(/^recap-for-/, "")),
 }));
@@ -51,8 +55,8 @@ vi.mock("./action-helpers", () => ({
     reason === "rate_limited" ? `/ready/${token}?error=rate` : `/ready/${token}`,
 }));
 
-const { addRecapPhoto } = await import("@/features/after-the-dive/recap/store");
-const { storeRecapImage } = await import("@/lib/storage");
+const { addRecapPhoto } = await import("@/features/after-the-dive/recap/recap-photos.store");
+const { storeRecapImage } = await import("@/lib/platform/storage");
 const { uploadRecapPhotoFromReadyAction } = await import("./recap-photo-actions");
 
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";

@@ -1,10 +1,10 @@
-import type { CourseDepthFormat } from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
-import { depthInUnit, depthToMeters } from "@/lib/depth-units";
-import { siteDepthInUnit } from "@/lib/dive-site-depth";
-import type { SeaState, WindState } from "@/lib/marine-forecast";
-import type { TemperatureUnit } from "@/lib/temperature-units";
-import { temperatureInUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { depthInUnit, depthToMeters } from "@/lib/sites/depth-units";
+import { siteDepthInUnit } from "@/lib/sites/dive-site-depth";
+import type { SeaState, WindState } from "@/lib/sites/marine-forecast";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import { temperatureInUnit } from "@/lib/sites/temperature-units";
+import type { CourseDepthFormat } from "@/lib/training/courses";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**
@@ -32,7 +32,7 @@ const TEMPERATURE_UNIT_KEYS: Record<TemperatureUnit, DiverMessageKey> = {
 
 /**
  * The shop's figure with the reader's after it, "60 ft (18 m)", when the
- * reader thinks in the other unit (fifth-loop ideas, item 22; `ReaderUnits`).
+ * reader thinks in the other unit (`ReaderUnits`).
  * One ICU template, so a locale may set the pair its own way.
  */
 function withReaderUnit(t: DiverTranslator, first: string, second: string | null): string {
@@ -60,7 +60,7 @@ function siteDepthInOneUnit(
  * A dive site's depth in the shop's unit: "15–28 m" where the shop recorded a
  * shallow end and a deepest point, "28 m" with only the deepest. One unit on
  * every briefing, whatever the shop typed, with the reader's after it when
- * theirs differs (fifth-loop ideas, item 22). With no recorded depth at all
+ * theirs differs. With no recorded depth at all
  * the shop's own depth note stands in (converted only where it is a plain
  * number and a unit, `depthRangeText`), and null when there is none.
  */
@@ -131,7 +131,7 @@ export function depthRangeText(
  * abbreviations above stay abbreviated because they sit in fact strips and
  * table cells, which is a different register.
  *
- * `src/lib/courses.ts` does the substitution and never sees a word — it hands
+ * `src/lib/training/courses.ts` does the substitution and never sees a word — it hands
  * this the number already chosen from the agency pair (AGENTS.md — the domain
  * returns values, the UI picks the copy).
  */
@@ -189,7 +189,7 @@ const SEA_STATE_DETAIL_KEYS: Record<SeaState, DiverMessageKey> = {
  * height is a statistic about the highest third of waves, a bearing answers a
  * question a diver on a booking page has not asked, and a period in seconds
  * means nothing without knowing what to compare it against. `seaStateReading`
- * (src/lib/marine-forecast.ts) does the comparing — height for the band,
+ * (src/lib/sites/marine-forecast.ts) does the comparing — height for the band,
  * period for how that band actually feels — and this turns its code into the
  * two lines a reader can act on: what the sea is, and what that means for
  * their day.

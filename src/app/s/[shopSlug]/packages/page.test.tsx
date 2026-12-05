@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * **A shop with nothing on sale answers the URL** (UX review 2026-10-10, item
- * 18). `/s/<shop>/packages` used to be a 404 whenever no package was on sale,
+ * **A shop with nothing on sale answers the URL**. `/s/<shop>/packages` used to be a 404 whenever
+ * no package was on sale,
  * so a link a diver was sent, or one that just sold out, read as broken.
  */
 
@@ -31,11 +31,11 @@ vi.mock("@/features/platform/shops-cached", () => ({
         : null,
   ),
 }));
-vi.mock("@/db/dive-packages", () => ({
+vi.mock("@/db/money/dive-packages", () => ({
   listPackagesOnSale: vi.fn(async () => []),
   singleDivePriceOnSale: vi.fn(async () => null),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   shopStripeAccountForRender: vi.fn(async () => ({ id: "acct" })),
   canAcceptPayments: vi.fn((account: unknown) => account !== null),
 }));
@@ -45,8 +45,8 @@ vi.mock("@/i18n/request", () => ({
 
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
-const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/dive-packages");
-const { shopStripeAccountForRender } = await import("@/db/stripe-accounts");
+const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/money/dive-packages");
+const { shopStripeAccountForRender } = await import("@/db/money/stripe-accounts");
 const { default: PublicPackagesPage } = await import("./page");
 
 afterEach(cleanup);
@@ -75,7 +75,7 @@ describe("the public packages page with nothing on sale", () => {
 });
 
 /**
- * **The page says what a package is** (third UX review, item 28): what it is
+ * **The page says what a package is**: what it is
  * under the title, whether courses count, and whether it runs out, said either
  * way. "Fun dives only" left a diver to guess what it excluded.
  */
@@ -148,7 +148,7 @@ describe("the public packages page with a package on sale", () => {
   });
 
   /**
-   * **A package says what it saves** (issue #4388), computed from what the
+   * **A package says what it saves**, computed from what the
    * shop's own departures charge a tank and never typed; with nothing to
    * compare against, or nothing saved, it says nothing.
    */

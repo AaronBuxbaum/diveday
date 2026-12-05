@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ALERT_EMAIL } from "@/lib/platform-mail";
+import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext, type seededTestDb } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -37,7 +37,7 @@ vi.mock("next/server", () => ({
   }),
 }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: { signInDiveDayCredentials: vi.fn(async () => ({})) },
   })),
@@ -46,18 +46,18 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { onboardAction } = await import("./actions");
 const { recordSetupRequest } = await import("@/features/reports/funnel");
 const { issueSetupLink } = await import("@/features/shop-setup/setup-links");
@@ -138,7 +138,7 @@ async function useDb(): Promise<TestDb> {
 }
 
 beforeEach(() => {
-  // Off, explicitly (src/lib/configured.ts). DiveDay's origin is compiled in
+  // Off, explicitly (src/lib/platform/configured.ts). DiveDay's origin is compiled in
   // now, so without this every case here would also issue a real
   // email-verification token and send the welcome pair — a second write and
   // two more sends per sign-up, on top of the ~250MB database each one already
@@ -170,8 +170,8 @@ describe("onboardAction instrumentation", () => {
     try {
       await expect(onboardAction(onboardForm())).rejects.toThrow("REDIRECT:/shop/reef-runners");
       const { mintAnAccountToken } = await import("@/test/shop-facts/mint-tokens");
-      const { checkAccountToken } = await import("@/db/account-tokens");
-      const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");
+      const { checkAccountToken } = await import("@/db/accounts/account-tokens");
+      const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
       const independent = await mintAnAccountToken(db, {
         email: DEV_STAFF_LOGINS.owner.email,
         purpose: "email_verification",

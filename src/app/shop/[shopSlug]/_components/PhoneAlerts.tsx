@@ -1,6 +1,6 @@
 import { PushOptIn } from "@/components/PushOptIn";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { webPushPublicKey } from "@/lib/notifications";
+import { webPushPublicKey } from "@/lib/messages/notifications";
 import {
   isPushSubscribedAction,
   isPushUsedElsewhereAction,

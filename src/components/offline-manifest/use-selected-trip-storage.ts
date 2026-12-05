@@ -5,8 +5,11 @@ import {
   loadOfflineManifest,
   type OfflineManifestChangeSource,
   subscribeOfflineManifestChanges,
-} from "@/lib/offline-manifest-store";
-import { type OfflineManifestEnvelope, pendingOfflineEventCount } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import {
+  type OfflineManifestEnvelope,
+  pendingOfflineEventCount,
+} from "@/lib/boarding/offline-manifests";
 
 function pendingEventIds(envelope: OfflineManifestEnvelope | null): Set<string> {
   if (!envelope) return new Set();

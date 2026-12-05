@@ -1,10 +1,10 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/auth";
-import { IMPORT_HONESTY_TABLE } from "@/lib/import";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { IMPORT_HONESTY_TABLE } from "@/lib/records/import";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -18,11 +18,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -112,7 +112,7 @@ function elementsOf(node: unknown, component: unknown, found: ReactElement[] = [
 }
 
 /**
- * **One Import page, a tab per kind of file** (Aaron, 2026-10-03). Divers,
+ * **One Import page, a tab per kind of file**. Divers,
  * gear history and dive sites were three Settings pages; `?what=` now picks
  * the tab, and anything it does not name is the Divers tab.
  */

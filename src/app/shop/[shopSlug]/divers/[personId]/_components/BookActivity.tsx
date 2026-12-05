@@ -7,8 +7,8 @@ import { sectionCardClass } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, groupByLocalDay } from "@/lib/calendar-date";
-import { formatTime } from "@/lib/format";
+import { formatCalendarDate, groupByLocalDay } from "@/lib/time/calendar-date";
+import { formatTime } from "@/lib/time/format";
 import { bookingPageHref } from "../_lib/record-query";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
@@ -17,7 +17,7 @@ import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
  * **"Add a booking" — the record's one primary act**, and the picker it
  * discloses in place (ADR 20260827-people-not-lists, decision 1). Every door
  * that seats a diver says "Add a booking", here, on the board, in the global
- * door and on the trip (fourth review, item 44); "Add a diver" creates a
+ * door and on the trip; "Add a diver" creates a
  * person and books nothing.
  *
  * It used to be a section of its own two thirds of the way down a ~6,400px
@@ -32,7 +32,7 @@ import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
  * the submit inside it is secondary, because once the picker is open the
  * choice — not the button — is the work.
  *
- * Matching departures are paged before rendering (issue #2859), with the
+ * Matching departures are paged before rendering, with the
  * standard Pager and the same diver kept in the URL and submitted identity.
  * Full and already-booked departures never consume a page of choices.
  */
@@ -142,7 +142,7 @@ export function BookActivity({
         />
         {/* On its own line under the picker, never beside the button: in the
             row it took the width the picker needed and squeezed the chosen
-            departure down to "Cho…" (Divers cleanup, 2026-10-03). */}
+            departure down to "Cho…" (Divers cleanup). */}
         <DiverFormStatus status={status} className="mt-3" />
         {/* Not a refusal — a heads-up. The seat is real either way; the waiver
             link just has nowhere to be emailed, so somebody has to hand it over. */}

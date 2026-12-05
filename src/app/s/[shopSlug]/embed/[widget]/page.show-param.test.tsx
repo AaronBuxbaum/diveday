@@ -24,7 +24,7 @@ vi.mock("@/features/platform/shops-cached", () => ({
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   getTripWithBooked: vi.fn(async () => {
     throw new Error("invalid input syntax for type uuid");
   }),
@@ -33,9 +33,9 @@ vi.mock("@/db/trips", () => ({
 vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: () => "" }));
+vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
 
-const { getTripWithBooked } = await import("@/db/trips");
+const { getTripWithBooked } = await import("@/db/trips/trips");
 const { default: EmbedWidgetPage } = await import("./page");
 
 describe("the departure widget's ?show=", () => {

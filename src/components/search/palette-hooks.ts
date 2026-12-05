@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { recentParam } from "@/lib/recent-refs";
-import type { SearchResults } from "@/lib/search-results";
+import { recentParam } from "@/lib/platform/recent-refs";
+import type { SearchResults } from "@/lib/platform/search-results";
 import { keepRecents, readRecents } from "./palette-recents";
 import { NO_RECENTS, type PaletteRecents } from "./palette-start-rows";
 
@@ -18,7 +18,7 @@ export const EMPTY: SearchResults = {
 // ⌘K / Ctrl-K from anywhere toggles the palette. Returns true once the
 // listener is attached: the trigger publishes it as the staff surfaces'
 // `data-hydrated` flag, so a test that presses ⌘K on a fresh page can wait for
-// it rather than lose the keypress to the server-rendered button (issue #2366).
+// it rather than lose the keypress to the server-rendered button.
 export function useCommandKey(setOpen: (update: (current: boolean) => boolean) => void): boolean {
   const [listening, setListening] = useState(false);
   useEffect(() => {

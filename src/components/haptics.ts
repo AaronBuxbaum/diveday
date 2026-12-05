@@ -10,7 +10,7 @@
  * quarter — is an **Android-only channel**. Both call sites feature-detected
  * correctly and silently did nothing, which is the right code and reads as
  * complete: there was no bug to find, only an absence on a device nobody
- * tested on, and nothing in the repository said so (issue #817).
+ * tested on, and nothing in the repository said so.
  *
  * What carries the same job on an iPhone is what carries it for a crew member
  * who has turned haptics off, or who is wearing gloves: the screen. The

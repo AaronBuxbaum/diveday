@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { diveSites, tripDives, tripReviews, trips as tripsTable } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { listSiteReviews } from "./store";
 
@@ -13,7 +13,7 @@ const OTHER_SHOP_ID = "00000000-0000-0000-0000-000000000000";
 const ctx = fileScopedShopContext();
 
 /**
- * **What earlier divers said about this site** (fifth-loop ideas, item 20):
+ * **What earlier divers said about this site**:
  * published reviews with words, from departures that went there, newest day
  * first and two at most. Nothing the shop's own archive does not already show.
  */

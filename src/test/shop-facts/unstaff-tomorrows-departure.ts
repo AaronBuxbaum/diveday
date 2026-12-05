@@ -1,8 +1,8 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, tripAssignments, trips } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
-import { HOUR_MS } from "@/lib/clock";
+import { seatNotCancelled } from "@/db/trips/trips";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **A departure this week the shop no longer has crew for** — the loud state
@@ -18,7 +18,7 @@ import { HOUR_MS } from "@/lib/clock";
  *
  * **With divers on it**, or the capture photographs nothing: an empty boat has
  * nobody to supervise and raises no gap anywhere (`divemasterRatioGap`,
- * src/lib/divemaster-ratio.ts) — the same reason the staffing week is silent
+ * src/lib/crew-and-boats/divemaster-ratio.ts) — the same reason the staffing week is silent
  * about a departure that has not sold a seat yet.
  */
 export async function unstaffTomorrowsDeparture(

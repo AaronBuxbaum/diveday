@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/authz";
+import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
+import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import type { WorkOrderLine } from "@/db/schema";
-import { counterPaymentActivity, recordShopActivity } from "@/db/shop-activity";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   billWorkOrder,
@@ -18,11 +18,11 @@ import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { billLinesForWorkOrder } from "@/lib/work-order-follow-up";
-import { workOrderQuantityInput } from "@/lib/work-orders";
+import { billLinesForWorkOrder } from "@/lib/gear/work-order-follow-up";
+import { workOrderQuantityInput } from "@/lib/gear/work-orders";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The bench's follow-up acts (ADR 20261008-work-order-follow-up): resend the
@@ -101,7 +101,7 @@ export async function resendReadyNoticeAction(formData: FormData) {
 }
 
 /**
- * **Send the bill.** Owner or manager work, with no step-up (#4063), exactly
+ * **Send the bill.** Owner or manager work, with no step-up, exactly
  * like raising an order from Orders (H-20260724-staff-role-reach, ADR 20260803-invoicing-role-gate):
  * this *is* raising an order, built from the ticket's lines rather than typed.
  */
@@ -182,10 +182,10 @@ export async function setCustomerGearRemindersAction(formData: FormData) {
 }
 
 /**
- * **Paid at pickup** (fourth UX review, item 19): the customer paid for the
+ * **Paid at pickup**: the customer paid for the
  * bench job in cash or on the shop's card machine. Any active staff member,
- * as any counter money is (ADR 20261009-counter-payments), with no step-up
- * (#4063); `recordWorkOrderCounterPayment` records it as the ticket's bill.
+ * as any counter money is (ADR 20261009-counter-payments), with no step-up;
+ * `recordWorkOrderCounterPayment` records it as the ticket's bill.
  */
 export async function recordBenchPaymentAction(formData: FormData) {
   const session = await requireBenchSession();

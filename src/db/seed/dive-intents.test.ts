@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bookings, trips } from "@/db/schema";
 import { staffDiveIntentLine } from "@/features/trips/dive-intent/labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { diveIntentTally } from "@/lib/dive-intent.test-support";
+import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { demoTodayDepartureStart } from "./clock";
 

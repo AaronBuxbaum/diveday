@@ -9,7 +9,7 @@ import { notificationProcessorColumns } from "@/test/notification-processor-cove
  * ADR 20260803-processor-erasure-obligations) fed from a list of source
  * columns someone thought to name — and that list was `orders` alone, while
  * `tips` and `booking_checkouts` carried session ids for a person the whole
- * time (issue #1621). That is the same failure mode as the keep-list above:
+ * time. That is the same failure mode as the keep-list above:
  * invisible until a person thinks of the table.
  *
  * **The net is cast by role, not by vendor.** It used to be

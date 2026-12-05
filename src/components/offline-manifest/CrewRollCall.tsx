@@ -3,8 +3,8 @@ import { RollCallMarkTap, rollCallMarkState } from "@/components/RollCallMarkTap
 import { ROLL_CALL_ROW_TONE } from "@/components/row-tones";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/manifests";
+import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/boarding/manifests";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { OfflineTripControls } from "./controls";
 import { OfflineRollCallException } from "./RollCallException";
 import { BUDDY_NAMES_WRAP, buddyNamesList, reTap } from "./shared";
@@ -97,7 +97,7 @@ export function OfflineCrewRollCall({
                   reads, so a crew member is not a smaller kind of person on
                   this list. A missing crew member's status line is danger
                   ink, as a diver's is. A name and a mark, as on the diver
-                  rows and the live crew list (#1840): the circle is the row's
+                  rows and the live crew list: the circle is the row's
                   one tap, the exception a deliberate tap away in the panel
                   below. No tap on an expired copy (the H-20260724-product-now-uses-explicit stop rule, stated
                   once in the banner above and enforced in `record`), and none
@@ -117,7 +117,7 @@ export function OfflineCrewRollCall({
                         ? ` ${t("shared.offlineManifest.single.statePendingSuffix")}`
                         : ""}
                     </p>
-                    {/* **Printed aboard another boat too** (issue #1779).
+                    {/* **Printed aboard another boat too**.
                       The dock copy is the one read at the rail with no
                       signal, which is exactly when nobody can ring the
                       office to ask where the divemaster is.

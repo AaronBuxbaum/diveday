@@ -1,8 +1,8 @@
+import { issueMagicSignIn } from "@/db/accounts/magic-sign-in";
 import type { DbExecutor } from "@/db/client";
-import { issueMagicSignIn } from "@/db/magic-sign-in";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { toDiverLocale } from "@/i18n/settings";
-import { type NotificationProvider, publicAppUrl } from "@/lib/notifications";
+import { type NotificationProvider, publicAppUrl } from "@/lib/messages/notifications";
 
 /** The deferred send's entire account/recipient decision, with a provider seam for isolated tests. */
 export async function sendMagicSignInMail(

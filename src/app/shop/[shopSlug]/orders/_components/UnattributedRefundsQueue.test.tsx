@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -9,7 +9,7 @@ import {
   paymentOperationIntents,
 } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ariaLabelsIn, hiddenInputNamesIn } from "@/test/jsx-inspect";
 
@@ -28,7 +28,7 @@ const t = staffTranslator("en-US");
 
 /**
  * A refund made in the Stripe dashboard on a party's checkout, held because it
- * names no seat (issue #2293): the seat that checkout paid for is offered.
+ * names no seat: the seat that checkout paid for is offered.
  */
 async function aDashboardRefundOnAParty(db: AppDb, shopId: string) {
   const [seat] = await db

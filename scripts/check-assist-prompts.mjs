@@ -10,7 +10,7 @@ import process from "node:process";
  * nothing in the seam can enforce it: `runAssist` sends whatever `content` and
  * `context` its caller built. So the guard is on what a prompt-building module
  * can *reach*. A module that builds or sends a prompt is one under
- * `src/lib/assists/` (the prompts), a `src/db/*assist*.ts` module, or any
+ * `src/lib/ai/assists/` (the prompts), a `src/db/*assist*.ts` module, or any
  * module that names `runAssist` or `runAssistOutcome`, or imports the seam
  * (`@/db/assists`, `./assists`) by alias or relative path (security review
  * L3, B1). None may import a medical reader: a module
@@ -46,7 +46,7 @@ const SCHEMA_SPECIFIER = /(?:^|\/)schema(?:\/[\w-]+)?$/;
 // and the crew's medical alert.
 const MEDICAL_TABLE = /\bwaiverRecords\b/;
 const PROMPT_ROOTS = [
-  "src/lib/assists/",
+  "src/lib/ai/assists/",
   "src/features/ai/assists/",
   "src/features/gear/bench-note.ts",
   "src/features/bookings/booking-request.ts",

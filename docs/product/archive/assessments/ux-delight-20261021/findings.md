@@ -75,7 +75,7 @@ new_diver and took_a_call; this is not a claim that every form has draft support
 2026-10-21. This observation remains historical evidence; the baseline captures do not retest the
 fix or establish deployment.
 
-**Source anchors:** [FormDraft.tsx](https://github.com/AaronBuxbaum/diveday/blob/f3bfde4604ea0090eba3143986f01001dbaefab0/src/components/FormDraft.tsx), [form-drafts.ts](https://github.com/AaronBuxbaum/diveday/blob/f3bfde4604ea0090eba3143986f01001dbaefab0/src/lib/form-drafts.ts), [FormDraft.test.tsx](https://github.com/AaronBuxbaum/diveday/blob/f3bfde4604ea0090eba3143986f01001dbaefab0/src/components/FormDraft.test.tsx).
+**Source anchors:** [FormDraft.tsx](https://github.com/AaronBuxbaum/diveday/blob/f3bfde4604ea0090eba3143986f01001dbaefab0/src/components/FormDraft.tsx), [form-drafts.ts](https://github.com/AaronBuxbaum/diveday/blob/f3bfde4604ea0090eba3143986f01001dbaefab0/src/lib/platform/form-drafts.ts), [FormDraft.test.tsx](https://github.com/AaronBuxbaum/diveday/blob/f3bfde4604ea0090eba3143986f01001dbaefab0/src/components/FormDraft.test.tsx).
 
 ## UX-04 — Recover draft saving after Start over fails
 

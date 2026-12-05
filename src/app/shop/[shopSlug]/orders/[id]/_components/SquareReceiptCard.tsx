@@ -7,7 +7,7 @@ import type {
   SquareReceiptResult,
 } from "@/features/shop-setup/integrations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { linkSquareReceiptAction, releaseSquareReceiptAction } from "../square-actions";
 
 const outcomes: (SquareReceiptResult | "deleted")[] = [

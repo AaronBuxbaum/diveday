@@ -1,5 +1,5 @@
-import type { DepartureCallTexter } from "@/db/departure-call-texts";
-import type { Notification } from "@/lib/notifications/kinds";
+import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
+import type { Notification } from "@/lib/messages/notifications/kinds";
 import type { HandFill, Perspective } from "./plan";
 
 /**
@@ -63,8 +63,14 @@ function blowoutSeat(perspective: Perspective): unknown[] {
 }
 
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
-  ["notifications.ts:sendNotification", (perspective) => [confirmation(perspective)]],
-  ["notifications.ts:sendNotificationBatch", (perspective) => [[confirmation(perspective)]]],
-  ["notifications.ts:sendAndRecordNotification", (perspective) => [confirmation(perspective)]],
-  ["blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  ["messages/notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
+  [
+    "messages/notifications/send.ts:sendNotificationBatch",
+    (perspective) => [[confirmation(perspective)]],
+  ],
+  [
+    "messages/notifications/delivery.ts:sendAndRecordNotification",
+    (perspective) => [confirmation(perspective)],
+  ],
+  ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
 ]);

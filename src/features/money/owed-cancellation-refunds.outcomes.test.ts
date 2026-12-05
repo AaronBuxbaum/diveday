@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
-import type { CancellationRefundOutcome, ShopCancellationRefundOutcome } from "@/db/refunds";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import type { CancellationRefundOutcome, ShopCancellationRefundOutcome } from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
-import { listStaff } from "@/db/trips-crew";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
@@ -17,8 +17,8 @@ const refunds = vi.hoisted(() => ({
   onCancellation: vi.fn(),
   onShopCancellation: vi.fn(),
 }));
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return {
     ...actual,
     refundBookingOnCancellation: refunds.onCancellation,

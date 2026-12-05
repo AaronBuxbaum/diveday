@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { Copyable } from "@/components/Copyable";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
-import type { PromoLedgerGroup } from "@/lib/promo-codes";
+import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
 
 /**
  * **The shop's codes as one ledger, shelved by window** — ADR

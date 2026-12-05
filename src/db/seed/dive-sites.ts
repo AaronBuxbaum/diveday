@@ -1,11 +1,11 @@
 import type { DbExecutor } from "@/db/client";
-import { isMarineLifeSlug, marineLifeImage } from "@/db/marine-life-catalog";
 import { type DiveSpecialty, diveSiteCreatures, diveSites } from "@/db/schema";
+import { isMarineLifeSlug, marineLifeImage } from "@/db/sites/marine-life-catalog";
 import { publishedTemplateId } from "./dive-site-catalog";
 import { commonsImage } from "./images";
 
 // The first frame of a site is the 64px schedule thumbnail and the trip hero, so it is a bright,
-// sharp one (#4931).
+// sharp one.
 const MOLASSES_COVER = commonsImage(
   "Shoal of Yellow Snapper with Elkhorn Coral - Molasses Reef (2352449386).jpg",
 );
@@ -35,7 +35,7 @@ export async function seedDiveSites(db: DbExecutor, shopId: string) {
         // The slugs are written out rather than derived: these are the URLs the
         // e2e and visual suites navigate to, and a fixture whose address is
         // computed moves the day the grammar does
-        // (`src/lib/dive-site-slug.ts`).
+        // (`src/lib/sites/dive-site-slug.ts`).
         sourceTemplateId: molassesTemplateId,
         sourceTemplateVersion: molassesTemplateId ? 1 : null,
         name: "Molasses Reef",

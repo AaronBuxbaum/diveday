@@ -1,9 +1,9 @@
-import type { CalendarDate } from "@/lib/calendar-date";
-import { calendarDateToUtcMidnight, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS, nowMs } from "@/lib/clock";
-import { runtimeMode } from "@/lib/runtime-mode";
-import type { TidePrediction } from "@/lib/tides";
-import { AsyncTtlCache } from "@/lib/ttl-lru";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import type { TidePrediction } from "@/lib/sites/tides";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateToUtcMidnight, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * **NOAA CO-OPS tide predictions, behind the same seam as the marine forecast**

@@ -2,22 +2,21 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { gearStatusLabels } from "@/i18n/gear-labels";
 import type { StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { getAuth } from "@/lib/auth";
+import { getAuth } from "@/lib/accounts/auth";
 import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_DESTINATION_TITLE_KEYS,
   type StaffDestinationId,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import type { CommandPaletteCopy } from "./search/CommandPalette";
 
 /**
  * What the ⌘K palette is handed wherever it is mounted: the staff bar
  * (`ShopNav`) and the staff 404's field (`ShopSearchField`). Apart from
  * `ShopNav.tsx` so the root not-found, which is in every route's client graph,
- * reaches the palette without the sidebar, tab bar and identity menu beside it
- * (code review 2026-10-13, item 4).
+ * reaches the palette without the sidebar, tab bar and identity menu beside it.
  */
 
 export async function signOutAction() {

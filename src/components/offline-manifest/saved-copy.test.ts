@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { type SavedCopyState, savedCopyReducer } from "./saved-copy";
 
 const EMPTY: SavedCopyState = { envelope: null, goneUnderTenant: null, removedForOtherShop: null };

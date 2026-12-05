@@ -3,8 +3,8 @@ import { MoreMenu } from "@/components/MoreMenu";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { callPanelHref } from "@/lib/took-a-call";
+import { callPanelHref } from "@/lib/messages/took-a-call";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * **One primary, the board's own act; its peers at one weight**

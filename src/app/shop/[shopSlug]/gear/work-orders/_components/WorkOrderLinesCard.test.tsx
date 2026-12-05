@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { WorkOrderLinesCard } from "./WorkOrderLinesCard";
 
 vi.mock("../actions", () => ({

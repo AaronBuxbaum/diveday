@@ -1,10 +1,10 @@
 import type { AppDb } from "@/db/client";
-import { countDiveSites } from "@/db/dive-sites";
+import { canAcceptPayments } from "@/db/money/stripe-accounts";
 import type { Shop, ShopStripeAccount } from "@/db/schema/index";
-import { canAcceptPayments } from "@/db/stripe-accounts";
-import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
-import { emergencyCardHasNumbers } from "@/lib/emergency-reference";
-import { isSampleRelease } from "@/lib/waivers";
+import { countDiveSites } from "@/db/sites/dive-sites";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
+import { emergencyCardHasNumbers } from "@/lib/safety/emergency-reference";
+import { isSampleRelease } from "@/lib/waivers/waivers";
 import { readShopSetupFacts, type ShopSetupFacts } from "./setup-facts";
 
 /** The persisted facts each first-run step reads, in `FirstRunChecklist`'s props. */
@@ -14,7 +14,7 @@ export type FirstRunSteps = {
   unitsDone: boolean;
   diveSiteCount: number;
   releaseDone: boolean;
-  /** The emergency card carries a number to dial (fifth loop, item 3). */
+  /** The emergency card carries a number to dial. */
   emergencyDone: boolean;
   /** A public departure exists (desk-ops-01). */
   tripDone: boolean;
@@ -65,13 +65,13 @@ export async function readFirstRun(db: AppDb, shopId: string): Promise<FirstRunR
 
 /**
  * **What a shop has done, from what it has saved**, or null once every step is done
- * (desk-ops-01, #5068). First run is decided by the steps, never by the trip count: a shop
+ * (desk-ops-01). First run is decided by the steps, never by the trip count: a shop
  * that typed a boat at sign-up has a departure on its first morning and still everything else
  * to do. The owner can hide the group sooner (`shops.setup_hidden_at`), which the caller asks
  * before reading anything.
  *
  * The release step is done once the live text is the shop's own words, never DiveDay's sample
- * that sign-up published (third UX review, item 30). The public-link row is a guided action,
+ * that sign-up published. The public-link row is a guided action,
  * not a completion state, so the count leaves it out.
  */
 export function firstRunFrom(
@@ -120,7 +120,7 @@ export async function loadFirstRunFacts(
 
 /**
  * Whether divers are still signing DiveDay's sample release: the one setup
- * step that outlives first run on Today (fourth UX review, item 21). An owner
+ * step that outlives first run on Today. An owner
  * who goes straight to Schedule and adds a boat, the natural first move, ends
  * first run with the release unread.
  */

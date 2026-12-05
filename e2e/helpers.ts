@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { LOCALE_COOKIE } from "../src/i18n/locale-cookie";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
@@ -201,7 +201,7 @@ export async function openRecapDoor(page: Page, door: string): Promise<Locator> 
 
 /**
  * "Now" as the server sees it. The e2e fleet freezes its clock at
- * E2E_FROZEN_CLOCK (playwright.config.ts → src/lib/clock.ts), so any date a
+ * E2E_FROZEN_CLOCK (playwright.config.ts → src/lib/time/clock.ts), so any date a
  * test computes for a form input, or any year it asserts against a
  * server-rendered calendar, must be relative to *that* instant — not the real
  * wall clock. Anchoring here is what keeps date-driven specs (and the visual

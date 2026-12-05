@@ -37,7 +37,7 @@ function Editor({ subhead = "", version = "7" }: { subhead?: string; version?: s
 }
 
 /**
- * The measurement behind all of this (issue #815): under Cache Components a
+ * The measurement behind all of this: under Cache Components a
  * navigated-away page is *hidden*, not unmounted, so one hop away and back
  * keeps the draft on its own. Four hops does not — Activity holds three
  * routes — and neither does closing the tab. These are the two protections
@@ -59,7 +59,7 @@ describe("UnsavedChangesGuard", () => {
 
   it("keeps its live region in the page before the first edit, so the first change is announced", () => {
     // A live region inserted already carrying its text is often not announced
-    // (issue #1979): the region exists, empty, from the first paint, and the
+    //: the region exists, empty, from the first paint, and the
     // first edit only changes its text.
     const { container } = render(<Editor />);
     const before = container.querySelector('[aria-live="polite"]');
@@ -153,7 +153,7 @@ describe("UnsavedChangesGuard", () => {
   /**
    * The one field a draft must never carry. It is this render's
    * optimistic-concurrency token, and an old one aims the save at a generation
-   * of the row somebody else has since replaced (issue #820).
+   * of the row somebody else has since replaced.
    */
   it("never writes the row version back into the form", () => {
     window.sessionStorage.setItem(
@@ -295,8 +295,8 @@ describe("UnsavedChangesGuard", () => {
   });
 
   /**
-   * **A draft never changes which forms a course asks for** (dive-domain
-   * review, visual review 2026-10-24). The forms save with the page's one Save
+   * **A draft never changes which forms a course asks for**. The forms save with the page's one
+   * Save
    * from a section closed at rest; a draft that unticked the medical statement
    * would ride the next price save, and readiness would clear a student it
    * should hold. Adversarial: the stored draft unticks a required form, ticks

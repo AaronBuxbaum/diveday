@@ -1,5 +1,5 @@
-import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/order-limits";
-import { isUuid } from "@/lib/uuid";
+import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
+import { isUuid } from "@/lib/platform/uuid";
 
 export type InvoiceRow = {
   kind: string;

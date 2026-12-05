@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, tripScheduleDays, trips } from "@/db/schema";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
-import { getShopDayDepartures, getTodayWork, todaysDepartures } from "./today-reader";
+import { getShopDayDepartures, todaysDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
 /**
- * **A two-day course under 24 hours is still two days** (#2557): Saturday
+ * **A two-day course under 24 hours is still two days**: Saturday
  * 14:00-18:00 and Sunday 08:00-10:00 New York is 20 hours end to end, and
  * Sunday's card, readiness and boat must not vanish for being short.
  */

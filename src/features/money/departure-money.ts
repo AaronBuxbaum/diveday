@@ -1,5 +1,5 @@
 /**
- * **Which boats and which kinds of day make money** (fifth loop, item 26).
+ * **Which boats and which kinds of day make money**.
  *
  * Pure grouping over the month's departures as `getMonthlyReport` returns
  * them, each already carrying its own net (`netCents`: the departure's
@@ -9,7 +9,7 @@
  */
 
 import type { ReportTrip } from "@/features/reports/reporting";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 type MoneyTrip = Pick<
   ReportTrip,

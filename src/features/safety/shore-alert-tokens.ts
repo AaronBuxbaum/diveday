@@ -6,30 +6,30 @@ import {
   spendCapability,
   verifyCapability,
   withdrawUnspentCapabilities,
-} from "@/db/capabilities";
+} from "@/db/accounts/capabilities";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { ownerLogins } from "@/db/owner-logins";
+import { sendNotification } from "@/db/messages/notifications";
 import { activityEvents, shops } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The shore contact's two links** (H-20261014-stale-roll-call-recipients
- * review), both `capabilities` rows bound to the address they were mailed to
- * (issue #3721): `shore_alert_confirm` and `shore_alert_stop`.
+ * review), both `capabilities` rows bound to the address they were mailed to:
+ * `shore_alert_confirm` and `shore_alert_stop`.
  *
- * `confirm` proves the inbox is the shore contact's (a badge, not a gate, #4060): the
+ * `confirm` proves the inbox is the shore contact's (a badge, not a gate): the
  * link goes to the address the shop saved and nowhere else, and consuming it
  * sets `shops.shore_alert_confirmed_at` only while the shop still names that
  * address -- the shape `src/features/shop-setup/shop-contact-email.ts` gives the front desk's
- * address (issue #1288), and for the same reasons. It expires, works once,
+ * address, and for the same reasons. It expires, works once,
  * and a fresh one revokes the outstanding one. `stop` is in every alert:
  * using it clears the shop's shore contact, again only while the shop still
  * names the address the alert went to, so an old alert's link cannot take a
@@ -182,7 +182,7 @@ export async function consumeShoreAlertConfirmation(
 
 /**
  * Mints the stop link one alert carries: a `shore_alert_stop` capability bound
- * to the address the alert goes to (issue #3721). Never expires; returns the
+ * to the address the alert goes to. Never expires; returns the
  * raw token for the URL.
  */
 export async function issueShoreAlertStopToken(

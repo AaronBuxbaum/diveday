@@ -6,10 +6,10 @@ import { buttonClass } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/form";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { listShopsForDiverPicker } from "@/db/shops";
+import { listShopsForDiverPicker } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { publicFindMyBookingPath } from "@/lib/public-routes";
+import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";
 
 // `instant = true`: the frame paints from the static shell while the locale
 // and the shop list stream in behind this segment's `loading.tsx` (ADR
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **DiveDay's door for a diver** (fourth review, item 50). Every shop footer
+ * **DiveDay's door for a diver**. Every shop footer
  * says "Bookings by DiveDay" and links home, so a diver who lost their link
  * and searches for DiveDay lands on a page for shop owners. The home page's
  * one quiet line brings them here: the listed shops, each leading to that

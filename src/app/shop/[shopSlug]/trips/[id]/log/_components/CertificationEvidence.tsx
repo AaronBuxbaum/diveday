@@ -1,5 +1,8 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { IncidentCertificationEvidence, IncidentRosterEntry } from "@/lib/incident-export";
+import type {
+  IncidentCertificationEvidence,
+  IncidentRosterEntry,
+} from "@/lib/safety/incident-export";
 import { CertificationLine } from "./CertificationLine";
 
 /** Boarding evidence and current cards have different clocks and must stay separate. */

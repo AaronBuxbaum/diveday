@@ -1,6 +1,6 @@
 import type { DiveSpecialty } from "@/db/schema/index";
 import type { getDiverProfile } from "@/features/people/divers";
-import { needsImportConfirm } from "@/lib/certification-cards";
+import { needsImportConfirm } from "@/lib/certifications/certification-cards";
 
 /**
  * **The diver record's own arithmetic** — the facts the record's status ledger

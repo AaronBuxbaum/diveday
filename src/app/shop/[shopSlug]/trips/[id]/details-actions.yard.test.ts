@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -15,8 +15,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A section save asks the yard about the days the departure really holds**
- * (issue #4026). Only the timing section posts the meeting days; every other
+ * **A section save asks the yard about the days the departure really holds**.
+ * Only the timing section posts the meeting days; every other
  * section used to rebuild a consecutive run from day one, so the yard was
  * asked about days the departure never sails. A course meets Saturday
  * 2031-01-11 and Saturday 2031-01-18; the Sunday between is not held.
@@ -33,7 +33,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");

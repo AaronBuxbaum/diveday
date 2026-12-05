@@ -22,7 +22,7 @@ import {
   stuckPaymentOperationDetailText,
   unansweredMessagesSubjectText,
 } from "@/i18n/today-labels";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { collapseOwedRefunds, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 

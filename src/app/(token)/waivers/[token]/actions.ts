@@ -2,17 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
-import { emailFreshWaiverLink, type WaiverLinkRescue } from "@/db/waiver-issue";
+import { emailFreshWaiverLink, type WaiverLinkRescue } from "@/db/waivers/waiver-issue";
 import {
   claimCounterLink,
   refuseLinkSignedElsewhere,
   staleWaiverRecordForToken,
   type WaiverKey,
   waiverLinkDoor,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { counterDevice, keepCounterDevice } from "./counter-device";
 import {
   autosaveWaiverDraftThrough,
@@ -78,7 +78,7 @@ export async function emailFreshWaiverLinkAction(token: string) {
 /**
  * The waiver link's own door: the per-IP waiver bucket, then what the token
  * opens (`waiverLinkDoor`): a counter tablet's link, or a release with no seat.
- * A seat's own waiver link signs nothing (issue #2743).
+ * A seat's own waiver link signs nothing.
  */
 async function tokenDoor(token: unknown, act: "save" | "sign" = "save"): Promise<SigningDoor> {
   // The bound argument is whatever the browser posts: only a string is a link.
@@ -88,7 +88,7 @@ async function tokenDoor(token: unknown, act: "save" | "sign" = "save"): Promise
   if (opened === "rate") redirect(`${path}?error=rate`);
   if (!opened) {
     // A Sign through a live link whose release another door signed first
-    // (issue #4044): nothing is saved, the desk's trail says answers came in,
+    //: nothing is saved, the desk's trail says answers came in,
     // and the page says they were not saved.
     if (act === "sign" && (await refuseLinkSignedElsewhere(await getDb(), token)))
       redirect(`${path}?error=signed`);
@@ -99,7 +99,7 @@ async function tokenDoor(token: unknown, act: "save" | "sign" = "save"): Promise
 }
 
 /**
- * The door a token opens on this device, behind its throttle (issue #3985).
+ * The door a token opens on this device, behind its throttle.
  * Every request first passes a coarse per-IP guard, before any read. A live
  * counter code then spends that code's own budget, so every phone on the
  * shop's Wi-Fi does not share one (issue #4064: any phone opens it). Anything
@@ -134,7 +134,7 @@ async function budgetedDoor(
 }
 
 /**
- * **Save the draft without leaving the page** (issue #3985): what the form
+ * **Save the draft without leaving the page**: what the form
  * calls as the diver finishes each step. Only a code: `closed` tells the
  * page to reload onto whatever the link now says.
  */
@@ -159,6 +159,6 @@ export async function completeWaiverAction(token: string, formData: FormData) {
   // Always the receipt, which carries the physician instructions when
   // referred: a waiver link is authority to sign that waiver, not to open trip
   // prep. A parent signing a child's seat signs on their own link instead
-  // (`completeMinorWaiver`, issue #2743), so there is nowhere else to return.
+  // (`completeMinorWaiver`), so there is nowhere else to return.
   revalidateAndRedirect(`/waivers/${token}`, `/waivers/${token}`);
 }

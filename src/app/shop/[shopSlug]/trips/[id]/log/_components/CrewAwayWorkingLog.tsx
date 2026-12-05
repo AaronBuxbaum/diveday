@@ -1,10 +1,10 @@
 import type { DbExecutor } from "@/db/client";
-import { listCrewAwayAcknowledgements } from "@/db/crew-away-acknowledgements";
+import { listCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **Who was away and said to be working it anyway** (issue #2678, records
- * review S2), under the log's crew table: "Marcus Webb was away; acknowledged
+ * **Who was away and said to be working it anyway** (records review S2), under the log's crew
+ * table: "Marcus Webb was away; acknowledged
  * by Dana Ortiz at 07:12." Beside the sealed facts, never inside them, so a
  * printed log's code is unchanged. Nothing renders when nobody was.
  */

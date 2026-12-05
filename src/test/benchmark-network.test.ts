@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 import { createRequestWindow, measurementNetworkPolicy } from "../../benchmarks/network-policy";
 
 const origin = "http://127.0.0.1:3100";

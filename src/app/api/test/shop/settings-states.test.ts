@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { shops } from "@/db/schema";
 import { getShopBackupDestination, listBackupDeliveries } from "@/features/records/backup-export";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => {

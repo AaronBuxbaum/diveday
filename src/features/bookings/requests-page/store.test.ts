@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/features/crew-and-boats/boats", () => ({ listBoats: vi.fn(async () => []) }));
 vi.mock("@/features/crew-and-boats/crew-away", () => ({ crewAwayByTrip: mocks.away }));
-vi.mock("@/db/authz", () => ({ canPersonConfigureTrips: vi.fn(async () => true) }));
-vi.mock("@/db/interest-dates", () => ({
+vi.mock("@/db/accounts/authz", () => ({ canPersonConfigureTrips: vi.fn(async () => true) }));
+vi.mock("@/db/bookings/interest-dates", () => ({
   countWaitingDateInterests: vi.fn(async () => 0),
   listClosedDateInterests: vi.fn(async () => []),
   listOpenDateInterests: vi.fn(async () => ({ rows: [], total: 0 })),

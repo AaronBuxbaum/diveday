@@ -7,7 +7,7 @@
 ## Context
 
 [20260718-payment-readiness](20260718-payment-readiness.md) added a `booking_payments` state so
-"ready to board" can gate on money, with a `PaymentProvider` seam (`src/lib/payments/`) that mints
+"ready to board" can gate on money, with a `PaymentProvider` seam (`src/lib/money/payments/`) that mints
 a Stripe Checkout link against one platform-level `STRIPE_SECRET_KEY`. That key belongs to a single
 Stripe account, so any real charge through it settles into that one account — not the shop's own.
 It was deliberately left unwired to any route: fine for a readiness *flag*, wrong for real money.
@@ -119,4 +119,4 @@ questions (deposits, cancellation, refunds, tax); this ADR only settles the *mec
   this ADR intentionally ships the mechanism ahead of that policy, the same sequencing the prior
   payment-readiness ADR used for the manual-mark slice.
 - A new Stripe customer is created per order rather than reused; acceptable at today's volume, and
-  isolated behind `src/lib/payments/invoicing.ts` if that changes.
+  isolated behind `src/lib/money/payments/invoicing.ts` if that changes.

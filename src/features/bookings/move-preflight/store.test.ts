@@ -1,8 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordRollCall } from "@/db/manifests";
-import { countTripOrders } from "@/db/orders";
-import { getBookingReadiness } from "@/db/readiness";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { countTripOrders } from "@/db/money/orders";
 import {
   bookings,
   gearReservations,
@@ -12,8 +12,8 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
 import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
@@ -316,7 +316,7 @@ describe("getMovePreflight", () => {
   });
 
   /**
-   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry, issue #1780). The boat line
+   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry). The boat line
    * crosses the same seam the crew lines do, and leads them.
    */
   it("carries the boat clash for the hours it is being moved into, ahead of the crew", async () => {

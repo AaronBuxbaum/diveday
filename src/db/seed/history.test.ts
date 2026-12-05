@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
 import {
   bookings,
   cards,
@@ -12,11 +12,11 @@ import {
   tripRequirements,
   trips as tripsTable,
 } from "@/db/schema";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
 import { staffDefs } from "./cast";
@@ -118,7 +118,7 @@ describe("seeded history manifests", () => {
   });
 
   /**
-   * **The demo's "Our year" names its sites** (#2552). The shopfront prints a
+   * **The demo's "Our year" names its sites**. The shopfront prints a
    * site count only from two sites up (`MIN_SITES_TO_PUBLISH`); the rule is
    * right and the data must carry it, so every sailed back-fill departure
    * holds `trip_dives` rows on the shop's own sites, and the year reads more
@@ -140,7 +140,7 @@ describe("seeded history manifests", () => {
   });
 
   /**
-   * **The completed dawn boat boards nobody the gate would refuse** (#2415).
+   * **The completed dawn boat boards nobody the gate would refuse**.
    * Its roll call is written by direct insert, past `recordRollCall`, and it
    * used to board every seat, including divers with no card or a card nobody
    * verified: "boarded" in a state the product forbids, on the boat the demo
@@ -297,7 +297,7 @@ describe("seeded history crew", () => {
     );
     expect(current.crewCredentialStates.every(({ credentialed }) => credentialed)).toBe(true);
 
-    const { crewBusyElsewhere } = await import("@/db/trips-crew");
+    const { crewBusyElsewhere } = await import("@/db/trips/trips-crew");
     const extras = await db
       .select({
         tripId: tripsTable.id,

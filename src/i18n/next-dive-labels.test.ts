@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEXT_DIVE_REASONS } from "@/lib/next-dive";
+import { NEXT_DIVE_REASONS } from "@/lib/people/next-dive";
 import { diverTranslator } from "./messages";
 import {
   DIVER_CERT_LEVEL_KEYS,

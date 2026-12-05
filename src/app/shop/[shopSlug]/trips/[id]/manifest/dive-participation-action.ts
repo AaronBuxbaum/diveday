@@ -5,9 +5,9 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
 import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
-import { DIVE_PARTICIPATIONS } from "@/lib/dive-participation";
-import { rollCallCheckpointOrdinal } from "@/lib/roll-call";
-import { shopPath } from "@/lib/staff-notices";
+import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { ManifestActionContext } from "./actions";
 
 const diveParticipationSchema = z.object({
@@ -16,7 +16,7 @@ const diveParticipationSchema = z.object({
 });
 
 /**
- * One seat's note on the dive this checkpoint follows (issue #4307): dived,
+ * One seat's note on the dive this checkpoint follows: dived,
  * sat out, or unknown again. Writes nothing to the roll call and moves no
  * count; the write re-proves the staffer, the departure, the dive and the seat
  * against the session's shop. No redirect: the sheet settles in place.

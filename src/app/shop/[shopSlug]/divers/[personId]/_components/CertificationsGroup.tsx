@@ -6,15 +6,15 @@ import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
   type CertificationCardKind,
   certificationCardRowState,
   isImportedCard,
   isShopIssuedCard,
   needsImportConfirm,
-} from "@/lib/certification-cards";
-import { formatShortDate } from "@/lib/format";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
+} from "@/lib/certifications/certification-cards";
+import { formatShortDate } from "@/lib/time/format";
 import {
   deleteCertificationAction,
   deleteSpecialtyAction,
@@ -58,7 +58,7 @@ import { onlyNotHeld, saysNotCertified, TripNeedsRow, tripNeedsLines } from "./t
  * The row itself is the shared `CertificationCardRow` (8a), so "verify a card"
  * looks identical here, on the counter and on a trip roster; the four-state
  * badge table and the H-20260725-two-findings-dive-domain rule about an imported card's gate live once, in
- * `src/lib/certification-cards.ts` and `src/i18n/card-labels.ts`, and are
+ * `src/lib/certifications/certification-cards.ts` and `src/i18n/card-labels.ts`, and are
  * deliberately not re-derived here.
  *
  * **One add flow, one select.** The two forms asked different questions
@@ -151,7 +151,7 @@ function PendingCardFoot({
   };
   awaiting: boolean;
   /**
-   * The agency check, for a card the extension may check (issue #2592): the
+   * The agency check, for a card the extension may check: the
    * link becomes a button when the extension is here. Rendered for a settled
    * card too, so a check that just certified it keeps its Undo toast.
    */
@@ -410,7 +410,7 @@ export function CertificationsGroup({
 
   const onFile = cardsOnFile(diver, t, noCertificationDeclared);
   // A card the diver does not hold reads as one fact on the row, and the
-  // reasons wait behind the door (Aaron, 2026-10-23). The row stays in danger
+  // reasons wait behind the door. The row stays in danger
   // ink with the departure it keeps them off, so the block is never quieter;
   // only the paragraph explaining it moved.
   // A card the fact already names (an empty file's "None on file") keeps the

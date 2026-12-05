@@ -18,7 +18,7 @@ evidence produces `ready`, and no new source may become an implicit pass.
   (`deep`, `wreck`, `night`, `drysuit`) and a `specialty_certifications` table that mirrors the
   `certifications` capture→verify contract (evidence starts `pending`; only a verified, unexpired
   card of the exact specialty clears its gate). A specialty is checked by kind, never by rank, so
-  it is modeled apart from the level rank map in `src/lib/readiness.ts`.
+  it is modeled apart from the level rank map in `src/lib/boarding/readiness.ts`.
 - **Nitrox is kept out of the specialty enum/table, but can gate boarding.** Its evidence stays in
   `nitrox_certifications` (which also gates fills, M7) — never folded into `specialty_certifications`
   — so a site or trip requires it via its own `requires_nitrox` boolean, not a member of
@@ -97,7 +97,7 @@ Applied:
   working cards no shop has ever sold a departure against.
 
 **And a caution about the importer's word list**, because it reads like a roadmap and is not:
-`DISCIPLINE_QUALIFIER` in `src/lib/import.ts` is a **disambiguation vocabulary** — a word is on it so
+`DISCIPLINE_QUALIFIER` in `src/lib/records/import/cards.ts` is a **disambiguation vocabulary** — a word is on it so
 that "Advanced Sidemount" is not read as the AOW rung, not because a shop gates on it.
 
 **Three reasons a longer list is actively worse**, none about any individual value:

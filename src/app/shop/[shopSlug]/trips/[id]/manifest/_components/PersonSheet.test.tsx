@@ -180,8 +180,8 @@ describe("the trailing mark", () => {
 });
 
 /**
- * **A roll-call trail reads at the dock-test size** (UX review 2026-10-11,
- * item 29). The status word ("Not back after dive 1") and its time and
+ * **A roll-call trail reads at the dock-test size**. The status word ("Not back after dive 1") and
+ * its time and
  * marker ("8:29 · Keiko") are what a captain decides on, so neither sits
  * below 16px. Nor does the note under a line (dive-domain review of layer 8,
  * F8): it is what a crew member wrote about that diver, read on the same deck.

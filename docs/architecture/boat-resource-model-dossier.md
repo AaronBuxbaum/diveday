@@ -63,7 +63,7 @@ migration cost against this list.
 | `course-ratios.ts` | **Precedent that capacity already has two sources**: a course session's effective capacity is min(stated `trips.capacity`, crew-derived ratio cap). A boat ceiling would be a third `min()` term — the pattern exists. |
 | `readiness.ts` / `trip-admission.ts` | Per-trip requirement composition (`getTripSiteRequirement`). Boat-agnostic; a buyout changes *sale*, never *boarding* — admission/readiness must be untouched by any design. |
 | `blockers.ts` / `today.ts` | The Today queue's "by departure" view groups by trip; the departure is the operational unit staff reason in. |
-| `offline-manifests.ts` | Snapshot per trip (`listTripIdsInOfflineManifestWindow`, `src/db/trips-queries.ts`). |
+| `offline-manifests.ts` | Snapshot per trip (`listTripIdsInOfflineManifestWindow`, `src/db/trips/trips-queries.ts`). |
 | `structured-data.ts` | `tripJsonLd` publishes each public trip as a schema.org Event/Offer. A buyout must not be published. |
 | `demand.ts`, `reporting.ts` | Seats sold vs `trips.capacity`; per-boat utilization is unaskable today. |
 

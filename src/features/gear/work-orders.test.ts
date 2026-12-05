@@ -6,7 +6,7 @@ import {
   getGearItemDetail,
   latestServiceClocks,
   openServiceConcerns,
-} from "@/db/gear";
+} from "@/db/gear/gear";
 import {
   customerGearItems,
   gearItems,
@@ -22,7 +22,7 @@ import {
 } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {
   addCustomerGearItem,

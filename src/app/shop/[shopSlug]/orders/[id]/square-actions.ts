@@ -5,7 +5,7 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { revalidateWithNotice } from "@/features/platform/navigation";
 import { linkSquareReceipt, releaseSquareReceipt } from "@/features/shop-setup/integrations";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 const form = z.object({
   orderId: single(z.uuid()),

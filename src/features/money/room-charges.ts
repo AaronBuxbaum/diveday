@@ -12,7 +12,7 @@ export type RoomChargeTotal = {
 };
 
 /**
- * **The month's room charges, per hotel** (fifth-loop ideas, item 57): what a
+ * **The month's room charges, per hotel**: what a
  * resort center bills the front desk for. Orders charged to a room and paid
  * inside `[from, to)`, less anything refunded since.
  */

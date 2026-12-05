@@ -10,11 +10,14 @@ import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/fo
 import { LedgerRow } from "@/components/ui/ledger";
 import { ListItemActions } from "@/components/ui/list-item-actions";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { canPersonManageSafetyChecklist, listChecklistItems } from "@/db/pre-departure-check";
+import {
+  canPersonManageSafetyChecklist,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
 import { registerPaneClass } from "../_components/register-pane";
 import {
   addChecklistItemAction,
@@ -61,7 +64,7 @@ export default async function SafetyChecklistPage({
 }) {
   const { shopSlug } = await params;
   const { notice } = await searchParams;
-  // The checklist's own gate (issue #2659): owner and manager, as Settings was.
+  // The checklist's own gate: owner and manager, as Settings was.
   const { db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManageSafetyChecklist,
     refusal: { notice: "settings-not-authorized" },

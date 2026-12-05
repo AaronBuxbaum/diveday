@@ -70,15 +70,15 @@ stranger before a purchase. `/ready` is after the sale and is the diver's own pa
 
 The crew, on the prep list and the manifest, in the same neutral tone the app uses for a dive-recency
 answer or a staff-fit flag: **a fact to plan around, not a warning.**
-`src/lib/dive-recency.ts`'s doc comment is the standard — "A shop seeing … beside a name is the
+`src/lib/certifications/dive-recency.ts`'s doc comment is the standard — "A shop seeing … beside a name is the
 entire value; a refusal would be the software deciding a refresher question that belongs to a
 divemaster."
 
 ### What it feeds
 
 A support-diver requirement changes what a departure needs, and it feeds the ratio arithmetic **as
-information**. `src/lib/divemaster-ratio.ts` is the model: it shows the target beside what is
-rostered and binds nothing. `src/lib/course-ratios.ts` is not touched — those are agency standards
+information**. `src/lib/crew-and-boats/divemaster-ratio.ts` is the model: it shows the target beside what is
+rostered and binds nothing. `src/lib/training/course-ratios.ts` is not touched — those are agency standards
 that really do refuse a seat, and no diver's support needs may move one.
 
 ### What it never does
@@ -90,13 +90,13 @@ that cannot accommodate a request has that conversation with a human.
 classification, no HSA/IAHD level on the diver. Every question above is about the *dive*,
 deliberately.
 
-**It is not marketed.** Nothing goes in `src/lib/marketing.ts`. A claim that DiveDay shops are
+**It is not marketed.** Nothing goes in `src/lib/public-site/marketing.ts`. A claim that DiveDay shops are
 accessible is a claim about shops, not software.
 
 ### What it owes
 
 Health-adjacent personal data, so the build owes rows in `src/db/export/index.ts`, `src/features/records/anonymize.ts`,
-`src/features/records/retention/rules.ts` and `src/db/delete-path-coverage.test.ts`, and a `security-reviewer` review.
+`src/features/records/retention/rules.ts` and `src/db/people/delete-path-coverage.test.ts`, and a `security-reviewer` review.
 Copy in both locale bundles.
 
 ## Alternatives considered
@@ -143,9 +143,9 @@ departure's total in-water support requirement is stated on prep beside nothing 
 `src/lib/support-needs.ts` holds the codes, `src/i18n/support-needs-labels.ts` the words, both
 locales the copy.
 
-**All four refusals hold.** Nothing in `src/lib/readiness.ts`, `src/lib/trip-admission.ts`, or
-`src/lib/course-ratios.ts` reads this record or imports its module; nothing about it appears on the
-public booking form; every column asks about the dive; nothing went in `src/lib/marketing.ts`.
+**All four refusals hold.** Nothing in `src/lib/boarding/readiness.ts`, `src/lib/bookings/trip-admission.ts`, or
+`src/lib/training/course-ratios.ts` reads this record or imports its module; nothing about it appears on the
+public booking form; every column asks about the dive; nothing went in `src/lib/public-site/marketing.ts`.
 
 ### What the two reviews changed
 

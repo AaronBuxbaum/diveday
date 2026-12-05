@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getActiveOfflineShellVersion } from "@/lib/offline-manifest-store";
+import { getActiveOfflineShellVersion } from "@/lib/boarding/offline-manifest-store";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   getActiveOfflineShellVersion: vi.fn(),
 }));
 

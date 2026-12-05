@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, notificationDeliveries, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -17,7 +17,7 @@ import {
  * **A diver marked aboard a boat that has left stays on the roster** (H-20261015-aboard-diver-removal-at).
  * An owner, who may refund, is refused all the same: no cancellation, no
  * refund, no email, no trail line, and the row says why. `cancelBooking`'s own
- * contract is `src/db/aboard-at-sea.test.ts`.
+ * contract is `src/db/boarding/aboard-at-sea.test.ts`.
  */
 
 const ctx = fileScopedShopContext();
@@ -33,16 +33,16 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam, so a refusal is checked where the refund would have gone.
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { removeBookingAction } = await import("./roster-seating-actions");
 
 /** A paid, booked seat on a departure that left two hours ago, boarded at the dock. */

@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { withdrawAccountTokens } from "@/db/account-tokens";
-import { revokePersonCapabilities } from "@/db/capabilities";
+import { withdrawAccountTokens } from "@/db/accounts/account-tokens";
+import { revokePersonCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { lockDemoShopIdentityChanges } from "@/db/demo-account-guard";
-import { boundLockWaits } from "@/db/lock-bounds";
-import { createPerson, selectActivePersonByEmail } from "@/db/people";
+import { lockDemoShopIdentityChanges } from "@/db/demo/demo-account-guard";
+import { createPerson, selectActivePersonByEmail } from "@/db/people/people";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountSessions,
   accountSignInChallenges,
@@ -15,13 +15,13 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
-import { type Role, STAFF_ROLES } from "@/lib/authz";
-import { personPurposesThatMerge } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
-import { crewPublicNameToStore } from "@/lib/crew-public-name";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
-import { hashPassword } from "@/lib/password-hashing";
-import { isSpokenLanguageTag } from "@/lib/spoken-languages";
+import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
+import { hashPassword } from "@/lib/accounts/password-hashing";
+import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
+import { isSpokenLanguageTag } from "@/lib/people/spoken-languages";
+import { nowDate } from "@/lib/time/clock";
 
 export type StaffMember = {
   personId: string;
@@ -44,16 +44,16 @@ export type StaffMember = {
    */
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
-  /** BCP-47 tags this person can hold a conversation in (issue #708). Empty until a shop records one. */
+  /** BCP-47 tags this person can hold a conversation in. Empty until a shop records one. */
   spokenLanguages: string[];
   /**
    * The name this person publishes to divers, or null if they have not
-   * consented (issue #1357).
+   * consented.
    *
    * The shop is accountable for what its own public pages say, and until this
    * it could not read them without browsing `/s/<slug>/trips/<id>` departure by
-   * departure — `crew_public_name` is typed by each person for themselves
-   * (issue #1351), so it is the one string on a public page nobody at the shop
+   * departure — `crew_public_name` is typed by each person for themselves,
+   * so it is the one string on a public page nobody at the shop
    * chose. Read-only on the roster, and deliberately: taking a name down is an
    * override of somebody else's consent and needs a human answer about what
    * happens to the consent afterwards, which is why the issue leaves it open.
@@ -88,7 +88,7 @@ export type StaffMember = {
 
 /**
  * Every language *any* active staff member has recorded speaking, deduplicated
- * — the shop-wide "we speak …" line (issue #708), shown on the public
+ * — the shop-wide "we speak …" line, shown on the public
  * schedule so a diver sees it before booking, not only on a trip's crew list
  * afterward. Safe to call from a public page: it names no one, only the set
  * of languages the shop can point to somewhere among its team.
@@ -226,7 +226,7 @@ export async function setStaffEmergencyContact(
 }
 
 /**
- * Set (or clear) the languages one staff member speaks (issue #708) — the
+ * Set (or clear) the languages one staff member speaks — the
  * same scoping `setStaffEmergencyContact` above uses, and the same reason:
  * this cannot be pointed at an arbitrary `people` row, only the team page's
  * own staff subjects.
@@ -366,7 +366,7 @@ export async function inviteStaffMember(
       // about a shop this one has no relationship with, crossing a boundary the
       // rest of this codebase defends carefully, and it bought the inviting
       // shop nothing: what they need is a different address, and that is now
-      // all they are told (issue #721).
+      // all they are told.
       //
       // Deliberately **not** collapsed into `already_on_team`. The two are
       // different conditions and only one is about this tenant: "that person
@@ -397,7 +397,7 @@ export async function inviteStaffMember(
       let personId: string;
       // A cancelled invite leaves its account behind, `invited` and without a role; inviting the
       // address again picks that account up rather than answering "already on the team" about
-      // someone the roster does not show (issue #4013).
+      // someone the roster does not show.
       let cancelledInviteAccountId: string | null = null;
       if (existingPerson) {
         const [existingAccount] = await tx
@@ -491,7 +491,7 @@ export async function getStaffRoles(
 /**
  * Locks a staff member's `people` row so it serialises with `issueCalendarFeed`, which takes the
  * same lock before it reads roles: a rotation in flight would otherwise mint a live feed after a
- * revoke has run (issues #3996, #4012).
+ * revoke has run.
  */
 async function lockStaffPersonRow(
   tx: DbExecutor,
@@ -555,7 +555,7 @@ export async function setStaffRoles(
     }
     // A feed is a staff credential. Losing the role that earned it ends the link for good: a
     // re-promotion would otherwise revive a URL that may have leaked while the role was gone
-    // (issue #4012). Serialised with `issueCalendarFeed` by the row lock, so a rotation in flight
+    //. Serialised with `issueCalendarFeed` by the row lock, so a rotation in flight
     // cannot mint one after this revoke.
     const keepsShopFeed = input.roles.some((role) => role === "owner" || role === "manager");
     const keepsAnyStaffRole = input.roles.some((role) => STAFF_ROLES.includes(role));
@@ -601,7 +601,7 @@ export async function setStaffAccountStatus(
     }
     // Only between `active` and `disabled`: an invitee who never accepted has no password of
     // their own, so a re-enable (the Undo after a removal included) would hand them an active
-    // account the invite never opened (issue #3997). Their way in is a resent invite.
+    // account the invite never opened. Their way in is a resent invite.
     const changed = await tx
       .update(userAccounts)
       .set({ status: input.status })
@@ -641,8 +641,8 @@ export type RestoreStaffResult =
 /**
  * The Undo after a removal: puts the roles back and re-enables the account. An invitee who never
  * accepted keeps the `invited` status, because a re-enable would hand them an account the invite
- * never opened (issue #3997); they come back on the team with no live link, so the answer says
- * to resend the invite rather than failing (issue #4013).
+ * never opened; they come back on the team with no live link, so the answer says
+ * to resend the invite rather than failing.
  */
 export async function restoreStaffMember(
   db: AppDb,
@@ -662,7 +662,7 @@ export async function restoreStaffMember(
 }
 
 /**
- * Withdraws an invite nobody has accepted (issue #4013): the same removal as below, for an
+ * Withdraws an invite nobody has accepted: the same removal as below, for an
  * account still `invited` only. Someone who has joined is removed with `removeStaffMember`,
  * which says so; this refuses them rather than quietly doing that. The Undo is
  * `restoreStaffMember`, as for any removal.
@@ -709,7 +709,7 @@ export async function removeStaffMember(
         and(eq(personRoles.personId, input.personId), inArray(personRoles.role, [...STAFF_ROLES])),
       );
     // An invitee who never accepted stays `invited`: disabling it would let the Undo's re-enable
-    // skip the invite (issue #3997). Its links are withdrawn below and it holds no role.
+    // skip the invite. Its links are withdrawn below and it holds no role.
     await tx
       .update(userAccounts)
       .set({ status: "disabled" })
@@ -721,7 +721,7 @@ export async function removeStaffMember(
     // setStaffAccountStatus above.
     await tx.delete(accountSessions).where(eq(accountSessions.userAccountId, input.userAccountId));
     // And the reset, invite and verification links mailed before it. Only the disabled status
-    // refuses them, and a re-enable lifts that (issue #3989). Not done by a temporary disable, for
+    // refuses them, and a re-enable lifts that. Not done by a temporary disable, for
     // the reason the consent below is not: that person is still here to use their own link.
     await withdrawAccountTokens(tx, { userAccountId: input.userAccountId });
     // Revoke this person's push subscriptions in the same transaction (ADR
@@ -742,13 +742,13 @@ export async function removeStaffMember(
     // staff credential is exactly a `person` purpose a diver merge refuses
     // (`personPurposesThatMerge("refuse")`). Inside this transaction, not after it: a throw
     // between the commit and a separate revoke left the links live for an Undo to restore
-    // (issue #3996). Restoring the roles does not bring a feed back; they subscribe afresh.
+    //. Restoring the roles does not bring a feed back; they subscribe afresh.
     await revokePersonCapabilities(tx, {
       purposes: personPurposesThatMerge("refuse"),
       shopId: input.shopId,
       personId: input.personId,
     });
-    // And withdraw their agreement to be named to divers (issue #1181), for the
+    // And withdraw their agreement to be named to divers, for the
     // same reason and one step further: a removed person has no login, so there
     // is no path left by which *they* can withdraw it. Leaving the stamp makes
     // republishing their name a one-tap owner decision — the Undo banner, a
@@ -766,8 +766,7 @@ export async function removeStaffMember(
 }
 
 /**
- * **Record, or withdraw, one staff member's agreement to be named to divers**
- * (issue #1181, D21).
+ * **Record, or withdraw, one staff member's agreement to be named to divers**.
  *
  * Same shape and same staff-subject guard as `setStaffLanguages` above, and
  * one deliberate difference in who may call it: languages are an operational

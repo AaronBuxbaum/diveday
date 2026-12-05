@@ -36,7 +36,7 @@ exactly one of two views: the shop's saved-site library (default), or DiveDay's 
   `?view=catalog`, carrying `?page=` across — the same shape as
   `src/app/shop/[shopSlug]/blockers/page.tsx`. Its `loading.tsx` is deleted; a redirect-only route
   never renders a fallback.
-- No entry moves in `src/lib/staff-destinations.ts` — the catalog was never a registry destination
+- No entry moves in `src/lib/platform/staff-destinations.ts` — the catalog was never a registry destination
   (it had no nav tab, no palette entry, no shortcut), so there is nothing to demote to
   `navGroup: null`. The registry-preservation clause in 20260803-not-ready-is-a-view's decision
   applies only where a destination existed to preserve.

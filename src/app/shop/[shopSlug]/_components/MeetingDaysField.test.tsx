@@ -6,8 +6,8 @@ import { MeetingDaysField } from "./MeetingDaysField";
 afterEach(cleanup);
 
 /**
- * **A date and hours per later day** (third UX review, item 10; #2557,
- * #2558). Today and the roll call read a departure's meeting days, so the
+ * **A date and hours per later day**. Today and the roll call read a departure's meeting days, so
+ * the
  * boxes are offered by default; a gap between days is a date changed here.
  */
 const copy = {

@@ -39,8 +39,8 @@ re-derives it from intuition:
   shop's financial, tax and chargeback trail survives the delete intact.
 - Unlike most objects, **a deleted customer can still be retrieved through the API** to track its
   history.
-- DiveDay creates **no subscriptions** on connected accounts (verified across `src/lib/payments/`
-  and `src/db/orders.ts`), so the cancel-subscriptions side effect does not apply to this product at
+- DiveDay creates **no subscriptions** on connected accounts (verified across `src/lib/money/payments/`
+  and `src/db/money/orders/`), so the cancel-subscriptions side effect does not apply to this product at
   all.
 
 So the cost the first design was protecting against does not exist, and what it bought instead was
@@ -68,7 +68,7 @@ decides whether DiveDay discharges it or a human does.**
 ### `stripe_customer` — DiveDay deletes it
 
 - One row per distinct `orders.stripe_customer_id` on the erased diver's orders.
-- `deleteCustomer` on a new provider seam (`src/lib/payments/customers.ts`) issues
+- `deleteCustomer` on a new provider seam (`src/lib/money/payments/customers.ts`) issues
   `DELETE /v1/customers/{id}` with a `Stripe-Account` header, fetch-based and injectable, exactly
   like `./invoicing.ts` and `./connect.ts`. `src/features/records/anonymize.ts` never touches `fetch`.
 - The idempotency key follows the house shape (`idempotencyKeyFor(obligation.id, "customer-delete")`).
@@ -132,7 +132,7 @@ object that stands for a person. `tips.stripe_session_id` and `booking_checkouts
 are the other two, and `shop_stripe_accounts` is the only remaining Stripe handle in the schema that
 names the shop rather than a diver. So a diver who only ever tipped, or who paid through a checkout
 that never became an order, was erased locally and left nothing in this ledger at all — the exact
-silence the ledger exists to break. `src/db/erasure-coverage.test.ts` now asserts over every
+silence the ledger exists to break. `src/db/records/erasure-coverage.test.ts` now asserts over every
 processor handle in `schema.ts`, so a fourth table cannot be added without a decision being recorded
 about it.
 
@@ -202,7 +202,7 @@ skips a Stripe entry with a blank account rather than writing a row nobody can a
 **`integration_sync_records.external_id` stays out of the ledger.** It is the map from a DiveDay
 row to the QuickBooks or Xero object, ids on both sides and no copied details, kept so a second
 Customer is not minted for a diver already synced (issue #1015, the table's closure reason in
-`src/db/erasure-coverage.test.ts`). The row copies nothing, but the Customer it names holds the
+`src/db/records/erasure-coverage.test.ts`). The row copies nothing, but the Customer it names holds the
 diver's name and contact details at QuickBooks or Xero. The books are the shop's, a Customer may
 not be deletable while its invoices reference it, and H-20260916-far-deletion-promise-reach named messaging handles only. The census
 tags it `elsewhere` with that reason.
@@ -249,6 +249,6 @@ alone, which now holds every send's row.
 ## Amendment 2026-11-03: one reader for unfinished work (issue #2703)
 
 The Settings panel's read is now the `processor_erasure` kind of `listUnfinished`
-(`src/db/unfinished.ts`): an `owed` row is `pending` in the attempt grammar (`src/lib/attempts.ts`)
+(`src/db/platform/unfinished.ts`): an `owed` row is `pending` in the attempt grammar (`src/lib/platform/attempts.ts`)
 and listed at any age. `listOwedProcessorErasures` is gone. The automatic retry and its attempt cap
 are unchanged.

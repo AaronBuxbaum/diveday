@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SeatPaymentRow } from "@/db/seat-payments";
+import type { SeatPaymentRow } from "@/db/money/seat-payments";
 import type { OrderExportLine } from "@/features/money/order-export";
 import { ORDERS_CSV_HEADER, ordersCsv } from "./orders-csv";
 
@@ -23,7 +23,7 @@ const ORDER: Omit<OrderExportLine, "line"> = {
 
 /**
  * One row per order line, the money as numbers, and each order's own figures
- * counted once (third UX review, item 34).
+ * counted once.
  */
 describe("ordersCsv", () => {
   it("writes a line per row and the order's figures on its first line only", () => {

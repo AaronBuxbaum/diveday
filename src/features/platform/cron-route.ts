@@ -1,11 +1,11 @@
 import { requireCronSecret } from "@/features/platform/cron-auth";
 import { flushLogs } from "@/features/platform/log-shipping";
 import { sentry } from "@/features/platform/sentry-server";
-import { errorClassToken, errorCodeToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
+import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
 
 /**
- * **A scheduled route is a name, a schedule and a body** (issue #2780).
+ * **A scheduled route is a name, a schedule and a body**.
  *
  * Eighteen `/api/cron/*` routes each wrote the same frame by hand: the bearer
  * gate, a Sentry check-in pair around the pass, the `diveday-<id>` monitor slug

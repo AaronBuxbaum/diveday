@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
-import type { UpcomingSiteTrip } from "@/db/dive-sites";
+import type { UpcomingSiteTrip } from "@/db/sites/dive-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /** Upcoming use remains available without standing ahead of the site's fields. */
 export function UpcomingSiteTrips({

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { getDoctorReferral, getWaiverForToken, threadWaiverKey } from "@/db/waivers";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getDoctorReferral, getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DoctorReferralBody } from "../../../../waivers/[token]/doctor/DoctorReferralBody";
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const instant = true;
 
 /**
- * **Take this to your doctor**, from the diver's own thread (issue #2743): the
+ * **Take this to your doctor**, from the diver's own thread: the
  * one doctor's page a seat's release has, since a seat's waiver link opens
  * nothing. The readiness link is the authority, the record is the seat's own
  * (`threadWaiverKey`), and it opens only while the release waits on a

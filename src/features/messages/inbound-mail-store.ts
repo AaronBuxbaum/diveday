@@ -1,8 +1,8 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { z } from "zod";
 import { MAX_INBOUND_MESSAGE_BYTES } from "@/features/messages/inbound-email";
-import { log } from "@/lib/log";
-import type { NotificationEnvironment } from "@/lib/notifications/index";
+import type { NotificationEnvironment } from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
 
 /**
  * Reading a received message's bytes out of the inbound bucket (ADR

@@ -4,7 +4,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/inbound-messages", () => ({
+vi.mock("@/db/messages/inbound-messages", () => ({
   recordInboundMessage: vi.fn(),
   shopIdForInboundEmailToken: vi.fn(),
 }));
@@ -21,7 +21,7 @@ vi.mock("@/features/messages/desk-pings", () => ({ pingDeskAfterHoursSafely: vi.
 vi.mock("@/features/ai/inbox-assists", () => ({
   triageInboundMessagesSafely: vi.fn(),
 }));
-// The ping runs after the response (#2311); the test runs what was deferred.
+// The ping runs after the response; the test runs what was deferred.
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
@@ -35,7 +35,9 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { recordInboundMessage, shopIdForInboundEmailToken } = await import("@/db/inbound-messages");
+const { recordInboundMessage, shopIdForInboundEmailToken } = await import(
+  "@/db/messages/inbound-messages"
+);
 const { handleInboundReplyKeyword } = await import("@/features/messages/reply-keywords/store");
 const { pingDeskAfterHoursSafely } = await import("@/features/messages/desk-pings");
 const { triageInboundMessagesSafely } = await import("@/features/ai/inbox-assists");
@@ -221,7 +223,7 @@ describe("email-inbound webhook — filing a reply", () => {
     });
     // And tells the desk, if it is closed, by the message's own time — after
     // the webhook has answered, so a slow mail provider cannot make SNS wait
-    // and retry (#2311).
+    // and retry.
     expect(pingDeskAfterHoursSafely).not.toHaveBeenCalled();
     // And reads it for the inbox's intent and translation, after the response too.
     expect(triageInboundMessagesSafely).not.toHaveBeenCalled();
@@ -290,7 +292,7 @@ describe("email-inbound webhook — filing a reply", () => {
   });
 
   /**
-   * **Junk from a real domain still never pages anyone** (#2311). SES's spam
+   * **Junk from a real domain still never pages anyone**. SES's spam
    * verdict does not refuse the message — a diver's reply from hotel Wi-Fi
    * trips it — but it is filed as flagged, and the desk's ping is not run.
    */

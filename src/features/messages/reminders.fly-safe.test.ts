@@ -1,19 +1,19 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
-import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/fly-safe-correction";
-import { openFlySafeExposures } from "@/db/fly-safe-exposures";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { openFlySafeExposures } from "@/db/safety/fly-safe-exposures";
 import { bookings, people, trips } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { createTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 /**
- * **The night-before email says when it's safe to fly** (ux-delight sheet
- * 2026-10-22, item 1; H-20261022-reminder-fly-safe-in): the sender hands the renderer the fly-safe
+ * **The night-before email says when it's safe to fly** (ux-delight sheet 2026-10-22,
+ * H-20261022-reminder-fly-safe-in): the sender hands the renderer the fly-safe
  * hours only on the reminder before a diver's last boat with the shop. The
  * rule itself is `readReminderFlySafeHours`'s (`fly-safe-plan.test.ts`); the
  * words are `diver-state-email.test.ts`'s.
@@ -247,7 +247,7 @@ describe("sendDueReminders and the fly-safe hours", () => {
     expect(reminder.kind).toBe("trip_reminder_24h");
     if (reminder.kind !== "trip_reminder_24h") return;
     expect([18, 24]).toContain(reminder.flySafeHours);
-    // The seat remembers the figure it was told, for a later correction (#2927).
+    // The seat remembers the figure it was told, for a later correction.
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.flySafeHoursTold).toBe(reminder.flySafeHours);
   });

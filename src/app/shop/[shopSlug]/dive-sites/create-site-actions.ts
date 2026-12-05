@@ -1,8 +1,8 @@
 "use server";
 
 import { getDb } from "@/db/client";
-import { createDiveSiteForForm, SITE_NAME_TAKEN } from "@/db/dive-sites";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
+import { createDiveSiteForForm, SITE_NAME_TAKEN } from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import {
@@ -16,7 +16,7 @@ import {
   submittedValues,
 } from "@/features/sites/dive-sites";
 import { readRequiredSpecialties } from "@/features/waivers/requirement-form";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { SiteFormState } from "./_components/SiteFormShell";
 import { siteFormExtras } from "./site-forms";
 import { requireSiteEditor } from "./site-gate";
@@ -66,7 +66,7 @@ export async function createDiveSiteAction(
     minDepth: _minDepth,
     maxDepth: _maxDepth,
     expectedBottomTime: _expectedBottomTime,
-    // The note and its author are one value on the row (issue #1204).
+    // The note and its author are one value on the row.
     planningNote: planningNoteWords,
     ...siteFields
   } = parsed.fields;

@@ -11,7 +11,7 @@ diver-triggered cancel/reschedule mutates manifest and payment/refund state thro
 diver-facing surface, which AGENTS.md's hard rules place in the same safety-critical/security-
 sensitive bucket as roll call and cert gating — a `dive-domain-expert` and `security-reviewer`
 review, not routine growth work. The diver's existing `/ready/[token]` page (readiness capability,
-`docs ADR` — see `src/db/booking-capabilities.ts`) is already the transactional self-serve surface
+`docs ADR` — see `src/db/bookings/booking-capabilities.ts`) is already the transactional self-serve surface
 for waiver, payment, and rental fit; this slice extends the same page and the same token rather than
 inventing a new one.
 
@@ -27,7 +27,7 @@ trip fills, or was never actually available, between page load and submit.
   the same `"readiness"`-purpose token every other action on that page already uses. A bearer of the
   link can only ever touch the one booking the token resolves to.
 - **Reschedule is atomic book-then-cancel, not cancel-then-rebook.** `rescheduleBooking`
-  (`src/db/bookings/`) runs inside one `db.transaction`: it books the destination trip first —
+  (`src/db/bookings/bookings/`) runs inside one `db.transaction`: it books the destination trip first —
   reusing every existing capacity/course/ratio gate via the same private booking-creation path a
   staff or public booking goes through — and only cancels the source booking once that succeeds. A
   full or newly-unavailable destination trip leaves the original booking completely untouched; the
@@ -54,7 +54,7 @@ trip fills, or was never actually available, between page load and submit.
   `?cancelled=...` — so the strict `verifyBookingCapability` can never see that redirect land; every
   self-cancel would otherwise show the generic "this link isn't available" notice instead of the
   refund-specific one, silently dropping the one piece of information the diver most needs right after
-  cancelling. `resolveRevokedBookingCapability` (`src/db/booking-capabilities.ts`) relaxes only the
+  cancelling. `resolveRevokedBookingCapability` (`src/db/bookings/booking-capabilities.ts`) relaxes only the
   revocation and cancelled-booking checks — the token hash must still genuinely match a real,
   correctly-scoped, unexpired capability row for the right purpose, the same guessing-resistance bar
   as the strict verifier — so this can't be used to fabricate a cancellation notice for a booking the
@@ -67,7 +67,7 @@ trip fills, or was never actually available, between page load and submit.
   `rescheduleMyBookingAction` issues a new `"readiness"` capability for the destination booking and
   redirects the diver straight to it.
 - **Rate-limited harder than the rest of the readiness page.** `RATE_LIMITS.bookingSelfCancel` (5/hr,
-  `src/lib/rate-limit.ts`) gates both actions, tighter than the general `capabilityAction` bucket
+  `src/lib/platform/rate-limit.ts`) gates both actions, tighter than the general `capabilityAction` bucket
   (60/hr) every other `/ready` action uses — cancel and reschedule are irreversible and, when paid,
   move money, so they get their own tighter ceiling on top of the token-verification rate limit
   `contextFor()` already applies.
@@ -180,7 +180,7 @@ trip fills, or was never actually available, between page load and submit.
   though — the hosted session stays genuinely completable there on its own, longer clock, so an old tab
   really can still complete it afterward (Codex finding: an earlier version of this fix, and this ADR
   entry, overclaimed that retiring the local row was sufficient). What actually closes the loophole is
-  `markCheckoutPaidBySessionId` (`src/db/checkouts.ts`) refusing to process a completion for any
+  `markCheckoutPaidBySessionId` (`src/db/money/checkouts/settle.ts`) refusing to process a completion for any
   checkout whose local status isn't `pending` or already `completed` (a replay after a prior partial
   run — checkout marked completed but the payment write never landed — still needs to fall through and
   repair itself, not be refused) — so a completion arriving for the retired row is ignored rather than
@@ -188,7 +188,7 @@ trip fills, or was never actually available, between page load and submit.
   the reschedule case: the same local-`expired`-but-Stripe-still-payable gap existed for every terminal
   disqualification `sendDueCheckoutRecoveries` makes (departed trip, cancelled booking/trip, settled
   elsewhere) — this fix closes it for all of them, not just reactivation.
-- `setBookingPaymentIfNotFinal` (`src/db/payments.ts`) now re-checks the booking isn't `cancelled`
+- `setBookingPaymentIfNotFinal` (`src/db/money/payments.ts`) now re-checks the booking isn't `cancelled`
   under the same row lock that guards its write, not from an earlier unlocked read by the caller
   (Codex finding) — `markCheckoutPaidBySessionId` used to read booking status via a plain `SELECT`
   before that lock was acquired, leaving a window where a concurrent self-cancellation could commit in
@@ -199,7 +199,7 @@ trip fills, or was never actually available, between page load and submit.
   snapshot but before its own turn in the loop, is the same class of staleness as a mid-batch
   settlement.
 - The reschedule confirmation email now sets a `confirmedAt` timestamp that becomes part of its
-  provider idempotency key (`src/lib/notifications/index.ts`), instead of reusing the plain
+  provider idempotency key (`src/lib/messages/notifications/index.ts`), instead of reusing the plain
   per-booking key every "booking_confirmation" send shares (Codex finding). Without it, a reschedule
   reactivating a booking id that already had an earlier confirmation sent could fall inside the
   provider's own idempotency window and have that earlier response replayed — the diver's new,

@@ -16,7 +16,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 
 - **Where a diver can go**: `src/components/PublicShopNav.tsx`, assembled in
   `src/app/s/[shopSlug]/layout.tsx`; never a per-page cross-link.
-- **Where staff can go**: a destination goes in `src/lib/staff-destinations.ts`, never in a
+- **Where staff can go**: a destination goes in `src/lib/platform/staff-destinations.ts`, never in a
   consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`).
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
   first; no structured data or telemetry carrying the token.
@@ -26,15 +26,16 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   [repo checks](../../docs/agents/repo-checks/rules-db.md#there-is-no-legacy-delete-it).
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
   when shared; inline is the exception and names why (ADR 20260803-invoicing-role-gate). A staff
-  mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`) where its area moved;
+  mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`), and a new staff
+  `"use server"` file writes none by hand (`check-declared-actions.mjs`);
   an Undo is an undo offer (`src/features/platform/undo.ts`) with a registry inverse. Seating a diver: `src/app/actions/seat-diver.ts`.
 - **Adding one usually uses a panel on its object's index**, opened by `?add=`
-  (`src/components/AddPanel.tsx`, `src/lib/add-panel.ts`). Long forms that warrant draft protection
+  (`src/components/AddPanel.tsx`, `src/lib/platform/add-panel.ts`). Long forms that warrant draft protection
   can use a create page; the dive-site editor is one.
 - **The builder is the one place a trip is created**; another reading of the schedule is a view in
   `schedule/_components/ScheduleViews.tsx`.
 - **A departure is five phases plus Edit trip** (ADR 20261117-trip-page-clock): Filling, Getting
-  ready, Check-in, On the water and Wrapped up (`?phase=`, `src/lib/trip-clock.ts`), each a panel in
+  ready, Check-in, On the water and Wrapped up (`?phase=`, `src/lib/trips/trip-clock.ts`), each a panel in
   `trips/[id]/_components/phases/`, and Edit trip (`?view=edit`). Roll call records one named person
   per action (ADR 20261114-trip-folio-and-individual-deck); add ordinary work to its phase.
 - **The shop home** is `_components/today/DaySpine.tsx`: departures, then one "Needs you" list.
@@ -77,7 +78,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A trouble state is photographed through a fact on `/api/test/shop`**, never seeded into
   the demo shop.
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`
-  entry saying why not**, in `src/lib/feature-coverage.ts`; off, its page redirects with no
+  entry saying why not**, in `src/lib/shop-setup/feature-coverage.ts`; off, its page redirects with no
   error and every door to it is gone: `feature-coverage.test.ts`, typecheck
   ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)).
 - **Look at what you changed**: `node scripts/screenshot.mjs`, the **design-review** skill, an

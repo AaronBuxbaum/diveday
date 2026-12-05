@@ -4,13 +4,13 @@ import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateWithYear } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { COUNTER_CARD_PAPER } from "@/lib/print-sheets";
-import { publicShopRegisterPath } from "@/lib/public-routes";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { COUNTER_CARD_PAPER } from "@/lib/platform/print-sheets";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { publicShopRegisterPath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear } from "@/lib/time/format";
 import { SheetCode } from "../_components/SheetCode";
 import { SheetDocument } from "../_components/SheetDocument";
 import { sheetAttribution } from "../_components/ShopSheet";
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The counter card** (issue #1236), on paper: the sign a shop stands on its
+ * **The counter card**, on paper: the sign a shop stands on its
  * desk so a walk-in can register from their own phone while they queue.
  *
  * The code carries the shop's public register address and nothing else — the

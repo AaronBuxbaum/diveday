@@ -41,16 +41,16 @@ describe("risk card reading", () => {
 
   it("flags a file that mentions the shop in fewer places than before", () => {
     const patch = [
-      "+++ b/src/db/refunds.ts",
+      "+++ b/src/db/money/refunds.ts",
       "-  .where(and(eq(refunds.shopId, shopId), eq(refunds.id, id)))",
       "+  .where(eq(refunds.id, id))",
-      "+++ b/src/db/trips.ts",
+      "+++ b/src/db/trips/trips.ts",
       "-  .where(eq(trips.shopId, shopId))",
       "+  .where(eq(trips.shop_id, shopId))",
-      "+++ b/src/db/refunds.test.ts",
+      "+++ b/src/db/money/refunds.test.ts",
       "-  expect(shopId).toBe(1)",
     ].join("\n");
-    expect(shopScopingLosses(patch)).toEqual([{ file: "src/db/refunds.ts", lost: 1 }]);
+    expect(shopScopingLosses(patch)).toEqual([{ file: "src/db/money/refunds.ts", lost: 1 }]);
   });
 
   it("separates new runtime libraries, new tools and major jumps", () => {
@@ -92,7 +92,7 @@ describe("risk card reading", () => {
       "src/lib/refunds.test.ts",
       "src/lib/refunds.queued.test.ts",
       "src/lib/other.test.ts",
-      "src/db/refunds.test.ts",
+      "src/db/money/refunds.test.ts",
     ];
     expect(siblingTests("src/lib/refunds.ts", tests)).toEqual([
       "src/lib/refunds.test.ts",
@@ -144,7 +144,7 @@ describe("risk card verdict", () => {
 
   it("is fine when money code changed beside its test and every break was caught", () => {
     const card = buildRiskCard({
-      changes: [change("src/db/refunds.ts"), change("src/db/refunds.test.ts")],
+      changes: [change("src/db/money/refunds.ts"), change("src/db/money/refunds.test.ts")],
       body: "",
       mutation: drills(),
       referee: referee(),
@@ -156,7 +156,7 @@ describe("risk card verdict", () => {
 
   it("asks for eyes when money code changed and no test file did", () => {
     const card = buildRiskCard({
-      changes: [change("src/db/refunds.ts")],
+      changes: [change("src/db/money/refunds.ts")],
       body: "",
       mutation: drills(),
       referee: referee(),
@@ -168,13 +168,16 @@ describe("risk card verdict", () => {
 
   it("names a surviving break by file and line, and says whether CI blocks it", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
       mutation: drills({
         totals: { killed: 3, survived: 1, uncompilable: 0, accepted: 1, notTried: 0 },
         files: [
           {
-            path: "src/lib/readiness.ts",
+            path: "src/lib/boarding/readiness.ts",
             class: "safety",
             survivors: [
               {
@@ -193,21 +196,24 @@ describe("risk card verdict", () => {
       referee: referee(),
     });
     expect(card.verdict).toBe("eyes");
-    expect(card.markdown).toContain("src/lib/readiness.ts:123");
+    expect(card.markdown).toContain("src/lib/boarding/readiness.ts:123");
     expect(card.markdown).toContain("CI blocks this");
     expect(card.markdown).toContain("excused from the breakage drills: log text only");
   });
 
   it("does not say CI blocks a class set to warn", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
       mutation: drills({
         policy: { money: "block", safety: "warn" },
         totals: { killed: 0, survived: 1, uncompilable: 0, accepted: 0, notTried: 0 },
         files: [
           {
-            path: "src/lib/readiness.ts",
+            path: "src/lib/boarding/readiness.ts",
             class: "safety",
             survivors: [{ line: 5, operator: "negate a check", was: "!x", became: "x" }],
           },
@@ -220,7 +226,10 @@ describe("risk card verdict", () => {
 
   it("owns up to every guard that did not report", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
     });
     expect(card.gaps.join("\n")).toContain("breakage drills did not run");
@@ -241,7 +250,7 @@ describe("risk card verdict", () => {
     expect(card.gaps.join("\n")).toContain(`do not reach \`${route}\``);
     expect(card.gaps.join("\n")).not.toContain("breakage drills did not run");
     const inReach = buildRiskCard({
-      changes: [change("src/db/refunds.ts"), change("src/db/refunds.test.ts")],
+      changes: [change("src/db/money/refunds.ts"), change("src/db/money/refunds.test.ts")],
       body: "",
       mutation: drills(),
       referee: referee(),
@@ -251,7 +260,10 @@ describe("risk card verdict", () => {
 
   it("says the drills were capped rather than claiming all of them ran", () => {
     const card = buildRiskCard({
-      changes: [change("src/lib/readiness.ts"), change("src/lib/readiness.test.ts")],
+      changes: [
+        change("src/lib/boarding/readiness.ts"),
+        change("src/lib/boarding/readiness.test.ts"),
+      ],
       body: "",
       mutation: drills({
         capped: true,
@@ -295,13 +307,13 @@ describe("risk card verdict", () => {
       migrations: [
         { path: "drizzle/20261122000000_x/migration.sql", removes: ["removes a column"] },
       ],
-      shopLosses: [{ file: "src/db/trips.ts", lost: 2 }],
+      shopLosses: [{ file: "src/db/trips/trips.ts", lost: 2 }],
       mutation: drills(),
       referee: referee(),
     });
     expect(card.verdict).toBe("eyes");
     expect(card.markdown).toContain("removes a column");
-    expect(card.markdown).toContain("`src/db/trips.ts`");
+    expect(card.markdown).toContain("`src/db/trips/trips.ts`");
   });
 
   it("carries what the referee guard found into the verdict", () => {
@@ -330,7 +342,10 @@ describe("risk card verdict", () => {
 
   it("does not count a deleted test file as a test that changed", () => {
     const card = buildRiskCard({
-      changes: [change("src/db/refunds.ts"), change("src/db/refunds.test.ts", "D", 0, 40)],
+      changes: [
+        change("src/db/money/refunds.ts"),
+        change("src/db/money/refunds.test.ts", "D", 0, 40),
+      ],
       body: "",
       mutation: drills(),
       referee: referee(),

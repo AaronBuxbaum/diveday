@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { redirectedTo } from "@/test/staff-session";
 
 const mocks = vi.hoisted(() => ({
@@ -24,7 +24,7 @@ vi.mock("@/features/platform/navigation", () => ({
   }),
 }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: mocks.getShopById,
   setShopPassThroughFee: mocks.setShopPassThroughFee,
   setShopBuddyCredit: mocks.setShopBuddyCredit,
@@ -32,7 +32,7 @@ vi.mock("@/db/shops", () => ({
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: mocks.requireStaffSession,
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonManagePaymentSettings: mocks.canPersonManagePaymentSettings,
   canPersonManageShopSettings: vi.fn(async () => true),
 }));

@@ -29,7 +29,7 @@ import { action, boat, hoursFromNow, renderSpine } from "./day-spine-test-fixtur
 afterEach(cleanup);
 
 /**
- * **"Working it anyway"** on Today's `crew_away` row (issue #2678): one tap per
+ * **"Working it anyway"** on Today's `crew_away` row: one tap per
  * person the row names, in the reader's language, and the row keeps its door
  * to the crew editor.
  */

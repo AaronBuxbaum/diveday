@@ -104,7 +104,7 @@ The owner approved fixed-amount codes ("$20 off") for both shop-wide codes and l
 A fixed amount comes off **once per booking**, not once per diver: a party of four booking with a
 $20 code pays $20 less in total, not $80 less. That matches what Stripe's `amount_off` does on one
 Checkout Session, and it keeps a redemption cap meaning "this many bookings". The amount never
-takes a booking below zero: `discountOffCents` in `src/lib/promo-codes.ts` caps it at the
+takes a booking below zero: `discountOffCents` in `src/lib/money/promo-codes.ts` caps it at the
 discountable lines, and a pass-through fee stays whole. `booking_checkouts.applied_discount_cents`
 snapshots what was taken, beside the existing percent snapshot, so the recorded payments and a
 later refund agree with what Stripe charged.
@@ -115,7 +115,7 @@ the checkout holds the cap itself, and because uses spent through that coupon ar
 Stripe's own count, the local ledger is the authority on **every** path, fee or no fee (otherwise a
 code exhausted while a park fee applied would get its whole cap again from Stripe once the fee came
 off). After it claims the party's seats and before Stripe is called,
-`reserveDiscountUse` in `src/db/promo-caps.ts` takes a namespaced, transaction-scoped advisory lock
+`reserveDiscountUse` in `src/db/money/promo-caps.ts` takes a namespaced, transaction-scoped advisory lock
 on the discount, counts its uses (a shop code's redemptions or a deal's completed checkouts, checkouts
 still payable, and attempts that reserved a use and have not heard back), and either tags this
 attempt's payment-operation intent with the discount, which is the reservation the next attempt

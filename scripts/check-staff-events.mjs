@@ -8,7 +8,7 @@ import { filesUnder } from "./files-under.mjs";
  *
  * Desk lines (the staff's own notes to each other) live in `activity_events`
  * with `audience = 'staff'` since the #2701 fold, beside the diver's own trail.
- * The disclosure test (`src/db/desk-lines-disclosure.test.ts`) checks the
+ * The disclosure test (`src/db/trips/desk-lines-disclosure.test.ts`) checks the
  * readers in `src/db` and the imports of the diver-facing route folders; it
  * cannot see a feature module, a lib helper or a new route that queries the
  * table itself (security review of #2701, finding 1; issue #3874). This guard

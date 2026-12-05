@@ -51,7 +51,7 @@ function departure(overrides: Partial<SpineDeparture> = {}): SpineDeparture {
 const boat = (tripId: string, label: string) => ({ tripId, label });
 
 /**
- * **Two departures at the same minute** (issue #2788). The visual captures
+ * **Two departures at the same minute**. The visual captures
  * today-boat-clash-* and today-crew-clash-* swapped the two 2:30 PM groups in
  * Needs you between runs, and the sentence's "N things before the 2:30 PM"
  * moved with them: the clash row sat on whichever boat the seed's fresh ids

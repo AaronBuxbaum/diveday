@@ -4,9 +4,9 @@ import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { arrivalsWindow } from "@/lib/departure-clock";
-import { type OperationalWindow, operationalWindow } from "@/lib/operational-window";
+import { type OperationalWindow, operationalWindow } from "@/lib/day/operational-window";
+import { nowDate } from "@/lib/time/clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./index";
 
@@ -86,7 +86,7 @@ describe("one operational window across the readiness surfaces", () => {
     const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
     expect(blockedToday).toBeGreaterThan(0);
     // One figure: the Today row's badge, the cards' "N blocked" and the
-    // summary line under the date (UX audit 2026-10-07, item 1).
+    // summary line under the date.
     expect(badge.day).toBe("today");
     expect(badge.onDay).toBe(blockedToday);
     expect(badge.aboard).toBe(work.blockedAboard);

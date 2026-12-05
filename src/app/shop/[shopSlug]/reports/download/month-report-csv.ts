@@ -1,10 +1,10 @@
 import type { MonthMoneyDetail } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { buildCsv, type CsvValue } from "@/lib/export";
+import { buildCsv, type CsvValue } from "@/lib/records/export";
 import { BY_LINE_KEYS } from "../_components/MonthMoneyDetail";
 
 /**
- * **The month's report as one tidy table** (third UX review, item 34).
+ * **The month's report as one tidy table**.
  *
  * The file was three tables in one CSV, a summary, the money by line and the
  * trips, each under its own header row, which a spreadsheet opens as one sheet
@@ -15,7 +15,7 @@ import { BY_LINE_KEYS } from "../_components/MonthMoneyDetail";
  * spreadsheet filters or pivots it as it comes.
  *
  * The money by line is the page's own rows in the page's words, off the one
- * query that feeds both (issue #2305), so the screen and the file cannot
+ * query that feeds both, so the screen and the file cannot
  * disagree.
  */
 export const MONTH_REPORT_CSV_HEADER = ["Section", "Item", "Date", "Measure", "Value"];

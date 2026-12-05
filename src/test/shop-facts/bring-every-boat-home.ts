@@ -1,8 +1,13 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 import { z } from "zod";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import {
+  crewMarks,
+  markBookingId,
+  markCrewPersonId,
+  seatMarks,
+} from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   diveSites,
@@ -18,13 +23,13 @@ import {
 } from "@/db/schema/index";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips";
+import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { tripReservationWindow } from "@/lib/gear";
-import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/rentals";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { shopDayBounds } from "@/lib/zoned";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { tripReservationWindow } from "@/lib/gear/gear";
+import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
 
 /** Every seeded departure gets the same length here — the shape is the point, not the duration. */
@@ -40,7 +45,7 @@ const SETTLED_MARGIN_MS = 2 * HOUR_MS;
 /**
  * How far behind `now` the last boat ties up under `last: "just-in"`: **inside**
  * the standing one-hour late-arrival buffer, which isolates early settlement by a crew tap
- * on Home (issue #1480). Five minutes rather than fifty-five so the
+ * on Home. Five minutes rather than fifty-five so the
  * state cannot become flaky by sitting near the boundary it is about.
  */
 const JUST_IN_MARGIN_MS = 5 * 60 * 1000;
@@ -101,7 +106,7 @@ type LatestState = "boarded" | "not_boarded" | undefined;
  *
  * The last departure ties up {@link JUST_IN_MARGIN_MS} before `now` instead,
  * so the clock still calls it out (`hasReturned`) while every earlier boat has
- * settled. This isolates the crew's own tap on **Home** settling the station early (issue #1480).
+ * settled. This isolates the crew's own tap on **Home** settling the station early.
  * Every other moved departure gets an explicit Home record; moving its schedule
  * cannot override a crew stage that still says the boat is out.
  *
@@ -157,7 +162,7 @@ export async function bringEveryBoatHome(
     if (startsAt < bounds.from) break;
     // diveday:allow-flat-revision: an e2e fixture rewinding the demo day inside
     // a per-worker test database, where no calendar is subscribed — unlike
-    // src/db/demo-refresh.ts, which nudges the live demo shop and does bump.
+    // src/db/demo/demo-refresh.ts, which nudges the live demo shop and does bump.
     await db.update(trips).set({ startsAt, endsAt }).where(eq(trips.id, trip.id));
     moved.push({ id: trip.id, plannedDives: trip.plannedDives, startsAt, endsAt });
   }
@@ -166,7 +171,7 @@ export async function bringEveryBoatHome(
   // The boat at sea was moved with the rest, her dive 2 count still open as
   // the seed left it. Every boat of this evening is home, so she comes home
   // the way the nightly refresh brings her: the last pair and their guide
-  // counted back, dive 2 in the log (visual triage of PR #2918, item 1a).
+  // counted back, dive 2 in the log (item 1a).
   // One she was too early in the day to be moved is still out, and is left so.
   await bringDemoBoatsAtSeaHome(db, now);
 
@@ -270,7 +275,7 @@ type CloseOutcome =
  * seed in the repository writes a crew mark (`roll_call_events`, `subject_kind = 'crew'`), so "whoever has
  * a result" was empty on every departure, no crew rows were written, and the
  * day reached `allHome` on the shop home while every one of its manifests
- * still read `crew_awaiting`. `rollCallCompleteness` (`src/lib/manifests.ts`)
+ * still read `crew_awaiting`. `rollCallCompleteness` (`src/lib/boarding/manifests.ts`)
  * counts the *assigned* crew and says why: a checkpoint satisfied without them
  * "hands back exactly the silent pass this whole check exists to remove". The
  * people most reliably still in the water at the end of a day are the crew.
@@ -454,8 +459,8 @@ async function closeHeadCounts(
 }
 
 /**
- * **One unit that came home in a size the diver's fit does not record** (issue
- * #1174, delight report D14) — the evening's rental-fit leftover, made
+ * **One unit that came home in a size the diver's fit does not record** — the evening's rental-fit
+ * leftover, made
  * photographable.
  *
  * It writes the reservation as well as the return, because the demo's own
@@ -533,7 +538,7 @@ async function returnOneUnitFitAdjusted(
 }
 
 /**
- * **One dive that did not go to the plan** (issue #1184, delight report D24) —
+ * **One dive that did not go to the plan** —
  * the settled station's plan-change clause, made photographable.
  *
  * No reason code is written, deliberately: a crew that moved the boat and said

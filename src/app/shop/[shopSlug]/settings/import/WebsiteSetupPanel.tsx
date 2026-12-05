@@ -8,9 +8,9 @@ import type { NoticeTone } from "@/components/ui/tone";
 import type { SetupLine, SetupLineKind } from "@/features/ai/website-reading";
 import type { WebsiteSetup } from "@/features/shop-setup/website-setup";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { deskTimeOn } from "@/lib/desk-hours";
-import { formatDateTimeTz, formatMoneyCents, formatTime } from "@/lib/format";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { deskTimeOn } from "@/lib/messages/desk-hours";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz, formatMoneyCents, formatTime } from "@/lib/time/format";
 import {
   acceptSetupLineAction,
   dismissSetupLineAction,

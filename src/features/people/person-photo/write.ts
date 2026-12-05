@@ -1,10 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isLockWaitRefusal } from "@/db/lock-bounds";
-import { queueMediaDeletion } from "@/db/media-deletions";
+import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookingCapabilities,
   bookings,
@@ -13,10 +14,9 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { lockSeatDeparture } from "@/db/seat-locks";
-import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
-import { isStaff } from "@/lib/authz";
-import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "@/lib/storage";
+import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
+import { isStaff } from "@/lib/accounts/authz";
+import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "@/lib/platform/storage";
 
 type Actor =
   | { kind: "readiness"; token: string }

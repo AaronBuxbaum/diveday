@@ -1,10 +1,10 @@
 import { courseDayPlan } from "@/app/s/[shopSlug]/trips/[id]/_components/TripDayPlan";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import { type CourseScheduleDay, formatScheduleDayTime } from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import { type CourseScheduleDay, formatScheduleDayTime } from "@/lib/training/courses";
 
 /** The course-authored outline for the whole run, without guessing a partial session's day. */
 export function SessionDayPlan({

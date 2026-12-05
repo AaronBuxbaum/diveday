@@ -9,16 +9,16 @@ import {
   AT_SEA_DUSK_TITLE,
   AT_SEA_STILL_DOWN,
 } from "@/db/seed/boat-at-sea";
-import { getShopBySlug } from "@/db/shops";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { getDayCloseout } from "./index";
 
 /**
- * **The demo has a boat at sea, halfway through her roll call** (market sheet
- * 2026-10-22, item 1): at the frozen 9:30 AM clock she sailed at 6:30, dive 1
+ * **The demo has a boat at sea, halfway through her roll call** (market sheet 2026-10-22): at the
+ * frozen 9:30 AM clock she sailed at 6:30, dive 1
  * is counted, and dive 2's count reads nine of eleven back aboard with one
  * buddy pair still down. Every word of the record is behind the clock.
  */

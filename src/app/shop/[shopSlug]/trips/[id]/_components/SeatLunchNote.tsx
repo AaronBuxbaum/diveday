@@ -4,7 +4,7 @@ import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
 import { GroupLabel } from "@/components/ui/group-label";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 

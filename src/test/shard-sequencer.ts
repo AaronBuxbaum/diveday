@@ -14,7 +14,7 @@ import { BaseSequencer, type TestSpecification } from "vitest/node";
  * the 38 `src/db` files carried 849 of the 988 test-seconds in a measured
  * shard. Whichever shard draws the most of them finishes last, and the run
  * finishes when it does: on main the four unit shards spread from 4:08 to
- * 5:28 (2026-08-31), a minute and twenty seconds the fastest three spent idle.
+ * 5:28, a minute and twenty seconds the fastest three spent idle.
  *
  * So each file is weighted by a static estimate — how many tests it declares,
  * times a per-test cost that depends on whether it hydrates a database — and
@@ -59,7 +59,7 @@ const TEST_DECLARATION =
  * rolled back. `DB_HELPER_IMPORT` cannot see the difference — both helpers are
  * exported from `@/test/db` — so before this was split out, such a file was
  * billed a full hydration per test and the estimate came out roughly 20x its
- * real cost (issue #1302).
+ * real cost.
  *
  * That is not a harmless over-estimate. `partition` deals heaviest-first onto
  * the emptiest bin, and with the usual `count = 4` the four heaviest files each

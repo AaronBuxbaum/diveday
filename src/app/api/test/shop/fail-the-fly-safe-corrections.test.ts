@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { listShopFlySafeFollowUps } from "@/db/fly-safe-correction";
+import { listShopFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 

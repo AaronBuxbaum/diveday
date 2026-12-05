@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { OfflineRollCallEvent } from "@/lib/offline-manifests";
+import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { ReviewObservation } from "./ReviewObservation";
 import { controls, savedCopy } from "./section-fixtures";
 
@@ -12,7 +12,7 @@ const store = vi.hoisted(() => ({
   discardOfflineRollCallReview: vi.fn(),
   loadOfflineManifest: vi.fn(),
 }));
-vi.mock("@/lib/offline-manifest-store", () => store);
+vi.mock("@/lib/boarding/offline-manifest-store", () => store);
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

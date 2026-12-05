@@ -96,7 +96,6 @@ export function RentalUnitPicker({
       setValue(previous.current);
       // A hand-picked BCD, regulator or computer that needs care is asked
       // about rather than refused: the dock decides, in so many words
-      // (dive-domain review of issue #2215).
       if (result.reason === "needs_care_confirm") {
         setRefusal(copy.needsCareConfirm);
         setConfirming(next);

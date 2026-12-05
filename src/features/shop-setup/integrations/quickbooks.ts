@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
-import { orderHasIntegrationEvent } from "@/db/integration-events";
 import type { IntegrationCredentials, IntegrationEvent, ShopIntegration } from "@/db/schema";
-import { nowMs } from "@/lib/clock";
-import { minorToMajor } from "@/lib/money";
+import { orderHasIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { minorToMajor } from "@/lib/money/money";
+import { nowMs } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
   IntegrationDeliveryDeadlineError,
@@ -547,7 +547,7 @@ export async function deliverQuickBooksEvent(
   /**
    * A sales receipt happens once per order, so the order is its identity. A
    * refund receipt does not: `partly_refunded -> partly_refunded` is a
-   * supported transition (issue #699), `refundOrder` emits one event per slice
+   * supported transition, `refundOrder` emits one event per slice
    * carrying that slice's delta, and `quickBooksRefundReceipt` posts the delta.
    * Keying the guard on the order made the *second* slice look already
    * delivered, so it was closed as successful with no API call and no error --
@@ -598,7 +598,7 @@ export async function deliverQuickBooksEvent(
 }
 
 /**
- * Void the sales receipt this order booked (issue #2309). QuickBooks voids in
+ * Void the sales receipt this order booked. QuickBooks voids in
  * place, zeroing the receipt and keeping it for the audit trail; it wants the
  * receipt's current `SyncToken`, so it is read first. An order whose sale was
  * never booked here (no `sales_receipt` record) has nothing to undo, and a

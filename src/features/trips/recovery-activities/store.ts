@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   people,
@@ -15,10 +15,10 @@ import {
   tripBlowouts,
   trips,
 } from "@/db/schema";
-import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { validRecoveryActivity } from "@/lib/recovery-activities";
-import { isUuid } from "@/lib/uuid";
+import { isStaff } from "@/lib/accounts/authz";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { validRecoveryActivity } from "@/lib/trips/recovery-activities";
 
 type Context = { shopId: string; tripId: string; actorPersonId: string; attemptId: string };
 type Refusal =

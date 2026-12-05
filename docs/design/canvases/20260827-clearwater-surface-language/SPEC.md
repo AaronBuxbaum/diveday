@@ -341,7 +341,7 @@ existing assembly — **no second detector** (the ADR that built close-out alrea
   `endsAt` + the standing one-hour buffer has passed; a settled station renders the check dot, the
   "N of N back by <time> · head count closed by <name>" line, recap state
   (`CloseoutAdminTask`-derived: sent ✓ / "Send recap" secondary) and "Open the log". The log door
-  renders only for readers who pass `canPersonExportIncidentRecord` (`src/db/authz.ts`) — the
+  renders only for readers who pass `canPersonExportIncidentRecord` (`src/db/accounts/authz.ts`) — the
   close-out page's existing gate moves with the door. The log page
   at `/shop/[shopSlug]/trips/[id]/log` keeps its current composition, restyled only by 6a
   mechanics — no slice recomposes it.
@@ -418,7 +418,7 @@ behind the grid.
 **Interfaces.**
 
 ```ts
-// src/db/trips-schedule.ts (via the trips barrel)
+// src/db/trips/trips-schedule.ts (via the trips barrel)
 export type WeekBoardEntry = {
   tripId: string; title: string; startsAt: Date; endsAt: Date;
   booked: number; capacity: number; priceCents: number | null;
@@ -474,7 +474,7 @@ export function weekBoard(db: DbExecutor, shopId: string, weekStartIso: string,
 **Interfaces.**
 
 ```ts
-// src/db/orders.ts
+// src/db/money/orders/
 export type OrdersDayGroup = {
   day: string;                                  // ISO date in shop TZ
   orders: Array<{ order: Order; person: People; trip: Trip | null }>;

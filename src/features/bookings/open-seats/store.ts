@@ -1,26 +1,25 @@
 import { and, desc, eq, gte, inArray, lt, max, notInArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { tripIdsNeverSentLastMinuteDeal } from "@/features/money/trip-promos";
 
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { departuresWithEmptySeats, type OpenSeatsDebrief, openSeatsDebrief } from "./rules";
 
 /**
  * **Why a sailed departure's seats went unsold** — the db half of the
- * open-seats debrief (issue #1207, D47; `src/features/bookings/open-seats/rules.ts` is the pure
- * half and its rules).
+ * open-seats debrief (`src/features/bookings/open-seats/rules.ts` is the pure half and its rules).
  *
- * It lives on the departure's Details tab, not on the shop home's day spine
- * (UX review 2026-10-10, item 31): a post-mortem about selling is a reading
+ * It lives on the departure's Details tab, not on the shop home's day spine:
+ * a post-mortem about selling is a reading
  * for whoever plans the next run of that trip, and on Today it sat between the
  * desk and the work the evening still wants.
  */
 
 /**
- * How far back the evening looks for a departure to compare a short boat with
- * (issue #1207, D47). A season, roughly — far enough that a weekly charter has
+ * How far back the evening looks for a departure to compare a short boat with.
+ * A season, roughly — far enough that a weekly charter has
  * run a dozen times, near enough that the comparison is about this year's
  * market rather than last year's. One constant, deliberately: it is the
  * implementing session's call rather than the issue's, and it is meant to be
@@ -165,7 +164,7 @@ export async function getTripOpenSeatsDebrief(
 }
 
 /**
- * **A month's departures that left with empty seats** (issue #2424): one
+ * **A month's departures that left with empty seats**: one
  * grouped read over the live, scheduled departures that started in
  * `[startUtc, endUtc)`, `booked` being every non-cancelled booking exactly as
  * {@link getTripOpenSeatsDebrief} counts it, then the pure

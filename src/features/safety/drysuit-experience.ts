@@ -1,20 +1,19 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
-import { specialtyCardSpecialty } from "@/db/card-columns";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { activityEvents, cards, people, rentalFitProfiles } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { livePerson } from "@/db/trips/trips";
 import {
   canClearDrysuitExperience,
   canRecordDrysuitExperience,
   DRYSUIT_EXPERIENCE_NOTE_MAX,
   drysuitExperienceRecordable,
-} from "@/lib/drysuit-card";
+} from "@/lib/safety/drysuit-card";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **A staffer's "I have seen this diver dive dry"** (issue #2136, Aaron
- * 2026-10-13; domain review A4/A5, security review X2/X3): the one writer of
+ * **A staffer's "I have seen this diver dive dry"**: the one writer of
  * `people.drysuit_experience_seen_*`. It clears the roster's drysuit-card
  * advisory (`checkDrysuitCard`) and nothing else — it is not a card, never
  * touches `cards` (kind = specialty), and no readiness or admission gate

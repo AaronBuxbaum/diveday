@@ -32,7 +32,7 @@ describe("fictional demo staff portrait assets", () => {
 
 it("persists a unique staff photo for each demo cast member without changing public consent", async () => {
   const { seededShopContext } = await import("@/test/db");
-  const { listStaff } = await import("@/db/trips");
+  const { listStaff } = await import("@/db/trips/trips");
   const { db, shop } = await seededShopContext();
   const staff = await listStaff(db, shop.id);
   const paths = staff.map((row) => row.person.staffPhotoPath);
@@ -122,7 +122,7 @@ it("preserves a photo already chosen for a demo cast member", async () => {
   const { seededShopContext } = await import("@/test/db");
   const { eq } = await import("drizzle-orm");
   const { people } = await import("@/db/schema");
-  const { listStaff } = await import("@/db/trips");
+  const { listStaff } = await import("@/db/trips/trips");
   const { seedStaffPortraits } = await import("./staff-portraits");
   const { db, shop } = await seededShopContext();
   const person = (await listStaff(db, shop.id))[0].person;

@@ -7,9 +7,9 @@ import {
   deletePushDevice,
   isPushDeviceUsedElsewhere,
   recordPushDevice,
-} from "@/db/push-subscriptions";
+} from "@/db/messages/push-subscriptions";
 import { requireStaffSession } from "@/features/accounts/session";
-import { isAllowedPushEndpoint } from "@/lib/notifications";
+import { isAllowedPushEndpoint } from "@/lib/messages/notifications";
 
 /**
  * Alerts on this phone (ADR 20261204-staff-alerts-follow-the-person). Each

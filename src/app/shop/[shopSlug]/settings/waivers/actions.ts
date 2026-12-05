@@ -3,10 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageWaiverTemplates } from "@/db/authz";
+import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { createCourseForm, deleteCourseForm, recordCourseFormVersion } from "@/db/course-forms";
-import { recordWaiverTemplate, standingWaiverExposure } from "@/db/waivers";
+import {
+  createCourseForm,
+  deleteCourseForm,
+  recordCourseFormVersion,
+} from "@/db/training/course-forms";
+import { recordWaiverTemplate, standingWaiverExposure } from "@/db/waivers/waivers";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   blankAsAbsent,
@@ -17,13 +21,13 @@ import {
   text,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import {
   COURSE_FORM_BODY_MAX,
   COURSE_FORM_BODY_MIN,
   COURSE_FORM_TITLE_MAX,
-} from "@/lib/course-forms";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waiver-questions";
+} from "@/lib/training/course-forms";
+import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waivers/waiver-questions";
 import {
   type ReleaseFormRefusal,
   type ReleaseFormState,
@@ -158,8 +162,8 @@ const courseFormSchema = z.object({
   title: single(z.string().trim().min(2).max(COURSE_FORM_TITLE_MAX), ""),
   body: single(z.string().trim().min(COURSE_FORM_BODY_MIN).max(COURSE_FORM_BODY_MAX), ""),
   /**
-   * A medical statement: keeps blocking boarding whatever the switch says
-   * (#2337). The form posts a hidden `unmarked` beside its box, so a ticked box
+   * A medical statement: keeps blocking boarding whatever the switch says.
+   * The form posts a hidden `unmarked` beside its box, so a ticked box
    * reads `on`, an unticked one `unmarked`, and a post naming neither leaves
    * the mark as it is, never clearing it by omission.
    */

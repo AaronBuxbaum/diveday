@@ -1,6 +1,6 @@
-import { isoDate, type MonthRef, monthLabel } from "@/lib/calendar";
-import { type CalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
-import { cachedFormatter } from "@/lib/intl-cache";
+import { isoDate, type MonthRef, monthLabel } from "@/lib/time/calendar";
+import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /** One square of the month grid: a day of the month, or a blank before the 1st. */
 export type MonthGridCell = {
@@ -74,7 +74,7 @@ export function monthGridWeekdays(locale: string, weekStartsOn: 0 | 1): string[]
 export const WINDOW_WEEKS = 5;
 
 /**
- * **The grid that starts on this week** (#4934): the week holding today, then on for five weeks
+ * **The grid that starts on this week**: the week holding today, then on for five weeks
  * across whatever month boundary falls in them. Days before today are in the first row and stay
  * blank. `first` and `last` are the months the grid draws, so a label can name both.
  * `today` is the shop-local calendar day the caller passes in, never read from a clock here.

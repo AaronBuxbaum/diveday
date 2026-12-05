@@ -22,7 +22,7 @@ import { WaiverActionIcon } from "@/components/WaiverActionIcon";
  * refuses to board them. The diver then comes back with a signed physician
  * evaluation, and before this there was nowhere to put it: the only lift was
  * the paper-waiver attestation, whose checkbox says *no answer needs physician
- * sign-off* — the opposite of what the diver is holding (issue #1252).
+ * sign-off* — the opposite of what the diver is holding.
  *
  * **Both answers, and neither is the default.** The RSTC form has two outcomes
  * and the first cut of this control could only record one, so a diver who came
@@ -74,7 +74,7 @@ export function MedicalClearanceControl({
   /** Open on mount — for a refusal landing back on the form that produced it. */
   defaultOpen?: boolean;
   /**
-   * The release holding the signed form the diver sent (issue #2797), posted
+   * The release holding the signed form the diver sent, posted
    * back when the staffer ticks to use it; the domain checks it is still this
    * diver's unanswered hold.
    */
@@ -150,7 +150,7 @@ export function MedicalClearanceControl({
           />
         </Field>
         {/* Only when the diver holds an earlier referral a letter dated before
-            the latest one could cover (issue #2616). Unticked by default: a
+            the latest one could cover. Unticked by default: a
             letter dated after the latest referral needs nothing, and a letter
             that predates it is refused without the tick. */}
         {copy.earlierLetterConfirm ? (

@@ -1,9 +1,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { consumeAccountToken, issueAccountToken } from "@/db/account-tokens";
-import { issueCapability } from "@/db/capabilities";
+import { consumeAccountToken, issueAccountToken } from "@/db/accounts/account-tokens";
+import { issueCapability } from "@/db/accounts/capabilities";
 import type { AppDb } from "@/db/client";
-import { recordPushDevice } from "@/db/push-subscriptions";
+import { recordPushDevice } from "@/db/messages/push-subscriptions";
 import {
   capabilities,
   people,
@@ -12,7 +12,7 @@ import {
   shops,
   userAccounts,
 } from "@/db/schema/index";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {
   inviteStaffMember,
@@ -459,7 +459,7 @@ describe("removeStaffMember", () => {
     // can withdraw it. Left standing, the stamp makes republishing their name
     // on a public trip page a one-tap owner decision — the Undo banner, a plain
     // re-enable, or a re-invite at the same email months later — without them
-    // ever being asked again (issue #1181, security review).
+    // ever being asked again.
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
     expect(

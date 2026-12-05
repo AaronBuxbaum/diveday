@@ -3,7 +3,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import { type DayKind, moneyByBoat, moneyByKind } from "@/features/money/departure-money";
 import type { ReportTrip } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { joinFacts } from "@/lib/format";
+import { joinFacts } from "@/lib/time/format";
 
 /**
  * **Which boats and which trips made the month's money** (fifth loop, item

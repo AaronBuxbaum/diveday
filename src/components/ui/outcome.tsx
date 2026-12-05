@@ -6,7 +6,7 @@ import { type ToneName, toneMark } from "@/components/ui/tone";
 
 /**
  * The tones the banner draws: `NoticeTone` (the vocabulary a notice map
- * declares, `src/lib/staff-notices.ts`) kept to the names the shared tone
+ * declares, `src/lib/platform/staff-notices.ts`) kept to the names the shared tone
  * vocabulary has. A tone added to one and not the other is a compile error
  * here, not a banner with no colour.
  */

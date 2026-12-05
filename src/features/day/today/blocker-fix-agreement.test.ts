@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { blockerLabelCopy } from "@/i18n/today-labels";
-import { BLOCKER_ACTIONS, blockerFixFor } from "@/lib/blockers";
-import { nowDate } from "@/lib/clock";
-import { resolveCopy } from "@/lib/copy";
+import { BLOCKER_ACTIONS, blockerFixFor } from "@/lib/boarding/blockers";
 import type {
   ReadinessBlocker,
   ReadinessBlockerCode,
   ReadinessBlockerParams,
-} from "@/lib/readiness";
+} from "@/lib/boarding/readiness";
+import { resolveCopy } from "@/lib/platform/copy";
+import { nowDate } from "@/lib/time/clock";
 import { diverBlockerAction } from "./index";
 
 const t = staffTranslator("en-US");

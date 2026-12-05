@@ -1,6 +1,6 @@
 import { SectionCard } from "@/components/ui/card";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { PasskeySettings } from "./PasskeySettings";
 
 export function PasskeySection({

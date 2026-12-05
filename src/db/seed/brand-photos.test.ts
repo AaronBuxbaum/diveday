@@ -8,7 +8,7 @@ import { seedCoursePhotos } from "./course-photos";
 import { syncDemoShopBrand } from "./shop-brand";
 
 /**
- * **A minted demo shopfront never shows one picture twice** (issue #2420). The
+ * **A minted demo shopfront never shows one picture twice**. The
  * logo tile, the cover and each site's lead photo are three jobs; when the
  * logo reused the Molasses Reef site's lead frame, the tile and the site card
  * were the same photo side by side, which is the repetition the cover change
@@ -40,7 +40,7 @@ describe("the demo shop's lead photos", () => {
 });
 
 /**
- * **The demo shop's profile is filled in** (Aaron, 2026-10-22), and a database
+ * **The demo shop's profile is filled in**, and a database
  * seeded before it was gets it from the nightly refresh, once.
  */
 describe("the demo shop's profile and brand", () => {

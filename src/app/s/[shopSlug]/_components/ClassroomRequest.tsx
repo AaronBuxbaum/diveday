@@ -6,7 +6,7 @@ import { publicRecoveryActivity } from "@/features/trips/recovery-activities";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { dateRequestCopy } from "@/i18n/date-request-copy";
 import { diverTranslator } from "@/i18n/messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 export async function ClassroomRequest({
   shop,

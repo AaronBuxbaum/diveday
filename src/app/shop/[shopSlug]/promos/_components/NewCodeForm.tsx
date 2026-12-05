@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/form";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
 import { createPromoAction } from "../actions";
 import { PromoConnectNotice } from "./PromoConnectNotice";
 import { PromoDiscountFields } from "./PromoDiscountFields";

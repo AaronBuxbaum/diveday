@@ -54,7 +54,7 @@ whose refund landed while the tablet was out of signal is refused on reconciliat
 they would have been at the desk.
 
 **3. The reconciliation rules are roll call's, not a second set.** Dedup on `client_event_id`; the
-shared `offlineEventOutOfBounds` staleness bound, now hoisted to `src/lib/offline-events.ts` and
+shared `offlineEventOutOfBounds` staleness bound, now hoisted to `src/lib/boarding/offline-events.ts` and
 imported by all three writers rather than written out three times; newest-wins, strict (`>`), so a
 device's own batch sharing one frozen-clock millisecond still applies in queue order; and a
 retraction is a **compare-and-set** naming the arrival it undoes (ADR

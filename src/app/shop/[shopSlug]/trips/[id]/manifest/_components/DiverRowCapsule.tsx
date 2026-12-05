@@ -6,7 +6,7 @@ import { medicalHoldChip, medicalWarningChips } from "@/i18n/manifest-labels";
 import { staffParticipantTypeLabel, staffSeatTypeNote } from "@/i18n/participant-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import type { DiverRowState } from "./diver-row-state";
 
 /**

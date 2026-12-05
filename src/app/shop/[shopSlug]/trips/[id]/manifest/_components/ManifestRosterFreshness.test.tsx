@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   invalidateManifestRead,
   markManifestReadStale,
-  resetManifestRereadForTests,
+  __resetForTests as resetManifestRereadForTests,
 } from "@/components/manifest-stale-generation";
 import { announceSessionInvalidation } from "@/components/session-invalidation";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
@@ -48,7 +48,7 @@ for (const failure of ["no-scope", "cookie-unavailable"] as const) {
     } finally {
       cleanup();
       cookie?.mockRestore();
-      resetManifestRereadForTests(trip);
+      resetManifestRereadForTests();
     }
   });
 }

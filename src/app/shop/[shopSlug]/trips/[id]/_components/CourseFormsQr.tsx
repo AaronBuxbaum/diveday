@@ -18,7 +18,7 @@ type Copy = {
   close: string;
   loading: string;
   failed: string;
-  /** A minor's code waits on the desk saying a guardian is here to co-sign (#3986). */
+  /** A minor's code waits on the desk saying a guardian is here to co-sign. */
   guardianCheck?: string;
   guardianConfirm?: string;
 };
@@ -126,7 +126,7 @@ function CourseFormsQrDialog({
           className="mt-4 size-64 max-w-full"
         />
       ) : result.guardianCheck && copy.guardianCheck && copy.guardianConfirm ? (
-        // A minor's code waits on the desk's word that a guardian is here (#3986).
+        // A minor's code waits on the desk's word that a guardian is here.
         <div className="mt-4">
           <p role="status">{copy.guardianCheck}</p>
           <button

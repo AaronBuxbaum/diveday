@@ -10,7 +10,7 @@ import { getDb } from "@/db/client";
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestTranslator } from "@/i18n/request";
-import { publicProfilePath, publicSignInPath } from "@/lib/public-routes";
+import { publicProfilePath, publicSignInPath } from "@/lib/public-site/public-routes";
 import { requestDiverSignIn } from "./actions";
 
 // `instant = true`: every request read sits under this segment's `loading.tsx`

@@ -12,7 +12,7 @@ Rental and repair: the register, counter rentals, fits, the bench and its work o
 
 ## Does not own
 
-Gear schema and the shared gear clocks (`src/lib/work-orders.ts`, `src/db/schema/`), and what a
+Gear schema and the shared gear clocks (`src/lib/gear/work-orders.ts`, `src/db/schema/`), and what a
 diver packs for a trip (`src/features/trips/trip-prep/`).
 
 ## Invariants

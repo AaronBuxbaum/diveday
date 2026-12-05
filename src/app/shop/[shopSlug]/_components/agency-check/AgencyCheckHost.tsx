@@ -30,17 +30,17 @@ import {
   alternateNameSplit,
   type CheckableAgency,
   checkedRecently,
-} from "@/lib/agency-check";
+} from "@/lib/certifications/agency-check";
 import {
   AGENCY_CHECK_QUEUE_PAUSE_MS,
   type AgencyCheckableCard,
   type AgencyCheckOutcome,
   type AgencyCheckQueueSummary,
   runAgencyCheckQueue,
-} from "@/lib/agency-check-queue";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/certifications/agency-check-queue";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { AgencyListedOffer, agencyListedForm } from "./AgencyListedOffer";
 import type { AgencyCheckAgencyCopy } from "./agency-check-copy";
 import {

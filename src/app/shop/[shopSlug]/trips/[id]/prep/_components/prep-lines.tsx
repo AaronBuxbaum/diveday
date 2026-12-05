@@ -5,9 +5,9 @@ import { gearStatusLabel } from "@/i18n/gear-labels";
 import { diveRecencyText } from "@/i18n/readiness-labels";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type PrepLineDiver, type PrepPiece, UNSIZED_ITEM_KINDS } from "@/lib/dive-prep";
-import { diveRecencyIsNotable } from "@/lib/dive-recency";
-import type { GearItemStatus } from "@/lib/gear";
+import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
+import type { GearItemStatus } from "@/lib/gear/gear";
+import { type PrepLineDiver, type PrepPiece, UNSIZED_ITEM_KINDS } from "@/lib/trips/dive-prep";
 
 /**
  * **How the packing list says a piece, a unit and a diver's kit** — the words
@@ -45,7 +45,7 @@ export const unitLine = (
   },
   /**
    * The row is an approved nitrox diver's (`nitroxTanksApproved`). A regulator
-   * the shop keeps for enriched air says so on every row (issue #2207): plainly
+   * the shop keeps for enriched air says so on every row: plainly
    * here, and as a caution on an air diver's row, so a designated set cannot go
    * out on air unnoticed (domain review A2/F7). It informs, never refuses.
    */
@@ -54,7 +54,7 @@ export const unitLine = (
   [
     unit.size ? `${unit.label} · ${unit.size}` : unit.label,
     // A wetsuit's thickness, so a staffer picking by hand sees the 3 mm from
-    // the 7 mm without reading it off a tag (issue #2206).
+    // the 7 mm without reading it off a tag.
     unit.thicknessMm ? t("gear.prep.optionThickness", { mm: unit.thicknessMm }) : null,
     unit.nitroxDesignated === true
       ? t(
@@ -108,7 +108,7 @@ export function suitMismatchLine(
 }
 
 /**
- * Whether a diver's assignment row has nothing left to do (issue #2435), so a
+ * Whether a diver's assignment row has nothing left to do, so a
  * phone may fold it to "All N assigned": every piece they wanted is on a unit,
  * the set has been handed over, and nothing on the row asks for a person —
  * no staff-fit flag, no counter rental to say, no unit with a care line.
@@ -189,12 +189,12 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
  * this piece, and the diver's fit still asks for it.
  *
  * The piece is deliberately still on the list. A stored `rents_*` flag
- * survives the shop dropping that item (issue #1755), so dropping the line
+ * survives the shop dropping that item, so dropping the line
  * here would be the same silence one layer down — the packer would see
  * nothing while the fit behind it still records a suit. The size stays too,
  * because it is what the conversation with the diver is about. Nothing
  * else changes: the weight check and the fin sizing follow `divesDry`, what
- * the diver wears, not the catalog (`src/lib/dive-prep.ts`).
+ * the diver wears, not the catalog (`src/lib/trips/dive-prep.ts`).
  */
 export const pieceSize = (t: StaffTranslator, piece: PrepPiece) => {
   const detail = pieceDetail(t, piece);
@@ -222,7 +222,7 @@ export const noLongerRented = (t: StaffTranslator) => (
  * `whitespace-nowrap`, which in a clipping `Td` cut such a name off without a
  * mark. The comma rides inside the name before it, so the one break between
  * two names is the bare space. Keyed on the booking: two divers can share a
- * name (issue #3049).
+ * name.
  */
 export const diverNames = (divers: readonly PrepLineDiver[]) =>
   divers.map((diver, place) => (
@@ -241,12 +241,12 @@ export const sizeCell = (t: StaffTranslator, piece: PrepPiece) => {
 
 /**
  * One kit line. On a phone it is a row: the piece on the left, what it
- * resolves to (a tagged unit or the picker for one) on the right (UX review
- * 2026-10-10, item 13: stacked on a phone, a five-piece diver was ten lines
- * and a page of them ran to 7,000px). From `sm` up it is a tile in the diver's
+ * resolves to (a tagged unit or the picker for one) on the right (item 13: stacked on a phone, a
+ * five-piece diver was ten lines and a page of them ran to 7, 000px). From `sm` up it is a tile in
+ * the diver's
  * grid, the piece over its unit: a 1,152px desk drew every piece as a 50px
- * row down the left third with the rest of the card empty (Aaron, 2026-10-23:
- * "really ugly"), and three tiles a row put a diver's kit on two lines.
+ * row down the left third with the rest of the card empty (2026-10-23: "really ugly"), and three
+ * tiles a row put a diver's kit on two lines.
  */
 const kitLineClass =
   "grid grid-cols-[minmax(0,min(6.5rem,34%))_minmax(0,1fr)] items-center break-words gap-x-2 gap-y-1 sm:flex sm:min-w-0 sm:flex-col sm:items-stretch sm:justify-between sm:gap-1.5 sm:rounded-inset sm:border sm:p-3";
@@ -262,8 +262,8 @@ export const kitGridClass =
   "mt-2 flex flex-col gap-1 text-base sm:grid sm:grid-cols-2 sm:gap-2 lg:grid-cols-3";
 
 /**
- * **A packing line on a phone: one row, three facts** (UX review 2026-10-10,
- * item 13) — the piece and its size in a fixed column, who it is for in the
+ * **A packing line on a phone: one row, three facts** — the piece and its size in a fixed column,
+ * who it is for in the
  * middle where a long list may wrap, and the count at the end. The first
  * column is fixed so every name list starts at one x down the card.
  */
@@ -314,7 +314,7 @@ export const kitCell = (t: StaffTranslator, line: DiverLine) => {
     );
   }
   // "Fit at check-in" once per diver, after their pieces, not beside each
-  // one (visual review 2026-10-24, B54). A flagged piece keeps what else it
+  // one. A flagged piece keeps what else it
   // has to say: the catalog no longer offering it.
   const fitInPerson = line.items.some((piece) => piece.fitAtCheckIn);
   return (

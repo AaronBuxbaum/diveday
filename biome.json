@@ -105,8 +105,8 @@
         "src/db/**/*.tsx",
         "src/features/**/*.ts",
         "src/features/**/*.tsx",
-        "!src/lib/clock.ts",
-        "!src/lib/clock.test.ts"
+        "!src/lib/time/clock.ts",
+        "!src/lib/time/clock.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/clock.grit"]
     },
@@ -126,7 +126,7 @@
         "src/i18n/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
-        "!src/lib/intl-cache.ts"
+        "!src/lib/time/intl-cache.ts"
       ],
       "plugins": ["./scripts/lint-rules/intlCache.grit"]
     },

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { diver, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 
 /**
  * **A turn-away on the dock copy holds only while the copy is current**
- * (#2907, independent domain review). The desk can put the diver back on the
+ * (independent domain review). The desk can put the diver back on the
  * list after the save, and a phone with no signal never hears it. So on an
  * aging or stale copy a turned-away row counts as awaiting again: the copy may
  * ask for one tap too many, never read "all aboard" with her uncounted.

@@ -1,6 +1,6 @@
 // i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
-import type { StructuredCall } from "@/lib/claude/structured";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 /**
  * **A shop's own PDF waiver, laid out as a DiveDay release draft** (ADR

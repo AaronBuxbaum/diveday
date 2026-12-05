@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, type ReactNode, useContext } from "react";
-import type { RollCallCheckpoint } from "@/lib/manifests";
-import type { RollCallCausalContext } from "@/lib/roll-call-causality";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 
 const Context = createContext<Record<string, RollCallCausalContext>>({});
 

@@ -7,28 +7,28 @@ import {
   ledgerRowBoxClass,
   ledgerRowOpenBoxClass,
 } from "@/components/ui/ledger";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { SiteReview } from "@/features/after-the-dive/reviews";
 import { dayProfileRows } from "@/features/trips/day-profile";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { includedGearList, includesScubaUnitOnly } from "@/i18n/packing-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
-import { nowDate } from "@/lib/clock";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
+import type { RentableItemKind } from "@/lib/gear/rentals";
+import { publicDiveSitePath } from "@/lib/public-site/public-routes";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/sites/diver-planning";
+import type { SiteSightings } from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import {
   type CourseScheduleDay,
   courseDaysForMeetings,
   formatScheduleDayTime,
   resolveCourseDepths,
-} from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
-import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/diver-planning";
-import { formatShortDate, formatTime } from "@/lib/format";
-import { publicDiveSitePath } from "@/lib/public-routes";
-import type { RentableItemKind } from "@/lib/rentals";
-import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/service-window";
-import type { SiteSightings } from "@/lib/sightings";
+} from "@/lib/training/courses";
+import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
 import type { DiveBriefing, Shop, Trip } from "./types";
 
 /**
@@ -47,13 +47,13 @@ export type DayProfileFacts = {
   /** How many days the departure meets on (`trip_schedule_days`). */
   dayCount: number;
   /**
-   * The one boat day this departure is, for the rhythm line (fifth-loop
-   * ideas, item 19): "At the dock 6:30 AM · back about 10:30 AM". Absent on a
+   * The one boat day this departure is, for the rhythm line: "At the dock 6:30 AM · back about
+   * 10:30 AM". Absent on a
    * course session or a departure that meets on more than one day, whose
    * days the line could not say in one breath.
    */
   day?: { startsAt: Date; endsAt: Date; plannedDives: number };
-  /** The reader's depth unit, added after the shop's when it differs (ideas item 22). */
+  /** The reader's depth unit, added after the shop's when it differs. */
   readerDepthUnit?: DepthUnit | null;
   /** A course session's course: its own day list and whether its gear comes with it. */
   course?: CourseFacts | null;
@@ -70,7 +70,7 @@ type ProfileTrip = Pick<Trip, "diveMode" | "course" | "startsAt" | "endsAt" | "p
 
 /**
  * The facts "The day" reads off the shop and the departure. The day's two
- * ends ride along only for a one-day boat (fifth-loop ideas, item 19): a
+ * ends ride along only for a one-day boat: a
  * course says its own day, and a departure meeting on several days could not
  * say them in one breath.
  */
@@ -95,8 +95,8 @@ export function dayProfileFacts(
 }
 
 /**
- * What a course session's "The day" says of the course itself (UX sheet
- * 2026-10-22, item 3): the course's own day list, the "Your afternoon" its
+ * What a course session's "The day" says of the course itself: the course's own day list, the "Your
+ * afternoon" its
  * page shows, and whether its gear comes with it. Read off the course row the
  * shop edits, never written again here, with its depth markers said in the
  * shop's unit as the course page says them.
@@ -108,7 +108,7 @@ export function dayProfileFacts(
  */
 export type CourseDayPlan = {
   days: CourseScheduleDay[];
-  /** The rental kinds the course fee includes (issue #2796); empty says nothing of gear. */
+  /** The rental kinds the course fee includes; empty says nothing of gear. */
   includedRentalKinds: readonly RentableItemKind[];
   includedPersonalGear?: readonly CoursePersonalGear[];
 };
@@ -237,7 +237,7 @@ export function dayRhythmLine(
  * frequency, never an expectation, so it cannot be read as a promise the crew
  * would be asked about on the boat. The heading and lines carry that boundary
  * ("Seen here in the last 30 days", "of N logged dives", "Last seen"); a separate
- * disclaimer was cut (UX review 2026-10-10, item 22).
+ * disclaimer was cut.
  *
  * A site whose crew logged nothing in the window renders nothing.
  */
@@ -305,7 +305,7 @@ function SiteSeen({
  * diver's thread, and a schedule of tanks beside a Book button reads as a
  * commitment the crew has not made. The exception is the day's two ends (the
  * dock time and the return), the shop's published promise, which a first boat
- * diver needs before paying (fifth-loop ideas, item 19).
+ * diver needs before paying.
  */
 export function TripDayPlan({
   briefings,
@@ -562,8 +562,7 @@ export function TripDayPlan({
           );
         })}
       </ul>
-      {/* What earlier divers said about these sites (fifth-loop ideas, item
-          20): their words, a name and the day they went; no stars. */}
+      {/* What earlier divers said about these sites: their words, a name and the day they went; no stars. */}
       {reviewBlock}
     </section>
   );

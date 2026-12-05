@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { canPersonExportShopData, loadDiverExportBundleInput } from "@/db/export";
-import { recordDiverActivity } from "@/db/operations";
+import { recordDiverActivity } from "@/db/platform/operations";
 import { requireStaffSession } from "@/features/accounts/session";
-import { nowDate } from "@/lib/clock";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   buildDiverExportBundle,
   diverExportFileName,
@@ -11,8 +11,8 @@ import {
   exportMediaFiles,
   fetchExportPhotos,
   zipExportBundle,
-} from "@/lib/export";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/records/export";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * One diver's own record, as a ZIP — the subject-access-request answer #726

@@ -1,10 +1,10 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * What the webhook does when Stripe reports a booking checkout paid: hand the
- * settled figure to the completion, and (#2566) tell a group's lead the total
+ * settled figure to the completion, and tell a group's lead the total
  * exactly once. Dispatch only, every handler mocked; the sibling
  * `route.test.ts` covers the rest of the route, and
  * `src/features/money/party-payment-receipt.test.ts` covers the receipt itself.
@@ -13,7 +13,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/checkouts", () => ({
+vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
   markCheckoutPaymentFailedBySessionId: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { markCheckoutPaidBySessionId, recordCheckoutPaymentIntent, recordCheckoutStripeCustomer } =
-  await import("@/db/checkouts");
+  await import("@/db/money/checkouts");
 const { sendPartyPaymentReceipt } = await import("@/features/money/party-payment-receipt");
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
   await import("@/features/platform/webhook-events");

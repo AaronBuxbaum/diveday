@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { getGroupClaimPageData, issueGroupSeatClaim } from "./group";
 import { claimPartySeat, issuePartySeatClaims } from "./store";

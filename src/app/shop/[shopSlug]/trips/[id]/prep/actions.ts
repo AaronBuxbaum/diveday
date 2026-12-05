@@ -12,15 +12,15 @@ import {
   returnTripGearSet,
   returnTripGearUnit,
   TRIP_UNIT_RETURN_OUTCOMES,
-} from "@/db/gear";
-import { getShopById } from "@/db/shops";
-import { getTripWithBooked } from "@/db/trips";
+} from "@/db/gear/gear";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getTripWithBooked } from "@/db/trips/trips";
 import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { screenGearPicks } from "@/features/trips/trip-prep";
-import { PREP_SECTION_ID } from "@/lib/element-id";
-import { GEAR_RETURN_OUTCOMES, tripReservationWindow } from "@/lib/gear";
-import { type NoticeCodeOf, noticeUrl, shopPath } from "@/lib/staff-notices";
+import { GEAR_RETURN_OUTCOMES, tripReservationWindow } from "@/lib/gear/gear";
+import { type NoticeCodeOf, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 
 /**
  * A gear refusal's `?notice=` code, one entry per reason the domain can answer.
@@ -131,7 +131,7 @@ export type AssignGearUnitResult =
  * twenty-one times and say what happened in a banner at the top, away from
  * the row that did it. So the picker commits on change and this hands the
  * outcome back, letting the row revert its own select and say why on the spot
- * (issue #802, docs/design/principles.md §10's "edit in place where safe").
+ * (docs/design/principles.md §10's "edit in place where safe").
  *
  * The guards, in order: the session, the parse, the shop and trip re-read by
  * `session.user.shopId` rather than by anything the client sent, the pick held
@@ -186,7 +186,7 @@ export async function assignGearUnit(input: {
   const window = tripReservationWindow(trip, shop.timezone);
   // The screen again, under the booking's row lock and in the write's own
   // transaction: a second tablet that passed the screen above at the same
-  // instant is refused here rather than handed a second unit (issue #2215).
+  // instant is refused here rather than handed a second unit.
   const outcome = await reserveGearUnit(db, {
     shopId: shop.id,
     gearItemId: parsed.data.gearItemId,
@@ -234,8 +234,7 @@ export async function releaseGearUnitAction(formData: FormData) {
 const gearSetSchema = z.object({ tripId: z.uuid(), bookingId: z.uuid() });
 
 /**
- * **Hand one diver's whole rental set across in one act** (issue #1185,
- * delight report D25).
+ * **Hand one diver's whole rental set across in one act**.
  *
  * The mirror of `returnTripGearSetAction` below, and deliberately the plainer
  * of the two: a hand-over asks nothing, because the moment a diver walks off
@@ -279,8 +278,7 @@ const returnSetSchema = gearSetSchema.extend({
 });
 
 /**
- * **Bring one diver's whole rental set home, with how it went** (issue #1186,
- * delight report D26).
+ * **Bring one diver's whole rental set home, with how it went**.
  *
  * The set rather than the piece, because that is what a counter is handed: an
  * armful, at 4pm, by somebody who wants to go home. Asking for an outcome per
@@ -305,7 +303,7 @@ export async function returnTripGearSetAction(formData: FormData) {
   const departure = departureOf(session.user.shopSlug, parsed.data.tripId);
   const landing = packingListOf(session.user.shopSlug, parsed.data.tripId);
 
-  // The units ticked "Needs service" under a concern (issue #2205): a repeated
+  // The units ticked "Needs service" under a concern: a repeated
   // field, so it is read on its own rather than through `fromEntries`. Anything
   // that is not a unit id is dropped; the writer only reaches units this
   // return closes, so a forged id pulls nothing.
@@ -315,7 +313,7 @@ export async function returnTripGearSetAction(formData: FormData) {
     .filter((value) => z.uuid().safeParse(value).success);
   // A set with a unit just pulled for service is not "back on the wall", so
   // that return answers with its own notice, and only when a unit really
-  // moved: a tick on a unit already on the bench pulls nothing (issue #2345).
+  // moved: a tick on a unit already on the bench pulls nothing.
   const outcome = await returnTripGearSet(await getDb(), {
     shopId: session.user.shopId,
     bookingId: parsed.data.bookingId,
@@ -347,7 +345,7 @@ const returnUnitSchema = z.object({
 });
 
 /**
- * **One unit back from the boat** (fifth-loop ideas, item 5): the Gear tab's
+ * **One unit back from the boat**: the Gear tab's
  * "Back from the boat" list, once the boat is home. "Back" closes the unit;
  * "Back with a problem" closes it as a service concern with the words, the
  * flag a technician answers on the unit's page. The writer proves the unit was

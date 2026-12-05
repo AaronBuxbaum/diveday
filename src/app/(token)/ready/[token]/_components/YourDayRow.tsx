@@ -16,7 +16,7 @@ const INITIAL: YourDayLinkState = { bookingId: null, outcome: null };
 
 /**
  * One of the diver's other days: its line, and a button that opens that day's
- * own page (#4059). The words arrive as props so the page needs no client
+ * own page. The words arrive as props so the page needs no client
  * message namespace for it.
  */
 export function YourDayRow({

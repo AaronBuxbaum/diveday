@@ -22,11 +22,11 @@ import {
   StickyFormActions,
 } from "@/components/ui/form";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
-import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/counter-rentals";
-import { formatMoneyCents } from "@/lib/format";
-import type { GearItemKind } from "@/lib/gear";
-import { currencySymbol, majorToMinor } from "@/lib/money";
-import type { NitroxFillMethod } from "@/lib/nitrox-fill";
+import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/gear/counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
+import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
+import { currencySymbol, majorToMinor } from "@/lib/money/money";
+import { formatMoneyCents } from "@/lib/time/format";
 import {
   CART_CONFIRMED_FIELD,
   CART_FILLS_FIELD,
@@ -66,7 +66,7 @@ export type PickerUnit = {
   fillAria: string | null;
   /**
    * Said under a tank once its gas is EANx, when it has no current O2-clean
-   * record (issue #2719); null otherwise. A warning only: the server accepts
+   * record; null otherwise. A warning only: the server accepts
    * the fill exactly as before.
    */
   o2CleanWarning: string | null;
@@ -91,7 +91,7 @@ export type CartWords = {
   submit: string;
   submitting: string;
   review: string;
-  /** A tank's gas (#2257): the menu's visible label, its choices, and the card rule. */
+  /** A tank's gas: the menu's visible label, its choices, and the card rule. */
   fillLabel: string;
   fillOptions: { value: string; label: string }[];
   fillHint: string;
@@ -129,14 +129,14 @@ type CounterRentalCartProps = {
   invoiceExtras: ReactNode;
   words: CartWords;
   notice: ReactNode;
-  /** How the shop fills nitrox (issue 3004): where the O2-clean warning starts. */
+  /** How the shop fills nitrox: where the O2-clean warning starts. */
   nitroxFillMethod: NitroxFillMethod;
   /** Advisory result from the same card predicate used at submit. */
   canUseNitrox: boolean;
   refusal?: { code: string; unitId: string | null; message: string } | null;
   /**
    * The page came back with this form's refusal: put back the picks, prices
-   * and payment this tab just submitted (fifth loop, item 14), so the staffer
+   * and payment this tab just submitted, so the staffer
    * swaps the one unit that was refused rather than building the bill again.
    * The kept form's scope (`keptTypedScope`) when it did, else null.
    */
@@ -149,7 +149,7 @@ type CounterRentalCartProps = {
  *
  * The page before this one stacked nine kind menus and drew what was picked
  * under the last of them, which on a phone is off the screen: a pick looked
- * like nothing happened (Aaron, 2026-10-09). So a pick now answers where the
+ * like nothing happened. So a pick now answers where the
  * finger is. The kinds are a row of chips, the free units of the chosen kind
  * are tiles, and a tapped tile turns into a ticked one in place, tapped again
  * to put it back. The bill below the filtered grid keeps every pick with its price, and the
@@ -457,9 +457,9 @@ export function CounterRentalCart({
 }
 
 /**
- * Enriched air going into a tank whose oxygen cleaning nobody recorded (issue
- * #2719): said on the tank's row once its gas passes the shop's fill method's
- * line (above air for blending, above 40% for membrane or premix, issue 3004),
+ * Enriched air going into a tank whose oxygen cleaning nobody recorded: said on the tank's row once
+ * its gas passes the shop's fill method's
+ * line (above air for blending, above 40% for membrane or premix),
  * and nothing more. No gate: the server accepts the fill exactly as before.
  */
 function O2CleanWarning({
@@ -480,11 +480,11 @@ function O2CleanWarning({
 }
 
 /**
- * A tank's gas (#2257): a menu, never a typed figure, so nothing is rounded
+ * A tank's gas: a menu, never a typed figure, so nothing is rounded
  * into a different mix. Required, opening on a placeholder nobody can submit
  * (domain review F1); the writer refuses a tank with no gas, and EANx without
  * a nitrox card. Under it, the warning for EANx in a tank with no current
- * O2-clean record (issue #2719).
+ * O2-clean record.
  */
 function TankFillField({
   unit,

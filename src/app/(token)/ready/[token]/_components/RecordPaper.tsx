@@ -9,7 +9,7 @@ type PaperState = { autoPrint: boolean } | null;
 const OpenPaper = createContext<(() => void) | null>(null);
 
 /**
- * **The after-state's paper is a state of the page** (issue #2745), the way
+ * **The after-state's paper is a state of the page**, the way
  * the offline manifest's saved copy is: the screen is gone while the sheet
  * shows, so nothing that taps prints and nothing printed taps.
  *
@@ -19,7 +19,7 @@ const OpenPaper = createContext<(() => void) | null>(null);
  * (`data-paper-print-only`), and on paper a page holding a sheet is its
  * sheets (`globals.css`). So Ctrl+P on a diver's day prints the logbook page
  * and never the screen, including from a browser that prints without firing
- * `beforeprint` (reviews of #2745, dock nit 3).
+ * `beforeprint` (dock nit 3).
  *
  * The sheet arrives drawn by the server (`DiveRecordSheet`); this holds only
  * which face shows. Words arrive as props: it reads no translator.

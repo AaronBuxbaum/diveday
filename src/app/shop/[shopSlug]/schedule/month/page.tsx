@@ -9,10 +9,10 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getScheduleMonth } from "@/features/trips/schedule-month";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { addMonths, type MonthRef, monthKey, monthLabel, parseMonthKey } from "@/lib/calendar";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { addMonths, type MonthRef, monthKey, monthLabel, parseMonthKey } from "@/lib/time/calendar";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 import { MonthBoard } from "./_components/MonthBoard";
 

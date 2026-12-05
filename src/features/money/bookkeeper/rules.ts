@@ -1,9 +1,8 @@
-import { addMonths, type MonthRef, monthKey } from "@/lib/calendar";
-import { utcToWallTime } from "@/lib/zoned";
+import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
+import { utcToWallTime } from "@/lib/time/zoned";
 
 /**
- * **The bookkeeper's month-end email, as arithmetic** (fifth loop, item 35;
- * ADR 20261016-bookkeeper-month-end-email).
+ * **The bookkeeper's month-end email, as arithmetic** (ADR 20261016-bookkeeper-month-end-email).
  */
 
 /**

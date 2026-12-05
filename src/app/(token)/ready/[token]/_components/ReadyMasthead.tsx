@@ -3,14 +3,19 @@ import { TripActions } from "@/app/s/[shopSlug]/trips/[id]/_components/TripActio
 import { EarnedMoment } from "@/components/EarnedMoment";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { ThreadShell } from "@/components/thread/ThreadShell";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { courseDaysForMeetings } from "@/lib/courses";
+import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { firstNameOf } from "@/lib/people/person-name";
+import type { DiveDayMilestone } from "@/lib/people/visit-milestones";
+import { publicTripCalendarPath, publicTripPath } from "@/lib/public-site/public-routes";
+import type { TicketSighting } from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
 import {
   bindTitleDash,
   formatOrdinal,
@@ -18,13 +23,8 @@ import {
   formatShortDate,
   formatTime,
   formatTimeRangeTz,
-} from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { firstNameOf } from "@/lib/person-name";
-import type { PostcardImage } from "@/lib/postcard-image";
-import { publicTripCalendarPath, publicTripPath } from "@/lib/public-routes";
-import type { TicketSighting } from "@/lib/sightings";
-import type { DiveDayMilestone } from "@/lib/visit-milestones";
+} from "@/lib/time/format";
+import { courseDaysForMeetings } from "@/lib/training/courses";
 import { SaveTicket } from "./SaveTicket";
 import { TicketMark } from "./TicketMark";
 
@@ -34,8 +34,7 @@ import { TicketMark } from "./TicketMark";
  * read them, the ordinary masthead and the "You've got a seat" card a booking
  * lands on, and both can be built from one narrow row (`getBookedCard`,
  * src/features/boarding/ready.ts) as well as from the full loader, which is what lets the
- * booked card paint before the thread's reads have finished (UX review
- * 2026-10-10, item 7).
+ * booked card paint before the thread's reads have finished.
  */
 export type MastheadFacts = {
   courseSession?: boolean;
@@ -43,7 +42,7 @@ export type MastheadFacts = {
   shop: { name: string; slug: string; timezone: string; dockCallMinutes: number };
   trip: { id: string; title: string; startsAt: Date; endsAt: Date };
   /**
-   * The departure's meeting days when it meets on more than one (#2558): the
+   * The departure's meeting days when it meets on more than one: the
    * when line says day one's own hours, and each day is listed with its own.
    */
   days?: readonly { startsAt: Date; endsAt: Date; meetingPlace?: string }[];
@@ -71,7 +70,7 @@ export function mastheadWhenParts(
 }
 
 /**
- * **Every day a multi-day departure meets, with its own hours** (#2558): a
+ * **Every day a multi-day departure meets, with its own hours**: a
  * pool night at 6 PM and an open-water Saturday at 8 AM are one course, and a
  * diver checks both here. Nothing for a one-day departure.
  */
@@ -188,7 +187,7 @@ export function ReadyMastheadMeta({
       {dateActions}
       {/* The one number that matters on the morning of the trip, a shade
           stronger than the date line, never shouting. "Today" is said once,
-          on the date line (visual review 2026-10-24, B24); "Today’s the
+          on the date line; "Today’s the
           day." under it said it twice. */}
       <p className="mt-1 text-base font-medium">{mastheadArrivalLine(facts, locale, t)}</p>
       <MastheadDoors facts={facts} t={t} />
@@ -196,7 +195,7 @@ export function ReadyMastheadMeta({
   );
 }
 
-/** What turns the booked card into a ticket (issue #4386); see `getBookedCard`. */
+/** What turns the booked card into a ticket; see `getBookedCard`. */
 export type BookedTicket = { photoUrl: string | null; sighting: TicketSighting | null };
 
 /**
@@ -225,7 +224,7 @@ export function ticketSightingLine(
 /**
  * The ticket as a picture: the same facts the card says, worded for somebody
  * else's phone. No relative day ("Tomorrow" is wrong by the time a buddy
- * reads it), no link of any kind (src/lib/postcard-image.ts).
+ * reads it), no link of any kind (src/lib/after-the-dive/postcard-image.ts).
  */
 export function ticketPostcard(
   facts: MastheadFacts,
@@ -250,7 +249,7 @@ export function ticketPostcard(
 }
 
 /**
- * **The booked card** (UX review 2026-10-10, items 7 and 34).
+ * **The booked card**.
  *
  * After a booking POST this card *is* the top of the page, in place of the
  * masthead, the way the recap opens on "Welcome back, Priya": the shop's name
@@ -279,7 +278,7 @@ export function ReadyBookedHeader({
   facts: MastheadFacts;
   /** The name the booking greets, already resolved (a held identity greets the name it booked as). */
   greetingName: string;
-  /** The ticket's photo and sighting (issue #4386); absent, the card is the plain moment. */
+  /** The ticket's photo and sighting; absent, the card is the plain moment. */
   ticket?: BookedTicket;
   /**
    * This seat is the diver's 10th, 25th, 50th or 100th boat with the shop
@@ -362,7 +361,7 @@ export function ReadyBookedHeader({
 
 /**
  * **"Tomorrow · Sun, Oct 11 · 7:00 AM – 10:30 AM EDT"** — the relative day
- * first (UX review 2026-10-10, item 8).
+ * first.
  *
  * It used to trail ("… EDT · tomorrow"), and on a phone the line wrapped so
  * that "· tomorrow" stood alone on a line of its own: a dangling bullet that
@@ -370,8 +369,8 @@ export function ReadyBookedHeader({
  * it is the line's lead and can never orphan. `Intl.RelativeTimeFormat` writes
  * it in lower case for a phrase's middle, so its first letter is raised in the
  * reader's own locale. *
- * The time range is unbreakable: at 390 the line broke inside it ("7:00 AM" /
- * "– 10:30 AM EDT", fourth review, item 48). The line may still wrap, but only
+ * The time range is unbreakable: at 390 the line broke inside it ("7:00 AM" / "– 10:30 AM EDT").
+ * The line may still wrap, but only
  * at the separator before the range.
  */
 export function MastheadWhen({
@@ -392,7 +391,7 @@ export function MastheadWhen({
 }
 
 /**
- * **The booked card's when, on two lines** (#2504). The page a diver
+ * **The booked card's when, on two lines**. The page a diver
  * screenshots for the dock wrapped its one line inside the time range at 390
  * ("7:00" / "AM to 11:30 AM"); the day and date take a line, and the whole
  * range the next, unbreakable.

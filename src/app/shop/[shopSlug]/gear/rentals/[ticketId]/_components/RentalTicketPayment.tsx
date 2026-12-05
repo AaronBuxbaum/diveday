@@ -3,7 +3,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { orderLineItems, orders } from "@/db/schema";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents } from "@/lib/format";
+import { formatMoneyCents } from "@/lib/time/format";
 import { SheetCode } from "../../../../print/_components/SheetCode";
 
 const COLLECTION_KEYS: Record<(typeof orders.$inferSelect)["collection"], StaffMessageKey> = {
@@ -17,8 +17,8 @@ const COLLECTION_KEYS: Record<(typeof orders.$inferSelect)["collection"], StaffM
 };
 
 /**
- * **What this rental cost, and whether it is paid** (Aaron, 2026-10-09: "it's
- * not totally clear how I charge for it").
+ * **What this rental cost, and whether it is paid** (2026-10-09: "it's not totally clear how I
+ * charge for it").
  *
  * Read from the order the rental is linked to, never from the rental: the
  * lines and total as billed or recorded, the order's own status word, and how

@@ -10,8 +10,7 @@ const unmarked = (divers: number, crew: number, missing: number) =>
 
 /**
  * A person recorded not back aboard has been marked: they are the missing
- * diver, and the line says so apart from those nobody has marked yet
- * (dive-domain review, 2026-10-16).
+ * diver, and the line says so apart from those nobody has marked yet.
  */
 describe("checkpointGapLine", () => {
   it("words people nobody marked as not marked", () => {

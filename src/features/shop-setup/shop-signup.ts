@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import {
   preDepartureChecklistItems,
   shopSubscriptions,
@@ -10,12 +10,12 @@ import {
 } from "@/db/schema/index";
 import { pricingConfig } from "@/features/money/pricing-flags";
 import { recordSetupLinkShop, spendSetupLink } from "@/features/shop-setup/setup-links";
-import { configuredPricing, type PricingConfig } from "@/lib/billing/pricing-plans";
-import { nowDate } from "@/lib/clock";
-import { shopDefaultsForTimeZone } from "@/lib/curated-defaults";
-import { hashPassword } from "@/lib/password-hashing";
-import { shopNameNeedsReview } from "@/lib/shop-name-review";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
+import { hashPassword } from "@/lib/accounts/password-hashing";
+import { configuredPricing, type PricingConfig } from "@/lib/money/billing/pricing-plans";
+import { shopDefaultsForTimeZone } from "@/lib/shop-setup/curated-defaults";
+import { shopNameNeedsReview } from "@/lib/shop-setup/shop-name-review";
+import { nowDate } from "@/lib/time/clock";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers/waivers";
 
 export type ShopSignup = {
   setupToken: unknown;
@@ -26,8 +26,8 @@ export type ShopSignup = {
   ownerEmail: string;
   ownerPassword: string;
   /**
-   * The first pre-departure line, in the shop's language: the oxygen question
-   * (#2301). The caller words it; this module only writes it.
+   * The first pre-departure line, in the shop's language: the oxygen question.
+   * The caller words it; this module only writes it.
    */
   firstChecklistLine: string;
 };
@@ -90,14 +90,14 @@ export async function createSignedUpShop(
           name: signup.shopName,
           // A name that could pass for a brand or an institution is held for
           // review: its mail goes out as plain DiveDay until a human clears it
-          // (issue #2450). The shop is created and can send either way.
+          //. The shop is created and can send either way.
           nameFlaggedAt: shopNameNeedsReview(signup.shopName) ? nowDate() : null,
           slug: signup.shopSlug,
           timezone: signup.timezone,
           // **The timezone already answered these.** A shop that just said
           // `America/Cancun` was created pricing in dollars, and a Florida shop
           // — where every briefing says 60 ft — was as likely to get metres
-          // (issue #712). Derived, not assumed: the setup checklist asks the
+          //. Derived, not assumed: the setup checklist asks the
           // shop to confirm both, because a default nobody looked at is the
           // same failure with extra steps. A zone outside the curated
           // shortcuts falls back to today's defaults, unchanged.
@@ -109,7 +109,7 @@ export async function createSignedUpShop(
           isDemo: false,
           // Explicit rather than the column's DB-side `defaultNow()`: the
           // shop's creation is shown back to the owner, so it has to be the
-          // same clock every other render uses (src/lib/clock.ts), the one
+          // same clock every other render uses (src/lib/time/clock.ts), the one
           // frozen instant under the e2e/visual harness.
           createdAt: nowDate(),
         })

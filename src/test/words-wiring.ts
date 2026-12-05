@@ -12,7 +12,7 @@ import {
   type SendDueRecapsOptions,
   sendDueRecaps as sendDueRecapsWith,
   sendTripRecaps as sendTripRecapsWith,
-} from "@/features/after-the-dive/recap/store";
+} from "@/features/after-the-dive/recap/recap-send.store";
 import { declinedSizeNote } from "@/i18n/import-notes";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 

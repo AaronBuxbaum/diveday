@@ -6,13 +6,13 @@
  * `rollCallCheckpoints` allows up to five dives on a course session, so this
  * answers for two to six checkpoints, five to nine columns.
  *
- * **The log is a sheet** (issue #2745): what an owner reviews on screen is the
+ * **The log is a sheet**: what an owner reviews on screen is the
  * page that comes out, so the tables have the sheet's width and no scroll
  * floor, and a checkpoint takes the same share on both.
  *
  * Two-branch picks rather than arithmetic, because a computed `w-[${n}%]`
  * typechecks, lints and renders with no width at all: Tailwind's scanner never
- * sees the class (issue #1052).
+ * sees the class.
  */
 
 /**

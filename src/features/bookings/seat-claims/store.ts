@@ -1,22 +1,22 @@
 import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { type AboardHold, heldAtTheDoor } from "@/db/aboard-at-sea";
-import { seatCheckedIn, standingArrivalStatus } from "@/db/arrival-provenance";
+import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
+import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
   type IssuedCapability,
   mintBookingCapabilities,
   revokeBookingCapabilities,
   staleClaimSeat,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
-import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings";
+} from "@/db/bookings/booking-capabilities";
+import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { nextOfflineGeneration } from "@/db/offline-generation";
-import { recordTripActivity } from "@/db/operations";
-import { createPerson, findOrCreatePerson } from "@/db/people";
-import { storedPhone } from "@/db/person-phone";
-import { isUniqueConstraintViolation } from "@/db/query-helpers";
-import { getBookingReadiness } from "@/db/readiness";
+import { createPerson, findOrCreatePerson } from "@/db/people/people";
+import { storedPhone } from "@/db/people/person-phone";
+import { recordTripActivity } from "@/db/platform/operations";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookingPayments,
   bookings,
@@ -30,27 +30,27 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
-import { confirmClaimedSeat } from "@/db/waiver-issue";
-import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
-import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers-completion";
-import { openWaiverInThread } from "@/db/waivers-requests";
-import { trackEvent } from "@/lib/analytics";
-import { asLevelCard } from "@/lib/card-ledger";
-import { nowDate } from "@/lib/clock";
-import { seatListPriceCents } from "@/lib/deposits";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { seatName } from "@/lib/held-seat";
-import { log } from "@/lib/log";
-import { seatIsHeld } from "@/lib/no-show";
-import type { ParticipantType } from "@/lib/participant-types";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { personNamesMatch } from "@/lib/person-name";
-import { hasArrived } from "@/lib/presence";
-import { hasVerifiedCertificationAtLeast } from "@/lib/readiness";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
-import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers";
+import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
+import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
+import { openWaiverInThread } from "@/db/waivers/waivers-requests";
+import { seatIsHeld } from "@/lib/boarding/no-show";
+import { hasArrived } from "@/lib/boarding/presence";
+import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
+import { seatName } from "@/lib/bookings/held-seat";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import { asLevelCard } from "@/lib/certifications/card-ledger";
+import { seatListPriceCents } from "@/lib/money/deposits";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { personNamesMatch } from "@/lib/people/person-name";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
+import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers/waivers";
 
 /**
  * Seat claims (docs ADR 20260804-seat-claim-links): one organizer books a
@@ -161,8 +161,8 @@ export async function getClaimPageData(
  * holds the seat now is not, and nothing about any person is read.
  *
  * Like `/ready`'s, this attribution lasts until the row is pruned, 90 days
- * past its `expires_at` (`booking_capabilities` in `src/features/records/retention/rules.ts`,
- * issue #1726); docs/engineering/capability-telemetry-runbook.md assesses an
+ * past its `expires_at` (`booking_capabilities` in `src/features/records/retention/rules.ts`);
+ * docs/engineering/capability-telemetry-runbook.md assesses an
  * exposed URL.
  */
 export type DeadClaimShop = Pick<Shop, "name" | "contactEmail" | "contactPhone" | "defaultLocale">;
@@ -217,7 +217,7 @@ function deadClaimCause(
 /**
  * A party seat the desk has already checked in is not claimed out from under
  * the person standing at the counter: a claim re-points the seat at the
- * claimant, and the sighting would move with it (issue #2702). Read from the
+ * claimant, and the sighting would move with it. Read from the
  * arrival trail, because the seat's own status says nothing about arrival.
  */
 async function seatSeenAtDesk(
@@ -287,7 +287,7 @@ export type ClaimSeatResult =
  *
  * Identity semantics follow the public booking form exactly (H-20260724-one-person-per-email): an email
  * match under the name on file reuses that person row, and another name on
- * that address is another diver on a shared inbox (Aaron 2026-11-06), who gets
+ * that address is another diver on a shared inbox, who gets
  * a record of their own holding no address — a claimant can never inherit
  * someone else's verified evidence by typing their email, and is never held
  * for the desk to confirm either.
@@ -407,7 +407,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   // (and violate bookings_trip_person_unique). The organizer's other seats
   // stay untouched — this refusal is about the claimant, not the party.
   // It runs after every gate, so a gate refusal does not depend on whether
-  // the typed email holds a seat here (issue #2288).
+  // the typed email holds a seat here.
   if (existing && existing.id !== booking.personId) {
     const [clash] = await tx
       .select({ id: bookings.id })
@@ -557,7 +557,7 @@ export async function settleClaimedSeat(
   }
   try {
     // The claimant's confirmation, to their own address, with the seat's
-    // release as its Sign step when one is owed (issue #2743).
+    // release as its Sign step when one is owed.
     await confirmClaimedSeat(db, outcome.shopId, outcome.bookingId);
   } catch (error) {
     log("seat_claim.confirmation_failed", "error", {
@@ -612,7 +612,7 @@ export type PartySeatClaim = {
   waiverSigned: boolean;
   /**
    * What the seat is (ADR 20261007-participant-types), so the lead's money
-   * line can price each unclaimed seat by its own fare (fourth UX review, item 5).
+   * line can price each unclaimed seat by its own fare.
    */
   participantType: ParticipantType;
   /**
@@ -645,7 +645,7 @@ export type PartySeatClaim = {
    */
   claim: IssuedCapability | null;
   /**
-   * The lead may pay for this seat online (issue #2474): unclaimed, priced and
+   * The lead may pay for this seat online: unclaimed, priced and
    * not yet settled. A fact about the seat only; whether the page may charge
    * at all (a connected shop, a lead the page trusts) is `canPayPartySeats`.
    */
@@ -662,7 +662,7 @@ const partyLead = alias(bookings, "party_lead");
  * /ready) — this function only ever walks seats whose
  * `party_lead_booking_id` equals that lead within the same shop, so no other
  * booking is reachable however it is called. Each seat's link is its one live
- * `claim` row's, computed again on every render (issue #2711), so a reload
+ * `claim` row's, computed again on every render, so a reload
  * writes nothing and shows the same links.
  *
  * After departure the links stop being mintable on purpose (`claimableNow`
@@ -670,7 +670,7 @@ const partyLead = alias(bookings, "party_lead");
  * nobody claimed before the boat left is the organizer's exactly as today.
  *
  * **Ordered seat time, then the seat's name, then the booking id** — the clause
- * `getTripRoster` states in full (issue #1753). This reader is the one on that
+ * `getTripRoster` states in full. This reader is the one on that
  * list where **production reaches the tie**, not only a test: every row here
  * belongs to *one party*, and `createBookingParty` writes the whole party in a
  * single transaction with `createBooking` stamping `nowDate()` per seat, at
@@ -789,7 +789,7 @@ export async function issuePartySeatClaims(
       })
     : new Map<string, AboardHold>();
   // Every unclaimed seat's link in a fixed number of statements, not one
-  // round trip per seat (#2488): a party of six costs the same as a party of one.
+  // round trip per seat: a party of six costs the same as a party of one.
   const claimable = rows.filter((row) => claimableNow(row.booking, row.trip, now));
   // The lead's signing context (H-20261014-parent-signs-minor-release) only when a seat was declared "Under
   // 18", and beside the mint rather than before it: neither needs the other's
@@ -828,7 +828,7 @@ export async function issuePartySeatClaims(
       differentDeparture: row.booking.tripId !== row.leadTripId,
       seatHeld: seatIsHeld(row.booking.status),
       // A held seat goes by the name it was booked under: the matched
-      // record's name would tell whoever typed the email whose it is (#2125).
+      // record's name would tell whoever typed the email whose it is.
       seatName: seatName(row.person.fullName, row.booking),
       claimed: row.booking.claimedAt !== null,
       // "Signed" is the sign-once question, not the record's status: a
@@ -838,7 +838,7 @@ export async function issuePartySeatClaims(
         ? isCompletedWaiverCurrent(
             row.waiver,
             row.generation === null ? null : Number(row.generation),
-            // The roster's instant for this seat (issue #2611): a release that
+            // The roster's instant for this seat: a release that
             // runs out before the trip is one the diver signs again.
             waiverClockInstant({ now, startsAt: row.trip.startsAt, endsAt: row.trip.endsAt }),
           )
@@ -868,7 +868,7 @@ export async function issuePartySeatClaims(
  * The seat's half of "may the lead sign this release as its parent?":
  *
  * - unclaimed (a claimed seat is its claimant's, who signs from their own link)
- * - declared "Under 18" by the booker, not held on identity (#2125), and still
+ * - declared "Under 18" by the booker, not held on identity, and still
  *   claimable (before the boat leaves)
  * - **a person this booking made**: no email of their own, or only the lead's.
  *   A seat typed with somebody's real name and email lands on that person's
@@ -925,8 +925,8 @@ async function leadSigningContext(
 
 /**
  * Whether the seat's person is one this booking made, read from the record:
- * stamped at creation with this booking (`people.created_by_booking_id`,
- * issue #2665), no other booking under any status, and no release filed
+ * stamped at creation with this booking (`people.created_by_booking_id`), no other booking under
+ * any status, and no release filed
  * anywhere but this seat. A name-only seat always inserts a fresh person
  * stamped with its booking, so this holds for every seat the door is meant
  * for; a diver the shop knew before (a walk-in with no address, a record a
@@ -1086,7 +1086,7 @@ async function minorSeatForLead(
  * rather than trusted from the form.
  *
  * Opens the seat's own booking-scoped release for signing in the lead's
- * thread (issue #2743): kept when it is live on the current terms, fresh
+ * thread: kept when it is live on the current terms, fresh
  * otherwise, and no waiver link is handed to anyone. The page that signs it,
  * `/ready/<lead token>/party/<seat>/waiver`, reaches the record only through
  * `partySeatWaiverKey`. It asks for the guardian's card beside the diver's
@@ -1113,8 +1113,8 @@ export async function openMinorSeatWaiver(
 }
 
 /**
- * **The lead's key to a child's release, on the lead's own link** (issue
- * #2743). For a caller that has verified the lead's `readiness` capability
+ * **The lead's key to a child's release, on the lead's own link**. For a caller that has verified
+ * the lead's `readiness` capability
  * for `leadBookingId`: the seat's current release (`threadWaiverKey`), only
  * while the panel's door on that seat is open, re-read on every render and
  * every act. `sign` while a release is owed and the parent may sign it;

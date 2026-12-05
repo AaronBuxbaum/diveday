@@ -27,8 +27,8 @@ precisely the layer a crafted POST skips.
 
 Invoicing joins the H-20260724-staff-role-reach owner/manager family.
 
-- `canManageOrders` in `src/lib/authz.ts` (owner, manager — the shared `isOwnerOrManager`), with the
-  live DB-checked companion `canPersonManageOrders` in `src/db/authz.ts`. A new predicate rather
+- `canManageOrders` in `src/lib/accounts/authz.ts` (owner, manager — the shared `isOwnerOrManager`), with the
+  live DB-checked companion `canPersonManageOrders` in `src/db/accounts/authz.ts`. A new predicate rather
   than reusing `canRefund` or `canManagePaymentSettings`: the roles admitted are identical today,
   but the surfaces are not, and a predicate named for the surface it guards is what makes a later
   divergence a one-line change instead of an archaeology exercise.
@@ -36,7 +36,7 @@ Invoicing joins the H-20260724-staff-role-reach owner/manager family.
   1. `orders/new/page.tsx` redirects a denied viewer to the Orders index with `?notice=not_authorized`;
   2. `createOrderAction`, now an exported action in a sibling `actions.ts`, re-checks live roles and
      refuses the same way;
-  3. `createOrder` (`src/db/orders.ts`) re-runs the check itself against `input.createdByPersonId`,
+  3. `createOrder` (`src/db/money/orders/create.ts`) re-runs the check itself against `input.createdByPersonId`,
      answering authorization before it reads anything else and returning a new
      `not_authorized` outcome. An invoice that has left for a real customer is not something a later
      apology recalls — the same reason `anonymizeDiver` keeps a gate inside its own transaction.
@@ -79,7 +79,7 @@ refusal already had.
 - `CreateOrderOutcome` gains a `not_authorized` reason. Callers that surface reasons to staff should
   route it to the same landing the gate uses.
 - `createOrder`'s `createdByPersonId` must be a real, active staff member of the shop with the role —
-  `src/db/orders.test.ts` fixtures now bill *from* the seeded owner rather than from the diver being
+  `src/db/money/orders.test.ts` fixtures now bill *from* the seeded owner rather than from the diver being
   billed, which is what they did when nothing checked.
 - `src/app/shop/[shopSlug]/orders/new/actions.ts` + `actions.authz.test.ts` make the gate testable
   without the page; `e2e/invoicing.spec.ts`'s captain case is now the refusal.

@@ -3,15 +3,15 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
-import type { DateInterestRow, DepartureOnTheBoard } from "@/db/interest-dates";
+import type { DateInterestRow, DepartureOnTheBoard } from "@/db/bookings/interest-dates";
 import { summarizeRequestDay } from "@/features/bookings/requests-page";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CalendarDate } from "@/lib/calendar-date";
-import type { DateRequestEntry } from "@/lib/date-requests";
-import { formatTime } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
-import { whoWantsInHref } from "@/lib/trip-clock";
-import { WEEK_PARAM, weekStartOf } from "@/lib/week-board";
+import type { DateRequestEntry } from "@/lib/bookings/date-requests";
+import { WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-board";
+import { shopPath } from "@/lib/platform/staff-notices";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { formatTime } from "@/lib/time/format";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 
 /** A comparison of recorded facts, never a promise that a party can board. */
 export function RequestDayPlan({

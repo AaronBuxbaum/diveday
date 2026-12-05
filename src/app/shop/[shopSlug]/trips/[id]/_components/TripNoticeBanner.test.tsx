@@ -2,8 +2,8 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
-import { signTripAdmissionGate } from "@/lib/trip-admission-gate";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import { signTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
 import { levelShort } from "@/test/admission-refusals";
 import { resolveTripNotice, TripNoticeBanner, type TripNoticeInput } from "./TripNoticeBanner";
 
@@ -204,10 +204,10 @@ describe("resolveTripNotice", () => {
   /**
    * The two trip doors (`SEAT_SURFACES["trip-guests"]` and `["new-booking"]`)
    * land a held seat here — a booking attached to an existing diver on a guess,
-   * which the boarding gate refuses until someone confirms it (H-20260724-one-person-per-email, issue
-   * #1556). It used to land as the plain `diver-added`, so the staffer learned
-   * the seat was held on the next tap, at the check-in queue
-   * (`dive-domain-expert`, 2026-09-11). Distinct words, and a tone that is not
+   * which the boarding gate refuses until someone confirms it (H-20260724-one-person-per-email). It
+   * used to land as the plain `diver-added`, so the staffer learned
+   * the seat was held on the next tap, at the check-in queue.
+   * Distinct words, and a tone that is not
    * "you can walk away".
    */
   it("says a held seat is held, beside the form that seated it", () => {
@@ -254,7 +254,7 @@ describe("a reinstatement refused for the yard (issue #4027)", () => {
     expect(resolve("reinstate-boat-out-of-service", { on: "2031-01-11" })).toEqual({
       form: "lifecycle",
       tone: "danger",
-      // One date is one unit, bound by U+00A0 (src/lib/date-parts.ts).
+      // One date is one unit, bound by U+00A0 (src/lib/time/date-parts.ts).
       text: "Still canceled: its boat is in the yard on Jan 11, 2031. Move the trip or pick another boat first.",
     });
   });

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { and, eq, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { addDiverNote } from "@/db/operations";
 import {
   assertDiverBookingRead,
   assertDiverExportColumn,
@@ -10,7 +9,8 @@ import {
   PERSON_COLUMNS,
   type PersonColumn,
   personColumnKey,
-} from "@/db/person-columns";
+} from "@/db/people/person-columns";
+import { addDiverNote } from "@/db/platform/operations";
 import * as schema from "@/db/schema";
 import {
   bookings,
@@ -86,7 +86,7 @@ function readListPersonColumns(): string[] {
 }
 
 /**
- * The registry's `export` column (`./person-columns`, issue #2724) against the
+ * The registry's `export` column (`./person-columns`) against the
  * diver's own bundle (`loadDiverExportBundleInput`, ADR
  * 20260824-diver-record-export). Each person column says whether that bundle
  * reads a diver's rows by it as theirs, and these hold the claim to the code
@@ -245,7 +245,7 @@ describe("the registry's export fates", () => {
   });
 
   /**
-   * Aaron, 2026-11-05 (#3881): a staffer who asks for their own data gets
+   * Aaron, 2026-11-05: a staffer who asks for their own data gets
    * their pro cards and their roles, and the cards of a colleague stay out.
    */
   it("carries a staffer's own credentials and roles, and nobody else's", async () => {

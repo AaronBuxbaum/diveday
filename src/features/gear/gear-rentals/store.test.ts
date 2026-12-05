@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear";
-import { paymentEntries } from "@/db/payments";
+import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear/gear";
+import { paymentEntries } from "@/db/money/payments";
 import { bookingPaymentEvents, gearReservations, orders, people, shops } from "@/db/schema/index";
-import { createTrip } from "@/db/trips-create";
+import { createTrip } from "@/db/trips/trips-create";
 import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
@@ -91,7 +91,7 @@ async function reserve(
   return outcome.reservation;
 }
 
-/** A counter rental row: held by a person, no booking (the 2026-08-25 amendment). */
+/** A counter rental row: held by a person, no booking. */
 async function counterRental(
   db: AppDb,
   input: { shopId: string; gearItemId: string; personId: string; from: string; until: string },
@@ -167,7 +167,7 @@ describe("listGearRentals", () => {
   });
 
   /**
-   * H-20261008-counter-rental-waiver-informs (issue #2346): the Rentals list says where each counter-rental
+   * H-20261008-counter-rental-waiver-informs: the Rentals list says where each counter-rental
    * holder stands with the waiver, read only for those holders and only when
    * the caller names the shop's zone. A trip holder's waiver is the
    * departure's business, said on the roster.

@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { people, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { completeWaiver } from "@/db/waivers-completion";
-import { recordMedicalEvaluation } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
-import { MAX_IMAGE_BYTES } from "@/lib/storage/limits";
+import { listStaff } from "@/db/trips/trips";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -28,9 +28,9 @@ vi.mock("@/i18n/request", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/i18n/request")>();
   return { ...actual, requestFirstHandLocale: vi.fn(async () => null) };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
@@ -39,21 +39,21 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 });
 // The storage seam, not the database: the bytes' own checks are
 // `storeMedicalClearanceDocument`'s contract, tested where it lives.
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, storeMedicalClearanceDocument: vi.fn() };
 });
-vi.mock("@/db/media-deletions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/media-deletions")>();
+vi.mock("@/db/platform/media-deletions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/media-deletions")>();
   return { ...actual, queueAndAttemptMediaDeletion: vi.fn(async () => undefined) };
 });
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } = await import(
-  "@/lib/rate-limit"
+  "@/lib/platform/rate-limit"
 );
-const { storeMedicalClearanceDocument } = await import("@/lib/storage");
-const { queueAndAttemptMediaDeletion } = await import("@/db/media-deletions");
+const { storeMedicalClearanceDocument } = await import("@/lib/platform/storage");
+const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
 const { sendDoctorFormFromReady } = await import("./waiver-actions");
 
 const STORED = "https://media.example.com/medical-clearances/abc.jpg";
@@ -65,9 +65,10 @@ afterEach(() => {
 });
 
 /**
- * **Sending the signed doctor's form from the doctor's page** (issue #2797,
- * ADR 20261024-diver-sent-doctors-form), against a real database, on the
- * diver's own thread link (issue #2743). That link is the whole authority; every refusal happens before a byte is stored,
+ * **Sending the signed doctor's form from the doctor's page** (ADR
+ * 20261024-diver-sent-doctors-form), against a real database, on the
+ * diver's own thread link. That link is the whole authority; every refusal happens before a byte is
+ * stored,
  * and a file the write refuses anyway is queued for deletion.
  */
 describe("sendDoctorFormFromReady", () => {
@@ -85,7 +86,7 @@ describe("sendDoctorFormFromReady", () => {
     });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    // The seat's own readiness link: the only door to its doctor's page (issue #2743).
+    // The seat's own readiness link: the only door to its doctor's page.
     const readiness = await issueBookingCapability(db, {
       shopId: shop.id,
       bookingId: booking.id,

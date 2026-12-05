@@ -16,7 +16,7 @@ import { bookkeeperStatusLine } from "./bookkeeper-status";
  * (security review F1), whether its inbox has confirmed yet (B1), and, when
  * whoever set it can no longer export the shop's data, that nothing is sent
  * until someone who can saves it again. When the last month's files to it
- * bounced, the line says so (issue #2798).
+ * bounced, the line says so.
  */
 export async function MonthEndSection({
   shopSlug,

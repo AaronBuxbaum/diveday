@@ -1,4 +1,4 @@
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Where a departure's blow-out is worked: the departure itself in its blow-out

@@ -1,7 +1,7 @@
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
-import { parseBrandBadges } from "@/lib/brand";
-import type { ReviewAggregate } from "@/lib/reviews";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
+import { parseBrandBadges } from "@/lib/shop-setup/brand";
 import { ShopfrontHero } from "./ShopfrontHero";
 import { ShopPhotoStrip } from "./ShopPhotoStrip";
 import { hasShopWelcomeContent } from "./ShopWelcome";

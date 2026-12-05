@@ -3,17 +3,17 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { listPackagesOnSale } from "@/db/dive-packages";
-import { createDiverPackageOrder } from "@/db/orders";
-import type { PackageGiftInput } from "@/db/package-gifts";
-import { getShopBySlug } from "@/db/shops";
+import { listPackagesOnSale } from "@/db/money/dive-packages";
+import { createDiverPackageOrder } from "@/db/money/orders";
+import type { PackageGiftInput } from "@/db/money/package-gifts";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The refusal, and what the diver typed: React resets a form after its action
@@ -53,7 +53,7 @@ const purchaseSchema = z.object({
 });
 
 /**
- * "This is a gift" (issue #4629): who the dives go to, and the shop-local date
+ * "This is a gift": who the dives go to, and the shop-local date
  * the gift email goes out. Read only when the box is ticked.
  */
 const giftSchema = z.object({
@@ -78,7 +78,7 @@ const GIFT_DAYS_AHEAD_MAX = 366;
  * Stripe's `invoice.paid` webhook then grants the dives through the same
  * `grantPackageEntitlementsForPaidOrder` a staff-raised invoice uses.
  *
- * **A gift** (issue #4629) names a recipient and a send date; the buyer still
+ * **A gift** names a recipient and a send date; the buyer still
  * pays and gets the receipt, and the dives land on the recipient's email when
  * the invoice is paid.
  */

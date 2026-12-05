@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { DoorChevron, LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import { SettledCheck } from "@/components/ui/SettledCheck";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * A new, real shop's Today is otherwise an empty work queue. This replaces
@@ -39,7 +39,7 @@ import { shopPath } from "@/lib/staff-notices";
  * hook the onboarding e2e reads to prove there is exactly one.
  *
  * The group stands until every step is done or the owner hides it
- * (desk-ops-01, #5068), whether or not a departure exists: a shop that typed a
+ * (desk-ops-01), whether or not a departure exists: a shop that typed a
  * boat at sign-up still has everything else to do. Once gone it never comes
  * back. One step outlives it: `ReleaseStillSample`.
  */
@@ -301,11 +301,11 @@ export function FirstRunChecklist({
           primary={nextStep === "profile"}
         />
         {/* **The two settings the shop never chose.** Onboarding derives both
-            from the timezone it picked (`src/lib/curated-defaults.ts`), and
+            from the timezone it picked (`src/lib/shop-setup/curated-defaults.ts`), and
             both are expensive to get wrong: `price_cents` counts the *current*
             currency's minor unit, and a depth typed under the wrong unit was
             converted on the way in. So the shop is asked to look, once, before
-            it has priced anything (issue #712). */}
+            it has priced anything. */}
         <ChecklistStep
           title={copy.unitsTitle}
           body={copy.unitsBody}
@@ -347,7 +347,7 @@ export function FirstRunChecklist({
           actionLabel={copy.releaseAction}
           primary={nextStep === "release"}
         />
-        {/* **The numbers the crew dials at sea** (fifth loop, item 3). They ride
+        {/* **The numbers the crew dials at sea**. They ride
             on every manifest, offline too, and DiveDay fills in none of them;
             asked before the first departure so no boat sails with a blank
             card. */}
@@ -390,11 +390,10 @@ export function FirstRunChecklist({
           <div className="min-w-0">
             <p className="font-medium">{copy.scheduleTitle}</p>
             <p className="mt-0.5 text-sm text-muted">{copy.scheduleBody}</p>
-            {/* The address as a short door, not a URL in prose (UX review
-                2026-10-10, item 29): the path names the page, the copy control
+            {/* The address as a short door, not a URL in prose: the path names the page, the copy control
                 beside it carries the whole address. The 44px floor overhangs
                 the line (`-my-3`), so the target costs the row no height; the
-                inner span truncates, since a flex box cannot (#2405). */}
+                inner span truncates, since a flex box cannot. */}
             <a
               href={scheduleUrl}
               target="_blank"

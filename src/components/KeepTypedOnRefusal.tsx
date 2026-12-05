@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
-import { type DraftFieldPolicy, draftableFields } from "@/lib/form-drafts";
+import { type DraftFieldPolicy, draftableFields } from "@/lib/platform/form-drafts";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { applyFormFields } from "./apply-form-fields";
 import { KEPT_PREFIX, keptTypedKey } from "./kept-typed-scope";
 
@@ -64,7 +64,7 @@ export function forgetAllKeptTyped(): void {
 }
 
 /**
- * **A refusal keeps what was typed** (fifth loop, item 14). A staff form that
+ * **A refusal keeps what was typed**. A staff form that
  * posts to a server action and is answered with a redirect comes back empty,
  * so a refused tag meant retyping the serial number and the brand beside it,
  * and a refused date meant retyping the customer's paragraph.

@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { recordTripActivity } from "@/db/operations";
+import { recordTripActivity } from "@/db/platform/operations";
 import {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,
@@ -13,19 +13,19 @@ import {
   editSeriesCadence,
   setSeriesRepeat,
   setSeriesStandingCrew,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   isValidWeekdaySet,
   MAX_INTERVAL_WEEKS,
   MIN_INTERVAL_WEEKS,
   weekdaySetFrom,
-} from "@/lib/recurrence";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+} from "@/lib/trips/recurrence";
 import { requireTripConfig } from "./trip-config";
 
 // Series-wide operations. A series is materialized as independent trips
@@ -238,7 +238,8 @@ export async function updateSeriesCadenceAction(
  * longer fires on off the public schedule. Cancels, never deletes, so each one
  * is reinstatable from its own trip page. Each goes through the blow-out
  * cascade like the run-wide cancel: its divers are told and, for a caller with
- * the refund right, refunded (issue #2453, H-20261013-cancelling-a-run-refunds, H-20261013-call-off-queues-refunds).
+ * the refund right, refunded (H-20261013-cancelling-a-run-refunds,
+ * H-20261013-call-off-queues-refunds).
  */
 export async function cancelOffCadenceSeriesAction(
   shopSlug: string,

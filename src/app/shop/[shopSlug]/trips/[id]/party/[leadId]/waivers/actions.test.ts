@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
 }));
-vi.mock("@/lib/notifications/app-url", () => ({ publicAppUrl: () => "https://diveday.test" }));
+vi.mock("@/lib/messages/notifications/app-url", () => ({
+  publicAppUrl: () => "https://diveday.test",
+}));
 vi.mock("@/features/waivers/party-waiver-queue", () => ({
   issuePartyWaiver: vi.fn(),
 }));
@@ -43,7 +45,7 @@ describe("party waiver QR action", () => {
     expect(await issuePartyWaiverQrAction("shop", tripId, leadId, "invalid")).toEqual({
       ok: false,
     });
-    // A minor's code waits on the desk; only a literal `true` says a guardian is here (#3986).
+    // A minor's code waits on the desk; only a literal `true` says a guardian is here.
     vi.mocked(issuePartyWaiver).mockResolvedValue({ guardianCheck: true } as never);
     expect(await issuePartyWaiverQrAction("shop", tripId, leadId, bookingId)).toEqual({
       ok: false,

@@ -10,7 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
-import { getAccountSecurityPage } from "@/db/account-security";
+import { getAccountSecurityPage } from "@/db/accounts/account-security";
 import {
   isCurrentAccountSession,
   sessionDeviceLabel,
@@ -24,11 +24,11 @@ import {
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz, formatRelativeDay } from "@/lib/format";
-import { openSecret, secretKeyFromEnvironment } from "@/lib/secret-box";
-import { STAFF_DESTINATION_LABEL_KEYS, staffDestination } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { openSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import { STAFF_DESTINATION_LABEL_KEYS, staffDestination } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz, formatRelativeDay } from "@/lib/time/format";
 import { staffPageClass } from "../../_components/staff-page";
 import { AccountSessionsList } from "./_components/AccountSessionsList";
 import { FactorManagementSection } from "./_components/FactorManagementSection";
@@ -49,7 +49,7 @@ import {
 export const instant = true;
 
 /**
- * Static, like every other page under `/shop/**` (issue 1569).
+ * Static, like every other page under `/shop/**`.
  *
  * This was the tree's one staff `generateMetadata`, and it resolved the shop
  * **by the URL slug** to negotiate a locale for the title — a read of a tenant
@@ -185,7 +185,7 @@ export default async function SecurityPage({
       <FlashParams params={["notice"]} />
       <ShopPageHeader
         title={t("settings.security.title")}
-        // **The account's other two pages** (visual review 2026-10-24, A42):
+        // **The account's other two pages**:
         // the identity menu's one "Account settings" row lands here, so the
         // reader's calendar feed and email are a tap away from it.
         meta={

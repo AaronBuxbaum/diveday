@@ -6,8 +6,8 @@ import {
   drainExpiredClaudeCallContent,
   drainExpiredDietaryNotes,
 } from "@/features/records/retention";
-import { errorClassToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
+import { errorClassToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
 
 /** 45 seconds of batch admission leaves room for an in-flight batch and reporting. */
 export const maxDuration = 60;

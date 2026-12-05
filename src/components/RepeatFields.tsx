@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
-import { calendarDateWeekday, isValidCalendarDate } from "@/lib/calendar-date";
+import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 export type RepeatFieldsCopy = {
   howOftenLabel: string;
@@ -27,7 +27,7 @@ export type RepeatFieldsCopy = {
   weekdayNames: string[];
 };
 
-/** Sunday-first day numbers, matching `src/lib/recurrence.ts`'s bit order. */
+/** Sunday-first day numbers, matching `src/lib/trips/recurrence.ts`'s bit order. */
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /**

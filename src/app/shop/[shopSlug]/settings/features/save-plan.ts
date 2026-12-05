@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { FeaturesPageWrite, ShopSwitches } from "@/db/shops";
+import type { FeaturesPageWrite, ShopSwitches } from "@/db/shop-setup/shops";
 import { allValues, checkbox, formValue, readForm } from "@/features/platform/form-parse";
-import { REPLY_NOTES_MAX_LENGTH } from "@/lib/assists/inbox";
-import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
+import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
+import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import {
   FEATURE_ROWS,
   type FeatureRowGate,
@@ -54,8 +54,8 @@ export type FeatureSavePlan =
   | { kind: "write"; switches: FeaturesPageWrite };
 
 /**
- * **What one Save of the Features page writes** (issue #2814, Aaron
- * 2026-10-23). The page posts every row it drew in `rows`; a row it did not
+ * **What one Save of the Features page writes**. The page posts every row it drew in `rows`; a row
+ * it did not
  * draw is absent from the post, and an absent checkbox only means "off" for a
  * row that was drawn. So a row is written only when the post lists it **and**
  * the reader passes its gate today; every other column is left exactly as it

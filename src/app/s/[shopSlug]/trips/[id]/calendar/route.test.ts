@@ -5,7 +5,7 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **The diver's `.ics`, as a living anchor for the day** (issue #1165, D05).
+ * **The diver's `.ics`, as a living anchor for the day**.
  *
  * Two of the three assertions here are about the file being *right about where
  * and when*, which is the only thing a calendar entry is for. The third is the
@@ -32,7 +32,7 @@ vi.mock("@/i18n/request", async () => {
 
 const { getDb } = await import("@/db/client");
 const { GET } = await import("./route");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 const { courses, shops, trips, tripScheduleDays } = await import("@/db/schema");
 const { eq } = await import("drizzle-orm");
 

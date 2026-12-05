@@ -9,14 +9,14 @@ import {
   resetManifestRereadBudget,
 } from "@/components/manifest-stale-generation";
 import { fill, pluralForm } from "@/i18n/fill";
-import { requestBackgroundFlush } from "@/lib/background-flush";
+import { requestBackgroundFlush } from "@/lib/boarding/background-flush";
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
   primeOfflineManifestShell,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   claimOfflineManifestSnapshot,
   fetchOfflineManifestIdentity,
@@ -26,7 +26,7 @@ import {
   type OfflineManifestPayload,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { useOfflineManifestSaved } from "./use-offline-manifest-saved";
 
 // Fallback only — see ADR 20260726-manifest-push-refresh. The SSE
@@ -64,8 +64,8 @@ function reconcileFailureMessage(error: unknown, copy: OfflineManifestSyncCopy):
   return copy.reconcileErrorFallback;
 }
 
-/** Forget which reads this tab saved (a test starting clean). */
-export function forgetSavedOfflineReads() {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests() {
   savedReads.clear();
 }
 
@@ -346,7 +346,7 @@ export function useOfflineManifestSync(
           setSaved(existing, savedAtStart);
           return;
         }
-        // The page issues no snapshot (issue #4391): trade the epoch and
+        // The page issues no snapshot: trade the epoch and
         // revision its rows were read at for one now. An erasure or another
         // copy since then means those rows are older than the server holds
         // (they may name an erased diver or miss a newly seated one), so they

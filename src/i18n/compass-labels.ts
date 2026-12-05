@@ -1,4 +1,4 @@
-import type { CardinalDirection } from "@/lib/marine-forecast";
+import type { CardinalDirection } from "@/lib/sites/marine-forecast";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

@@ -1,4 +1,4 @@
-import { hasReturned } from "@/lib/trips";
+import { hasReturned } from "@/lib/trips/trips";
 
 type BoatDeparture = {
   id: string;

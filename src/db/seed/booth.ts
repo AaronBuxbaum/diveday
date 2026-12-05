@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt } from "drizzle-orm";
-import { seatCheckedIn } from "@/db/arrival-provenance";
-import { levelCardLevel } from "@/db/card-columns";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
 import {
   boats,
   bookingPaymentEvents,
@@ -32,11 +32,11 @@ import {
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { shopDayBounds, utcToWallTime } from "@/lib/zoned";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";
 import { CAPTAIN_NAME, LEAD_INSTRUCTOR_NAME, OWNER_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
@@ -45,8 +45,8 @@ import { freeHull } from "./hulls";
 import { DEMO_WEEKLY_RUN_TITLE } from "./weekly-run";
 
 /**
- * **What a booth visitor is shown in five minutes** (market sheet 2026-10-22,
- * item 4): six facts the demo's features need before they say anything, and
+ * **What a booth visitor is shown in five minutes** (market sheet 2026-10-22): six facts the demo's
+ * features need before they say anything, and
  * nothing beyond them.
  *
  * 1. A regular three dives into a five-dive card, the other two spent on
@@ -605,7 +605,7 @@ const SHOP_CERTIFIED_HULL = "Mantis I";
  * one of them a Deep dive past 18 m. The demo cannot establish the actual
  * underwater groups and agency-specific conditions that would permit its
  * students to dive at a Deep-gated site, so it keeps the Rescue story until
- * those facts can be recorded (dive-domain review of the demo reseed, item 4).
+ * those facts can be recorded (dive-domain review of the demo reseed).
  */
 const SHOP_CERTIFIED_DIVES: readonly {
   title: string;
@@ -840,7 +840,7 @@ async function seedShopCertified(
     });
   }
 
-  // The instructor's head count (visual triage of PR #2918, item 1c): both
+  // The instructor's head count (item 1c): both
   // students and herself counted aboard at the dock on the first morning, and
   // back aboard a few minutes after each session's exit. Without it the
   // Safety tab listed a hull that sailed with nobody counted.

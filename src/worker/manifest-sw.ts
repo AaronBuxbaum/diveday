@@ -1,6 +1,5 @@
 /// <reference lib="webworker" />
-import { MANIFEST_SYNC_TAG } from "@/lib/background-flush";
-import { nowMs } from "@/lib/clock";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -8,7 +7,7 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   fetchOfflineManifestIdentity,
   OFFLINE_FALLBACK_PARAM,
@@ -20,8 +19,9 @@ import {
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
   offlineNetworkWorkCount,
-} from "@/lib/offline-manifests";
-import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 import { cacheOfflineShell as cacheShell } from "./offline-shell-cache";
 import {
   beginReadyPageRequest,
@@ -51,7 +51,7 @@ import {
  * returns (`sync`, below). Neither was possible before; the worker could only
  * show a notification and hope somebody opened the app.
  *
- * Bump `OFFLINE_MANIFEST_SHELL_VERSION` in src/lib/offline-manifests.ts when a
+ * Bump `OFFLINE_MANIFEST_SHELL_VERSION` in src/lib/boarding/offline-manifests.ts when a
  * deploy changes this shell. The cache key and the version sent to pages both
  * derive from that one value, while encrypted manifest records keep their own
  * independent version.
@@ -88,7 +88,7 @@ const LIVE_MANIFEST_PATTERN = /^\/shop\/[^/]+\/trips\/([^/]+)\/manifest(?:\/.*)?
 // The counter, and only the counter — the second authenticated page this shell
 // backs up (ADR 20260907-the-counter-survives-offline). The counter is a
 // departure's Trip page, whose roster carries the desk's taps once arrivals
-// open (owner, 2026-10-05), so a staffer who reloads it with no signal lands on
+// open, so a staffer who reloads it with no signal lands on
 // the saved copy of that departure rather than the browser's offline error;
 // the departure is the path segment, so the redirect carries it across as
 // `?trip=`. The tab itself and nothing under it: the walk-in flow beneath this
@@ -108,7 +108,7 @@ const NAVIGATION_TIMEOUT_MS = 4_000;
 
 /**
  * How long a push waits on the roll-call flush and the board refresh before
- * it shows the captain's notification anyway (issue #2981). The same four
+ * it shows the captain's notification anyway. The same four
  * seconds as a navigation: a push event a browser lets run for well under a
  * minute, and an alert that comes late is worth more than one that never does.
  */
@@ -314,7 +314,7 @@ self.addEventListener("message", (event) => {
     // quota, a dropped fetch) and the caller needs to know.
     const port = event.ports[0];
     // The diver's `/ready/` registration keeps their page and nothing else, as
-    // its install already does (issue #2693): no staff shell from there.
+    // its install already does: no staff shell from there.
     if (inReadyScope()) {
       port?.postMessage({ ok: false });
       return;
@@ -484,7 +484,7 @@ self.addEventListener("push", (event) => {
       // stayed exactly as stale as it was.
       //
       // **Both halves race a deadline, the notification never waits past it**
-      // (issue #2981). On a dead link a fetch neither answers nor fails, and a
+      //. On a dead link a fetch neither answers nor fails, and a
       // notification queued behind it never showed: the captain got no alert
       // at all. The work is not dropped at the deadline; it runs on behind
       // the notification, and this event waits for it below.
@@ -580,7 +580,7 @@ async function flushPendingRollCall(): Promise<void> {
   // anything is submitted — the same rule and the same reason
   // `OfflineManifestView.reconcileList` applies on the page side, and it
   // belongs here at least as much, because here there is nobody to tell when
-  // it goes wrong (security review, 2026-08-06).
+  // it goes wrong.
   //
   // A shop can still change between this identity read and the sync request.
   // Pass the verified slug as a comparison fence; the route checks it against
@@ -680,7 +680,7 @@ self.addEventListener("fetch", (event) => {
     if (url.searchParams.has("cancelled")) {
       // The diver just cancelled this seat (`cancelMyBookingAction`): the copy
       // goes with it (security review of layer 8, D2), **before** the network
-      // is asked, and this load never falls back to it (issue #2979). A slow
+      // is asked, and this load never falls back to it. A slow
       // answer is waited for and a failed one is the browser's own offline
       // error: the pre-cancel page, links and all, is never what a cancel
       // lands on.

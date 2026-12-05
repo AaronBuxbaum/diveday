@@ -1,10 +1,10 @@
 "use server";
 
-import { requireActiveStaffId } from "@/db/authz";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { draftReplyToMessage } from "@/features/ai/inbox-assists";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /** Draft only: no booking, saved request or message is created. */
 export async function draftInboxResponseAction(rawMessageId: string): Promise<string | null> {

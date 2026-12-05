@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { importGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "@/db/dive-sites";
 import { diveSites, shops } from "@/db/schema";
-import { getShopById, setShopDepthUnit } from "@/db/shops";
-import { briefingInUnit } from "@/lib/site-prose-units";
+import { getShopById, setShopDepthUnit } from "@/db/shop-setup/shops";
+import { importGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "@/db/sites/dive-sites";
+import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -22,8 +22,8 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/dive-sites", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/dive-sites")>();
+vi.mock("@/db/sites/dive-sites", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/sites/dive-sites")>();
   return {
     ...actual,
     convertImportedSiteProseToUnit: vi.fn(actual.convertImportedSiteProseToUnit),
@@ -97,7 +97,7 @@ describe("teen buddy policy", () => {
 });
 
 /**
- * **A depth-unit switch carries the catalog's words with it** (issue #2683), as
+ * **A depth-unit switch carries the catalog's words with it**, as
  * the settings action sees it: one transaction, one tenant, one authorization.
  */
 describe("saving the depth unit and the catalog prose", () => {
@@ -126,7 +126,7 @@ describe("saving the depth unit and the catalog prose", () => {
     await setShopDepthUnit(db, shop.id, "meters");
     try {
       const site = await importedSiteInMeters(shop.id);
-      const { convertImportedSiteProseToUnit } = await import("@/db/dive-sites");
+      const { convertImportedSiteProseToUnit } = await import("@/db/sites/dive-sites");
       vi.mocked(convertImportedSiteProseToUnit).mockRejectedValueOnce(new Error("boom"));
 
       await expect(saveUnitsAction(unitsForm({}))).rejects.toThrow("boom");

@@ -1,7 +1,7 @@
 import type { FormDraftProps } from "@/components/FormDraft";
 import type { FormDraft } from "@/features/platform/form-drafts";
-import type { DiveDaySession } from "@/lib/auth";
-import { formatTime } from "@/lib/format";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { formatTime } from "@/lib/time/format";
 import { discardFormDraftAction, saveFormDraftAction } from "./form-drafts";
 
 /** Keep the form's client state and both mutation capabilities on one identity. */

@@ -1,14 +1,14 @@
 /**
- * **The booking an order was raised for, as the order page names it** (third
- * UX review, item 32). A deposit order read "Trip deposit (Deposit) $54.00"
+ * **The booking an order was raised for, as the order page names it**. A deposit order read "Trip
+ * deposit (Deposit) $54.00"
  * and nothing else: which departure, on what date, and what the seat still
  * owes were on the new-order form and lost once it was sent. This is the one
  * read that puts them back on the order.
  */
 import { and, eq } from "drizzle-orm";
+import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
 import { bookingPayments, bookings, courses, trips } from "@/db/schema/index";
-import { seatBalanceOwedCentsFromJoinedRow } from "@/db/seat-balance";
 
 export type OrderBookingContext = {
   bookingId: string;

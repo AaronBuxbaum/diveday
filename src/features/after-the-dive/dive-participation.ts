@@ -1,12 +1,15 @@
 import { and, desc, eq } from "drizzle-orm";
-import { requireActiveStaffId } from "@/db/authz";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, diveParticipationNotes, trips } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { type DiveParticipation, isDiveParticipation } from "@/lib/dive-participation";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  type DiveParticipation,
+  isDiveParticipation,
+} from "@/lib/after-the-dive/dive-participation";
 
 /**
- * **Dive participation notes** (issue #4307): the crew saying one diver dived,
+ * **Dive participation notes**: the crew saying one diver dived,
  * sat out, or is unknown for one dive. Append-only; the newest row per
  * (booking, dive) is the note, and no row reads as `unknown`. Informs only:
  * nothing here reads or writes the roll call, readiness, a medical hold or

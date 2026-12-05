@@ -1,6 +1,6 @@
 // The default `node` environment: these tests exercise the service worker without a DOM.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READY_CACHE_NAME, readyCopyKey, readyPathHash } from "@/lib/ready-offline";
+import { READY_CACHE_NAME, readyCopyKey, readyPathHash } from "@/lib/boarding/ready-offline";
 import { forgetReadyPage, readyPageFallback, saveReadyPage } from "./ready-page-cache";
 import { DAY_MS, NOW, page, snapshotOf, stubSnapshotReply } from "./ready-test-support";
 

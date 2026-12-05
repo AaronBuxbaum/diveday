@@ -2,16 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { AppDb } from "@/db/client";
 import { claudeUsage } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   setShopCrewScheduleEnabled,
   setShopDivingOptions,
   setShopFeature,
-} from "@/db/shops.test-support";
+} from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import type { Role } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn, inputNamesIn } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
@@ -25,11 +25,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const FeaturesPage = (await import("./page")).default;

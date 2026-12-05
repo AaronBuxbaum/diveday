@@ -5,8 +5,8 @@ import { filesUnder } from "./files-under.mjs";
 
 /**
  * Every `openGraph` block under `src/app` spreads the site-level fields —
- * `openGraphSite` from `src/lib/site-metadata.ts`, or `sharedLinkCard` from
- * `src/lib/marketing.ts`, which is that constant plus the shared card image.
+ * `openGraphSite` from `src/lib/public-site/site-metadata.ts`, or `sharedLinkCard` from
+ * `src/lib/public-site/marketing.ts`, which is that constant plus the shared card image.
  *
  * Why this is machine-checked rather than reviewed: Next merges `metadata`
  * shallowly, so a page-level `openGraph` object **replaces** the root layout's
@@ -128,7 +128,7 @@ async function main() {
       `openGraph blocks that drop the site-level fields:\n${violations.map((v) => `- ${v}`).join("\n")}`,
     );
     console.error(
-      "Spread `openGraphSite` (src/lib/site-metadata.ts) into each one, or `sharedLinkCard` (src/lib/marketing.ts) when the page also wants the shared link-card image.",
+      "Spread `openGraphSite` (src/lib/public-site/site-metadata.ts) into each one, or `sharedLinkCard` (src/lib/public-site/marketing.ts) when the page also wants the shared link-card image.",
     );
     console.error(
       `Next merges metadata shallowly: a page-level openGraph block replaces the root layout's rather than merging into it, so og:site_name and og:type vanish the moment a page states its own unfurl words — and the failure only ever shows up in someone else's chat window. A route that genuinely must not name the site says \`${ACKNOWLEDGEMENT}: <why>\`.`,

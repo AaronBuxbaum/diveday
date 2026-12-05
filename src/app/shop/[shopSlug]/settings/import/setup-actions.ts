@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
@@ -10,7 +10,7 @@ import {
   dismissSetupLine,
   readWebsiteForSetup,
 } from "@/features/shop-setup/website-setup";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 const siteForm = z.object({ site: z.string().max(500).default("") });
 const lineForm = z.object({ key: z.string().max(64).default("") });

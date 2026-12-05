@@ -1,6 +1,6 @@
 import { and, asc, eq, gte } from "drizzle-orm";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { listTripReadiness } from "@/db/readiness";
 import { bookings, trips } from "@/db/schema/index";
 import {
   liveTrip,
@@ -8,9 +8,9 @@ import {
   shopDayTripsWithCounts,
   tripCrewByTrip,
   tripSellableSeatsSql,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { PaletteAnswerFacts, PaletteNaming } from "./rules";
 
 /**

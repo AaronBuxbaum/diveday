@@ -2,10 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/dive-sites";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import {
   getShopById,
   lockShopDepthUnit,
@@ -19,7 +18,8 @@ import {
   setShopSeasonStart,
   setShopTemperatureUnit,
   setShopTimezone,
-} from "@/db/shops";
+} from "@/db/shop-setup/shops";
+import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/sites/dive-sites";
 import { requireStaffSession } from "@/features/accounts/session";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { formValue, trimmedText } from "@/features/platform/form-parse";
@@ -27,20 +27,20 @@ import { actionContext, arrive, defineAction, land } from "@/features/platform/s
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
 import { reopensOnTooFar } from "@/features/trips/off-season";
 import { toDiverLocale } from "@/i18n/settings";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { parseSeasonStart } from "@/lib/reports/season";
 import {
   type AddressLookupResult,
   addressLookupConfigFromEnvironment,
   isLookupWorthy,
-} from "@/lib/address-lookup";
-import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { isValidTimeZone } from "@/lib/format";
-import { isShopCurrency, type ShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { parseSeasonStart } from "@/lib/season";
-import { timeZoneAnchor } from "@/lib/timezones";
+} from "@/lib/shop-setup/address-lookup";
+import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { isValidTimeZone } from "@/lib/time/format";
+import { timeZoneAnchor } from "@/lib/time/timezones";
 import { PAYMENT_SETTINGS_GATE, SETTINGS_GATE } from "./action-gates";
 
 const contactSchema = z.object({
@@ -146,7 +146,7 @@ export const saveUnitsAction = defineAction({
 
     // One transaction: the unit and the prose it carries land together or not
     // at all, so a failed conversion leaves the shop on its old unit and a retry
-    // still has a switch to make (issue #2683).
+    // still has a switch to make.
     const sites = await db.transaction(async (tx) => {
       const before = await lockShopDepthUnit(tx, shopId);
       await setShopDepthUnit(tx, shopId, depthUnit.data);
@@ -160,7 +160,7 @@ export const saveUnitsAction = defineAction({
     }
     // Saving this form *is* the confirmation the setup checklist asks for, even
     // when nothing changed — the step is "look at these", and a shop that opened
-    // the row and agreed with the derived values has looked (issue #712).
+    // the row and agreed with the derived values has looked.
     await markShopUnitsConfirmed(db, shopId);
     if (sites.leftAlone > 0) {
       return land(settings, "units-saved-sites-left", {
@@ -183,7 +183,7 @@ export const saveUnitsAction = defineAction({
  * course pages rather than publishing a blank contact.
  */
 /**
- * Sends the shop its confirmation link (issue #1288). Minting supersedes any
+ * Sends the shop its confirmation link. Minting supersedes any
  * outstanding link; the email goes to the front-desk address and nowhere else,
  * so opening it is the proof. Degrades like every send: with SES unconfigured
  * the notification resolves `not_configured` and the row simply stays
@@ -198,7 +198,7 @@ async function sendContactEmailConfirmation(shop: {
 }): Promise<boolean> {
   const origin = publicAppUrl();
   if (!origin) return false;
-  // Per shop and per recipient (security review finding on #1296): the form
+  // Per shop and per recipient: the form
   // takes any address and a demo owner login is one click away, so without
   // these a resend loop is a branded-mail relay to a victim's inbox. A refused
   // send leaves the address saved and unconfirmed; the resend control is
@@ -421,7 +421,7 @@ export const saveReopensOnAction = defineAction({
  * `value` attributes — escaped by default, and never `dangerouslySetInnerHTML`.
  * The query itself is a partial business address and is never logged.
  *
- * A failure carries a `reason` (`src/lib/address-lookup.ts`). It changes
+ * A failure carries a `reason` (`src/lib/shop-setup/address-lookup.ts`). It changes
  * nothing a staffer reads — the sentence is the same one either way, and a dive
  * shop cannot act on `AccessDeniedException` — but it is what turns the
  * response body in a developer's network panel from "it says failed" into the
@@ -446,7 +446,7 @@ export async function suggestAddressAction(query: string): Promise<AddressLookup
   // Its own answer, not `failed`: the hour's billed-request budget being spent
   // is a temporary, self-healing state, and reporting it as the same dead-end
   // sentence a broken geocoder shows is what made a resting lookup read as one
-  // that simply does not work (2026-08-06 review).
+  // that simply does not work.
   if (!allowed.allowed) return { status: "rate_limited" };
 
   const config = addressLookupConfigFromEnvironment();

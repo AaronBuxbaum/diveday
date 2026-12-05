@@ -1,9 +1,9 @@
 /** Synthetic money history for populated billing and mixed-payment browser states. No provider is called. */
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
-import { createBooking } from "@/db/bookings";
-import { markCheckoutPaidBySessionId } from "@/db/checkouts";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -15,12 +15,12 @@ import {
   tripRequirements,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { closePricingMonth } from "@/features/money/pricing-volume";
-import { addMonths } from "@/lib/calendar";
-import { DAY_MS } from "@/lib/clock";
-import { heldAfterDepositReceipt } from "@/lib/payment-marks";
-import { shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
+import { addMonths } from "@/lib/time/calendar";
+import { DAY_MS } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
 
 /** Historical rows could have been produced at their stated times; close uses the product writer. */

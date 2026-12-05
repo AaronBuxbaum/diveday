@@ -2,8 +2,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
-import { recordRentalFit } from "@/db/rental-fit";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import { recordRentalFit } from "@/db/gear/rental-fit";
 import {
   bookings,
   cards,
@@ -21,9 +21,9 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
-import { isCompletedWaiverCurrent } from "@/lib/waivers";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
+import { nowDate } from "@/lib/time/clock";
+import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { canPersonImportShopData, commitContactImport } from "@/test/words-wiring";
@@ -69,7 +69,7 @@ describe("commitContactImport", () => {
     const person = await personByEmail(db, shop.id, "nadia.import@example.com");
     // E.164, not the spacing the CSV carried: every writer of `people.phone`
     // normalises so the column does not change meaning when a shop edits its
-    // address (src/db/person-phone.ts).
+    // address (src/db/people/person-phone.ts).
     expect(person).toMatchObject({ fullName: "Nadia Okonkwo", phone: "+13055550140" });
     if (!person) throw new Error("person not created");
 
@@ -134,7 +134,7 @@ describe("commitContactImport", () => {
     // rather than the insert. A CSV is where somebody else's export arrives,
     // and a bare national column is the ordinary shape it arrives in — stored
     // bare, its meaning would follow the shop's address field
-    // (src/db/person-phone.ts).
+    // (src/db/people/person-phone.ts).
     await commitContactImport(
       db,
       shop.id,
@@ -980,7 +980,7 @@ describe("import privilege re-check (database, not JWT)", () => {
 });
 
 /**
- * **A declined size survives the confirm** (issue #1801).
+ * **A declined size survives the confirm**.
  *
  * The original cell reached the pre-commit preview and nothing else. A shop
  * importing four hundred rows will not catch twelve warnings there, and once

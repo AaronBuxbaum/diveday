@@ -45,7 +45,7 @@ with no confirm at all," for all sources. Recorded as a decision in
   Still-fabricate-nothing holds: no card without a real number, no reconstructed medical answers.
 - **The enriched-air fill is the one gate the confirm actually holds** (`dive-domain-expert` review,
   H-20260724-contact-importer-trust-shop). A nitrox card carries no expiry, and a wrong fill is the highest-consequence failure in the
-  product, so the fill-authorization reads (`authorizesNitroxFill` in `src/db/nitrox.ts`, shared by
+  product, so the fill-authorization reads (`authorizesNitroxFill` in `src/db/gear/nitrox.ts`, shared by
   `verifiedNitroxPersonIds`, `setBookingNitrox`, and the Today ungated-nitrox read) exclude an
   imported-but-unconfirmed card: an imported nitrox card gives **plain air** until a staffer taps the
   one-tap confirm (`reviewedAt`). Boarding still never waits — nitrox is not a boarding gate unless
@@ -58,7 +58,7 @@ with no confirm at all," for all sources. Recorded as a decision in
   path (idempotent for an already-`verified` card — it just stamps `reviewedAt`). The roster surfaces
   a soft "N to confirm" badge (`summarizeDivers`). Confirming never changes gating; it only clears the
   nudge. The imported provenance stays forever.
-- **PDF import documents.** `storeImportWaiverDocument` (`src/lib/storage/index.ts`) now accepts a PDF
+- **PDF import documents.** `storeImportWaiverDocument` (`src/lib/platform/storage/index.ts`) now accepts a PDF
   as well as an image. Routing is by the actual bytes (`%PDF-` magic), never the caller's
   content-type claim: a PDF skips the `sharp` decode/re-encode pipeline (which can't decode a PDF and
   would only ever emit JPEG) and is stored as-is with an `application/pdf` content-type and `.pdf`

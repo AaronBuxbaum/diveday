@@ -5,7 +5,7 @@ import {
   resetManifestReadCount,
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 
 /** Test-only observation of roster-read attempts in this E2E worker. */
 export async function POST(request: Request): Promise<Response> {

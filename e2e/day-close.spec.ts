@@ -1,4 +1,4 @@
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { expect, test } from "./fixtures";
 import {
   offlineCopySaved,

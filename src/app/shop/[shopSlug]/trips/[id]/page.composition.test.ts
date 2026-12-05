@@ -22,7 +22,7 @@ describe("the trip page as The Clock", () => {
     expect(strip).toBeGreaterThan(header);
     // Never behind `cancelled`: a cancelled trip opens on Wrapped up, and every
     // phase stays a tap away.
-    // Edit trip is not a phase (design review of the final screens, finding 12).
+    // Edit trip is not a phase (design review of the final screens).
     const heading = readFileSync(
       join(__dirname, "_components", "phases", "PhaseHeading.tsx"),
       "utf8",

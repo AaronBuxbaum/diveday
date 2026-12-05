@@ -14,7 +14,7 @@ Every call `runAssist` (`src/features/ai/assists/store.ts`) sends writes two row
 | `claude_call_content` | `system_text`, `context_text`, `content_text`, `answer_text`, `fetched_urls` | 30 days, deleted daily |
 
 - **Images and documents are never kept.** `content_text` shows each one as a placeholder such as
-  `[image: image/jpeg, 812 KB, not kept]` (`src/lib/claude/transcript.ts`). What the model read
+  `[image: image/jpeg, 812 KB, not kept]` (`src/lib/ai/claude/transcript.ts`). What the model read
   off one is kept in `answer_text`: a card's agency, level and number, or a waiver PDF's text.
 - **The 30 days are real.** The daily privacy cron (`/api/cron/dietary-retention`, 03:09 UTC)
   deletes rows past 30 days (`drainExpiredClaudeCallContent`); the weekly prune reaches the table
@@ -53,7 +53,7 @@ reviews. Read it to fix an assist, and copy none of it anywhere else.
 
 When `inbox_draft` answers `medical: true`, its row keeps `[message not kept: health question]` in
 `content_text`, and keeps `answer_text` only when the drafted reply is empty
-(`keepUnlessHealth`, `src/lib/assists/inbox.ts`). The inbox's sort and translate calls on the same
+(`keepUnlessHealth`, `src/lib/ai/assists/inbox.ts`). The inbox's sort and translate calls on the same
 message keep it as written.
 
 ## A request to see or delete it

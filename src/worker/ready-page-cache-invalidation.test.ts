@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READY_CACHE_NAME, READY_FORGOTTEN_CACHE_NAME } from "@/lib/ready-offline";
+import { READY_CACHE_NAME, READY_FORGOTTEN_CACHE_NAME } from "@/lib/boarding/ready-offline";
 import {
   beginReadyPageRequest,
   forgetReadyPage,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type WeekdaySet, weekdaySetFrom } from "@/lib/recurrence";
+import { type WeekdaySet, weekdaySetFrom } from "@/lib/trips/recurrence";
 
 /**
  * The crew chips the pattern offered, minus any the desk took off. Repeats of

@@ -2,8 +2,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatWeekdayTime } from "@/lib/format";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatWeekdayTime } from "@/lib/time/format";
 import type { WaterStanding } from "../water-standing";
 import { WhatHappenedCard } from "./WrappedPanels";
 
@@ -56,8 +56,8 @@ describe("What happened's records (issue #4683)", () => {
 });
 
 /**
- * **A dive recorded not made says so as its value** (issue #4810), with who
- * and when beneath, and **on which day** (issue #4681): on a page read the day
+ * **A dive recorded not made says so as its value**, with who
+ * and when beneath, and **on which day**: on a page read the day
  * after, "Sal, 9:30 AM" would pass for this morning.
  */
 describe("a dive recorded not made", () => {

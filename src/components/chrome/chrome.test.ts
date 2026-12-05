@@ -194,7 +194,7 @@ describe("the chrome bar", () => {
    * scrolls nothing at all. A staffer opening a departure from a scrolled
    * board landed 157px in, back-link half under the bar, and the only thing
    * that ever said so was an axe `target-size` failure that was red on some CI
-   * runs and green on others (issue #1941).
+   * runs and green on others.
    *
    * Deleting the declaration would put that back and break no other test:
    * `EditorSection` gave up its own `calc(var(--chrome-h)+…)` on the strength

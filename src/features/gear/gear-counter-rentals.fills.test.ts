@@ -21,7 +21,7 @@ import {
 } from "./gear-counter-rentals";
 
 /**
- * **The gas in a counter-rented tank** (issue #2257, Aaron 2026-10-13).
+ * **The gas in a counter-rented tank**.
  * Safety-critical: EANx goes across the counter only to a person whose nitrox
  * card authorizes a fill (`authorizesNitroxFill`), and every refusal writes
  * nothing.

@@ -1,11 +1,11 @@
 import type { DiveSpecialty } from "@/db/schema";
-import type { CertificationLevel, ReadinessBlocker } from "@/lib/readiness";
-import type { Requirement } from "@/lib/requirement";
-import type { TripLevelRequirement } from "@/lib/training-mark";
+import type { CertificationLevel, ReadinessBlocker } from "@/lib/boarding/readiness";
+import type { TripLevelRequirement } from "@/lib/training/training-mark";
+import type { Requirement } from "@/lib/waivers/requirement";
 
 /**
  * The four ladder blockers a sale refusal is made of (`TripAdmissionRefusal`,
- * src/lib/trip-admission.ts), spelled once for every test that expects one.
+ * src/lib/bookings/trip-admission.ts), spelled once for every test that expects one.
  */
 export function levelShort(
   requiredLevel: CertificationLevel,
@@ -24,7 +24,7 @@ export function noSpecialty(specialty: DiveSpecialty): ReadinessBlocker {
 
 export const NO_NITROX: ReadinessBlocker = { code: "nitrox_missing" };
 
-/** A trip requirement whose level a person chose (issue #3872): a mark never lowers it. */
+/** A trip requirement whose level a person chose: a mark never lowers it. */
 export function chosenLevel(requirement: Requirement): TripLevelRequirement {
   return { ...requirement, minimumCertificationIsDefault: false };
 }

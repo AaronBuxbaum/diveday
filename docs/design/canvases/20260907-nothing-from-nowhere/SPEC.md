@@ -61,10 +61,10 @@ around. The counter keeps checking people in by name.
 ### What the pass carries
 
 One pass per booking per platform, in the shop's brand where set (`deriveBrandTheme(shop.brandColor)`,
-`src/lib/brand.ts`) and DiveDay's own tokens for a shop that set none (`DIVEDAY_BRAND_COLOR`,
+`src/lib/shop-setup/brand.ts`) and DiveDay's own tokens for a shop that set none (`DIVEDAY_BRAND_COLOR`,
 `BRAND_INK`). Every string is rendered server-side through the message bundle in the **locale
 stored on the pass at issue** (the reader's `requestLocale()` at tap time), with times in
-`shop.timezone` through `src/lib/format.ts`; the cron has no request to negotiate a locale from,
+`shop.timezone` through `src/lib/time/format.ts`; the cron has no request to negotiate a locale from,
 which is why it is stored.
 
 | Slot (Apple `generic` style) | Content | Source |
@@ -76,14 +76,14 @@ which is why it is stored.
 | `auxiliaryFields` | boat · diver's name | trip boat, `people` |
 | `backFields` | meeting place (`meetingPointLabel`/`Address`, else the shop's address), crew (`tripPublicCrew`), sites (`listTripDives`), the shop's phone, the one sentence about the plan moving | as named |
 | `relevantDate` | the dock call instant (ISO 8601) | derived |
-| `expirationDate` | the trip's return plus one day (`hasReturned` semantics, `src/lib/trips.ts`) | derived |
+| `expirationDate` | the trip's return plus one day (`hasReturned` semantics, `src/lib/trips/trips.ts`) | derived |
 | `voided` | `true` when the booking is cancelled, the trip deleted, or the diver erased | derived |
 | colours | `backgroundColor` = theme `primary`, `foregroundColor` and `labelColor` = theme `primaryForeground`, as `rgb(r, g, b)` | `BrandTheme` |
 | images | `icon.png` / `icon@2x.png` / `icon@3x.png` = DiveDay's bubble mark, bundled under the module; no `logo.png` in v1, `logoText` carries the shop | bundled |
 | barcode | **none** | — |
 | `serialNumber` | the `wallet_passes` row id | — |
-| `authenticationToken` | a bearer token from `createBearerToken()` (Apple requires ≥ 16 characters); only its hash is stored | `src/lib/bearer-tokens.ts` |
-| `webServiceURL` | `${origin}/api/wallet` (https; Apple refuses http outside a developer-mode device) | `src/lib/configured.ts` |
+| `authenticationToken` | a bearer token from `createBearerToken()` (Apple requires ≥ 16 characters); only its hash is stored | `src/lib/accounts/bearer-tokens.ts` |
+| `webServiceURL` | `${origin}/api/wallet` (https; Apple refuses http outside a developer-mode device) | `src/lib/platform/configured.ts` |
 | `passTypeIdentifier`, `teamIdentifier`, `organizationName` | env; the shop's name | env |
 
 The Google object (`genericObject`) mirrors it: `cardTitle` the shop's name, `header` the title,

@@ -13,17 +13,17 @@ live and the rules a change must keep. Read `foo.test.ts` before `foo.ts`; tests
 | Staff pages (auth-gated, all of `/shop/**`) | `src/app/shop/`, gated by `requireShopSurface` in `src/features/accounts/session.ts` |
 | Public shop pages (no auth anywhere) | `src/app/s/[shopSlug]/` |
 | Bearer-token pages (the URL is the capability) | `src/app/(token)/waivers/[token]`, `ready/[token]`, `recap/[token]`, `verify/[token]`, `reset-password/[token]`, `calendar/[token]` |
-| Auth, authz, the edge check | `src/lib/auth.ts`, `src/lib/authz.ts`, `src/features/accounts/session.ts`, `src/proxy.ts` |
-| May a diver buy a seat vs. board | `src/lib/trip-admission.ts` (booking, weaker) and `src/lib/readiness.ts` (boarding); admission never refuses someone readiness would clear |
-| Manifests, roll call, buddy teams | `src/lib/manifests.ts`, `src/db/manifests/`, `src/db/buddy-teams.ts`, `src/app/shop/[shopSlug]/trips/[id]/manifest/` |
-| Offline manifests | `src/lib/offline-manifests.ts`, `src/lib/offline-manifest-store.ts`, `src/worker/manifest-sw.ts` |
+| Auth, authz, the edge check | `src/lib/accounts/auth.ts`, `src/lib/accounts/authz.ts`, `src/features/accounts/session.ts`, `src/proxy.ts` |
+| May a diver buy a seat vs. board | `src/lib/bookings/trip-admission.ts` (booking, weaker) and `src/lib/boarding/readiness.ts` (boarding); admission never refuses someone readiness would clear |
+| Manifests, roll call, buddy teams | `src/lib/boarding/manifests.ts`, `src/db/boarding/manifests/`, `src/db/boarding/buddy-teams.ts`, `src/app/shop/[shopSlug]/trips/[id]/manifest/` |
+| Offline manifests | `src/lib/boarding/offline-manifests.ts`, `src/lib/boarding/offline-manifest-store.ts`, `src/worker/manifest-sw.ts` |
 | Seating a diver (every staff door) | `src/features/bookings/seat-diver.ts` via `src/app/actions/seat-diver.ts` |
-| The booking transaction | `src/db/bookings/` |
+| The booking transaction | `src/db/bookings/bookings/` |
 | Schema (never `drizzle/`) | `src/db/schema/` |
 | Export, import, backups | `src/db/export/index.ts`, `src/features/records/import/store.ts`, `src/features/records/backup-export/` |
-| Payments | `src/lib/payments/`, `src/db/orders.ts`, `src/db/payments.ts`, `src/db/refunds.ts` |
+| Payments | `src/lib/money/payments/`, `src/db/money/orders/`, `src/db/money/payments.ts`, `src/db/money/refunds/` |
 | Copy | `src/i18n/` bundles; readiness words in `src/i18n/readiness-labels.ts` |
-| Domain logic (framework-free) | `src/lib/`; dates in `src/lib/format.ts` |
+| Domain logic (framework-free) | `src/lib/`; dates in `src/lib/time/format.ts` |
 
 ## Rules a change must keep
 

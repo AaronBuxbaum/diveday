@@ -32,7 +32,7 @@ describe("the manifest's emergency reference", () => {
   /**
    * The trip packet and the day's paper both compose this page, so the paper
    * copy here is where the cut boat card's missing-diver procedure and kit
-   * blanks print (issue #2035). The procedure ends "call for help on the
+   * blanks print. The procedure ends "call for help on the
    * numbers below", so it sits above the card it points at.
    */
   it("prints the missing-diver procedure above the numbers and the kit blanks below", () => {

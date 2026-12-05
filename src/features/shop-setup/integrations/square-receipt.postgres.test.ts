@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { recordCounterOrder } from "@/db/orders";
+import { recordCounterOrder } from "@/db/money/orders";
 import { collectionEntries, integrationSyncRecords, shops } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
-import { nowMs } from "@/lib/clock";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { linkSquareReceipt } from "./square-store";

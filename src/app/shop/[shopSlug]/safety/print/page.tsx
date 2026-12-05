@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { CREDENTIAL_KIND_KEYS } from "@/app/shop/[shopSlug]/settings/team/credential-kinds";
 import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonViewShopReports } from "@/features/safety/safety-report";
-import { monthKey, monthLabel } from "@/lib/calendar";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { monthKey, monthLabel } from "@/lib/time/calendar";
 import { SheetDocument } from "../../print/_components/SheetDocument";
 import { sheetPrinted } from "../../print/_components/ShopSheet";
 import { MonthFigures } from "../../reports/_components/MonthFigures";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The Safety record as a sheet** (issue #2745): the month, or the year the
+ * **The Safety record as a sheet**: the month, or the year the
  * insurer renews on, printed from the Safety screen's Print door for the
  * period that screen shows (`?month=` / `?year=`, the same grammar and the
  * same Reports gate). It reads what the screen reads (`readSafetyReport`) and

@@ -4,17 +4,17 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocaleForBooking } from "@/db/people";
+import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import { claimPartySeatRecord, settleClaimedSeat } from "@/features/bookings/seat-claims";
 import { parseForm } from "@/features/platform/form-parse";
 import { requestFirstHandLocale } from "@/i18n/request";
-import { claimLinkPath } from "@/lib/booking-capabilities";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { claimLinkPath } from "@/lib/bookings/booking-capabilities";
+import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 const claimSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: diverNameSchema,
   email: diverEmailSchema,
   // An empty box is no phone, as it always was: "" reads as absent.

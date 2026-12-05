@@ -1,31 +1,33 @@
 import { and, asc, desc, eq, gt, isNull, lte, ne } from "drizzle-orm";
-import { bookingAddress } from "@/db/booking-address";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { recapTokenFor } from "@/db/after-the-dive/recap-links";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { bookingAddress } from "@/db/bookings/booking-address";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { diveDay, numberedDiveDay } from "@/db/dive-days";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
-import { recapTokenFor } from "@/db/recap-links";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
-import { diveDayOrdinal } from "@/lib/prior-visits";
-import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/recap-links";
+import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/after-the-dive/recap-links";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
+import {
+  notificationProviderSignal,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
+import { diveDayOrdinal } from "@/lib/people/prior-visits";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /**
- * **A regular's other days with the shop, from one booking's page** (fifth-loop
- * ideas, item 38; decision H-20261014-other-days-send-fresh; ADR 20261016-fresh-link-per-booking-row).
+ * **A regular's other days with the shop, from one booking's page** (decision
+ * H-20261014-other-days-send-fresh, ADR 20261016-fresh-link-per-booking-row).
  *
- * On a link mailed to the contact on file, each row opens that day's own page
- * (#4059); the link a booking or a claim redirects to lists none. Find my
+ * On a link mailed to the contact on file, each row opens that day's own page;
+ * the link a booking or a claim redirects to lists none. Find my
  * booking mails a past day's link (`planLogEntryLink`, `sendYourDayLink`).
  *
  * `src/lib` returns codes; this returns facts and the page words them.
@@ -49,7 +51,7 @@ const NONE: YourDays = { upcoming: [], past: [] };
 /**
  * The person behind `bookingId`, and every other day they hold with this shop:
  * upcoming seats still ahead of the departure buffer, and past dive days (the
- * one dive-day rule, `src/db/dive-days.ts`) newest first.
+ * one dive-day rule, `src/db/trips/dive-days.ts`) newest first.
  *
  * Empty for a booking that is not in this shop, a person who has been erased
  * or has no email on file (a row would promise a send that cannot happen).
@@ -86,7 +88,7 @@ export async function listYourDays(
           mine,
           ne(bookings.id, input.bookingId),
           seatNotCancelled,
-          // A held seat matched this person on a guess (#2082): it is not one
+          // A held seat matched this person on a guess: it is not one
           // of their days to list or mail (security review r5-4, N2).
           isNull(bookings.identityUnconfirmedAt),
           eq(trips.status, "scheduled"),
@@ -153,7 +155,7 @@ export type YourDayLinkPlan =
   | { ok: false; reason: Exclude<YourDayLinkOutcome, "sent"> };
 
 /**
- * **Open one of the rows `fromBookingId`'s page lists** (#4059): the path to
+ * **Open one of the rows `fromBookingId`'s page lists**: the path to
  * that day's own page, an upcoming day's delivered trip-prep link or a past
  * day's recap link, or null.
  *
@@ -174,7 +176,7 @@ export async function openYourDay(
     now: input.now,
   });
   if (days.past.some((day) => day.bookingId === input.targetBookingId)) {
-    // At the booking's current recap epoch (issue #3982).
+    // At the booking's current recap epoch.
     const recapToken = await recapTokenFor(db, input.targetBookingId);
     return recapToken ? `/recap/${recapToken}` : null;
   }
@@ -248,8 +250,8 @@ async function planForDay(
  * Mail the planned day's own link to the address on file: a fresh trip-prep
  * link for an upcoming day, a recap link for a past one. Mailed every time,
  * not "is one live?": the diver asking is the one who cannot find it, and
- * `issueBookingCapability` hands back that day's one live delivered link
- * (issue #2711), so asking again sends the same URL rather than another.
+ * `issueBookingCapability` hands back that day's one live delivered link,
+ * so asking again sends the same URL rather than another.
  */
 export async function sendYourDayLink(
   db: AppDb,
@@ -282,7 +284,7 @@ export async function sendYourDayLink(
         url = readinessLinkPath(issued.token);
         expiresAt = issued.expiresAt;
       } else {
-        // At the booking's current recap epoch (issue #3982).
+        // At the booking's current recap epoch.
         const recapToken = await recapTokenFor(tx, plan.bookingId);
         if (!recapToken) return null;
         url = `/recap/${recapToken}`;

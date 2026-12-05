@@ -9,7 +9,7 @@ import type {
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
-import type { AgencyListedKind } from "@/lib/agency-check";
+import type { AgencyListedKind } from "@/lib/certifications/agency-check";
 import type { AgencyCheckCopy } from "./agency-check-copy";
 
 /** The words the offer renders, from one agency's copy. */

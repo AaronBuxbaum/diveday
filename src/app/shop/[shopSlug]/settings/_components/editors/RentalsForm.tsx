@@ -14,15 +14,15 @@ import { TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import { RENTAL_TERMS_MAX_LENGTH } from "@/features/gear/rental-terms";
 import { catalogItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { currencySymbol, minorToMajor, toShopCurrency } from "@/lib/money";
-import { NITROX_FILL_METHODS } from "@/lib/nitrox-fill";
-import { SHOP_CATALOG_ITEMS, toRentableKinds } from "@/lib/rentals";
-import { CUSTOMER_REGULATOR_SERVICE_MONTHS } from "@/lib/work-orders";
+import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
+import { SHOP_CATALOG_ITEMS, toRentableKinds } from "@/lib/gear/rentals";
+import { CUSTOMER_REGULATOR_SERVICE_MONTHS } from "@/lib/gear/work-orders";
+import { currencySymbol, minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { saveRentalsAction } from "../../rental-actions";
 import type { SettingsShop } from "../groups/kit";
 
 /**
- * **Everything about renting gear, in one table and one save** (#2815): which
+ * **Everything about renting gear, in one table and one save**: which
  * pieces the shop rents, what each costs, the terms a rental ticket prints and
  * how often a customer's regulator is serviced. They were two pages and four
  * rail rows, each saving a slice; a shop sets them in one sitting.
@@ -44,7 +44,7 @@ export function RentalsForm({
   locale: string;
   /**
    * Divers whose fit still asks for a piece this catalog no longer offers
-   * (`countFitsAskingForDroppedItems`, issue #1792). Said under the table so
+   * (`countFitsAskingForDroppedItems`). Said under the table so
    * the standing answers are visible; nothing here clears them. Silent at zero.
    */
   droppedFits?: number;

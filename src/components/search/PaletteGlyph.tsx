@@ -10,7 +10,7 @@
  * groups, the two boat-shaped shortcuts, and the two rows about this session
  * rather than this shop. They need a glyph for the same reason the
  * destinations do — a rail that stops halfway down the list is worse than no
- * rail (issue #773) — but they have nowhere in the registry to live.
+ * rail — but they have nowhere in the registry to live.
  *
  * Same 24-grid, same stroke weight, deliberately: the panel has one family of
  * marks in it, not two.

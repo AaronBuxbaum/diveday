@@ -1,15 +1,19 @@
 import { and, eq, ne } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookingCapabilities, bookings, trips, waiverRecords } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { recordDoorDraft } from "@/db/waiver-drafts";
-import { completeWaiver, recordWaiverDraft, threadWaiverKey } from "@/db/waivers-completion";
-import { recordMedicalEvaluation } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { listStaff } from "@/db/trips/trips";
+import { recordDoorDraft } from "@/db/waivers/waiver-drafts";
+import {
+  completeWaiver,
+  recordWaiverDraft,
+  threadWaiverKey,
+} from "@/db/waivers/waivers-completion";
+import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimedDevice,
@@ -322,7 +326,7 @@ describe("the actual completed waiver branch", () => {
     expect(html).toMatch(/value="yes"[^>]*checked=""|checked=""[^>]*value="yes"/);
     expect(html).toContain("Stent placed in June");
     cookieJar.clear();
-    // Another phone on the same code opens the form, without those answers (issue 4064).
+    // Another phone on the same code opens the form, without those answers.
     const elsewhere = await renderToken(link.token);
     expect(elsewhere).toContain(t("waiver.signButton"));
     expect(elsewhere).not.toMatch(/value="yes"[^>]*checked=""|checked=""[^>]*value="yes"/);

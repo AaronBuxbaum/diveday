@@ -53,7 +53,7 @@ Task 60's EUR shops were already being charged in euros through the tip path; de
 row to `usd` would have silently re-denominated them on deploy. Backfilling from the account is
 the only value that preserves what those shops were actually doing.
 
-**"Cents" means the currency's minor unit, not 1/100.** `src/lib/money.ts` owns the arithmetic:
+**"Cents" means the currency's minor unit, not 1/100.** `src/lib/money/money.ts` owns the arithmetic:
 `currencyFractionDigits` reads the exponent from CLDR via `Intl`, and `minorToMajor` /
 `majorToMinor` are the only sanctioned conversions between a stored integer and a number a human
 typed or reads. `formatMoneyCents` divides by the currency's own minor unit.
@@ -62,7 +62,7 @@ typed or reads. `formatMoneyCents` divides by the currency's own minor unit.
 This ADR first said a stored integer reaches Stripe unchanged. IDR proved it wrong: CLDR gives it
 no decimals and Stripe counts it in hundredths, so an Indonesian shop charged a hundredth of its
 price. Every amount sent to Stripe or read from it now goes through
-`src/lib/payments/stripe-amounts.ts`, which keeps Stripe's own published zero- and
+`src/lib/money/payments/stripe-amounts.ts`, which keeps Stripe's own published zero- and
 three-decimal lists (deliberately not derived from `Intl`, since the two sources are what
 disagree) and converts by the difference. A contract test pins every `SHOP_CURRENCIES` entry
 against those lists, so adding a currency where they differ is caught where it is added.
@@ -90,7 +90,7 @@ checking Stripe supports it for the country in question.
 Amount *bounds* are converted rather than copied, because a bound expressed in minor units means
 a different amount of money in each currency. Every price is capped at about $100,000 of value
 (`maxPriceMinor`), and tips at a range of the same kind (`tipBoundsCents`): both scale by
-`approxMajorUnitsPerUsd` in `src/lib/money.ts`, a coarse, explicitly-not-an-exchange-rate order
+`approxMajorUnitsPerUsd` in `src/lib/money/money.ts`, a coarse, explicitly-not-an-exchange-rate order
 of magnitude per currency, because a flat count is meaningless in IDR (Rp 10,000,000 is about
 $615, which refused an ordinary liveaboard). Nothing charged, quoted, or displayed is computed
 from that table; a bound tolerates being 30% stale, and a price does not.
@@ -150,9 +150,9 @@ Integers stay.
 
 ## References
 
-- `src/lib/money.ts`, `src/lib/format.ts` — the arithmetic and the display
-- `src/lib/payments/stripe-amounts.ts` — where Stripe's minor unit differs from CLDR's
-- `src/db/stripe-accounts.ts` — `getShopCurrency`, `stripeCurrencyMismatch`
-- `src/db/shops.ts` — `setShopCurrency` and what it deliberately does not do
+- `src/lib/money/money.ts`, `src/lib/time/format.ts` — the arithmetic and the display
+- `src/lib/money/payments/stripe-amounts.ts` — where Stripe's minor unit differs from CLDR's
+- `src/db/money/stripe-accounts.ts` — `getShopCurrency`, `stripeCurrencyMismatch`
+- `src/db/shop-setup/shops.ts` — `setShopCurrency` and what it deliberately does not do
 - ADR 20260731-domain-layer-copy-leaks — why `src/lib`/`src/db` return codes, including currency
   codes, and never the words around them

@@ -1,8 +1,5 @@
-import { personsAboveTotalPersonsAboard } from "@/lib/boat-safety";
-import { counterIsDone, isSettledAtCounter } from "@/lib/check-in";
-import { keepUnitsWhole } from "@/lib/date-parts";
-import { cachedFormatter } from "@/lib/intl-cache";
-import { physicalPeople } from "@/lib/manifest-person-counts";
+import { counterIsDone, isSettledAtCounter } from "@/lib/boarding/check-in";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import {
   boardedBefore,
   isNotBackAboard,
@@ -12,7 +9,7 @@ import {
   rollCallCheckpointOrdinal,
   rollCallCompleteness,
   blockedAtRail as rowBlockedAtRail,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 import {
   isOfflineManifestExpired,
   latestOfflineArrival,
@@ -26,7 +23,10 @@ import {
   refusedOfflineArrival,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { personsAboveTotalPersonsAboard } from "@/lib/safety/boat-safety";
+import { keepUnitsWhole } from "@/lib/time/date-parts";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { offlinePreviousGaps } from "./checkpoint-gap-inputs";
 import { deviceLocale } from "./shared";
 
@@ -64,7 +64,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
    * What the counter is finished with sinks to the bottom, which is the
    * live desk's composition (the Trip page's Checked in group) and the same
    * shared predicates
-   * (`isSettledAtCounter` and `counterIsDone`, `src/lib/check-in.ts`) —
+   * (`isSettledAtCounter` and `counterIsDone`, `src/lib/boarding/check-in.ts`) —
    * "settled" is checked in *and still cleared*, so a diver who came through
    * the door and has gone blocked since stays up in the working list wearing
    * their reasons, while a seat the desk released sinks because there is no tap
@@ -90,8 +90,8 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
            * **The seat as the shared predicates read it**: the seat word from
            * the copy, and arrival from the trail, the device's queue over the
            * copy's `checkedIn` (`latestOfflineArrival`), never from the seat
-           * word (issue #2702). Once a seat the desk had released reached
-           * `isSettledAtCounter` as an ordinary booking (#1705).
+           * word. Once a seat the desk had released reached
+           * `isSettledAtCounter` as an ordinary booking.
            *
            * The desk's own answer wins over this device's: a released seat
            * with a queued arrival on it is a tap the server has already
@@ -137,7 +137,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     latestOfflineRollCall(envelope.snapshot, envelope.events, diver.bookingId, checkpoint),
   );
   // The live roll call's after-dive rule, read through the same predicate
-  // (`blockedAtRail`, issue #2286): a blocked diver nobody boarded at an
+  // (`blockedAtRail`): a blocked diver nobody boarded at an
   // earlier checkpoint still wears their readiness here. Read off this device's
   // own taps as well as the saved copy, so a diver boarded at the dock with no
   // signal is not marked at the next count.
@@ -161,7 +161,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
       notBackAboard: isNotBackAboard(checkpoint, localStates[index]),
     }),
   );
-  // **A medical block stays on the row between dives** (issue #2380): the live
+  // **A medical block stays on the row between dives**: the live
   // roll call's predicate, read off the same earlier boardings, so a diver
   // boarded over a physician's "no" keeps a medical capsule after a dive on
   // this copy too.
@@ -175,7 +175,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
   );
   // A seat the desk turned away is off the boat until somebody at the rail
   // records a result for it: the live manifest's own predicate, read off this
-  // device's taps (`isTurnedAwayOffBoat`, issue #2907). **Only while this copy
+  // device's taps (`isTurnedAwayOffBoat`). **Only while this copy
   // is current**: the desk can put the diver back on the list after the save,
   // and a phone with no signal never hears it, so an aging or stale copy
   // counts her as awaiting again. One tap too many, never "all aboard" with
@@ -193,7 +193,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
       (!state || (checkpoint === "departure" && state.evidenceConflict)) && !offBoat[index],
   ).length;
   // The dock copy splits `not_boarded` exactly the way the live manifest does
-  // (`isNotBackAboard`, src/lib/manifests.ts): at departure it means the diver
+  // (`isNotBackAboard`, src/lib/boarding/manifests.ts): at departure it means the diver
   // never left, after a dive it means they have not come back. Offline and
   // online disagreeing about whether everyone is out of the water is worse than
   // either being wrong on its own, so both read the same predicate (DOM-H3).
@@ -298,7 +298,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     timeStyle: "short",
     timeZone: envelope.snapshot.shop.timezone,
   });
-  // The save time the roll call's caveat names (issue #2980): with its zone,
+  // The save time the roll call's caveat names: with its zone,
   // since a phone set to another zone would otherwise read the age wrong.
   const savedAtZoned = keepUnitsWhole(
     cachedFormatter("dtz", Intl.DateTimeFormat, deviceLocale(), {

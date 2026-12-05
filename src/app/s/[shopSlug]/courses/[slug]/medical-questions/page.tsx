@@ -7,8 +7,8 @@ import { getDb } from "@/db/client";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { getCourseBySlug } from "@/features/training/courses";
 import { requestTranslator } from "@/i18n/request";
-import { questionnaireForJurisdiction } from "@/lib/medical";
-import { publicCoursePath, publicSchedulePath } from "@/lib/public-routes";
+import { publicCoursePath, publicSchedulePath } from "@/lib/public-site/public-routes";
+import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 
 export const instant = true;
 
@@ -29,7 +29,7 @@ export async function generateMetadata({
 }
 
 /**
- * **The medical questions, before the money** (issue #4329). A first-timer
+ * **The medical questions, before the money**. A first-timer
  * with asthma used to meet them only inside the waiver, after booking, and
  * learn there that a doctor must sign a form first, four days out on holiday.
  * This is the same questionnaire the waiver asks (`questionnaireForJurisdiction`),
@@ -37,7 +37,7 @@ export async function generateMetadata({
  * what a yes means: a yes to an asterisked question
  * means a doctor has to sign off before the diver boards (the boarding gate
  * holds a referral, so "should" undersold it), a yes to the others only opens
- * follow-ups (dive-domain review of #4329).
+ * follow-ups.
  * The questions stay English (H-20260730-jurisdiction-waiver-text-medical).
  */
 export default async function CourseMedicalQuestionsPage({

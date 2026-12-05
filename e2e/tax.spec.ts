@@ -15,7 +15,7 @@ import { seedFacts } from "./shop-facts";
  *
  * The permission gate and the stored column are already pinned server-side
  * (`settings/features/actions.authz.test.ts` refuses a captain and round-trips
- * an owner), and the provider forms are pinned in `src/lib/payments/*.test.ts`.
+ * an owner), and the provider forms are pinned in `src/lib/money/payments/*.test.ts`.
  * What none of those can see is the **consequence one surface has on
  * another**: turning the setting on in Settings is what makes the staff
  * invoice form grow a customer billing address, because Stripe Tax cannot

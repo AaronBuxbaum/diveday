@@ -4,15 +4,15 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS, DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { formatMoneyCents, formatTime } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { isDiver } from "@/lib/participant-types";
-import { buildDiverChecklist } from "@/lib/readiness-summary";
-import { nitroxCardWanted } from "@/lib/rentals";
-import { unionRequirements } from "@/lib/requirement";
-import type { ThreadStep } from "@/lib/thread-steps";
-import { liveStageOf, STAGE_SENTENCE_KEYS } from "@/lib/trip-stages";
+import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
+import type { ThreadStep } from "@/lib/boarding/thread-steps";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { nitroxCardWanted } from "@/lib/gear/rentals";
+import { toShopCurrency } from "@/lib/money/money";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyCents, formatTime } from "@/lib/time/format";
+import { liveStageOf, STAGE_SENTENCE_KEYS } from "@/lib/trips/trip-stages";
+import { unionRequirements } from "@/lib/waivers/requirement";
 
 /**
  * The boat's own line over the readiness thread, or null when no stage speaks.
@@ -27,7 +27,7 @@ export function boatStageLine(
     title: string;
     startsAt: Date;
     endsAt: Date | null;
-    meetingWindows?: readonly import("@/lib/trip-phase").MeetingWindow[];
+    meetingWindows?: readonly import("@/lib/trips/trip-phase").MeetingWindow[];
   },
   timeZone: string,
   locale: DiverLocale,
@@ -113,7 +113,7 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
    * set on the trip and what the sites it visits impose
    * (`unionRequirements`, the same fold the readiness engine gates on).
    *
-   * Named on the certification step (issue 627) because "we still need your
+   * Named on the certification step because "we still need your
    * certification card" never said *which* card, and a diver holding Open Water
    * had no way to tell from this page whether the Advanced they don't have was
    * the thing standing between them and the boat. Null when the departure gates
@@ -133,7 +133,7 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
   // a complete answer, "I haven't dived yet" included.
   const hasLastDived = data.lastDivedBand != null;
   // Whether to ask for a nitrox card nothing has asked for yet — the rule
-  // itself lives in `src/lib/rentals.ts` beside `nitroxAvailableOn`, because
+  // itself lives in `src/lib/gear/rentals.ts` beside `nitroxAvailableOn`, because
   // the card disclosure and the rental form's request lock are two surfaces
   // that must answer it identically.
   const offerNitroxCard = nitroxCardWanted(shop.rentalItems, data.trip.course, {
@@ -220,7 +220,7 @@ export function readyStepLine(
   if (!step.item) return null;
   // The certification step names which rung, on every state including
   // "done" — a diver reading a settled step still wants to know what it
-  // settled against (issue 627).
+  // settled against.
   if (step.item.category === "certification" && requiredLevel) {
     // The detail and requirement are one paragraph. A settled fragment keeps
     // its period here because it separates the requirement sentence after it.

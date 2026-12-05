@@ -7,8 +7,7 @@
  * The close's measure. `shell` is the marketing shell's (`max-w-7xl`), the
  * nav's and the footer's, for pages whose bands run that wide. `column` is a
  * page that keeps one narrower column (`/switching`'s `max-w-4xl`), so its
- * close starts on that column's left edge rather than 130px left of it
- * (visual review 2026-10-24, B15 review).
+ * close starts on that column's left edge rather than 130px left of it.
  */
 export type ClosingCtaMeasure = "shell" | "column";
 

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { boats, trips } from "@/db/schema";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { freeHull } from "./hulls";
 

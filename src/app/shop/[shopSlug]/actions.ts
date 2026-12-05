@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { dismissOrientation } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { acknowledgeCrewAway } from "@/db/crew-away-acknowledgements";
-import { fitAdjustedReturnTeaching } from "@/db/gear";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
-import { confirmRentalFitSize } from "@/db/rental-fit";
-import { dismissOrientation } from "@/db/user-accounts";
+import { acknowledgeCrewAway } from "@/db/crew-and-boats/crew-away-acknowledgements";
+import { fitAdjustedReturnTeaching } from "@/db/gear/gear";
+import { confirmRentalFitSize } from "@/db/gear/rental-fit";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   addCrewRecapPhoto,
@@ -29,10 +29,10 @@ import {
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { deleteStoredImage, storeRecapImage } from "@/lib/storage";
-import { uuidParam } from "@/lib/uuid";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { deleteStoredImage, storeRecapImage } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **The shop home's evening acts** (ADR 20260827-clearwater-surface-language,
@@ -51,7 +51,7 @@ import { uuidParam } from "@/lib/uuid";
  * error (security review of layer C2).
  */
 
-/** The evening acts' forms, read through one parser (issue #2233). */
+/** The evening acts' forms, read through one parser. */
 const recapNoteForm = z.object({ recapShoutout: z.string().default("") });
 const photoForm = z.object({ photoId: z.string().default("") });
 const crewPhotoForm = z.object({ crewPhoto: z.instanceof(File).refine((file) => file.size > 0) });
@@ -304,7 +304,7 @@ export async function sendRecapAction(tripId: string) {
     tripId,
     options: { marineLifeNamesIn },
   });
-  // Somebody on the boat is still "not back aboard" (#2123): nothing went out,
+  // Somebody on the boat is still "not back aboard": nothing went out,
   // and the staffer is told why rather than that it failed.
   if (!result.ok && result.reason === "held") {
     revalidateAndRedirect(home, noticeUrl(home, "recap-held"));
@@ -317,8 +317,8 @@ export async function sendRecapAction(tripId: string) {
 }
 
 /**
- * **Keep the size a unit actually went out in** (issue #1174, delight report
- * D14) — the evening's one-tap answer, from the leftovers group.
+ * **Keep the size a unit actually went out in** — the evening's one-tap answer, from the leftovers
+ * group.
  *
  * Every staff role may answer it, the same rule as closing the day: whoever
  * was at the counter when the swap happened is who knows. That is only true
@@ -354,12 +354,12 @@ export async function keepRentalFitAction(reservationId: string) {
   if (result !== "saved") revalidateAndRedirect(home, noticeUrl(home, result));
   // No notice on the way back. The row leaving the leftovers group is the
   // answer, and a banner reading "Fit saved." over three of those rows told a
-  // staffer who tapped two in a row nothing about which one landed (#1400).
+  // staffer who tapped two in a row nothing about which one landed.
   revalidateAndRedirect(home);
 }
 
 /**
- * "Working it anyway" on Today's `crew_away` row (issue #2678): the staffer
+ * "Working it anyway" on Today's `crew_away` row: the staffer
  * says an away crew member is working this departure all the same. Any live
  * staffer may, as any may change the crew; the db re-proves the person is on
  * this live departure's crew in the session's shop. No notice: the row

@@ -1,4 +1,4 @@
-import type { GuideSkeletonLines } from "./guide";
+import type { GuideSkeletonLines } from "./guide-skeleton";
 
 /*
  * **How far each switching guide's own words wrap**, for `GuideBodySkeleton`:

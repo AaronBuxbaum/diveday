@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { createGearItem, reserveGearUnit } from "@/db/gear";
+import { createGearItem, reserveGearUnit } from "@/db/gear/gear";
 import { cards, gearReservations, people, personRoles, shops, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createCounterRental } from "./gear-counter-rentals";
 

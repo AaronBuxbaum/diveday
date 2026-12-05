@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { periodBounds } from "@/lib/cost-guardrails";
+import { periodBounds } from "@/lib/platform/cost-guardrails";
 import type { NeonProjectUsage } from "./neon";
 
 /** Account evidence is supplied explicitly, never inferred from org budgets or an API key. */

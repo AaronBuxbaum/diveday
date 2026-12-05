@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { upsertTripRequirements } from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { upsertTripRequirements } from "@/db/readiness";
 import { bookings, cards, courses, people, tripAssignments } from "@/db/schema/index";
-import { createTrip, listStaff } from "@/db/trips";
-import { nowDate, nowMs } from "@/lib/clock";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { chartersRelyingOnCourseSeats } from "./course-dependent-seats";
 
@@ -14,8 +14,8 @@ import { chartersRelyingOnCourseSeats } from "./course-dependent-seats";
 const ctx = fileScopedShopContext();
 
 /**
- * **The charter seats a course seat carries** (issue #2058, Aaron
- * 2026-10-13): the cancel and move confirmations on a course seat name the
+ * **The charter seats a course seat carries**: the cancel and move confirmations on a course seat
+ * name the
  * departures that were sold only on it. A warning, so the risk is in both
  * directions: naming a seat that does not rely on the course cries wolf, and
  * missing one leaves the dock to find out.

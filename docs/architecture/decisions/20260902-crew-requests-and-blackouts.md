@@ -40,7 +40,7 @@ and moment). Both carry `deleted_at`, like every table holding something a user 
 **Amended 2026-10-17 (Aaron, issue #2673): the note is read by its person and by owners and
 managers only.** A reason for being away ("hospital appointment") is personal. The one reader,
 `listCrewAvailabilityBlocks`, takes who is reading and sends the note only to the person themself
-or to staff for whom `canManageStaffAccounts` holds (`awayNoteFor`, `src/lib/crew-requests.ts`);
+or to staff for whom `canManageStaffAccounts` holds (`awayNoteFor`, `src/lib/crew-and-boats/crew-requests.ts`);
 everyone else is sent the dates. Today, the board, crew chips and the diver pages read dates only
 (`"dates_only"`). The full-shop export carries the note, and it is owner and manager only.
 
@@ -70,7 +70,7 @@ line ADR 20260804-buddy-teams draws for the split-team alert and ADR 20260806 dr
 ### 3. Approving runs `changeTripCrew`, and writes no assignment of its own
 
 `decideCrewAssignmentRequest` stamps the decision and hands its caller the trip and the person. The
-assignment itself goes through `changeTripCrew` (`src/db/trips-crew.ts`), where the agency training
+assignment itself goes through `changeTripCrew` (`src/db/trips/trips-crew.ts`), where the agency training
 ratio, the course rules and the roll-call-history guard already live.
 
 If the decision wrote a `trip_assignments` row directly it would be a **second, weaker path onto a
@@ -94,7 +94,7 @@ detector" refuse. A request is a request; the roster is still the one thing that
 
 - The staffing week grows a second reader: it draws a crew member's own blackouts as quiet chips,
   and pending requests in the gap's day beside the departure they are for.
-- `src/lib/crew-requests.ts` is the pure half — `blockCoversMeetings`, `overlappingBlocks`,
+- `src/lib/crew-and-boats/crew-requests.ts` is the pure half — `blockCoversMeetings`, `overlappingBlocks`,
   `crewRequestRefusal` — and the surface evaluates the same rule the write does, so the affordance
   is never offered for something the transaction will turn down.
 - A departure is placed by **the days it meets**, not by `starts_at`: a Thursday-to-Saturday course

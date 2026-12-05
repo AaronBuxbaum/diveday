@@ -88,7 +88,7 @@ describe("AddPanel", () => {
 
   it("publishes readiness after its focus and scroll, and clears it on effect cleanup", () => {
     // The gear capture clicked at y78, then this late effect moved its link to
-    // y420 (#4166). The navigation fixture must wait for this effect, not just
+    // y420. The navigation fixture must wait for this effect, not just
     // the independently hydrated staff header or form-scroll restore.
     const panel = document.createElement("section");
     panel.id = "late-panel";

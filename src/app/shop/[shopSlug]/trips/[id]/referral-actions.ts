@@ -8,14 +8,14 @@ import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { parseReferralPaper } from "@/features/training/referral-student";
 import { markReferralStudent, recordReferralPaper } from "@/features/training/referral-students";
-import { noticeUrl } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const referralForm = z.object({ bookingId: text(), act: text(), paper: text() });
 
 /**
- * **A referral student, from the course session's roster** (loop 5, row 10):
+ * **A referral student, from the course session's roster**:
  * mark the seat as finished theory and pool elsewhere, take that back, or tick
  * one of the two papers the desk collects. Any live staffer of the shop may,
  * as with the materials tick: the desk is who takes the papers. The writers

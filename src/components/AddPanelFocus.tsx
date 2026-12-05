@@ -30,7 +30,7 @@ export function AddPanelFocus({ closeHref }: { closeHref: string }) {
     }
     // This effect can move the page after the staff header hydrates. Publish
     // its own completion so a browser journey does not click coordinates that
-    // this scroll is about to move (#4166). Preserved focus is settled too.
+    // this scroll is about to move. Preserved focus is settled too.
     panel.setAttribute("data-add-panel-settled", "");
     return () => panel.removeAttribute("data-add-panel-settled");
   }, []);

@@ -1,6 +1,6 @@
-import { type CourseRatioRule, courseRatioCapacity } from "@/lib/course-ratios";
-import { inWaterCrewRole } from "@/lib/crew-roles";
-import { type CrewMember, courseInstructorIdsAboard } from "@/lib/training-mark";
+import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
+import { type CourseRatioRule, courseRatioCapacity } from "@/lib/training/course-ratios";
+import { type CrewMember, courseInstructorIdsAboard } from "@/lib/training/training-mark";
 
 export type PlannedTrainingStudent = {
   id: string;

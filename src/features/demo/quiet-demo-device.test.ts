@@ -95,7 +95,7 @@ describe("isQuietDemoDevice", () => {
 
 describe("the marking link in telemetry", () => {
   it("never carries the key", async () => {
-    const { redactCapabilityUrl } = await import("@/lib/capability-urls");
+    const { redactCapabilityUrl } = await import("@/lib/platform/capability-urls");
     const { QUIET_DEMO_PARAM } = await import("./quiet-demo-device");
     const redacted = redactCapabilityUrl(`/api/demo/quiet?${QUIET_DEMO_PARAM}=${KEY}`);
     expect(redacted).not.toContain(KEY);

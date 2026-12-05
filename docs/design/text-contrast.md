@@ -5,7 +5,7 @@ and does not establish WCAG conformance.
 
 ## Method and scope
 
-The starting source is `main` at `16c6aeb76`. `src/lib/text-contrast.test.ts` resolves both
+The starting source is `main` at `16c6aeb76`. `src/lib/platform/text-contrast.test.ts` resolves both
 schemes' current CSS tokens, including mixes, and checks reading/status inks on white/shell,
 ground, sunken and relevant opaque tint fills, plus button ink and empty-field rules.
 `e2e/text-contrast.spec.ts` measures computed text and placeholder colors against ancestor fills,

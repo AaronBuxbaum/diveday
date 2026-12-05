@@ -1,4 +1,4 @@
-import { configuredValue } from "@/lib/configured";
+import { configuredValue } from "@/lib/platform/configured";
 
 /**
  * DiveDay's Sentry DSN (ADR 20260727-sentry-error-monitoring-q7fk2p).

@@ -1,15 +1,15 @@
 "use server";
 import { z } from "zod";
-import { canPersonManageMessagingSettings } from "@/db/authz";
+import { canPersonManageMessagingSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
 import {
   disconnectShopWhatsAppAccount,
   getShopWhatsAppAccount,
   markShopWhatsAppVerified,
   type WhatsAppConnectRefusal,
   whatsAppProviderForAccount,
-} from "@/db/whatsapp-accounts";
+} from "@/db/messages/whatsapp-accounts";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   completeWhatsAppSignup,
@@ -20,13 +20,13 @@ import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES, type DiverLocale, toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
 import {
   DEFAULT_WHATSAPP_TEMPLATE_NAME,
   metaLanguageCode,
   whatsAppRecipient,
-} from "@/lib/notifications/whatsapp";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/messages/notifications/whatsapp";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Connect, test, and disconnect a shop's own WhatsApp Business sender (docs ADR
@@ -44,11 +44,11 @@ import { shopPath } from "@/lib/staff-notices";
  *
  * Spelled lower-case kebab, because on this page the code *is* the message-bundle
  * key — the banner renders `whatsapp.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/staff-notices.ts).
+ * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
  *
  * Exported so `page.tsx` can type its tone map `Record<NoticeCodeOf<Notice |
  * WhatsAppConnectRefusal>, NoticeTone>`: a member added here with no tone entry
- * there used to render no banner at all, silently and green (issue #1768).
+ * there used to render no banner at all, silently and green.
  */
 export type Notice =
   | "connected"
@@ -149,8 +149,8 @@ export async function completeWhatsAppSignupAction(formData: FormData): Promise<
 
   // Exchange and confirm the number is in the WABA first, then claim the shop,
   // the WABA and the number, then register: the one order in which a junk code
-  // learns nothing about other shops (#1766) and no Connect that will be
-  // refused ever mints a PIN (#1769). The order and the
+  // learns nothing about other shops and no Connect that will be
+  // refused ever mints a PIN. The order and the
   // locks live in `completeWhatsAppSignup`; this action only words the outcome.
   const outcome = await completeWhatsAppSignup(
     db,

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { beginOfflineTenantVerificationRound } from "@/lib/offline-manifest-store";
-import { fetchOfflineManifestShopSlug } from "@/lib/offline-manifests";
+import { beginOfflineTenantVerificationRound } from "@/lib/boarding/offline-manifest-store";
+import { fetchOfflineManifestShopSlug } from "@/lib/boarding/offline-manifests";
 import { useOfflineTenant } from "./use-offline-tenant";
 
 // The slug mock stands for the identity answer; `signedOut` turns it into a 401.
 const answer = { signedOut: false };
-vi.mock("@/lib/offline-manifests", () => {
+vi.mock("@/lib/boarding/offline-manifests", () => {
   const fetchOfflineManifestShopSlug = vi.fn();
   return {
     fetchOfflineManifestShopSlug,
@@ -18,7 +18,7 @@ vi.mock("@/lib/offline-manifests", () => {
     },
   };
 });
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
 }));
 

@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listOpenDateInterests } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
-import { listOpenDateInterests } from "@/db/interest-dates";
 import { courses, shops } from "@/db/schema";
 import { getCourseBySlug } from "@/features/training/courses/store";
 import { classroomFixture } from "@/features/trips/recovery-activities/fixture.test-support";
 import { transitionRecoveryActivity } from "@/features/trips/recovery-activities/store";
 import { diverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
-import type { InquiryFormState } from "@/lib/course-inquiry";
-import { notificationSchema } from "@/lib/notifications/kinds";
+import { notificationSchema } from "@/lib/messages/notifications/kinds";
+import { nowDate } from "@/lib/time/clock";
+import type { InquiryFormState } from "@/lib/training/course-inquiry";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -36,19 +36,19 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" as const })) };
 });
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
+const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/platform/rate-limit");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { submitInquiryAction } = await import("./inquiry");
 
 let db: AppDb;

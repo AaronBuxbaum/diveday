@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking } from "@/db/bookings";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { recordNotificationDelivery } from "@/db/notifications";
-import { listTripReadiness } from "@/db/readiness";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { cancelBooking } from "@/db/bookings/bookings";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { boats, diveSites, shops as shopsTable, tripAssignments, tripDives } from "@/db/schema";
-import { markShopUnitsConfirmed } from "@/db/shops";
-import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { markShopUnitsConfirmed } from "@/db/shop-setup/shops";
+import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./today-reader";
 
@@ -23,8 +23,8 @@ const EN = staffTranslator("en-US");
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
 
 /**
- * One database for the file, one transaction per test (ADR-less; see
- * `fileScopedShopContext` in src/test/db.ts, issue #1244).
+ * One database for the file, one transaction per test (ADR-less, see `fileScopedShopContext` in
+ * src/test/db.ts).
  *
  * This file was 72 tests each hydrating its own snapshot at ~0.7s, and on
  * 2026-09-02 its first test tripped Vitest's 20s ceiling on CI — a timeout
@@ -87,7 +87,7 @@ describe("today's work queue (in-memory PGlite)", () => {
   });
 
   /**
-   * **Open seats are the seats on sale** (H-20261009-certificate-caps-seats, #2388). The departure states
+   * **Open seats are the seats on sale** (H-20261009-certificate-caps-seats). The departure states
    * 14 on a hull certified for 12; the booking transaction sells only up to
    * the certificate, so Today counts against it too: the card's open seats,
    * and its readiness bar.
@@ -110,7 +110,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     expect(departure?.booked).toBe(11);
   });
 
-  // Readiness is a safety surface (UX delight sheet 2026-10-22, item 4):
+  // Readiness is a safety surface:
   // naming each diver once may drop nobody the manifest calls blocked, on the
   // boat that carries the most of them.
   it("names every blocked diver on a busy boat exactly once", async () => {
@@ -202,8 +202,8 @@ describe("today's work queue (in-memory PGlite)", () => {
   });
 
   /**
-   * **The stage pill is the crew's word, never the clock's** (UX review
-   * 2026-10-10, item 1): a departure nobody has tapped carries no stage, and
+   * **The stage pill is the crew's word, never the clock's**: a departure nobody has tapped carries
+   * no stage, and
    * one the crew says is boarding says Boarding — the word the manifest strip
    * has selected, by the same `boatStageOf`.
    */
@@ -239,7 +239,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    * step 4 of the same checklist. A shop that scheduled a trip before opening
    * the Units row was therefore never asked again, while trading on a currency
    * derived from its timezone at sign-up: a Cozumel shop could be charging
-   * cards in dollars having never been asked (issue #835).
+   * cards in dollars having never been asked.
    */
   it("keeps asking which currency a shop works in until somebody answers", async () => {
     const { db, shop } = ctx;
@@ -258,7 +258,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     // one thing left to do about them.
     expect(row?.subject).toContain(shop.currency.toUpperCase());
     expect(row?.subject).toMatch(/feet|meters/);
-    // And the third, which the first-run checklist names too (issue #2571).
+    // And the third, which the first-run checklist names too.
     expect(row?.subject).toMatch(/Fahrenheit|Celsius/);
     expect(row?.subject).toContain("picked for where you are");
     expect(row?.subject).not.toMatch(/guess/i);
@@ -278,7 +278,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    * bookings — so it threw confetti while the manifest, reading the same
    * departure through `rollCallCompleteness`, correctly refused to close the
    * checkpoint with a named crew member unaccounted for. Two surfaces, one
-   * fact, two answers (issue #789).
+   * fact, two answers.
    *
    * This is that departure: every diver aboard, the divemaster not yet counted.
    */
@@ -401,7 +401,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    * **The counts line is right; the sentence was not.** `blocked` is readiness
    * over the whole roster and stays that. What was missing is which of those
    * divers the card's sentence can still be about, so it stopped claiming a
-   * gate stands in front of someone already on the boat (issue #698).
+   * gate stands in front of someone already on the boat.
    */
   it("splits the blocked count into those aboard and those still ashore", async () => {
     const { db, shop } = ctx;
@@ -462,7 +462,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    * The control says "Mark not boarded", and at 07:05 on a 07:30 boat that
    * reads as "isn't aboard yet", not "isn't coming". Dropping them from the
    * card on the tap alone took the prompt off the front desk 25 minutes before
-   * it stopped being fixable (`dive-domain-expert`, after #698 shipped). This
+   * it stopped being fixable (after #698 shipped). This
    * asserts both sides of the hour-long departure buffer, which is what the
    * original version of this test missed: it drove an *upcoming* trip while its
    * own docstring said "a boat that has sailed without them".
@@ -675,7 +675,7 @@ describe("role lens raw material", () => {
   });
 
   /**
-   * **The mark follows the assignment** (fourth review, item 14). The queue's
+   * **The mark follows the assignment**. The queue's
    * window looks forward, so a boat that sailed this morning with the captain
    * aboard lost its "You're crewing" mark the moment it left, while the
    * afternoon card kept its own.
@@ -708,12 +708,12 @@ describe("role lens raw material", () => {
 
 /**
  * **The high-wind row reads the same forecast it always did, asked once per
- * site** (code review 2026-10-10, item 1). The queue used to await the
+ * site**. The queue used to await the
  * provider one departure at a time inside its loop; it now asks for every
  * booked departure's forecast at once, and the forecast cache shares one
  * request between departures to one site.
  *
- * **And the queue does not wait for it** (code review 2026-10-11, item 1): the
+ * **And the queue does not wait for it**: the
  * rows come back as `highWind`, a promise the page streams under its own
  * `<Suspense>`, so a slow provider holds the wind rows and nothing else.
  */

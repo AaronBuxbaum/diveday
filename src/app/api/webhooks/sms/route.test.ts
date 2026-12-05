@@ -4,8 +4,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
-vi.mock("@/db/sms-opt-outs", () => ({ recordSmsKeyword: vi.fn() }));
+vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
+vi.mock("@/db/messages/sms-opt-outs", () => ({ recordSmsKeyword: vi.fn() }));
 vi.mock("@/features/boarding/running-late", () => ({ markPhoneRunningLate: vi.fn() }));
 vi.mock("@/features/messages/sms-sender", () => ({ shopForSmsSender: vi.fn() }));
 vi.mock("@/features/messages/sms-webhook/cancel-by-text", () => ({
@@ -20,8 +20,8 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { applyProviderEmailEvent } = await import("@/db/notification-deliveries");
-const { recordSmsKeyword } = await import("@/db/sms-opt-outs");
+const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
+const { recordSmsKeyword } = await import("@/db/messages/sms-opt-outs");
 const { markPhoneRunningLate } = await import("@/features/boarding/running-late");
 const { shopForSmsSender } = await import("@/features/messages/sms-sender");
 const { verifySnsMessage } = await import("@/features/messages/sns-webhook/rules");
@@ -133,7 +133,7 @@ describe("sms webhook route — replies to the texting number", () => {
     expect(markPhoneRunningLate).toHaveBeenCalledWith(FAKE_DB, {
       phone: "+13055550134",
       now: new Date("2026-10-07T00:00:00.000Z"),
-      // The shared sender names no shop (issue 2320).
+      // The shared sender names no shop.
       shopId: null,
     });
     expect(shopForSmsSender).toHaveBeenCalledWith(FAKE_DB, "+18335550100");

@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { recordDiverOwnLocaleForBooking } from "@/db/people";
+import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import { requestFirstHandLocale } from "@/i18n/request";
 
 /** Records only the submitter's own locale after the booking is committed. */

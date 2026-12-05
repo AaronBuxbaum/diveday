@@ -8,7 +8,7 @@
 Two money paths were leaning on Stripe to catch a mistake DiveDay could catch itself, one on each
 side of the till.
 
-**Reusing a pending checkout (PAY-L2).** `startBookingCheckout` (src/db/checkouts.ts) hands back an
+**Reusing a pending checkout (PAY-L2).** `startBookingCheckout` (src/db/money/checkouts/start.ts) hands back an
 existing open session rather than minting a second one for the same seats — the right instinct, and
 the reason a diver can abandon a tab and come back to it. But the only things it checked were that
 the session was `pending`, had a URL, had not expired, and covered exactly this party. None of that
@@ -23,7 +23,7 @@ straight to `booking_checkouts.checkout_url` (`src/app/s/[shopSlug]/trips/[id]/p
 passes through `startBookingCheckout` at all. Fixing only the reuse branch would have left the
 most-travelled path handing over the old figure.
 
-**Refunding an order (PAY-L3).** `refundOrder` (src/db/orders.ts) read `orders.status` with a plain
+**Refunding an order (PAY-L3).** `refundOrder` (src/db/money/orders/refund.ts) read `orders.status` with a plain
 `SELECT`, and if it said `paid`, called Stripe. Two staff taps — two tabs, a double-submitted form, a
 retry after a slow response — both read `paid`, both minted their own payment-operation intent, and
 therefore both carried their own distinct `Idempotency-Key`. The distinct key is deliberate and must
@@ -77,7 +77,7 @@ checkout whose local status is no longer `pending` — the same mechanism, and t
 ### A refund is claimed under the order row's lock
 
 `claimOrderRefund` opens a short transaction, takes `SELECT … FOR UPDATE` on the order row — the house
-pattern from `createBookingRecord` (src/db/bookings/) and `applyOrderUpdate` — and does the whole
+pattern from `createBookingRecord` (src/db/bookings/bookings/) and `applyOrderUpdate` — and does the whole
 read-check-write inside it: status must be `paid`, no live `refund` intent may exist for this order,
 then the intent is minted. Two callers serialize on the row, so the loser re-reads after the winner's
 intent has committed and sees it.
@@ -114,7 +114,7 @@ Stripe's.
   single-connection, so `FOR UPDATE` never blocks there and deleting it leaves the whole PGlite suite
   green. The PGlite tests pin the ordering (a second attempt driven re-entrantly from inside the
   first one's Stripe call), the refusal codes, and the stale-horizon self-heal. The lock's *presence*
-  is asserted under genuine contention in `src/db/refunds.postgres.test.ts`, which runs on the
+  is asserted under genuine contention in `src/db/money/refunds.postgres.test.ts`, which runs on the
   real-Postgres job (docs ADR 20260806-real-postgres-ci-job) and fails loudly without the
   `FOR UPDATE`: five simultaneous taps become five reversals.
 - `payment_operation_intents.started_at` is stamped by the database's clock, which `DIVEDAY_CLOCK`

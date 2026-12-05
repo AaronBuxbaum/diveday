@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { buttonClass } from "@/components/ui/button";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { TripUnitToCheckIn } from "@/db/gear";
+import type { TripUnitToCheckIn } from "@/db/gear/gear";
 import type { TripPrep } from "@/features/trips/trip-prep";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { PrepGrouping } from "@/lib/dive-prep";
-import { scopedId } from "@/lib/element-id";
-import { shopOffersNitrox } from "@/lib/rentals";
-import { noticeCountParam, noticeFromParam } from "@/lib/staff-notices";
+import { shopOffersNitrox } from "@/lib/gear/rentals";
+import { noticeCountParam, noticeFromParam } from "@/lib/platform/staff-notices";
+import type { PrepGrouping } from "@/lib/trips/dive-prep";
+import { scopedId } from "@/lib/trips/element-id";
 import { assignmentCounts } from "./assignment-counts";
 import { PrepAssignedPaper, PrepAssignments } from "./PrepAssignments";
 import { PrepBackFromBoat } from "./PrepBackFromBoat";
@@ -103,7 +103,7 @@ export function PrepBody({
    */
   cancelled?: boolean;
   /**
-   * **A boat at sea packs nothing more** (fourth review, item 16). Once it
+   * **A boat at sea packs nothing more**. Once it
    * has left the dock (`departureSailed`), "6 people missing rental sizes",
    * "12 pieces still to pick" and "Assign all" are instructions for a
    * morning that is over. The tanks, the kit list and every unit already on a
@@ -111,7 +111,7 @@ export function PrepBody({
    */
   sailed?: boolean;
   /**
-   * **The boat is home** (fifth-loop ideas, item 5): the list leads with
+   * **The boat is home**: the list leads with
    * `backFromBoat`, every unit still out, one answer per unit, and the
    * per-diver hand-over and set return below give way to it, so a unit has one
    * way home. Its notice banner moves up with it.
@@ -126,7 +126,7 @@ export function PrepBody({
    * empty and offering the way to fill it, so nothing stands here at all.
    */
   emptyState?: ReactNode;
-  /** See `src/lib/element-id.ts`: set on the paper day, absent on a route. */
+  /** See `src/lib/trips/element-id.ts`: set on the paper day, absent on a route. */
   idPrefix?: string;
   /** The trip packet's paper (`TripPacket`, B03): no notice, no controls. */
   paper?: boolean;

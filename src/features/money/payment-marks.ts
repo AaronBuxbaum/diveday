@@ -6,13 +6,13 @@
  */
 import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { seatCheckedIn } from "@/db/arrival-provenance";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema/index";
-import { seatBalanceOwedCentsFromJoinedRow } from "@/db/seat-balance";
-import { recordShopActivityWithin } from "@/db/shop-activity";
-import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips";
+import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
 
 import {
   heldAfterDepositReceipt,
@@ -20,7 +20,7 @@ import {
   type ManualPaymentMethodCode,
   type PartyShare,
   splitPartyPayment,
-} from "@/lib/payment-marks";
+} from "@/lib/money/payment-marks";
 
 export type PaymentMarkFacts = {
   /** The shop's currency: what an amount typed into the mark is read in. */
@@ -188,7 +188,7 @@ type PartyInput = { shopId: string; tripId: string; leadBookingId: string; amoun
 
 /**
  * The party's seats and the split of one payment across them, read once for
- * both the preview and the write (issue #2605) so what is shown is what the
+ * both the preview and the write so what is shown is what the
  * write works out. Shop- and departure-scoped on every read: a lead id from
  * another shop or departure finds no party. `lock` takes the seats' row locks
  * in id order (so two parties' marks cannot wait on each other) and is for the
@@ -280,7 +280,7 @@ export async function previewPartyPayment(
 export type PartyPaidResult = PartySplitRead | { kind: "changed" };
 
 /**
- * **One payment for a whole party** (issue #2605): the lead's seat and every
+ * **One payment for a whole party**: the lead's seat and every
  * seat that points at it (`partyLeadBookingId`) on one departure, each taking
  * its balance owed first (`splitPartyPayment`), written in one transaction so
  * the party is paid whole or not at all.

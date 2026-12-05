@@ -1,14 +1,14 @@
-import type { PartyCancelOutcome } from "@/db/bookings";
+import type { PartyCancelOutcome } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { recordDiverSelfCancel } from "@/db/operations";
+import { recordDiverSelfCancel } from "@/db/platform/operations";
 import {
   type CancellationRefundSeen,
   sendBookingCancelledNotice,
 } from "@/features/bookings/booking-cancelled-notice";
 import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
-import { trackEvent } from "@/lib/analytics";
-import { log } from "@/lib/log";
-import type { NotificationProvider } from "@/lib/notifications/index";
+import type { NotificationProvider } from "@/lib/messages/notifications/index";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
 
 type NoticeOptions = { provider?: NotificationProvider; now?: Date };
 
@@ -79,7 +79,7 @@ export async function settleSelfCancelledSeat(
       party: input.party,
     });
     // Null when the departure was deleted under the diver: no trail to write
-    // on, so the act is at least in the log for a disputed refund (#2471).
+    // on, so the act is at least in the log for a disputed refund.
     if (!recorded) log("booking.self_cancel_activity_skipped", "warn", { bookingId });
   } catch (error) {
     log("booking.self_cancel_activity_failed", "error", {

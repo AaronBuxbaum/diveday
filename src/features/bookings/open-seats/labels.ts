@@ -1,9 +1,9 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { OpenSeatsDebrief } from "./rules";
 
 /**
- * **The open-seats debrief, as one sentence** (issue #1207, D47).
+ * **The open-seats debrief, as one sentence**.
  *
  * One to three clauses joined by the locale's own conjunction, wrapped in the
  * sentence that leads with the count. `cachedListFormat` rather than a bare

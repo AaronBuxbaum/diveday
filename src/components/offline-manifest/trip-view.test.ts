@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { canRecordOfflineCrewStatus, type OfflineRollCallEvent } from "@/lib/offline-manifests";
+import {
+  canRecordOfflineCrewStatus,
+  type OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { diver, savedCopy, view } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
@@ -140,7 +143,7 @@ describe("offlineTripView — certified total persons", () => {
 });
 
 /**
- * **The after-dive readiness word on the offline copy** (issue #2286). The
+ * **The after-dive readiness word on the offline copy**. The
  * live roll call keeps a blocked person's readiness on their row after a dive
  * when nobody boarded them earlier — a `boarded` there would be their first —
  * and the copy a captain reads with no signal must say the same. It reads
@@ -190,7 +193,7 @@ describe("offlineTripView — blocked at the rail after a dive", () => {
 });
 
 /**
- * **A medical block after a dive, offline** (issue #2380): the same predicate
+ * **A medical block after a dive, offline**: the same predicate
  * the live roll call reads (`medicalHoldAfterDive`), off this device's own
  * taps as well as the saved copy, so the two never disagree.
  */

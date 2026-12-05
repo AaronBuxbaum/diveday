@@ -8,15 +8,15 @@ import {
   SHOP_TICK_SCANS,
   shopTickIsHealthy,
 } from "@/features/platform/shop-tick";
-import { nowDate } from "@/lib/clock";
-import { SHOP_TICK_CRONTAB } from "@/lib/cron-schedule";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
+import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
 /** A whole boat's reminders or recaps can come due at once; keep the provider-bound pass bounded. */
 export const maxDuration = 300;
 
 /**
- * **Every shop cadence, hourly** (issue #2715): one route, one monitor, the
+ * **Every shop cadence, hourly**: one route, one monitor, the
  * scans in `src/features/platform/shop-tick`. Each scan is isolated, and a failed one
  * turns the check-in to error without costing the others their pass.
  */

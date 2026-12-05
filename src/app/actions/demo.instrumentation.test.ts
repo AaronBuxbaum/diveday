@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoEntries } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
-import { ALERT_EMAIL } from "@/lib/platform-mail";
+import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -50,7 +50,7 @@ vi.mock("next/server", () => ({
   }),
 }));
 vi.mock("next/headers", () => nextHeadersStub({ cookies: hoisted.cookies }));
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/accounts/auth", () => ({
   auth: vi.fn(),
   getAuth: vi.fn(async () => ({
     api: {
@@ -63,20 +63,20 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
+vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { trackEvent } = await import("@/lib/analytics");
-const { sendNotification } = await import("@/db/notifications");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { trackEvent } = await import("@/lib/platform/analytics");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { enterDemoAction } = await import("./demo");
 
 /** Run the action to its redirect, then drain the work it deferred with `after()`. */
@@ -179,8 +179,8 @@ describe("enterDemoAction instrumentation", () => {
   it("defaults an untagged CTA to the owner view and an unknown source", async () => {
     // The primary CTA sends no picker option and no tag; clamping happens in
     // the action, not the caller, so an unregistered tag can never open its own
-    // bucket in the event stream (src/lib/funnel.ts). A landing off the closed
-    // list is clamped the same way, back to Today (src/lib/demo-landings.ts).
+    // bucket in the event stream (src/lib/reports/funnel.ts). A landing off the closed
+    // list is clamped the same way, back to Today (src/lib/demo/demo-landings.ts).
     await useDb();
     const landing = await enterDemo(
       demoForm({ source: "not-a-real-page", landing: "../../settings/team" }),

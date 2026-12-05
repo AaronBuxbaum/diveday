@@ -5,7 +5,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { setCrewPublicConsent } from "@/features/accounts/staff-accounts";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 const crewPublicForm = z.object({
   personId: text(),

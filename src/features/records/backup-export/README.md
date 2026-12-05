@@ -22,7 +22,7 @@ Operational posture: [backup-and-restore runbook](../../../../docs/engineering/b
 
 - The `shop_backup_destinations` and `shop_backup_deliveries` tables' lifecycles — save,
   disconnect, verify; begin/finish/list deliveries; which shops a weekly run still owes.
-- The bundle: the existing full-shop export zip (`src/db/export/index.ts` → `src/lib/export.ts`,
+- The bundle: the existing full-shop export zip (`src/db/export/index.ts` → `src/lib/records/export.ts`,
   photos included) with the shop-wide `trips.ics` calendar document riding along. Assembled once
   in `bundle.ts` and shared by both runners, so the two copies of a shop's data are the same
   artifact and the runbook's restore procedure is correct for whichever one is at hand.
@@ -40,7 +40,7 @@ Operational posture: [backup-and-restore runbook](../../../../docs/engineering/b
 ## Does not own
 
 - The table *definitions*, which live in `src/db/schema/` (ADR-0005).
-- What the export bundle contains — `src/db/export/index.ts` / `src/lib/export.ts` stay authoritative;
+- What the export bundle contains — `src/db/export/index.ts` / `src/lib/records/export.ts` stay authoritative;
   this module reuses them byte for byte so the backup is the same tested artifact staff download.
 - The iCalendar rendering (`calendar-sync`'s `feedDocument`) or its no-divers invariant.
 - Route wiring (`src/app/api/cron/backup-export/`, `src/app/api/cron/platform-backup/`) and the
@@ -55,7 +55,7 @@ Operational posture: [backup-and-restore runbook](../../../../docs/engineering/b
 
 Everything importable from outside is re-exported by `./index.ts`. Deep imports are a
 `pnpm check:architecture` failure. Deliberately **not** exported: anything that returns a
-plaintext secret access key — the credential is sealed on the way in (`src/lib/secret-box.ts`)
+plaintext secret access key — the credential is sealed on the way in (`src/lib/platform/secret-box.ts`)
 and opened only inside `run-backup.ts`, at the moment of a signed upload.
 
 ## May import
@@ -97,4 +97,4 @@ Never `@/app/**`.
 - **One shop's failure never blocks another's backup** — the cron isolates per-shop errors.
 - **No divers in `trips.ics`** — it is `calendar-sync`'s shop-trips document, which never touches
   bookings; that module's own test asserts it.
-- **Time goes through the clock** (`src/lib/clock.ts`), like everything under `src/features`.
+- **Time goes through the clock** (`src/lib/time/clock.ts`), like everything under `src/features`.

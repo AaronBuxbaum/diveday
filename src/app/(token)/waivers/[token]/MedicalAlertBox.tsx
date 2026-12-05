@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Field, textareaClassFor } from "@/components/ui/form";
 import { fill, pluralForm } from "@/i18n/fill";
-import { MEDICAL_ALERT_FIELD, MEDICAL_ALERT_MAX } from "@/lib/medical-alert";
+import { MEDICAL_ALERT_FIELD, MEDICAL_ALERT_MAX } from "@/lib/safety/medical-alert";
 
 /**
  * The medical alert's one box, with a count of what is left against the

@@ -18,7 +18,7 @@ import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
  * designed around (`createBookingRecord`'s oversell lock,
  * `withBookingPaymentLock`) structurally unexercisable there, and leaves the
  * committed `drizzle/` migrations first meeting a real server during the
- * production deploy. `src/db/money-replay.test.ts`'s header states the same
+ * production deploy. `src/db/money/money-replay.test.ts`'s header states the same
  * limitation from the other side; docs/engineering/testing.md records what the
  * CI job built on this proves and what it still does not.
  *
@@ -32,9 +32,9 @@ import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
  * fix or a deprecation between 16 and 19 is untested in one direction and
  * unavailable in the other.
  *
- * **Accepted 2026-09-10 (#1383)** as a pre-pilot trade between suite speed, CI
+ * **Accepted 2026-09-10** as a pre-pilot trade between suite speed, CI
  * cost and version fidelity. What makes it an accepted risk rather than an
- * unknown one is that it is measured: `src/db/engine-divergence.postgres.test.ts`
+ * unknown one is that it is measured: `src/db/platform/engine-divergence.postgres.test.ts`
  * probes eleven behaviours across both engines, ten of which agree, and its
  * `major_version` row is the ledger that fails the day the gap moves. Two
  * things were considered and not done — pinning PGlite to an older release

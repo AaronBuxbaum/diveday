@@ -12,7 +12,7 @@ import sharp from "sharp";
  * megapixels, the size an image is shown at without being scaled down again.
  *
  * `sharp` is already a dependency (the image pipeline in
- * `src/lib/storage/process-image.ts`); this adds no new one.
+ * `src/lib/platform/storage/process-image.ts`); this adds no new one.
  */
 
 export const CROP_MARGIN = 16;

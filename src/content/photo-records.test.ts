@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MARINE_LIFE_CATALOG } from "@/db/marine-life-catalog";
+import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
 import { DIVE_SITE_TEMPLATES } from "./dive-site-templates";
 import { type PhotoRecords, renderCredits } from "./photo-records";
 import ledger from "./photo-records.json";

@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /** Format the shared catalog/shelf next-start label in the shop's timezone. */
 export function courseNextStartLabel(

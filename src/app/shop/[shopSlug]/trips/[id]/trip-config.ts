@@ -1,4 +1,4 @@
-import { canPersonConfigureTrips } from "@/db/authz";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 
 /**

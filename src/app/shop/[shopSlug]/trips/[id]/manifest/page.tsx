@@ -11,9 +11,9 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { recordManifestRead } from "@/features/platform/e2e-test-routes";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { DeparturePaperIdentity } from "../_components/DeparturePaperIdentity";
 import { RollCallCausalProvider } from "../_components/roll-call-causal-context";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
@@ -48,7 +48,7 @@ import { tripPlanRows } from "./_components/trip-plan-rows";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -93,7 +93,7 @@ export default async function TripManifestPage({
     t,
   });
   if (view.status === "missing") notFound();
-  // A checkpoint this plan lacks leaves the address bar, never opening the dock (#2508).
+  // A checkpoint this plan lacks leaves the address bar, never opening the dock.
   if (view.status === "stale") redirect(shopPath(shopSlug, "trips", tripId, "manifest"));
   const {
     boatCheck,
@@ -136,7 +136,7 @@ export default async function TripManifestPage({
   // a divemaster still in the water.
   const completeness = manifest.completeness;
   const headCount = headCountView({ manifest, checkpoint, isDeparture });
-  // What the captain counted on deck, beside who is marked aboard (issue #4248).
+  // What the captain counted on deck, beside who is marked aboard.
   const deckCount = deckCountView(manifest, checkpoint, deckCounts);
   const seen = seenGroupView({
     checkpoint,
@@ -180,7 +180,7 @@ export default async function TripManifestPage({
       ])}
     >
       <DeparturePaperIdentity {...paperIdentity}>
-        {/* On paper the Boat tab is this sheet alone, at the checkpoint on screen (#2745). */}
+        {/* On paper the Boat tab is this sheet alone, at the checkpoint on screen. */}
         <BoatTabPaper
           {...{ tripId, shop, shopSlug, checkpoint, paperIdentity, diveLog, cancelled, manifest }}
           {...{ boatSafety, rollCall, boatPaper, stage, dockDesk, t }}
@@ -271,7 +271,7 @@ export default async function TripManifestPage({
                 ) : null}
                 {boatSafety ? <BoatSafetyNotices {...boatSafety} /> : null}
                 {isDeparture ? null : <PreDepartureCheckList {...checklistProps} />}
-                {/* Informs, never gates (issue #4248). A cancelled departure's
+                {/* Informs, never gates. A cancelled departure's
                     roll call takes no writes, and neither does its count. */}
                 {cancelled === "closed" ? null : (
                   <DeckCountPanel

@@ -721,7 +721,7 @@ for (const scheme of ["light", "dark"] as const) {
        * clock cannot move).
        *
        * **Two frames, because the tap is two different claims**
-       * (`noShowClaim`, src/lib/no-show.ts). Ten minutes out it is about a
+       * (`noShowClaim`, src/lib/boarding/no-show.ts). Ten minutes out it is about a
        * seat the shop can still sell, and the door is three quiet words.
        * Ninety minutes out the boat is gone, the seat is worth nothing, and the
        * same tap records that the boat left without them — the one nobody

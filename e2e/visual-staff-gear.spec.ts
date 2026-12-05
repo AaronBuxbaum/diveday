@@ -5,8 +5,8 @@
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
-import { calendarDateInTimezone, formatCalendarDate } from "../src/lib/calendar-date";
-import { DAY_MS } from "../src/lib/clock";
+import { calendarDateInTimezone, formatCalendarDate } from "../src/lib/time/calendar-date";
+import { DAY_MS } from "../src/lib/time/clock";
 import { expect, settleAddPanel, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";

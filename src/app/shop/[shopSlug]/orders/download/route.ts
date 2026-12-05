@@ -1,16 +1,16 @@
 import { getDb } from "@/db/client";
-import { listSeatPaymentsForExport } from "@/db/seat-payments";
-import { getShopById } from "@/db/shops";
+import { listSeatPaymentsForExport } from "@/db/money/seat-payments";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { listOrderLinesForExport, ORDER_EXPORT_MAX_LINES } from "@/features/money/order-export";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
-import { nowDate } from "@/lib/clock";
-import { exportDateStamp } from "@/lib/export";
+import { exportDateStamp } from "@/lib/records/export";
+import { nowDate } from "@/lib/time/clock";
 import { orderIndexFilter } from "../order-index-filter";
 import { ordersCsv } from "./orders-csv";
 
 /**
- * CSV export uses the index filter (UX review 3, item 34) and includes every
+ * CSV export uses the index filter and includes every
  * matching page. The database rechecks the owner/manager role, and a route
  * slug that does not match the session shop returns 404.
  */
@@ -42,7 +42,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
     shop.timezone,
     now,
   );
-  // Include online seat payments under the same filter (UX review 4, item 18).
+  // Include online seat payments under the same filter.
   const [lines, seats] = await Promise.all([
     listOrderLinesForExport(db, shop.id, filter),
     listSeatPaymentsForExport(db, shop.id, filter, ORDER_EXPORT_MAX_LINES),

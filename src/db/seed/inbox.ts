@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { inboundMessages, type people, shops, staffReplies } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { hoursFromNow } from "./clock";
 import { DEMO_SHOP_REPLY_NOTES } from "./reply-notes";
 
@@ -116,7 +116,7 @@ export async function seedInbox(
   ]);
 
   // The shop's notes for Claude's reply drafts, so a demo of the draft and a
-  // capture of the Inbox have something to read (Aaron, 2026-10-22).
+  // capture of the Inbox have something to read.
   await db
     .update(shops)
     .set({

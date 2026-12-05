@@ -28,7 +28,7 @@ still signs *something* without actually being correct.
   correctly-tested implementation of SigV4, and hand-rolling it here trades a well-understood
   dependency for a homegrown crypto surface with no upside. The SDK's default retry strategy also
   replaces what Resend's adapter hand-rolls in `requestResend` (backoff on throttling/5xx) — SES
-  needs no equivalent retry loop in `src/lib/notifications/index.ts`.
+  needs no equivalent retry loop in `src/lib/messages/notifications/index.ts`.
 - **Dedicated, distinctly-named AWS credentials for the app**: `SES_AWS_ACCESS_KEY_ID` /
   `SES_AWS_SECRET_ACCESS_KEY` / `SES_AWS_REGION`, explicitly passed to the `SESv2Client` constructor
   rather than left to the SDK's default credential-provider chain. The repo already has a named

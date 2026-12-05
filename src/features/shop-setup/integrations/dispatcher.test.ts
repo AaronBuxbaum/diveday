@@ -3,9 +3,9 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { enqueueOrderIntegrationEvent } from "@/db/integration-events";
 import { integrationDeliveries, orders, shopIntegrations } from "@/db/schema";
-import { nowDate, nowMs } from "@/lib/clock";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { responseJsonWithinDeadline, untilAborted } from "./delivery-deadline";
 import { dispatchDueIntegrationDeliveries, INTEGRATIONS_CRON_CRONTAB } from "./dispatcher";
@@ -388,7 +388,7 @@ describe("dispatchDueIntegrationDeliveries", () => {
 
 /**
  * The cadence lives beside the dispatcher it drives, and `config/crons.json` is what
- * actually runs. Asserted here rather than in `src/lib/cron-schedule.test.ts`
+ * actually runs. Asserted here rather than in `src/lib/time/cron-schedule.test.ts`
  * with the other four, because `src/lib` may not import `src/features` —
  * `pnpm check:architecture` enforces the direction, and a test is not an
  * exemption from it.

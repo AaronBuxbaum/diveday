@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { getTripManifest } from "@/db/manifests";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS } from "@/lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./index";
 
@@ -14,8 +14,8 @@ import { getTodayWork } from "./index";
 const ctx = fileScopedShopContext();
 
 /**
- * **A turned-away seat leaves every head count and Today's work** (issue
- * #2907), read through the real loaders: the manifest keeps her row and the
+ * **A turned-away seat leaves every head count and Today's work**, read through the real loaders:
+ * the manifest keeps her row and the
  * reason category, and counts her nowhere; Today neither counts her blocked
  * nor offers to send her a waiver.
  */

@@ -7,8 +7,8 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **"Can't find your link?" is an anonymous capability-minting endpoint**
- * (issue #723), so its whole security design is one requirement: the response
+ * **"Can't find your link?" is an anonymous capability-minting endpoint**,
+ * so its whole security design is one requirement: the response
  * must never vary with whether the address has a booking here. These tests
  * pin that at the level a diver or an attacker can actually observe — the
  * `useActionState` result — not at the level of internal function calls,
@@ -32,10 +32,10 @@ vi.mock("next/server", () => ({
 const sendFindMyBookingLinks = vi.fn((..._args: unknown[]) => new Promise(() => {}));
 vi.mock("@/features/bookings/find-my-booking", () => ({ sendFindMyBookingLinks }));
 
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
@@ -43,9 +43,9 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 });
 
 const { requestFindMyBookingAction } = await import("./actions");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { createBooking } = await import("@/db/bookings");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { createBooking } = await import("@/db/bookings/bookings");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 beforeEach(() => {
   hoisted.afterTasks.length = 0;

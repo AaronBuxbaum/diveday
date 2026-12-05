@@ -67,17 +67,22 @@ import {
   sql,
 } from "drizzle-orm";
 import { type AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { canPersonErasePersonalData } from "@/db/authz";
+import { canPersonErasePersonalData } from "@/db/accounts/authz";
+import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
 import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,
-} from "@/db/boarding-certification-snapshot";
+} from "@/db/boarding/boarding-certification-snapshot";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
-import { type DeleteFn, queueMediaDeletion, retryMediaDeletion } from "@/db/media-deletions";
-import { erasedPersonRowDeletes } from "@/db/person-columns";
-import { retireRecapLinks } from "@/db/recap-links";
-import { crewMarks, seatMarks } from "@/db/roll-call-subject";
+import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { erasedPersonRowDeletes } from "@/db/people/person-columns";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
+import {
+  type DeleteFn,
+  queueMediaDeletion,
+  retryMediaDeletion,
+} from "@/db/platform/media-deletions";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import * as schema from "@/db/schema/index";
 import {
@@ -141,9 +146,8 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema/index";
-import { customerProviderFromEnvironment } from "@/db/stripe-providers";
-import { forgetTrainingPlanPeople } from "@/db/training-plan-privacy";
-import { clearWaiverDrafts } from "@/db/waiver-drafts";
+import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
+import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
 import { voidWalletPassesForPerson } from "@/features/boarding/wallet-pass";
 import { BOOKKEEPER_CLEARED, tellOwnersAboutBookkeeper } from "@/features/money/bookkeeper";
@@ -157,23 +161,23 @@ import {
   type ProcessorErasureTargetInput,
   recordProcessorErasureObligations,
 } from "@/features/records/processor-erasure";
-import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/activity";
-import { STAFF_ROLES } from "@/lib/authz";
-import { personPurposesThatMerge } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
+import type { CustomerProvider } from "@/lib/money/payments/customers";
+import { log } from "@/lib/platform/log";
+import { ACTIVITY_REDACTED, DESK_ONLY_CODES } from "@/lib/records/activity";
+import { nowDate } from "@/lib/time/clock";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
   courseFormSeal,
   verifyCourseFormIntegrity,
-} from "@/lib/course-form-integrity";
-import { log } from "@/lib/log";
-import type { CustomerProvider } from "@/lib/payments/customers";
+} from "@/lib/training/course-form-integrity";
 import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 
 export type AnonymizeDiverRefusal =
   /** No live person with this id at this shop. */
@@ -193,7 +197,7 @@ export type AnonymizeDiverRefusal =
   /**
    * An incident report under a legal hold links the person: a seat on its
    * departure (any status), a name on the report, or a place on its crew
-   * (Aaron, option A on issue #3805). The erasure would clear that
+   * (option A on issue #3805). The erasure would clear that
    * departure's evidence (the boarding certification snapshot, seat notes, a
    * former staffer's crew credential), so it waits for the hold to lift.
    */
@@ -223,7 +227,7 @@ export type AnonymizeDiverResult =
   | { ok: false; reason: "merged"; survivorId: string };
 
 /**
- * **Whether a held incident links this person** (issue #3805): a live report
+ * **Whether a held incident links this person**: a live report
  * of this shop under a legal hold that any of these tie to them:
  *
  * - a seat of theirs on its departure (cancelled included, since the erasure
@@ -381,38 +385,7 @@ const REGEX_METACHARACTERS = /[\\^$.|?*+()[\]{}]/g;
  * names an activity row carries, or `undefined` when the name is too short to
  * be used as a handle at all (see {@link MIN_NAME_MATCH_CHARS}).
  *
- * **Every value, one at a time — never the payload's own serialization.** Since
- * issue #1655 a row holds a code and the names its sentence needs, and the two
- * obvious ways to reach those names are both wrong:
- *
- * `params::text` renders the *keys* too — `{"actor": "…", "diver": "…"}` — and
- * every key is a fixed word of three or more characters sitting between
- * non-word characters, which is exactly what `\y` anchors onto. A diver who
- * typed their name as `Diver` on a public booking form and then asked to be
- * forgotten would have taken the shop's whole trail with them, irreversibly,
- * inside this transaction: every seating, check-in and note carries that key.
- * It is `MIN_NAME_MATCH_CHARS`' own hazard reached through a different door.
- *
- * The same rendering also *escapes* — a quote becomes `\"`, a backslash `\\` —
- * while the pattern is built from the name as stored, so `Bea "Bee" Ochoa`
- * would have slipped past it. That is not a near-miss: a `recordTripActivity`
- * row other than a roster change (which names its subject, security review
- * 2026-10-16) carries no booking and no subject, so this pass is the **only**
- * handle on it, and her name would have stood in the trail after her own erasure.
- *
- * `jsonb_each_text` answers both at once. It hands back each value **decoded**,
- * so keys are out of scope and JSON escaping never enters the comparison
- * (`security-reviewer`, 2026-09-10).
- *
- * Deliberately not a substring (`ILIKE '%name%'`) match: a substring pattern
- * built from a two-character name — `Al`, `An`, `Ed` — matches inside `Dana`,
- * `manifest`, `changed`, `credited`, and would irreversibly replace most of a
- * shop's operational history with `[redacted]` inside the erasure transaction.
- * `\y` anchors both ends of the name to a word boundary, so `An` matches the
- * word `An` and nothing else. The anchors are applied only where the name's
- * own first/last character is a word character — `\y` between two non-word
- * characters is never a boundary, so anchoring a name like `Ana.` at the
- * trailing `.` would match nothing at all.
+ * Why, at length: `docs/engineering/code-notes/features-records-anonymize.md`, "activityMessageNameMatch".
  */
 function activityMessageNameMatch(fullName: string) {
   const pattern = buddyMemberNameMatch(fullName);
@@ -772,7 +745,7 @@ async function mergedIntoChain(
 /**
  * What a `booking_checkouts` sweep has to hand back beside the row id: the
  * Stripe objects the redaction just orphaned. Shared by both sweeps so neither
- * can drift into returning less than the ledger needs (issue #1621).
+ * can drift into returning less than the ledger needs.
  */
 const CHECKOUT_PROCESSOR_HANDLES = {
   id: bookingCheckouts.id,
@@ -845,7 +818,7 @@ type ScrubSectionContext = ScrubContext & {
   /**
    * The distinct lower-cased guardian addresses on this diver's releases here,
    * read before `scrubWaiverRecords` nulls them, so the bounce and delivery-log
-   * sweeps in `scrubPiiBlob` can take them too (issue #2949). Leaves out an
+   * sweeps in `scrubPiiBlob` can take them too. Leaves out an
    * address still held for anyone else in the shop. Empty for an adult.
    */
   guardianEmails: string[];
@@ -904,7 +877,7 @@ async function scrubPersonRecord(
   // survivor before rendering, and that page is the only surface carrying the
   // erase form. So an erasure of the survivor used to leave the real name, the
   // old address and the phone number on file permanently, with no way to erase
-  // them by hand (issue #1014). Following the pointer is what makes ADR
+  // them by hand. Following the pointer is what makes ADR
   // 20260802-diver-data-erasure true for a merged diver.
   //
   // The shells keep existing — they are soft-deleted rows several history
@@ -1023,7 +996,7 @@ async function scrubWaiverRecords(
     .where(and(eq(waiverRecords.shopId, shopId), eq(waiverRecords.personId, personId)));
 
   // What any door typed into these releases and never signed — names, the
-  // medical answers and alert, a guardian's half (issue #4130).
+  // medical answers and alert, a guardian's half.
   await clearWaiverDrafts(
     tx,
     shopId,
@@ -1039,7 +1012,7 @@ async function scrubWaiverRecords(
     // record of an act it performed, not a document about this person.
     await retire("waiver_document", record.medicalClearanceDocumentUrl);
     // The signed doctor's form the diver sent and nobody has answered yet
-    // (issue #2797): the same document, a step earlier.
+    //: the same document, a step earlier.
     await retire("waiver_document", record.diverMedicalFormUrl);
 
     const [stripped] = await tx
@@ -1053,7 +1026,7 @@ async function scrubWaiverRecords(
         // tampered (glossary *Shop question*).
         shopAnswers: null,
         // The medical alert for the crew is the diver's own health words
-        // (issue #2960). Outside the v2 seal like the answers above, so it
+        //. Outside the v2 seal like the answers above, so it
         // reads as erased, not as tampered; its draft goes with the rest of
         // `waiver_drafts` below.
         medicalAlert: null,
@@ -1091,7 +1064,7 @@ async function scrubWaiverRecords(
     // seal already fails keeps its hash and version, so it goes on reading as
     // tampered rather than having the edit laundered by a fresh seal — the same
     // rule `refileWaiverRecords` follows. Either way the row's cached verdict
-    // is re-written from the row as it now stands (issue #2562).
+    // is re-written from the row as it now stands.
     const sealed =
       verifyWaiverIntegrity(record) === "valid"
         ? {
@@ -1110,7 +1083,7 @@ async function scrubWaiverRecords(
       .where(eq(waiverRecords.id, stripped.id));
   }
 
-  // A manager's note on a broken seal (#3891) will often restate the answer
+  // A manager's note on a broken seal will often restate the answer
   // that was tampered with ("Q4 asthma changed Yes to No"): medical words
   // about this diver, kept beside their release. The fact of the
   // acknowledgement, who and when, stays; the words go (layer-2 review S5).
@@ -1163,7 +1136,6 @@ async function scrubCourseFormRecords(
   // diver's, so they stay too. The seal is re-minted as version 2 over what
   // survives, exactly as the release's is, and only over a record whose seal
   // verified the moment before: erasure must never launder an earlier edit
-  // (issue #2266).
   const formRecords = await tx
     .select()
     .from(courseFormRecords)
@@ -1238,7 +1210,7 @@ async function scrubCertificationEvidence(
         juniorStatusVerifiedAt: null,
         juniorStatusVerifiedByPersonId: null,
         deletedAt: sql`coalesce(${cards.deletedAt}, ${now.toISOString()}::timestamptz)`,
-        // Erased with its diver: no card's Undo reaches it (#3701).
+        // Erased with its diver: no card's Undo reaches it.
         deletionKind: "system",
       })
       .where(
@@ -1264,7 +1236,7 @@ async function scrubPersonOnlyRows(
   // something found aboard with their name on it is about their belongings.
   await deleteRegisteredPersonRows(tx, ctx);
   // A recap link to one of their bookings opens nothing after the erasure
-  // (issue #3982 review F2): the epoch it signed moves on.
+  //: the epoch it signed moves on.
   await retireRecapLinks(tx, { shopId, personId });
   // Every capability that opens something of this person's: their own
   // (courtesy-email unsubscribe) and their interests' (last-minute-list
@@ -1272,7 +1244,7 @@ async function scrubPersonOnlyRows(
   // before `scrubInterests` deletes the interest, or that delete would raise
   // 23503 and roll back every other redaction with it.
   // The person branch is not shop-filtered: whatever shop a row names, a link
-  // that opens this person goes with them (security review of #2710, F1).
+  // that opens this person goes with them.
   // A staff credential naming them (a calendar feed, `merge: "refuse"`) is
   // revoked by `scrubStandingCredentials` instead, so the record of it stays.
   // A door to one of their releases (`waiver_link` or
@@ -1327,7 +1299,7 @@ async function deleteRegisteredPersonRows(
   ctx: ScrubSectionContext,
 ): Promise<void> {
   // The records merged into this one too: a writer that still held a merged-away
-  // id can have left the person's own rows on the shell (security review of #3799).
+  // id can have left the person's own rows on the shell.
   const chain = [ctx.personId, ...ctx.mergedShellIds];
   for (const { table: name, column: columnName } of erasedPersonRowDeletes()) {
     // `registeredTable` is the one write `erasure-coverage.test.ts` reads by name
@@ -1399,7 +1371,7 @@ async function scrubDiverLogin(
     // `refresh_token` and `id_token` (issue #1588's columns), the credential
     // material ADR 20260802-diver-data-erasure promises is destroyed, and the
     // person adding a provider will be thinking about sign-in rather than
-    // erasure (issue #1594).
+    // erasure.
     await tx.delete(authProviderAccounts).where(eq(authProviderAccounts.userAccountId, account.id));
     // And better-auth's `verification` model, which is the same gap one step
     // further out: a pending row holds the address in `identifier` and a live
@@ -1434,7 +1406,7 @@ async function scrubDiverLogin(
       .update(userAccounts)
       .set({
         // `email` is NOT NULL and globally unique, so it takes a unique
-        // unusable value. `hashed_password` is nullable (issue #1588) and
+        // unusable value. `hashed_password` is nullable and
         // still takes one too, deliberately: an explicit value that is not a
         // hash of anything says "this was erased", where a null says only
         // "never set". Nothing verifies against either, which is the point.
@@ -1449,8 +1421,8 @@ async function scrubDiverLogin(
 }
 
 /**
- * **The card sighting at the rail stays; the number and the reviewer go**
- * (issue #3806). A boarding mark's captured snapshot is the shop's proof that
+ * **The card sighting at the rail stays; the number and the reviewer go**.
+ * A boarding mark's captured snapshot is the shop's proof that
  * somebody looked at this diver's card before the boat left, and ADR
  * 20260802-diver-data-erasure keeps that sighting: agency, level, status and
  * when it was reviewed. Nulling the whole snapshot made an incident export
@@ -1542,7 +1514,7 @@ async function scrubBookingRows(
   if (owned) {
     // `welcomeSharedAt` is a consent stamp, not a fact about the seat: the
     // diver said this departure's crew may know it is a first trip or a long
-    // return (issue #1182, D22). Two reasons it cannot outlive them. Consent
+    // return. Two reasons it cannot outlive them. Consent
     // given by a person who has asked to be forgotten is not consent any more.
     // And the cue derives its words at read from this diver's *booking
     // history*, so a stamp left behind keeps the manifest greeting an
@@ -1552,7 +1524,7 @@ async function scrubBookingRows(
       .update(bookings)
       .set({
         diveIntent: null,
-        // The diver's own answer to "when did you last dive?" (issue #1404).
+        // The diver's own answer to "when did you last dive?".
         // It is a statement a person made about themselves, and after an
         // erasure there is no person it belongs to. Its two nearest neighbours
         // on this row both cite it by name in their own docblocks as the same
@@ -1577,14 +1549,14 @@ async function scrubBookingRows(
         turnedAwayReason: null,
         // The instructor's next step is prose about this named student — "book
         // your deep dive with Marcus before the card arrives" — so it goes
-        // with them (issues #1196, #1205). All three columns together, or the
+        // with them. All three columns together, or the
         // attribution check refuses the update.
         courseNextStep: null,
         courseNextStepAt: null,
         courseNextStepByPersonId: null,
         hotelPickupLocation: null,
         pickupTime: null,
-        // Their lunch preference (ideas item 56) is health-adjacent prose about
+        // Their lunch preference is health-adjacent prose about
         // this person, typed for one boat's galley.
         dietaryNote: null,
         // The name a held seat was booked under (H-20260724-one-person-per-email) is somebody's name, and
@@ -1648,7 +1620,7 @@ async function scrubBookingRows(
     // A booking's payment state is its newest entry (`booking_payments` is a
     // view over this table, issue #2716), so scrubbing the entries scrubs the
     // current state too. Every entry carries the note its write stated, so
-    // all of them go, not just the newest (issue #1607).
+    // all of them go, not just the newest.
     await tx
       .update(bookingPaymentEvents)
       .set({ note: null })
@@ -1661,7 +1633,7 @@ async function scrubBookingRows(
       );
 
     // Provider bounce text quotes the address it failed to reach. Every send
-    // is its own row (issue #2728), so this scrubs the whole trail.
+    // is its own row, so this scrubs the whole trail.
     await tx
       .update(notificationDeliveries)
       .set({ providerDetail: null, sendError: null })
@@ -1710,7 +1682,7 @@ async function scrubActivityEvents(
   // first sweeps by booking, by actor and by subject: everything attached to a
   // seat, everything this person did themselves, and everything written *about*
   // them on their own record. That third clause is the same one
-  // `pagedDiverActivity` reads under (`src/db/operations.ts`) and the two move
+  // `pagedDiverActivity` reads under (`src/db/platform/operations.ts`) and the two move
   // together or not at all — a reader wider than this sweep would leave lines
   // legible on a record after an erasure had run.
   //
@@ -1743,7 +1715,7 @@ async function scrubActivityEvents(
   // name, so "who refunded this order?" survives. It runs first so the
   // whole-line statement below no longer finds it by subject. A line the erased
   // person wrote, or one hanging off a seat, is left to that statement.
-  // A desk-only line (issue #2701) is the crew's same-day handoff, not the
+  // A desk-only line is the crew's same-day handoff, not the
   // shop's history: it is deleted rather than redacted, so an erasure never
   // turns one into a `[redacted]` line on a trail it was never part of. By the
   // same three handles as the redaction below; it carries no names, so the
@@ -1779,7 +1751,7 @@ async function scrubActivityEvents(
     );
 
   // The same field-level treatment for a line the erased person wrote about
-  // somebody else (issue #3807): a former staffer's medical clearance, card
+  // somebody else: a former staffer's medical clearance, card
   // verification or roll-call action on another diver's record. The line is
   // the shop's trail of a safety act on a third party, so its code, subject,
   // seat and trip stay, and only the actor's name goes, in the one key every
@@ -1851,7 +1823,7 @@ async function scrubBuddyTrail(
   // an erased diver's full name would otherwise stand indefinitely, still
   // rendering on the incident export's timeline. Exactly the class this file
   // already handles for `roll_call_events.note` and the `activity_events` names;
-  // it was simply missed when the trail shipped (security review, 2026-08-04).
+  // it was simply missed when the trail shipped.
   //
   // Matched by name and not by id for a reason there is no way around: a
   // dissolved team has no membership rows left to join through, so the names
@@ -1907,7 +1879,7 @@ async function scrubReviews(
       isPublished: false,
       publishedAt: null,
       isStandout: false,
-      // The thanks is the diver's too (loop 5, row 6): who, the words and the
+      // The thanks is the diver's too: who, the words and the
       // ruling clear together, as the shape check holds them.
       crewThanks: null,
       crewThanksPersonId: null,
@@ -1939,7 +1911,7 @@ async function scrubReviews(
   // own reviews it is about what they wrote. The row (who acted, what, why by
   // code) stays; the words become `[redacted]`, never null, since an `other`
   // reason must carry a note. A note on someone else's review that names the
-  // diver is not swept (owner, 2026-11-01).
+  // diver is not swept.
   await tx
     .update(reviewModerationEvents)
     .set({ reasonNote: REDACTED_TEXT })
@@ -2020,7 +1992,7 @@ async function scrubImportedHistory(
   // usually render the buyer's name. `imported_payment_history` is also carried
   // out of the shop by `src/db/export/index.ts` in both bundles, so an unerased row
   // here leaves the building with the next export — the same failure the
-  // last-minute deal log had (issue #1607).
+  // last-minute deal log had.
   //
   // `amount_cents` and `currency` stay. They are the only two columns on this
   // table the shop reads as its own money rather than as a sentence about a
@@ -2148,7 +2120,7 @@ async function scrubBench(
   // was told and the outcome note are free prose a technician may well have
   // put a name in, and all three clear.
   //
-  // A line's **description** is redacted too (security review of #2270): it
+  // A line's **description** is redacted too: it
   // is typed at the counter in this person's presence ("rebuilt Maya's own
   // second stage"), and a part number is no defence for the line that is not
   // one. Its kind, quantity and amount stay — what the shop charged is its own
@@ -2234,7 +2206,7 @@ async function scrubOrders(
     // with that reason written at the exclusion, and `diver-export.test.ts`
     // pins the header with a seeded "Split with <name>'s buddy this trip".
     // Excluded from an export and left on the row after an erasure is not a
-    // consistent answer (issue #1607, found by a `security-reviewer` pass).
+    // consistent answer (found by a `security-reviewer` pass).
     .set({
       hostedInvoiceUrl: null,
       invoicePdfUrl: null,
@@ -2242,7 +2214,7 @@ async function scrubOrders(
       counterReceipt: sql`case when ${orders.counterReceipt} is null then null else jsonb_set(${orders.counterReceipt}, '{reference}', 'null'::jsonb) end`,
     })
     .where(and(eq(orders.shopId, shopId), eq(orders.personId, personId)));
-  // The room a room charge went to (fifth-loop ideas, item 57) placed this
+  // The room a room charge went to placed this
   // diver in one hotel room on one night. Redacted rather than cleared, since a
   // room charge must name a room; the hotel stays, being the shop's own
   // account with the front desk and what the month's total is grouped by.
@@ -2324,14 +2296,14 @@ async function scrubCheckoutAddresses(
   //      hold no seat on, which the booking join cannot see at all. Address
   //      and hosted page both nulled, unconditionally: the page is the same
   //      Stripe object rendering the same customer, on the same reasoning
-  //      that nulls `orders.hosted_invoice_url` (issue #1607), so a copy of
+  //      that nulls `orders.hosted_invoice_url`, so a copy of
   //      that URL is a durable pointer at the address this statement just
   //      destroyed. Nulling only the address here left exactly one row
   //      standing — the party checkout, the one the join cannot reach by any
   //      other handle — and `startBookingCheckout` hands an unexpired
   //      `pending` row's `checkout_url` to whoever starts checkout on those
   //      same bookings next, so a co-traveller could be handed the page
-  //      minted with the erased diver's address (issue #1722). Co-travellers
+  //      minted with the erased diver's address. Co-travellers
   //      on that party lose the hosted link and the recovery nudge; the reuse
   //      branch sees a null URL, falls through and mints them a fresh
   //      session, and staff can quote one too. That is a cost of erasure, not
@@ -2374,7 +2346,7 @@ async function scrubCheckoutAddresses(
     // Every purpose: a post-trip tip is a checkout covering exactly this
     // diver's one seat, so it is always a sole occupant below, and its hosted
     // page (minted with `customer_email` off this diver's `people.email`) goes
-    // with the fare's (issues #1607, #1621, #2718).
+    // with the fare's.
     const covering = await tx
       .selectDistinct({ checkoutId: bookingCheckoutBookings.checkoutId })
       .from(bookingCheckoutBookings)
@@ -2439,7 +2411,7 @@ async function scrubCheckoutAddresses(
           // diveday:any-checkout-purpose: erasure reaches a diver's fares and tips alike
           // The hosted page goes with the address: it is the same Stripe object
           // rendering the same customer, on the same reasoning that nulls
-          // `orders.hosted_invoice_url` (issue #1607). Not redundant with the
+          // `orders.hosted_invoice_url`. Not redundant with the
           // sweep above now that it nulls the URL too — the row this one exists
           // for is the changed-address one, which that sweep never matched.
           .set({ customerEmail: null, checkoutUrl: null })
@@ -2473,7 +2445,7 @@ async function scrubPiiBlob(
   //
   // The two matches read `recipient_email` and `booking_id`, which are columns
   // rather than `payload ->> …` probes because the payload is sealed and
-  // nothing can read through it (issue #1297). That made the sweep stronger,
+  // nothing can read through it. That made the sweep stronger,
   // not weaker: the same two handles, now typed and indexable, and no longer
   // silently missing a row whose blob spelled a field differently.
   //
@@ -2491,7 +2463,7 @@ async function scrubPiiBlob(
   // message, and the `new_account` operator alert is the same shape about an owner. A
   // retryable failure plus an erasure before the retry drained left all of
   // that in a live row nothing here matched. `subject_email` is what
-  // `queueRetry` now lifts out for them (issue #1298); one statement rather
+  // `queueRetry` now lifts out for them; one statement rather
   // than two because the delete is the same delete and the count is the same
   // count.
   if (ctx.email) {
@@ -2510,7 +2482,7 @@ async function scrubPiiBlob(
       .returning({ id: notificationSendQueue.id });
     logFuzzyMatch(ctx, "send_queue_address", dropped.length);
   }
-  // **A minor's guardians** (issue #2949) are not swept from this queue by
+  // **A minor's guardians** are not swept from this queue by
   // address: a queued row the diver's bookings carry went with the booking
   // sweep below, and a row to the same parent that is not tied to this diver
   // (a sibling's booking mail) is not this erasure's to drop.
@@ -2599,7 +2571,7 @@ async function scrubPiiBlob(
       .returning({ id: shops.id });
     logFuzzyMatch(ctx, "bookkeeper_email", unsent.length);
     if (unsent.length > 0) ctx.found.bookkeeperCleared = true;
-    // The links mailed to that address (issue #3721): each names it.
+    // The links mailed to that address: each names it.
     await tx
       .delete(capabilities)
       .where(and(eq(capabilities.shopId, shopId), eq(capabilities.sentTo, address)));
@@ -2612,7 +2584,6 @@ async function scrubPiiBlob(
   // diver who leaves only a number produces a `interest_received` carrying their
   // name, that number and up to 1,500 characters of free text, and no address
   // handle can see it. The first version of this fix shipped exactly that hole
-  // (`security-reviewer`, issue #1298).
   //
   // Fuzzier than the address by the same distance, and accepted for the same
   // written reason: a household number is shared, so this can drop a partner's
@@ -2643,7 +2614,7 @@ async function scrubPiiBlob(
           ),
           // A finished conditions-hold row has dropped its booking handle and
           // keeps only its key, `trip-conditions-hold/<seat>/<published>`
-          // (issue #3314): matched by the seat in it.
+          //: matched by the seat in it.
           and(
             like(notificationSendQueue.idempotencyKey, "trip-conditions-hold/%"),
             inArray(sql`split_part(${notificationSendQueue.idempotencyKey}, '/', 2)`, bookingIds),
@@ -2652,7 +2623,7 @@ async function scrubPiiBlob(
       ),
     );
   }
-  // A held send names its people only inside `intent` (issue #2730): a waiver
+  // A held send names its people only inside `intent`: a waiver
   // send by `personId` or `bookingIds`. One still inside its hold is taken
   // back, so nothing leaves for the erased diver.
   await tx
@@ -2692,7 +2663,7 @@ async function scrubUnfinishedForms(
   // reader drops anything over 24h and `NEVER_DRAFTED` keeps card, medical and
   // token fields out — but not a name, an address or a phone, and the retention
   // prune runs **weekly** against that one-day cutoff (`8 3 * * 0`). So a draft
-  // could outlive an erasure by five more days (issue #1620).
+  // could outlive an erasure by five more days.
   //
   // Deleted rather than redacted. A draft is one person's unfinished work about
   // one subject: clearing the field that matched would leave the other three
@@ -2804,7 +2775,7 @@ async function scrubInterests(
   // 1. `person_id`, when the interest carries one. A public interest is still written
   //    before any person may exist, so the column stays nullable — but when the
   //    address on the form matched a live diver of this shop at capture time,
-  //    `askForDate` (src/db/interests.ts) snapshotted the link, and that snapshot is
+  //    `askForDate` (src/db/bookings/interests.ts) snapshotted the link, and that snapshot is
   //    an exact foreign key rather than a match against whatever the two rows
   //    happen to say today. It is the one handle that survives the diver
   //    changing their email afterwards, which the address sweep below cannot.
@@ -2858,7 +2829,7 @@ async function scrubInterests(
     reached.push(...byPhone.map((row) => row.id));
   }
 
-  // A reply the shop sent from the Requests page (issue #2555) holds the same
+  // A reply the shop sent from the Requests page holds the same
   // stranger's address and a sentence written to them. The row keeps that a
   // reply went, when and by whom; the address, the words and the provider's id
   // (a WhatsApp one spells the number) go.
@@ -2896,7 +2867,7 @@ const FORGOTTEN_WHATSAPP_MESSAGE_ID = "^wamid\\.[0-9a-f]{64}$";
 
 /**
  * Rewrite every WhatsApp message id kept for this diver to `wamid.` plus a
- * SHA-256 of itself (security review of #1721, F1). Meta's id embeds the
+ * SHA-256 of itself. Meta's id embeds the
  * recipient's number in base64, so a kept id is the erased number in another
  * spelling. The rewrite keeps what the row is for — evidence that a WhatsApp
  * message went, still found by its `wamid.` prefix — and drops the number.
@@ -3070,8 +3041,8 @@ async function scrubInbox(
  *   the live join, which the people sweep above already rewrote;
  * - an **outsider** row that carries their name is redacted, because a staffer
  *   typed the diver in by hand as the only handle on that row;
- * - the narrative and the addenda are staff prose and are **not** swept
- *   (owner, 2026-11-01): erasure removes a person's own data, not every
+ * - the narrative and the addenda are staff prose and are **not** swept:
+ * erasure removes a person's own data, not every
  *   sentence somebody else wrote that mentions them.
  */
 async function scrubIncidentReports(
@@ -3088,7 +3059,7 @@ async function scrubIncidentReports(
       and(
         eq(incidentReportPeople.shopId, shopId),
         sql`${incidentReportPeople.outsiderName} ~* ${pattern}`,
-        // A held report is never rewritten (issue #3805). `linkedToHeldIncident`
+        // A held report is never rewritten. `linkedToHeldIncident`
         // already refuses an erasure this would reach; this keeps the sweep
         // safe on its own.
         sql`not exists (select 1 from ${incidentReports}
@@ -3262,7 +3233,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
   // 20260803-processor-erasure-obligations).
   // The WhatsApp message ids that embed the diver's number are rewritten
   // before any sweep, while the inbox still holds the number they are found
-  // by (issue #1721).
+  // by.
   await forgetWhatsAppMessageIds(tx, section);
   const processorTargets: ProcessorErasureTargetInput[] = [];
   for (const sweep of SCRUB_SECTIONS) processorTargets.push(...(await sweep(tx, section)));

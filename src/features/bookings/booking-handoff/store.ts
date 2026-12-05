@@ -1,32 +1,34 @@
 import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import {
   consumeBookingCapability,
   issueBookingCapability,
   revokeBookingCapabilities,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
-import { readCertificationEvidence } from "@/db/certification-evidence";
+} from "@/db/bookings/booking-capabilities";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveDay } from "@/db/dive-days";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { authorizesNitroxFill } from "@/db/nitrox";
-import { sendAndRecordNotification } from "@/db/notifications";
-import { getRentalFit } from "@/db/rental-fit";
+import { authorizesNitroxFill } from "@/db/gear/nitrox";
+import { getRentalFit } from "@/db/gear/rental-fit";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, cards, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { diveDay } from "@/db/trips/dive-days";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import {
   getCurrentWaiverGeneration,
   getEmergencyContactForPerson,
   listSignedWaiversByPerson,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import type { DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import type { NotificationProvider } from "@/lib/notifications/index";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
-import { publicTripPath } from "@/lib/public-routes";
-import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/rentals";
+import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/gear/rentals";
+import {
+  type NotificationProvider,
+  notificationProviderSignal,
+  recipientLocale,
+} from "@/lib/messages/notifications";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
 import {
   foldKnownDiverFacts,
   HANDOFF_OFFER_COOLDOWN_MS,
@@ -54,8 +56,8 @@ export type KnownDiver = {
   phone: string | null;
   facts: KnownDiverFact[];
   /**
-   * What their last trip with the shop carried, to start the gear step from
-   * (fifth-loop ideas, item 40): "as on your last trip". Null when it carried
+   * What their last trip with the shop carried, to start the gear step from:
+   * "as on your last trip". Null when it carried
    * nothing, or there was no last trip. Nitrox only while their card still
    * authorizes a fill.
    */
@@ -102,7 +104,7 @@ export async function readKnownDiver(
     now,
   });
   if (!capability || capability.shopId !== input.shopId) return null;
-  // A handoff minted from a held seat (#2082) speaks for a diver record staff
+  // A handoff minted from a held seat speaks for a diver record staff
   // have not yet matched to whoever holds the link: nothing is pre-filled.
   const [seat] = await db
     .select({ identityUnconfirmedAt: bookings.identityUnconfirmedAt })
@@ -188,7 +190,7 @@ export async function lastGearFor(
         eq(bookings.personId, input.personId),
         eq(bookings.participantType, "diver"),
         // A held seat's gear was chosen by whoever booked it, who may not be
-        // this person (#2082; security review r5-4, N3).
+        // this person (security review r5-4).
         isNull(bookings.identityUnconfirmedAt),
         diveDay(),
         lte(trips.startsAt, input.now),
@@ -358,7 +360,7 @@ export async function offerBookingHandoffByEmail(
       );
       const queued =
         delivery.status === "failed" && "retryQueued" in delivery && delivery.retryQueued === true;
-      // A handoff is never reused (issue #2711), so the live one is the row
+      // A handoff is never reused, so the live one is the row
       // this offer just minted and nobody holds: a send that did not go takes
       // it back. Unlike a readiness link, no earlier mail can carry it.
       if (delivery.status !== "sent" && !queued) {

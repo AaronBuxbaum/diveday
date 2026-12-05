@@ -33,9 +33,9 @@ import { PublicShopFooter, PublicShopHeader } from "@/components/PublicShopChrom
 import type { PublicShopNavItem } from "@/components/PublicShopNav";
 import { SkipLink } from "@/components/SkipLink";
 import { getDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
-import { listPackagesOnSale } from "@/db/dive-packages";
-import { shopPublicWhatsAppNumber } from "@/db/whatsapp-accounts";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { shopPublicWhatsAppNumber } from "@/db/messages/whatsapp-accounts";
+import { listPackagesOnSale } from "@/db/money/dive-packages";
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";
@@ -47,20 +47,17 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLanguageFallback, requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { whatsAppChatHref } from "@/lib/contact-links";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
-import { deskTimeOn } from "@/lib/desk-hours";
+import { auth } from "@/lib/accounts/auth";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { whatsAppChatHref } from "@/lib/messages/contact-links";
+import { deskTimeOn } from "@/lib/messages/desk-hours";
 import {
   EMBED_BRAND_HEADER,
   EMBED_FONT_HEADER,
   EMBED_REQUEST_HEADER,
   parseEmbedBrandParam,
   parseEmbedFontParam,
-} from "@/lib/embed-routes";
-import { formatTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+} from "@/lib/public-site/embed-routes";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicCoursesPath,
@@ -69,7 +66,10 @@ import {
   publicProfilePath,
   publicSchedulePath,
   publicSignInPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { LazyPublicStaffPreviewBar } from "./LazyPublicStaffPreviewBar";
 import { everHadDepartureRead } from "./schedule-reads";
 
@@ -88,7 +88,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   const isEmbed = (await headers()).get(EMBED_REQUEST_HEADER) === "1";
   const db = await getDb();
   // Memoized for this render, so the footer and the brand below share this one
-  // row rather than each sending the same `where slug = $1` (issue #1737).
+  // row rather than each sending the same `where slug = $1`.
   const shop = await shopBySlugCached(shopSlug);
   const locale = await requestLocale(shop?.defaultLocale);
   const t = diverTranslator(locale);
@@ -100,7 +100,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   // this component: an embed is framed by the shop's own site, which has already
   // told the visitor whose page they are on (ADR 20260726-schedule-embed).
   //
-  // **One wave after the shop row** (code review 2026-10-11, item 25), as
+  // **One wave after the shop row**, as
   // `ShopChrome` reads the staff shell: the fallback, the demo roles, the two
   // nav probes and the session each need only the shop, so none waits on
   // another; the live staff check rides its session read. They used to be five
@@ -127,7 +127,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
     // is the page divers buy from, and staff need to be able to look at it. A
     // slim bar says "you work here" and points back at the operations board,
     // so nobody is stranded on a diver surface with no staff chrome (task
-    // 153). Live-checked (issue #966): it discloses nothing sensitive, but
+    // 153). Live-checked: it discloses nothing sensitive, but
     // the same stale-JWT gap the other public surfaces had is worth closing
     // uniformly.
     auth().then(async (session) => ({
@@ -302,7 +302,7 @@ export async function PublicShopFooterSection({
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
   // "We speak …" — every language any active staff member has recorded
-  // (issue #708), named in each language's own endonym (not the reader's
+  //, named in each language's own endonym (not the reader's
   // locale) so a diver who reads none of the site's two languages still
   // recognises their own among the badges. Nothing when nobody has recorded
   // one — additive, never a placeholder for an empty shop. Read beside the

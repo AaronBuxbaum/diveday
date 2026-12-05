@@ -22,7 +22,7 @@ import {
   purposesNaming,
   reusablePurposes,
   spentPurposes,
-} from "@/lib/capabilities";
+} from "@/lib/accounts/capabilities";
 import { appNowTimestamp } from "./columns";
 import { people, shops, userAccounts } from "./core";
 import { setupRequests } from "./funnel";
@@ -30,7 +30,7 @@ import { interests } from "./interests";
 import { waiverRecords } from "./waivers";
 
 /**
- * Mirrors `CapabilityPurpose` in `src/lib/capabilities.ts`, which is its only
+ * Mirrors `CapabilityPurpose` in `src/lib/accounts/capabilities.ts`, which is its only
  * source: the values are read from there.
  */
 export const capabilityPurpose = pgEnum("capability_purpose", CAPABILITY_PURPOSES);
@@ -43,11 +43,11 @@ function sqlList(purposes: CapabilityPurpose[]) {
 const naming = (subject: CapabilitySubject) => sqlList(purposesNaming(subject));
 
 /**
- * **Every bearer capability that has moved off its own table** (issue #2710).
+ * **Every bearer capability that has moved off its own table**.
  * A row is one hashed link, for one purpose, opening one subject. What the
  * purpose may do (its subject, its lifetime, whether a use spends it) is one
- * record in `CAPABILITY_POLICY` (`src/lib/capabilities.ts`), and every read and
- * write goes through `src/db/capabilities.ts`, whose verify carries the purpose
+ * record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`), and every read and
+ * write goes through `src/db/accounts/capabilities.ts`, whose verify carries the purpose
  * in its predicate: a token minted for one purpose never resolves as another.
  *
  * The subject is a typed nullable column per kind, not a polymorphic id, so
@@ -59,7 +59,7 @@ const naming = (subject: CapabilitySubject) => sqlList(purposesNaming(subject));
  * `capabilities_subject_by_purpose` holds every row to exactly the subject its
  * purpose names. Facts about the thing a capability opens stay on that thing.
  *
- * `token_hash` is the SHA-256 of the token (`src/lib/bearer-tokens.ts`); the
+ * `token_hash` is the SHA-256 of the token (`src/lib/accounts/bearer-tokens.ts`); the
  * token itself is never stored. `used_at` is set only on a purpose a use
  * spends (`use: "once"`). `expires_at` is set on exactly the purposes that
  * expire (`lifetime: "expires"`). `revoked_at` marks a link a newer mint

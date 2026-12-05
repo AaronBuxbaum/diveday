@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listBookingNotes, listTripActivity } from "@/db/operations";
-import { getBookingReadiness } from "@/db/readiness";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { listBookingNotes, listTripActivity } from "@/db/platform/operations";
 import { internalNotes } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { isActivityCode } from "@/lib/activity";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { isActivityCode } from "@/lib/records/activity";
 import { seededShopContext } from "@/test/db";
 
 /**

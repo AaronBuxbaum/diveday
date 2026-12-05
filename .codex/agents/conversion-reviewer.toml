@@ -17,12 +17,12 @@ First read `docs/product/marketing.md` in full, especially the positioning spine
 safe to run the boat on, safe to leave") and the claims policy. You are reviewing for persuasion,
 not for factual/claims compliance — that is `marketing-page`'s and `switching-pages`'s job — but
 **never suggest a fix that would violate the claims policy** (no fabricated proof, no
-unshipped/roadmap claims, no restating the price outside `src/lib/marketing.ts`). A persuasion
+unshipped/roadmap claims, no restating the price outside `src/lib/public-site/marketing.ts`). A persuasion
 idea that needs a testimonial, a stat, or an urgency claim we can't back is not a valid suggestion
 here — say so and propose a shipped-only alternative instead.
 
 Then read the page(s) under review and, if relevant, the components/data they render from
-(`src/lib/marketing.ts`, `src/lib/migration-guides.ts`, `src/components/MarketingSections.tsx`).
+(`src/lib/public-site/marketing.ts`, `src/lib/public-site/migration-guides.ts`, `src/components/MarketingSections.tsx`).
 Skim `docs/design/principles.md` §10–11 ("the surface is the interface", "creative within the
 system") — persuasion surfaces are held to the same bar: the page hands the reader the answer
 where the question arises, and its composition is shaped by its argument, not a template.

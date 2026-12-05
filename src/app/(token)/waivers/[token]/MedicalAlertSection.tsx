@@ -7,8 +7,8 @@ import { SectionHeading } from "./SectionHeading";
 export const MEDICAL_ALERT_ANCHOR = "medicalAlert";
 
 /**
- * **"For the crew, in an emergency"** (glossary *Medical alert for the
- * crew*, issue #2960): one optional box, right after the standard medical
+ * **"For the crew, in an emergency"** (glossary *Medical alert for the crew*): one optional box,
+ * right after the standard medical
  * questionnaire, for what the boat should know if something goes wrong.
  *
  * It is not a step on the rail (optional, one field) and nothing counts it

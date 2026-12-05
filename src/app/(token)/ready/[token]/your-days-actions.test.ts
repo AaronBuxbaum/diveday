@@ -5,7 +5,7 @@ import type { ReadyPageData } from "@/features/boarding/ready";
  * The server's half of the Your days gate (security review of layer r5-4,
  * F1): a hand-made post from the link a booking or a seat claim redirected to
  * opens nothing, whatever booking it names. A delivered link opens the day
- * directly (#4059).
+ * directly.
  */
 
 const openYourDay = vi.fn();

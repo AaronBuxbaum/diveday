@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { inHorizonReadiness, sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
-import { countBlockedDiversNextBoatDay, getShopDayDepartures, getTodayWork } from "./today-reader";
+import { countBlockedDiversNextBoatDay, getShopDayDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -13,7 +14,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * `getShopDayDepartures` replaced a whole second `getTodayWork` on the shop
- * home, kept only for its `departures` (app audit 2026-10-07, item 2). The
+ * home, kept only for its `departures`. The
  * contract is that nothing a card shows moved: for any shop-day the cards are
  * the ones `getTodayWork` would have drawn for that day, field for field.
  */

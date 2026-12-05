@@ -2,19 +2,19 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { confirmCarriedFacts } from "@/db/bookings";
+import { confirmCarriedFacts } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import {
   getCourseFormsForBooking,
   type SignCourseFormOutcome,
   signCourseFormForLink,
   verifyCourseFormsLink,
-} from "@/db/course-forms";
-import { recordBookingEmergencyContact } from "@/db/waivers";
+} from "@/db/training/course-forms";
+import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { emergencyContactSchema, readEmergencyContact } from "@/lib/contact";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
 
 /**

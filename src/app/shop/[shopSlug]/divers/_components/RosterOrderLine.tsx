@@ -20,7 +20,7 @@ export function rosterHref(
 }
 
 /**
- * **"Sort: Name · Last dived"** (fourth UX review, item 27): the order a shop
+ * **"Sort: Name · Last dived"**: the order a shop
  * calls its lapsed divers in, under whatever view and search are on.
  */
 export function RosterOrderLine({

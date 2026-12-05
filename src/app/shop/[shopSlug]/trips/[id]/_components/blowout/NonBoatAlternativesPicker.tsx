@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChoiceFieldset, ChoiceRow } from "@/components/ui/form";
-import { BLOWOUT_MAX_OFFERS } from "@/lib/blowout";
+import { BLOWOUT_MAX_OFFERS } from "@/lib/trips/blowout";
 
 export type NonBoatPickerOption = { id: string; title: string; when: string; kind: string };
 export type NonBoatPickerCopy = { title: string; legend: string; help: string; limit: string };

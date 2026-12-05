@@ -42,7 +42,7 @@ Deleted with it:
   ever produced that parameter.
 - 23 diver message keys in both locales, and `e2e/self-service-reschedule.spec.ts`.
 
-**`selfCancelBooking` and `rescheduleBooking` stay in `src/db/bookings/` for now**, with their
+**`selfCancelBooking` and `rescheduleBooking` stay in `src/db/bookings/bookings/` for now**, with their
 tests. They are correct, they are the atomic implementations of two operations a staff surface may
 well want, and `money-replay.test.ts` drives the refund-replay path through them. Removing them is
 a second decision about the *domain* layer rather than about this page, and it was filed as `FU-20260820-self-service-booking-mutations` rather than taken here by an agent, and

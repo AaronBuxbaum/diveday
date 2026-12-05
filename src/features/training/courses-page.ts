@@ -1,6 +1,6 @@
-import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/authz";
+import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { nextSessionStartByCourse } from "@/db/trips";
+import { nextSessionStartByCourse } from "@/db/trips/trips";
 import {
   type CourseListView,
   coursesAwaitingFormText,

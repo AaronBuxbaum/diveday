@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **The gate on the most sensitive file the product holds** (issue #1283).
+ * **The gate on the most sensitive file the product holds**.
  *
  * #1252 shipped the write before the read on purpose: a read path needs a
  * permission gate and an IAM grant that did not exist. This is that gate, so
@@ -13,24 +13,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * What cannot be tested anywhere else is who gets that far.
  */
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
-vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
-vi.mock("@/db/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
-vi.mock("@/db/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
-vi.mock("@/db/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
-vi.mock("@/lib/storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/storage")>();
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
+vi.mock("@/db/waivers/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
+vi.mock("@/db/platform/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
+vi.mock("@/lib/platform/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, readS3Object: vi.fn() };
 });
 
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { getDb } = await import("@/db/client");
-const { getShopById } = await import("@/db/shops");
-const { canPersonReadMedicalClearanceDocument } = await import("@/db/authz");
-const { getMedicalClearanceDocument } = await import("@/db/waivers");
-const { recordDiverActivity } = await import("@/db/operations");
-const { readS3Object } = await import("@/lib/storage");
+const { getShopById } = await import("@/db/shop-setup/shops");
+const { canPersonReadMedicalClearanceDocument } = await import("@/db/accounts/authz");
+const { getMedicalClearanceDocument } = await import("@/db/waivers/waivers");
+const { recordDiverActivity } = await import("@/db/platform/operations");
+const { readS3Object } = await import("@/lib/platform/storage");
 const { GET } = await import("./route");
 
 const SHOP = { id: "shop-1", slug: "blue-mantis" };
@@ -186,7 +186,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
   });
 
   /**
-   * **The read is attributed** (issue #1283). Every other act of comparable
+   * **The read is attributed**. Every other act of comparable
    * weight in this app leaves a row — the incident export stamps its generator
    * into the document, seating a diver appends to this same trail. Without one
    * here, an owner or manager could read any cleared diver's physician letter,
@@ -233,7 +233,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
 
   it("does not hand the file over when the trail could not name who opened it", async () => {
     // `recordDiverActivity` answers false, writing nothing, for a removed actor
-    // or diver: the bytes do not go out unaudited (security review of #2797, 1).
+    // or diver: the bytes do not go out unaudited.
     everythingInPlace();
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
     const response = await GET(request(), params());

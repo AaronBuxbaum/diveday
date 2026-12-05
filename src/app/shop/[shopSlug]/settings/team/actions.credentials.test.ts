@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import { people, personRoles, staffCredentials, tripAssignments, trips } from "@/db/schema";
-import { ratingCredentialsByPerson } from "@/db/staff-credentials";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-roles";
+import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

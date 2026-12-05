@@ -4,9 +4,9 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageShopSettings, dockBoardLink } from "@/features/boarding/dock-board";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateWithYear, formatWeekdayShortTime } from "@/lib/format";
-import { publicConditionsPath } from "@/lib/public-routes";
+import { publicConditionsPath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear, formatWeekdayShortTime } from "@/lib/time/format";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { DockBoardPanel } from "./DockBoardPanel";
 

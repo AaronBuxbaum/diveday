@@ -1,5 +1,5 @@
 import { PKPass } from "passkit-generator";
-import type { PassContent } from "@/lib/wallet-passes";
+import type { PassContent } from "@/lib/boarding/wallet-passes";
 import { PASS_ICONS, WWDR_CERTIFICATE } from "./bundled-assets";
 import { appleCredentials, walletOrigin } from "./config";
 import { passAuthenticationToken } from "./rules";

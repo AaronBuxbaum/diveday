@@ -5,7 +5,7 @@ import { cancelInviteAction, resendInviteAction } from "../actions";
 
 /**
  * What a card offers for somebody who has not accepted yet: send the invite again, or withdraw
- * it (issue #4013). Cancel lands with an Undo toast, as Delete does for a teammate who joined.
+ * it. Cancel lands with an Undo toast, as Delete does for a teammate who joined.
  */
 export function PendingInviteActions({
   member,

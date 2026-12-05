@@ -29,7 +29,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "demo_starts_dismissed_at",
     "latitude",
     "longitude",
-    // Setup-checklist progress, not a shop record (issue #712): a shop
+    // Setup-checklist progress, not a shop record: a shop
     // restoring from a backup *should* be asked about its units again.
     "units_confirmed_at",
     // The owner hid the setup checklist (desk-ops-01): Today's state, not a shop record.
@@ -39,7 +39,9 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "contact_email_confirmed_at",
     // The inbound reply address's routing token (ADR 20260907-two-way-inbox): a credential in all but name, so a restore mints a fresh one.
     "inbound_email_token",
-    // H-20261014-stale-roll-call-recipients and item 35: an address, its consent, confirmation and send state; a restore asks afresh. Also `seat_sold_alerted_through` (loop 5, row 8), the seat-sold alert's send cursor.
+    // H-20261014-stale-roll-call-recipients and item 35: an address, its consent, confirmation and send
+    // state; a restore asks afresh. Also `seat_sold_alerted_through`, the seat-sold alert's send
+    // cursor.
     "seat_sold_alerted_through",
     "shore_alert_email",
     "shore_alert_consent_at",
@@ -101,15 +103,15 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "shop_id",
     "offline_assignment_generation", // local generation is not authority for a restored database
     "pending_checkout_intent_id", // in-flight Stripe attempt, meaningless elsewhere
-    ...["arrival_trail_after_seq", "seat_reopened_at"], // this database's arrival trail (#2702, #3830)
+    ...["arrival_trail_after_seq", "seat_reopened_at"], // this database's arrival trail
     "identity_unconfirmed_at", // H-20260724-one-person-per-email review state, not a shop record
-    "recap_link_epoch", // revokes this installation's recap links (#3982), meaningless elsewhere
+    "recap_link_epoch", // revokes this installation's recap links, meaningless elsewhere
     "identity_booked_as", // H-20260724-one-person-per-email review state: the name the held booking was made under
-    "reschedule_missed_from", // a notice owed to a held seat (#2445), cleared once sent
+    "reschedule_missed_from", // a notice owed to a held seat, cleared once sent
     "reschedule_missed_place", // the same: whether the meeting point moved too
     ...FLY_SAFE_EXPORT_EXCLUSIONS,
     "delivery_email", // a shared inbox's mail address
-    // A held seat's desk-recorded emergency contact (#2145), moved at a split.
+    // A held seat's desk-recorded emergency contact, moved at a split.
     "held_emergency_contact_name",
     "held_emergency_contact_phone",
     "paid_rental_kinds", // held-seat prep state: the order lines already carry what was paid for
@@ -117,7 +119,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     // row's id, which does not survive a re-import, as pending_checkout_intent_id.
     "party_lead_booking_id",
     "claimed_at",
-    "contact_typed_by_lead_at", // claim-flow state, as identity_unconfirmed_at (issue #4003)
+    "contact_typed_by_lead_at", // claim-flow state, as identity_unconfirmed_at
   ],
   // The member row's surrogate id says nothing beyond (pair_id, booking_id), both exported.
   buddy_team_members: ["shop_id", "id"],
@@ -132,11 +134,11 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "delivery_provider_status",
     "delivery_provider_status_at",
     "delivery_error",
-    // The physician's evaluation itself (issue #1252), and the diver's own copy before an answer
-    // (`diver_medical_form_url`, issue #2797). The *facts* are exported; the documents are not, for
+    // The physician's evaluation itself, and the diver's own copy before an answer
+    // (`diver_medical_form_url`). The *facts* are exported; the documents are not, for
     // the reason `token_hash` is not: a bundle leaves DiveDay's custody entirely.
     //
-    // **Revisited when the read path landed** (issue #1283), and unchanged. The app can now fetch
+    // **Revisited when the read path landed**, and unchanged. The app can now fetch
     // these bytes back — through one permission-gated route, signed as the uploader credential —
     // but the object itself stays private: the media bucket blocks all public access and
     // `medical-clearances/` has no CloudFront behaviour. So a URL in a CSV would still point at
@@ -146,7 +148,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "medical_clearance_document_url",
     "diver_medical_form_url",
     "doctor_unlock_failures", // retired, undeclared, dropped next release
-    "integrity_valid", // cached seal verdict (#2562); integrity_hash itself is exported
+    "integrity_valid", // cached seal verdict; integrity_hash itself is exported
     "integrity_checked_at", // when that verdict was taken
   ],
   // `created_at` is when DiveDay wrote the row; `occurred_at` is when the
@@ -155,7 +157,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
   booking_checkouts: [
     "collection_needs_review", // internal billing evidence hold; source amounts are exported
     "shop_id",
-    "deal_id", // written as promo_code_id or trip_promo_id by its deal's kind (#2720)
+    "deal_id", // written as promo_code_id or trip_promo_id by its deal's kind
     "promo_code_id", // retired by #2720 for deal_id, dropped next release
     "trip_promo_id",
     "stripe_account_id", // provider linkage, useless outside this Stripe account
@@ -189,7 +191,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
   prior_visits: [
     "shop_id",
     // The re-import idempotency key, derived from the columns that *are*
-    // exported (src/lib/import.ts, `priorVisitDedupeKey`) — a DiveDay-side
+    // exported (src/lib/records/import/payments.ts, `priorVisitDedupeKey`) — a DiveDay-side
     // implementation detail, not a fact about the shop's history.
     "dedupe_key",
     "created_at", // when the import ran; `imported_at` already carries that
@@ -211,7 +213,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     // A lock stamp for one Stripe round trip, null on every settled row
     // (ADR 20261009-counter-payments); nothing a shop would read in a backup.
     "counter_claimed_at",
-    "auto_void_failed_at", // the nightly void sweep's retry state (issue #2304), not the sale's
+    "auto_void_failed_at", // the nightly void sweep's retry state, not the sale's
     "auto_void_failures", // same
   ],
   tips: [

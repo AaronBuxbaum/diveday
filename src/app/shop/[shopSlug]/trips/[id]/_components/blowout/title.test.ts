@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
-import { createTrip } from "@/db/trips";
-import { reinstateTrip } from "@/db/trips-minimum";
+import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
+import { createTrip } from "@/db/trips/trips";
+import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

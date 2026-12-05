@@ -1,17 +1,17 @@
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { homewardCheckpointGap } from "@/lib/checkpoint-gaps";
-import { formatShortDate, formatTime } from "@/lib/format";
-import type { TripManifest } from "@/lib/manifests";
-import { shopPath } from "@/lib/staff-notices";
-import { boatStageOf, type MeetingWindow } from "@/lib/trip-phase";
+import { homewardCheckpointGap } from "@/lib/boarding/checkpoint-gaps";
+import type { TripManifest } from "@/lib/boarding/manifests";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatShortDate, formatTime } from "@/lib/time/format";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { boatStageOf, type MeetingWindow } from "@/lib/trips/trip-phase";
 import {
   STAGE_WORD_KEYS,
   TRIP_STAGES,
   type TripStage,
   type TripStageReading,
-} from "@/lib/trip-stages";
-import { shopDayBounds } from "@/lib/zoned";
+} from "@/lib/trips/trip-stages";
 import type { StageStripCopy } from "./StageStrip";
 
 /** The word each stage takes on a phone, where five full words do not fit one row (B06). */
@@ -28,7 +28,7 @@ type GapManifest = Pick<TripManifest, "trip" | "checkpoint" | "summary" | "crew"
 /**
  * `StageStrip`'s selected word and copy, read once on the server.
  *
- * **One stage vocabulary** (UX review 2026-10-10, item 1): the strip selects
+ * **One stage vocabulary**: the strip selects
  * the word Today's card and the departure header print, by the one rule
  * `boatStageOf` keeps. A tap from before the departure's day, one from an
  * earlier day of a multi-day course, or one left standing once both the
@@ -80,7 +80,7 @@ export function stageStripProps(
   });
   // A tap said before the departure's own day is kept but never shown (`boatStageOf`), so until
   // that day the strip says so and when boat words begin, instead of looking as if nothing
-  // happened (#4457). The write is never refused: the crew's word is final.
+  // happened. The write is never refused: the crew's word is final.
   const departureDay = shopDayBounds(trip.startsAt, input.timeZone);
   const early =
     !shown &&
@@ -112,7 +112,7 @@ export function stageStripProps(
             date: formatShortDate(departureDay.from, input.locale, input.timeZone),
           })
         : undefined,
-      // Home said with the last after-dive count open (issue #3896): the
+      // Home said with the last after-dive count open: the
       // strip asks first, naming the count, and never refuses.
       homeConfirm: homewardGap
         ? {

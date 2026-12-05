@@ -20,7 +20,7 @@ The second system existed to make the app feel fast for a power user. What it ac
   things the nav already does. That is the shape [principles.md](../../design/principles.md) #10
   ("remove until it breaks") exists to catch.
 - **A second thing to keep in sync.** Every destination could be in the nav, in the palette, and
-  in the shortcut sheet, and `src/lib/staff-destinations.ts` exists precisely because those lists
+  in the shortcut sheet, and `src/lib/platform/staff-destinations.ts` exists precisely because those lists
   had drifted before. Two derived consumers is cheaper than three.
 - **A global `keydown` listener on every staff page** that had to guess whether a bare letter was
   navigation or typing (`isTypingTarget`), and a 1500ms pending-`g` timer.

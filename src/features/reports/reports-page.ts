@@ -8,7 +8,7 @@ import {
   getMonthlyReport,
   pagedMonthlyReportTrips,
 } from "@/features/reports/reporting";
-import type { MonthRef } from "@/lib/calendar";
+import type { MonthRef } from "@/lib/time/calendar";
 
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 
@@ -55,12 +55,12 @@ export async function getReportsMonth(
       ? getMonthlyReport(db, shopId, baselineWindow.start, baselineWindow.end, shopMoney)
       : Promise.resolve(null),
     getMonthMoneyDetail(db, shopId, start, end, now, shopMoney, month),
-    // The departures that left with empty seats (issue #2424), on the debrief's own rule.
+    // The departures that left with empty seats, on the debrief's own rule.
     getMonthDeparturesWithEmptySeats(db, shopId, { startUtc: start, endUtc: end }, now),
     underWay ? getMonthlyReport(db, shopId, start, now, shopMoney) : null,
   ]);
   // How many crew were assigned per departure on this page: the number only,
-  // never a cost (issue #700), scoped to the ledger's own page of trips.
+  // never a cost, scoped to the ledger's own page of trips.
   const crewCounts = tripPage.trips.length
     ? await crewCountsByTrip(
         db,

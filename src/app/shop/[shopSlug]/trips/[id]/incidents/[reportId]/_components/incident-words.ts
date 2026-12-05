@@ -3,7 +3,7 @@ import type {
   IncidentFilingGap,
   IncidentHandoverKind,
   IncidentInvolvement,
-} from "@/lib/incident-reports";
+} from "@/lib/safety/incident-reports";
 
 /** The words for each code an incident report stores, in the staff bundle. */
 export const HANDOVER_KIND_KEYS: Record<IncidentHandoverKind, StaffMessageKey> = {

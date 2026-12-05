@@ -18,7 +18,7 @@ the app never sees signed.
 
 Denormalize `person_id` onto `waiver_records` (backfilled from the booking) so a completed
 release is queryable per diver, and resolve the record that governs a booking's readiness through
-one pure function, `effectiveWaiverForBooking` (`src/lib/waivers.ts`):
+one pure function, `effectiveWaiverForBooking` (`src/lib/waivers/waivers.ts`):
 
 - A **live medical hold on this booking** (`medical_review`) blocks it outright.
 - Otherwise the most recent **current completed** release — the booking's own or one carried from
@@ -35,7 +35,7 @@ The 365-day window follows the operator norm for the medical statement a release
 diver-medical forms are customarily dated within 12 months); the liability release and the medical
 statement are bundled into one window for simplicity.
 
-This resolution lives in exactly one place — `listTripReadiness` (`src/db/readiness.ts`) — which
+This resolution lives in exactly one place — `listTripReadiness` (`src/db/boarding/readiness.ts`) — which
 already feeds the roster, the Today queue, the manifest, the boarding screen, and the fail-closed
 boarding gate, so every surface agrees. The rule never lowers the bar: it only lets an existing
 valid signature satisfy a new booking; it never invents readiness.
@@ -44,7 +44,7 @@ Staff-recorded paper signatures use the same immutable evidence shape. `recordIn
 inserts a `completed` record snapshotting the current template, marked with a new signature method
 `in_person_attested` and stamped with the accountable staff member (`recorded_by_person_id`). It
 supersedes any live pending link and is idempotent. The provider seam
-(`inPersonAttestationProvider` in `src/lib/signatures.ts`) keeps the retention ADR's rule that no
+(`inPersonAttestationProvider` in `src/lib/waivers/signatures.ts`) keeps the retention ADR's rule that no
 route or query fabricates evidence outside a provider.
 
 Because this path records a clean release with no captured medical questionnaire, the medical block
@@ -73,5 +73,5 @@ the template still invalidates carried signatures by design — new terms need a
 a shop that edits its release frequently will re-prompt divers; that is the safe default. The
 validity window and the template-version rule are the two knobs a future change would touch (e.g.
 a shop-configurable retention period, or a "non-material edit" that does not force re-sign); both
-are isolated in `src/lib/waivers.ts`. Revisit if shops need per-shop retention policy or a
+are isolated in `src/lib/waivers/waivers.ts`. Revisit if shops need per-shop retention policy or a
 medical-review resolution flow, either of which is a localized addition, not a re-model.

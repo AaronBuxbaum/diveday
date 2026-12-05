@@ -19,7 +19,7 @@ import { originalTestPath, relocatedTestProject } from "./relocated-test-origins
  *   call at all, no `process.env`, no `globalThis`). It still gets a fresh
  *   PGlite per test, but shares a fork and its module cache with the next such
  *   file (`isolate: false`), because re-importing the same module graph was
- *   about 35% of a `db` file's time (issue #4416). One-week trial from
+ *   about 35% of a `db` file's time. One-week trial from
  *   2026-11-12: revert the project on any shared-only or order-dependent
  *   failure. This scan does not prove imported singletons are safe; three
  *   shuffled full CI trials and paired isolated baselines remain required.

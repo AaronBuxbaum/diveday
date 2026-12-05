@@ -81,7 +81,7 @@ export default function PublicShopLayout({
 
 /**
  * **What a diver-facing render cost**, logged after the response as one
- * `render.db_queries` line (code review 2026-10-10, item 3). Armed here, once,
+ * `render.db_queries` line. Armed here, once,
  * for every page under `/s/[shopSlug]/**`, with the broad `/s/**` label as a
  * fallback: a page that arms its own route name keeps it. In its own boundary
  * and behind `connection()` because the layout is synchronous on purpose (see

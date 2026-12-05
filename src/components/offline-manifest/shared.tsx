@@ -9,15 +9,15 @@ import {
   offlineManifestTranslator,
 } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { cachedFormatter, cachedListFormat } from "@/lib/intl-cache";
-import { ROLL_CALL_NOTE_MAX } from "@/lib/manifests";
-import type { DiscardedOfflineRecord } from "@/lib/offline-manifest-store";
+import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
+import type { DiscardedOfflineRecord } from "@/lib/boarding/offline-manifest-store";
 import {
   OFFLINE_MANIFEST_SIGN_IN_PATH,
   type OfflineRollCallEvent,
   type OfflineRollCallResult,
   offlineManifestAge,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * The device's own language. This is the one surface that cannot use
@@ -76,7 +76,7 @@ export const BUDDY_NAMES_WRAP = "wrap-anywhere";
  * Two literals one screen apart is how that grid spent its life scrolling to
  * `diver-row-<bookingId>` — the **live** manifest's id — while the rows on this
  * page answered to `offline-roll-call-<bookingId>`, so every tap at the rail did
- * nothing at all (#1675). One function is what makes the pair undriftable; the
+ * nothing at all. One function is what makes the pair undriftable; the
  * grid holds no prefix of its own to be wrong about.
  */
 export function offlineRollCallRowId(bookingId: string): string {
@@ -85,7 +85,7 @@ export function offlineRollCallRowId(bookingId: string): string {
 
 /**
  * The summary line of a row's disclosure on the offline roll call — the
- * "Contact & gear" facts and the exception (#1840) alike, so the two
+ * "Contact & gear" facts and the exception alike, so the two
  * disclosures under one name are one shape: a 44px line in muted ink with its
  * own caret, the live manifest's "one tap away" tier.
  */
@@ -139,7 +139,7 @@ export function relativeAge(savedAt: Date): string {
  * `matchLocale` gives it the same fuzzy `es-MX` → `es-ES` matching every other
  * surface gets, instead of the exact-tag-only fallback it uses on its own.
  *
- * **Three namespaces, not the whole staff bundle** (issue #1353). This is a
+ * **Three namespaces, not the whole staff bundle**. This is a
  * client module, so whatever it imports a diver downloads; `staffTranslator`
  * pulled 31 namespaces in two locales to render three, and made this the
  * heaviest route in the app. See `@/i18n/offline-manifest-messages`.
@@ -204,7 +204,7 @@ export type OfflineStatement = Pick<
  * sits beneath the row's controls rather than inside the cluster so it claims a
  * full line at every width. The roll-call screen never prints
  * (`TripScreen.tsx`, `ScreenNotPrinted`): the saved copy's paper is its own sheet
- * (`ManifestSheet.tsx`, issue #2745), which prints the note a row carries as
+ * (`ManifestSheet.tsx`), which prints the note a row carries as
  * words.
  */
 export function OfflineRollCallNote({
@@ -248,7 +248,7 @@ export function reTap(
 
 /**
  * What this device threw away at the retention ceiling
- * (`OFFLINE_MANIFEST_PENDING_GRACE_MS`, security review 2026-08-06 F3): roll
+ * (`OFFLINE_MANIFEST_PENDING_GRACE_MS`): roll
  * call a crew member recorded offline that never reached DiveDay, on a saved
  * copy too old to keep. Deleting that silently would be its own harm — it is
  * unsynced evidence of who came back from a dive — so the store writes the loss

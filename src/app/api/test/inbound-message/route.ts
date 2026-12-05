@@ -2,16 +2,16 @@ import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import { people } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
 import {
   e2eTestRouteAuthorized,
   requireDemoTenant,
   testRouteRefused,
 } from "@/features/platform/e2e-test-routes";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Delivers one inbound message as if a provider had** (ADR

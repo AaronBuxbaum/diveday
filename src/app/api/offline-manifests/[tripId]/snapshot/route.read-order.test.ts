@@ -3,26 +3,26 @@ import "fake-indexeddb/auto";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getTripManifests } from "@/db/manifests";
+import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, people, trips } from "@/db/schema";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import {
   nextOfflineManifestSnapshotRevision,
   readOfflineManifestRoster,
 } from "@/features/boarding/offline-manifest-snapshots";
-import type { DiveDaySession } from "@/lib/auth";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import {
   claimOfflineManifestSnapshot,
   OFFLINE_MANIFEST_STALE_READ,
   type OfflineManifestPayload,
   serializeManifests,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -32,10 +32,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("./route");

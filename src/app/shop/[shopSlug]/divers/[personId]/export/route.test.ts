@@ -23,8 +23,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 // No network from a unit test: the bundle's photos are fetched from storage.
-vi.mock("@/lib/export", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/export")>();
+vi.mock("@/lib/records/export", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/records/export")>();
   return {
     ...actual,
     zipExportBundle: vi.fn(actual.zipExportBundle),
@@ -38,7 +38,7 @@ vi.mock("@/lib/export", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { GET } = await import("./route");
-const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/export");
+const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/records/export");
 
 const ctx = fileScopedShopContext();
 

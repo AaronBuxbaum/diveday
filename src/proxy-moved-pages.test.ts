@@ -27,7 +27,7 @@ async function run(req: NextRequest): Promise<Response> {
 }
 
 /**
- * **The reader's own pages left Settings for `/me`** (issue #2739). Emails
+ * **The reader's own pages left Settings for `/me`**. Emails
  * already in inboxes link to `/settings/email`, so the old addresses 308 to the
  * new ones, query kept, and nothing else under `/settings` moves.
  */

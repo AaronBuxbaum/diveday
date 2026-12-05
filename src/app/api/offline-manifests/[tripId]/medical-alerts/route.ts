@@ -1,18 +1,18 @@
 import { getDb } from "@/db/client";
-import { medicalAlertsForOfflineSave } from "@/db/medical-alerts";
-import { getShopById } from "@/db/shops";
+import { medicalAlertsForOfflineSave } from "@/db/safety/medical-alerts";
+import { getShopById } from "@/db/shop-setup/shops";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
-import { uuidParam } from "@/lib/uuid";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /** Per-session and medical: never held by any cache. */
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 /**
  * **The medical alerts' words for one departure's offline copy** (H-20261023-medical-alert-for-the
- * amendment, issue #2960). The only way the words reach a device copy: a
+ * amendment). The only way the words reach a device copy: a
  * permitted reader (the owner, a manager, or crew a manager put on this
  * departure, `canPersonReadMedicalAlertOnTrip`) taps save-for-offline on the
  * departure's manifest, and the page puts what this answers onto the copy it

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import type { RollCallCausalContext } from "@/lib/roll-call-causality";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { controls, savedCopy } from "./section-fixtures";
 import { OfflineTripScreen } from "./TripScreen";
 import { offlineTripView } from "./trip-view";

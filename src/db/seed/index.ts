@@ -2,13 +2,13 @@ import { hash } from "bcryptjs";
 import { and, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
 import type { DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
-import { refuseEncounteredDockSightings } from "@/db/demo-sighting-guard";
-import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
-import { deleteDemoSafetyTrail } from "@/db/incident-reports";
-import { clearCompletedDemoPhotoObligations } from "@/db/private-photo-demo-guard";
-import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/query-helpers";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { refuseEncounteredDockSightings } from "@/db/demo/demo-sighting-guard";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import { clearCompletedDemoPhotoObligations } from "@/db/demo/private-photo-demo-guard";
+import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
+import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { deleteDemoSafetyTrail } from "@/db/safety/incident-reports";
 import {
   accountSecurity,
   accountSessions,
@@ -131,15 +131,15 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { syncDemoStripeAccount } from "@/db/stripe-accounts";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reusablePurposes } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
-import { crewPublicNameToStore } from "@/lib/crew-public-name";
-import { shopDefaults } from "@/lib/curated-defaults";
-import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo-identity";
-import { demoEmail } from "@/lib/simulator-email";
-import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers";
+import { deleteHeldSendsAndDeskRows } from "@/db/trips/departure-notes";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { reusablePurposes } from "@/lib/accounts/capabilities";
+import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
+import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo/demo-identity";
+import { demoEmail } from "@/lib/messages/simulator-email";
+import { shopDefaults } from "@/lib/shop-setup/curated-defaults";
+import { nowDate } from "@/lib/time/clock";
+import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers/waivers";
 import { seedBackup } from "./backup";
 import { AT_SEA_CREW } from "./boat-at-sea";
 import { staffDefs } from "./cast";
@@ -218,7 +218,7 @@ const DEMO_BOAT_CAPACITIES = {
  *
  * `./recent-recaps.ts` is deliberately **not** in this table, though
  * `THE_DAY` calls it in the `history` set. It is a keeper, run by the daily
- * demo-refresh pass (`src/db/demo-refresh.ts`), for the tips and reviews that go
+ * demo-refresh pass (`src/db/demo/demo-refresh.ts`), for the tips and reviews that go
  * missing as the demo ages past the instant this seed ran — read its docstring
  * before assuming it belongs here.
  *
@@ -233,8 +233,8 @@ const canonicalStaffEmail = (local: string) => `${local}@demo.invalid`;
  * **The demo's units follow its country**, by the one rule every shop starts
  * on (`shopDefaults`): Blue Mantis is in Key Largo, so depths read in feet,
  * the water in Fahrenheit and prices in dollars. It used to seed metres and
- * Celsius, so a Florida diver read "6–12 m" and "27°C" (UX review 2026-10-10,
- * item 5). Shared by the canonical shop, a minted one, and the reset that
+ * Celsius, so a Florida diver read "6–12 m" and "27°C". Shared by the canonical shop, a minted one,
+ * and the reset that
  * puts back what a spec flipped.
  */
 const DEMO_SHOP_UNITS = shopDefaults({ country: "US", timeZone: DEMO_SHOP_TIMEZONE });
@@ -274,7 +274,7 @@ async function seedStaffShifts(
         startsAt,
         endsAt,
         // No note: a seed label ("Demo schedule") on every chip of the Crew
-        // view read as a test fixture, not a shop (UX audit 2026-10-07, item 34).
+        // view read as a test fixture, not a shop.
         note: null,
         createdByPersonId: person.id,
       })),
@@ -351,7 +351,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       // is meant to portray. Without this the queue asks it which currency it
       // works in on every screenshot ever taken of Today, which is the same
       // "a demo shouting about its own broken setup is a worse demo" the
-      // trouble-state facts already avoid (issue #835).
+      // trouble-state facts already avoid.
       unitsConfirmedAt: nowDate(),
       // Its desk hours are its own, saved (the default 08:00 to 18:00), so the storefront footer
       // prints them. Every Features switch starts on for every shop, so the demo exercises all of
@@ -359,13 +359,13 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       deskHoursConfirmedAt: nowDate(),
       ...demoShopSwitches(),
       // The desk takes cards and cash, and every "due at the shop" says so
-      // (fifth-loop ideas, item 21); a new shop says nothing until it chooses.
+      //; a new shop says nothing until it chooses.
       deskPayment: "card_and_cash",
       // A front-desk address, not a person's — this is printed on the public
       // course pages, where it backs the "Get in touch" composer.
       contactEmail: demoEmail("front.desk"),
       // The demo shop's front desk is confirmed: it is the state a real shop
-      // reaches after opening the link (issue #1288), and the one the settings
+      // reaches after opening the link, and the one the settings
       // capture should show.
       contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
       contactPhone: "+1 305 555 0142",
@@ -381,7 +381,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
           // i18n-exempt: the shop's own words, not DiveDay's.
           { label: "DAN emergency hotline", phone: "+1 919 555 0111" },
         ],
-        // Only the fallback now (fourth review, item 11): a departure on a
+        // Only the fallback now: a departure on a
         // boat prints that boat's own name, call sign and MMSI, seeded below.
         vessel: "Both boats keep VHF 16",
         shoreContact: "Front desk, +1 305 555 0142",
@@ -423,7 +423,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
         "weights",
         "dive_computer",
         "gopro",
-        // No drysuit on the demo's list (Aaron, 2026-10-03): it is an add-on a
+        // No drysuit on the demo's list: it is an add-on a
         // shop ticks for itself, and new shops start without it too.
         "nitrox",
       ],
@@ -457,7 +457,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       description:
         "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
       // Each hull's radio identity, printed on its departures' emergency card
-      // (fourth review, item 11). Fictional, in the US MMSI range.
+      //. Fictional, in the US MMSI range.
       callSign: "WDM2201",
       mmsi: "338055502",
     },
@@ -471,7 +471,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       callSign: "WDM2202",
       mmsi: "338055501",
       workingChannel: "VHF 68",
-      // The big boat carries its papers (issue #3650), so the finished dawn departure's
+      // The big boat carries its papers, so the finished dawn departure's
       // safety snapshot copies real boat data. Every date sits past its paper's horizon
       // (`BOAT_PAPER_HORIZON_DAYS`: 90 days for the certificate and inspection, 60 for
       // registration and insurance), so none raises an errand on Today or a manifest line.
@@ -502,14 +502,14 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
         email: canonicalStaffEmail(s.local),
         emergencyContactName: s.emergencyContact?.[0] ?? null,
         emergencyContactPhone: s.emergencyContact?.[1] ?? null,
-        // Their own answer about being named to divers (issue #1181, D21).
+        // Their own answer about being named to divers.
         // Two of the six, so the demo shows a shop where some people said yes
         // and some did not. Languages are deliberately not seeded beside it --
         // see `staffDefs`.
         crewPublicConsentAt: s.namedToDivers ? nowDate() : null,
         // Paired with the stamp by a check constraint, and by the same rule a
         // person's own consent form follows: the name divers see is stored, not
-        // derived at render time (issue #1351). The demo cast is all
+        // derived at render time. The demo cast is all
         // given-name-first, so the default is what they would have kept.
         crewPublicName: s.namedToDivers ? crewPublicNameToStore(null, s.fullName) : null,
       })),
@@ -590,9 +590,9 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
  * Sal) so the demo banner and role switcher read identically, but their emails
  * are namespaced under the unique slug so they never collide on the global
  * `user_accounts.email` index. Sign-in for every role goes through the `isDemo`
- * bypass token (src/db/credentials.ts), so no real password is minted or stored.
+ * bypass token (src/db/certifications/credentials.ts), so no real password is minted or stored.
  *
- * Demo names carry no random suffix any more (src/lib/demo-identity.ts): the
+ * Demo names carry no random suffix any more (src/lib/demo/demo-identity.ts): the
  * visitor sees a slug and a sign-in address a real shop could have. That trades
  * an astronomically-unlikely collision for a merely-rare one, so
  * `insertDemoShop` below retries on the unique violation instead of assuming it
@@ -631,13 +631,13 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
           // **Deliberately left unconfirmed**, unlike the canonical demo above.
           // A minted shop genuinely has not answered the units question, and
           // pre-answering it on the shop's behalf would make the one fixture
-          // that can honestly show that state unable to (issue #835). The
+          // that can honestly show that state unable to. The
           // visual capture of the queue's units row takes a minted shop for
           // exactly this reason.
           // Left unconfirmed, like the units above and for the same reason: a
           // shop that has just typed its front-desk address genuinely has not
           // proved it reads it, and this is the fixture that can honestly show
-          // that state (issue #1288).
+          // that state.
           contactEmail: identity.emailFor("hello"),
           contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
           contactPhone: "+1 305 555 0142",
@@ -722,7 +722,7 @@ export async function createDemoShop(
    * Left off, a minted shop is blank shop-wide config, as every behavioural
    * spec expects.
    *
-   * `demo: false` mints a real-shaped shop (issue #2783) for the e2e harness, so the first-run
+   * `demo: false` mints a real-shaped shop for the e2e harness, so the first-run
    * checklist, trial row and payments row render. Only `fixtureSignIn` lets its staff in.
    */
   opts: {
@@ -741,7 +741,7 @@ export async function createDemoShop(
     opts.onTiming(phase, now - phaseStart);
     phaseStart = now;
   };
-  // Aggregate storage cap (security review, finding 1): the per-IP rate limit
+  // Aggregate storage cap: the per-IP rate limit
   // bounds one visitor's burst but not the fleet-wide total, so an IP-rotating
   // attacker could pile up minted shops between reaper passes. Before
   // minting, evict the longest-idle minted demos so the live count never exceeds the
@@ -760,7 +760,7 @@ export async function createDemoShop(
       description:
         "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
       // Each hull's radio identity, printed on its departures' emergency card
-      // (fourth review, item 11). Fictional, in the US MMSI range.
+      //. Fictional, in the US MMSI range.
       callSign: "WDM2201",
       mmsi: "338055502",
     },
@@ -774,7 +774,7 @@ export async function createDemoShop(
       callSign: "WDM2202",
       mmsi: "338055501",
       workingChannel: "VHF 68",
-      // The big boat carries its papers (issue #3650), so the finished dawn departure's
+      // The big boat carries its papers, so the finished dawn departure's
       // safety snapshot copies real boat data. Every date sits past its paper's horizon
       // (`BOAT_PAPER_HORIZON_DAYS`: 90 days for the certificate and inspection, 60 for
       // registration and insurance), so none raises an errand on Today or a manifest line.
@@ -873,7 +873,7 @@ export async function createDemoShop(
 
 /**
  * A card dispute (ADR 20261009-stripe-reversals-reach-diveday) and a failed
- * refund (issue #2291) each name the order or checkout they are about, and a
+ * refund each name the order or checkout they are about, and a
  * failed refund its seat, so both go before those.
  */
 async function deleteStripeReversals(db: DbExecutor, shopId: string): Promise<void> {
@@ -1070,7 +1070,7 @@ export async function clearDemoSchedule(
   await db.delete(courseForms).where(eq(courseForms.shopId, shopId));
   // Per-channel delivery state hangs off the waiver record, so it goes first.
   await db.delete(waiverDeliveries).where(eq(waiverDeliveries.shopId, shopId));
-  // So does an acknowledgement of a broken seal (#3891).
+  // So does an acknowledgement of a broken seal.
   await db.delete(waiverSealAcknowledgements).where(eq(waiverSealAcknowledgements.shopId, shopId));
   await db.delete(waiverDrafts).where(eq(waiverDrafts.shopId, shopId));
   await db.delete(waiverRecords).where(eq(waiverRecords.shopId, shopId));
@@ -1119,7 +1119,7 @@ export async function clearDemoSchedule(
   // **A stuck media deletion is not schedule data, and it still has to go.**
   // The seed creates none, so clearing them restores exactly the seeded state —
   // and leaving them made the reset non-restoring in the one direction that
-  // shows: the media-deletion read (`src/db/unfinished.ts`) feeds Today an `urgency: "now"` row, so
+  // shows: the media-deletion read (`src/db/platform/unfinished.ts`) feeds Today an `urgency: "now"` row, so
   // a test that seeded a stale attempt (a fact through `/api/test/shop`) left a
   // "Recap photo" cleanup card on Today for whichever spec Playwright's
   // sharding ran next in that worker. That surfaced as three visual captures —
@@ -1292,7 +1292,7 @@ export async function clearDemoSchedule(
       // do. Nothing writes this table yet — no OAuth provider is configured —
       // so today this deletes nothing and costs one statement; the day a
       // provider is enabled it is the difference between this path working and
-      // FK-violating mid-run (issue #1594).
+      // FK-violating mid-run.
       await db
         .delete(authProviderAccounts)
         .where(inArray(authProviderAccounts.userAccountId, purgeAccountIds));
@@ -1369,7 +1369,7 @@ export async function clearDemoSchedule(
       shoreAlertConfirmedAt: null,
     })
     .where(eq(shops.id, shopId));
-  // The shore contact's links go with the address (issue #3721).
+  // The shore contact's links go with the address.
   await db
     .delete(capabilities)
     .where(
@@ -1406,7 +1406,7 @@ export async function clearDemoSchedule(
   // `active` and `disabled` from the staff page, so a spec that switches it off
   // (or on) hands the next spec in the same worker a shop whose promo box
   // behaves differently, and the diver-facing "code accepted" assertions become
-  // order-dependent (issue #330). The redemptions and the checkouts that spent
+  // order-dependent. The redemptions and the checkouts that spent
   // them were cleared at the top of this reset, and `booking_checkouts` — the
   // only other table with an FK to a code — went with them, so the codes can be
   // replaced outright the way the waiver templates just were. `seedDemoSchedule`
@@ -1573,7 +1573,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
   if (owedRoles.length > 0) await db.insert(personRoles).values(owedRoles);
 }
 
-/** What the daily demo refresh (`src/db/demo-refresh.ts`) runs from the seed. */
+/** What the daily demo refresh (`src/db/demo/demo-refresh.ts`) runs from the seed. */
 export { bringDemoBoatsAtSeaHome } from "./boat-at-sea";
 export { demoTodayDepartureStart } from "./clock";
 /**

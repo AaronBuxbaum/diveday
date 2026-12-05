@@ -2,8 +2,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, rollCallEvents, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readSafetyRecord } from "./safety-record";
 

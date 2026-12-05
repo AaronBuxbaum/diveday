@@ -9,8 +9,8 @@ A trip states what it demands of a diver in two places: its own `trip_requiremen
 certification level, required specialties, nitrox) and the inherent gate of every dive site the
 itinerary visits (`dive_sites.minimum_certification_level` / `required_specialties` /
 `requires_nitrox`, folded by `combineSiteRequirements`). Until now **nothing read either of them
-until boarding.** `calculateReadiness` (src/lib/readiness.ts) composed them and blocked the
-manifest; `createBookingRecord` (src/db/bookings/) never looked.
+until boarding.** `calculateReadiness` (src/lib/boarding/readiness.ts) composed them and blocked the
+manifest; `createBookingRecord` (src/db/bookings/bookings/) never looked.
 
 The consequence is the finding recorded as DOM-M6 in
 [comprehensive-review-20260802](../../product/archive/comprehensive-review-20260802.md): a diver
@@ -39,7 +39,7 @@ nothing before this asked for them.
 **A booking is refused when the shop's own record of this diver says the seat is impossible — never
 merely because the record is silent.**
 
-The rule lives in one pure function, `decideTripAdmission` in **`src/lib/trip-admission.ts`**, and
+The rule lives in one pure function, `decideTripAdmission` in **`src/lib/bookings/trip-admission.ts`**, and
 is called from exactly one place: `createBookingRecord`. Every door therefore reaches it — the
 public schedule form and its party booking, all four staff doors through `seatDiver`, the global
 add-booking flow, and a diver's own self-service reschedule — because every one of them already goes
@@ -57,7 +57,7 @@ It refuses when **both** of these hold:
 
 The refusal is a code with structured detail, never a sentence: `trip_prerequisite`, carrying
 the evidence ladder's own blockers at the sale threshold (`standing(…, "sale")` in
-`src/lib/readiness.ts`; issue #2706): `certification_insufficient` with the required and held
+`src/lib/boarding/readiness.ts`; issue #2706): `certification_insufficient` with the required and held
 level, `certification_missing` with the required level, one `specialty_missing` per absent card,
 and `nitrox_missing`. A staffer sees *which* requirement failed and *what the diver holds*, and
 on the same evidence readiness holds the diver on the same demand item, because a `verified`
@@ -75,7 +75,7 @@ Three deliberate choices inside that rule:
   gates: `trip_requirements.requires_nitrox` / `dive_sites.requires_nitrox` say *you must hold an
   enriched-air card to board this boat*, while `bookings.wants_nitrox` is this diver asking for that
   mix on this dive (glossary, **Nitrox request**). This rule touches only the first. The ladder the
-  same card climbs is unchanged and consistent with `src/db/nitrox.ts` and the amended H-20260730-nitrox-fill-station-procedure —
+  same card climbs is unchanged and consistent with `src/db/gear/nitrox.ts` and the amended H-20260730-nitrox-fill-station-procedure —
   **book** on a card in any state, **board** on a verified one, **fill** only on one that is
   verified, unarchived, and (if imported) confirmed.
 - **An identity-unconfirmed booking is not judged by the matched record's cards** (H-20260724-one-person-per-email). Those
@@ -100,7 +100,7 @@ Three deliberate choices inside that rule:
 
 Fail-closed where the *lookup* is what fails: both requirement reads happen inside the booking
 transaction, so a query that throws aborts the whole thing and no seat is written.
-[Tests](../../../src/db/bookings.test.ts) assert that directly.
+[Tests](../../../src/db/bookings/bookings.test.ts) assert that directly.
 
 ## Alternatives considered
 
@@ -149,7 +149,7 @@ is known — a booking on an ungated trip pays nothing new beyond the two.
 refusal to words needs an entry: `src/app/actions/seat-diver-surfaces.ts` (done — the trip/roster
 doors get their own notice, the counter's `coarse` collapse folds it into `walkin_unavailable`), the
 notice maps on the trip page, the global add-booking page, and the diver record, and the
-`booking_blocked` reason union in `src/lib/analytics.ts`.
+`booking_blocked` reason union in `src/lib/platform/analytics.ts`.
 
 **The structured refusal reaches the words** (added 2026-08-03). The blocker list above is
 this decision's stated
@@ -183,5 +183,5 @@ succeed/fail oracle is recorded for the product owner, not closed here.
 `trips.notices.requirementsBlocking*`, and diver-side `trip.requirement*` /
 `booking.errors.tripRequirement*` — both locales.
 
-The rule is stated once, in `src/lib/trip-admission.ts`, with its reasoning in the module docstring
+The rule is stated once, in `src/lib/bookings/trip-admission.ts`, with its reasoning in the module docstring
 so a future reader meets the H-20260724-certification-levels-agency-rules precedent before they meet the code.

@@ -8,7 +8,7 @@ import {
   canPersonActOnKind,
   canPersonConfigureTrips,
   canPersonManagePaymentSettings,
-} from "@/db/authz";
+} from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
 import {
   claimHeldSend,
@@ -17,9 +17,9 @@ import {
   holdSend,
   pendingHeldSend,
   undoHeldSend,
-} from "@/db/held-sends";
-import { getShopById } from "@/db/shops";
-import { holdRescheduleNotice } from "@/db/trip-rescheduled";
+} from "@/db/messages/held-sends";
+import { getShopById } from "@/db/shop-setup/shops";
+import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   formValue,
@@ -29,13 +29,13 @@ import {
   trimmedText,
 } from "@/features/platform/form-parse";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { addPanelHref } from "@/lib/add-panel";
-import { trackEvent } from "@/lib/analytics";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowMs } from "@/lib/clock";
-import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/held-sends";
-import { majorToMinor, toShopCurrency } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
+import { majorToMinor, toShopCurrency } from "@/lib/money/money";
+import { addPanelHref } from "@/lib/platform/add-panel";
+import { trackEvent } from "@/lib/platform/analytics";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The three moves of a send you can take back (ADR 20260906-before-you-ask,
@@ -130,7 +130,7 @@ function payloadFromForm(formData: FormData, currency: string): HeldSendPayload 
           surface: form.surface ?? "today",
           tripId: form.tripId,
           ticketId: form.ticketId,
-          // The diver record's "Yes, copy the link" answer (issue #4019).
+          // The diver record's "Yes, copy the link" answer.
           ...(form.guardianPresent === "yes" ? { guardianPresent: true } : {}),
         }
       : {
@@ -182,7 +182,7 @@ export async function holdSendAction(formData: FormData): Promise<HeldTicket> {
   const currency = toShopCurrency((await getShopById(db, session.user.shopId))?.currency);
   const payload = payloadFromForm(formData, currency);
   if (payload.kind === "seat_offer" && payload.discount) {
-    // Discounting is money work wherever the button sits (issue #714): the
+    // Discounting is money work wherever the button sits: the
     // same gate the promo page and the old immediate action stood behind.
     const allowed = await canPersonManagePaymentSettings(
       db,
@@ -192,7 +192,7 @@ export async function holdSendAction(formData: FormData): Promise<HeldTicket> {
     if (!allowed) throw new Error("not_authorized");
   }
   // An offer of a seat is Today’s `seat_wanted` row: what Today hides from
-  // a role, the action refuses it too (issue #2134).
+  // a role, the action refuses it too.
   if (
     payload.kind === "seat_offer" &&
     !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
@@ -278,7 +278,7 @@ export type ReleasedSend =
 /**
  * The page a waiver send was made from, refreshed once it lands. A counter
  * send refreshes the rental ticket it was made on, or the new-rental form
- * when the person was still choosing gear (issue #2346).
+ * when the person was still choosing gear.
  */
 function waiverSendPath(
   slug: string,
@@ -324,7 +324,7 @@ export async function releaseHeldSendAction(id: string): Promise<ReleasedSend> {
 
   if (payload.kind === "counter_payment") {
     // The order page shows what the release recorded, as the one-tap
-    // button's redirect did (issue #3030).
+    // button's redirect did.
     const back = shopPath(shop.slug, "orders", payload.orderId);
     revalidatePath(back);
     revalidatePath(shopPath(shop.slug, "orders"));

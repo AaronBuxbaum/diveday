@@ -6,11 +6,11 @@ import { deckCopy } from "@/components/offline-manifest/deck-copy";
 import { OnThisPhoneChip } from "@/components/offline-manifest/OnThisPhoneChip";
 import { buttonClass } from "@/components/ui/button";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
-import { formatDateTimeTz } from "@/lib/format";
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
-import { physicalPeople } from "@/lib/manifest-person-counts";
-import { isNotBackAboard, rollCallLabel } from "@/lib/manifests";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
+import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import { RollCallButton } from "../../_components/RollCallButton";
 import { CrewRollCall } from "./CrewRollCall";
 import { diverBlockerText } from "./DiverFacts";
@@ -110,7 +110,7 @@ export function DeckRollCall({
         : undefined,
       // Only recorded evidence says missing or conflicting. A cancelled
       // departure nobody counted on takes no writes: its people are not
-      // counted, never missing (#2285).
+      // counted, never missing.
       record:
         missing || conflict ? (
           <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>

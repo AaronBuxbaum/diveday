@@ -3,15 +3,15 @@
 import { z } from "zod";
 import { requireStaffSession } from "@/features/accounts/session";
 import { formValue, readForm } from "@/features/platform/form-parse";
-import { AGENCY_CHECKS } from "@/lib/agency-check";
-import { log } from "@/lib/log";
-import { agencyCheckReportContext, PAGE_SHAPE_LOG_EVENT } from "@/lib/page-shape";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { AGENCY_CHECKS } from "@/lib/certifications/agency-check";
+import { agencyCheckReportContext, PAGE_SHAPE_LOG_EVENT } from "@/lib/certifications/page-shape";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 
 /**
  * Why a check the extension could not finish ended, for DiveDay's log: the
  * agency, a fixed reason, the extension's version, and the page's shape in
- * form words only (`src/lib/page-shape.ts`). One line per failed check
+ * form words only (`src/lib/certifications/page-shape.ts`). One line per failed check
  * (`agency_check.page_shape`), so the runbook can count an agency's failures
  * and read what its page looked like. A signed-out PADI check sends nothing:
  * that is the staffer's sign-in, not the page.

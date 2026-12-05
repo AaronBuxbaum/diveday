@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { upsertExecutedDive } from "@/db/executed-dives";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   diveSites,
   executedDives,
@@ -10,8 +10,8 @@ import {
   tripSightings,
   trips,
 } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
-import { HOUR_MS } from "@/lib/clock";
+import { createTrip } from "@/db/trips/trips";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { MIN_MONTH_TRIPS } from "./rules";
 import { monthSightings } from "./store";

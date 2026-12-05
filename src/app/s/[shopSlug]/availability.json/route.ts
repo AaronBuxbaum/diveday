@@ -1,13 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { availabilityDocument, publicAvailabilityTrips } from "@/features/bookings/availability";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * `/s/<shop>/availability.json` — the shop's open seats for a reader that is
- * not a person (issue #1427). Shape and boundaries in
+ * not a person. Shape and boundaries in
  * `src/features/bookings/availability/rules.ts`; rows from `src/features/bookings/availability/store.ts`. This route
  * decides only who may read it and for how long.
  *

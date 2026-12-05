@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { and, eq, isNotNull, isNull, not } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { seatCheckedIn } from "@/db/arrival-provenance";
-import { createBooking } from "@/db/bookings";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, cards, courses, tripRequirements, trips } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -52,17 +52,17 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam. Mocked so a refusal can be checked where the refund would
 // actually have been issued, rather than inferred from a notice string.
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { markPaymentAction } = await import("./roster-payment-actions");
 const { removeBookingAction, setParticipantTypeAction } = await import("./roster-seating-actions");
 const { reinstateTripAction } = await import("./details-actions");
@@ -83,7 +83,7 @@ async function seededTripId(db: AppDb, shopId: string): Promise<string> {
     .where(
       and(
         eq(trips.shopId, shopId),
-        not(seatCheckedIn), // a seat still to come at the desk (#2702)
+        not(seatCheckedIn), // a seat still to come at the desk
         isNull(trips.courseId),
         isNotNull(tripRequirements.minimumCertificationLevel),
         eq(tripRequirements.requiresWaiver, true),
@@ -261,8 +261,7 @@ describe("setting what a trip admits", () => {
    * every diver aboard and reported zero — then rendered the plain success
    * notice, which actively tells the staffer nobody was affected. Those two
    * are the toggles most likely to block a whole roster at once, because
-   * certification varies diver by diver while "has anyone paid yet" does not
-   * (issue #693).
+   * certification varies diver by diver while "has anyone paid yet" does not.
    *
    * Nothing could have caught it: a test asserting the notice fires when the
    * certification gate tightens passes whether or not the other categories
@@ -503,8 +502,7 @@ describe("removing a paid diver from the manifest", () => {
  * for them, so it reads as "the trips gate" — and the nineteen actions that are
  * not about *configuring* a trip naturally did not take it. Two of those moved
  * money and nobody had noticed, because a test asserting "a captain may not
- * lower the certification gate" passes whether or not anything else is gated
- * (issue #714).
+ * lower the certification gate" passes whether or not anything else is gated.
  *
  * So this is a roster of intent rather than a behaviour test. A new action that
  * is not listed here fails, which is the point: defaulting open by omission is
@@ -536,7 +534,7 @@ describe("who may run each action on the trip page", () => {
   /**
    * The day's work, and deliberately open. Running the boat, the roster, the
    * notes, the wait list and the head count is what the crew are for, and
-   * `src/lib/authz.ts` is explicit that these stay open. `removeBookingAction`
+   * `src/lib/accounts/authz.ts` is explicit that these stay open. `removeBookingAction`
    * is the subtle one and has its own case above: a captain may free a seat,
    * and the refund that would otherwise fire is handed up to an owner.
    */
@@ -577,7 +575,7 @@ describe("who may run each action on the trip page", () => {
     // shared inbox, and a staffer who cannot clear the flag they just raised
     // strands a walk-in until a manager walks past. What carries it instead is
     // the trail `confirmBookingIdentity` now writes under the staffer's name,
-    // on the departure and on the matched diver's record — `src/lib/authz.ts`'s
+    // on the departure and on the matched diver's record — `src/lib/accounts/authz.ts`'s
     // own standard for the most sensitive read in the product.
     "confirmDiverIdentityAction",
     // The other answer to the same flag, open for the same reason: the staffer
@@ -593,16 +591,16 @@ describe("who may run each action on the trip page", () => {
     // took it, and `recordPaperCourseForm` refuses anyone not active staff.
     "recordPaperCourseFormAction",
     "saveRosterEmergencyContactAction",
-    // Day-of crew assignment (H-20260724-staff-role-reach, #788; #2678 away ack; #4474 move) stays open.
+    // Day-of crew assignment (H-20260724-staff-role-reach, #2678 away ack, #4474 move) stays open.
     "updateTripCrewAction",
     "moveTripCrewAction",
     "withdrawCrewAwayAcknowledgementAction",
     // Same H-20260814-may-sight-card trust boundary as reviewCertification (any active staff
     // role, not instructor-only) — scoped to the surface rather than the role: the tap only
-    // ever lands beside a name on that session's own roster (issue #717).
+    // ever lands beside a name on that session's own roster.
     "certifyDiverFromRosterAction",
     "setCourseStepDoneAction",
-    // The other half of teaching a session (issues #1196, #1205), open on the
+    // The other half of teaching a session, open on the
     // same terms as the tap above it: it appears only beside a name on that
     // session's own roster, and records a sentence rather than a credential.
     "saveCourseNextStepAction",
@@ -732,7 +730,7 @@ describe("who may run each action on the trip page", () => {
     expect([...recorded.keys()].filter((name) => !bodies.has(name))).toEqual([]);
 
     // **The half the name-only version could not see.** Both of these were
-    // already wrong when it was written (issue #788): `reinstateTripAction` was
+    // already wrong when it was written: `reinstateTripAction` was
     // filed open and calls `requireTripConfig`, and `updateTripCrewAction` was
     // filed as trip configuration and gates nobody. The first is harmless as
     // shipped and dangerous as documentation — a reader reconciling the code to
@@ -754,7 +752,7 @@ describe("who may run each action on the trip page", () => {
  * The money actions themselves, which had no gate at all: a captain could
  * mint a percentage coupon on the shop's connected Stripe account and mail it
  * to a list of divers, on a departure whose price they are explicitly not
- * allowed to change (issue #714). The deal blast is a held send now, and its
+ * allowed to change. The deal blast is a held send now, and its
  * gate is tested beside it (`src/app/actions/held-sends.test.ts`).
  */
 describe("changing a seat into diving past a missing card", () => {
@@ -829,7 +827,7 @@ describe("money on the trip page", () => {
    * Three consequences, none of them cosmetic: reported revenue rises on money
    * that was returned (`COLLECTED_PAYMENT_STATUSES`), the row stops pointing at
    * the real Stripe refund, and the seat re-enters
-   * the owed-refund read (`src/db/unfinished.ts`) — whose own docstring calls a `paid` row
+   * the owed-refund read (`src/db/platform/unfinished.ts`) — whose own docstring calls a `paid` row
    * on a cancelled trip "the obvious way to get this wrong".
    *
    * Found by `security-reviewer` after #714 shipped.

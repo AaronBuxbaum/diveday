@@ -3,10 +3,10 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard, sectionCardClass } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { FieldActions, textareaClassFor } from "@/components/ui/form";
-import type { GearServiceEventRow } from "@/db/gear";
+import type { GearServiceEventRow } from "@/db/gear/gear";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { formatCalendarDate } from "@/lib/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { recordGearServiceAction } from "../actions";
 
 /**

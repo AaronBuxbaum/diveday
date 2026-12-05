@@ -2,7 +2,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
@@ -26,8 +26,8 @@ const sms = vi.hoisted(() => ({
   sent: [] as { to: string; body: string }[],
   fail: null as null | "refuse" | "throw",
 }));
-vi.mock("@/lib/notifications/sms", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications/sms")>();
+vi.mock("@/lib/messages/notifications/sms", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications/sms")>();
   return {
     ...actual,
     smsProviderFromEnvironment: () =>
@@ -55,7 +55,7 @@ import {
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver, seatParty } from "./seat-diver";
 
 /** The seeded open departure `seat-diver.test.ts` works against, and a staff actor. */
@@ -160,7 +160,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     // The text is the confirmation a phone-only diver gets, recorded as one.
     expect(await confirmationRows(db, result.bookingId)).toEqual([
       { kind: "booking_confirmation", status: "sent" },
-      // The text keeps its own row, holding the provider's message id (issue #4958).
+      // The text keeps its own row, holding the provider's message id.
       { kind: "seat_text", status: "sent" },
     ]);
     // The Sign step rode in the text's ready link, and the record says so.
@@ -223,7 +223,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     // One confirmation row: the email's. The text rides beside it.
     expect(await confirmationRows(db, result.bookingId)).toEqual([
       { kind: "booking_confirmation", status: "sent" },
-      // The text keeps its own row, holding the provider's message id (issue #4958).
+      // The text keeps its own row, holding the provider's message id.
       { kind: "seat_text", status: "sent" },
     ]);
     expect(await waiverChannels(db, result.bookingId)).toEqual(["email"]);

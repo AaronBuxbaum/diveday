@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { recordShopActivity } from "@/db/shop-activity";
-import { getShopById } from "@/db/shops";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   formValue,
@@ -39,9 +39,9 @@ import {
   squareConfigFromEnvironment,
   syncShopifyCatalog,
 } from "@/features/shop-setup/integrations";
-import { publicAppUrl } from "@/lib/notifications";
-import { secretKeyFromEnvironment } from "@/lib/secret-box";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { backfillSince } from "./earlier-checkouts";
 
 type Notice =
@@ -243,7 +243,7 @@ export async function disconnectIntegrationAction(formData: FormData): Promise<v
 const earlierForm = z.object({ integrationId: single(z.uuid()), since: formValue() });
 
 /**
- * **"Send earlier checkouts"** (issue #2606): queue the checkouts, tips and
+ * **"Send earlier checkouts"**: queue the checkouts, tips and
  * refunds this provider has never been handed. Owner only, checked live on
  * every call and not only by the page drawing the card; the preview the owner
  * confirmed is not trusted, the run recomputes what is unsent.

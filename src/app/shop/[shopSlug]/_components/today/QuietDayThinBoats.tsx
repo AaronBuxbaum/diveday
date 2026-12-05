@@ -3,9 +3,9 @@ import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { listThinBoats } from "@/features/trips/thin-boats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate, formatTime, formatWeekdayShortTime } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime, formatWeekdayShortTime } from "@/lib/time/format";
 
 /**
  * **A quiet day's list of boats that could use divers** (fifth-loop ideas,

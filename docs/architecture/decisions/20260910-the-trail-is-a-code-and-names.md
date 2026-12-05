@@ -43,7 +43,7 @@ demo is the surface an evaluating shop reads all day before deciding whether to 
 **A row holds a code and the names its sentence needs. The words are picked where the trail is
 rendered.**
 
-- `src/lib/activity.ts` closes the set: an `ActivityCode` union, and a parameter shape per code.
+- `src/lib/records/activity.ts` closes the set: an `ActivityCode` union, and a parameter shape per code.
   `ActivityEntry` is a discriminated union of the two, so a writer that forgets a name is a compile
   error at the call site rather than a gap in a sentence on a shop's screen.
 - `activity_events.message` becomes `code text not null` plus `params jsonb not null default '{}'`.

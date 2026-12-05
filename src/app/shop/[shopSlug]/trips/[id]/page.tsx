@@ -6,12 +6,12 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { readTripPage } from "@/features/trips/trip-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { shopPath } from "@/lib/staff-notices";
-import { finalHomeSaid, tripPhaseOf } from "@/lib/trip-phase";
-import { acceptsNewDivers } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { finalHomeSaid, tripPhaseOf } from "@/lib/trips/trip-phase";
+import { acceptsNewDivers } from "@/lib/trips/trips";
 import { callOffShown } from "./_components/call-off-shown";
 import { departureConditionReads } from "./_components/departure-conditions";
 import { departureStateOf } from "./_components/departure-states";
@@ -41,7 +41,7 @@ import { readStaffGates } from "./_lib/staff-gates";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -118,7 +118,7 @@ export default async function ManageTripPage({
     blowoutCalled,
     boatClashes,
   } = overview;
-  // One hull, one departure at a time (H-20260916-may-one-hull-carry, issue #1780). A called-off
+  // One hull, one departure at a time (H-20260916-may-one-hull-carry). A called-off
   // departure holds no hull, and `boatClashes` answers nothing for one anyway.
 
   const { tripNotice, lifecycleStatus, rootPageNotice, rosterPageNotice } = tripPageNotices({
@@ -239,7 +239,7 @@ export default async function ManageTripPage({
             keepOpenBookingId: notice?.startsWith("booking-removed") ? undefined : bid,
             paymentMarkRetry,
             partyPreview,
-            // The one paper-release refusal with a way through (issue #1573), scoped to
+            // The one paper-release refusal with a way through, scoped to
             // the seat it named, so a roster of minors does not all sprout the confirmation.
             namesakeRefusedBookingId: notice === "waiver-guardian-name" ? bid : undefined,
             participantTypeCertBookingId:

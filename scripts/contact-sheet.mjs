@@ -37,7 +37,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-import demoShop from "../src/db/demo-shop.json" with { type: "json" };
+import demoShop from "../src/db/demo/demo-shop.json" with { type: "json" };
 import { loadCoverage } from "./check-route-coverage.mjs";
 
 /** `check:design-canvases` refuses any canvas file of 400,000 bytes or more. */

@@ -6,8 +6,8 @@ import {
   RETURNING_DIVER_MEMORY_MS,
   saveReturningDiver,
   snapshotReturningDiverClearGenerations,
-} from "@/lib/returning-diver";
-import { loadReturningDiver } from "@/lib/returning-diver.test-support";
+} from "@/lib/bookings/returning-diver";
+import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
 import { usePartyMembers } from "./use-party-members";
 
 const SERVER_NOW = new Date("2026-10-28T12:00:00.000Z");

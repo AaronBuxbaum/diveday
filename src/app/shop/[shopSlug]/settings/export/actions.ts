@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { canPersonExportShopData } from "@/db/export";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
@@ -18,8 +18,8 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Configure, test, and disconnect a shop's backup destination (docs ADR
@@ -44,7 +44,7 @@ import { noticeUrl, shopPath } from "@/lib/staff-notices";
  *
  * Spelled lower-case kebab, because on this page the code *is* the message-bundle
  * key — the banner renders `backup.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/staff-notices.ts).
+ * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
  */
 export type Notice =
   | "saved"
@@ -133,7 +133,7 @@ export async function testBackupAction(): Promise<void> {
 
   const shop = await getShopById(db, shopId);
   const t = staffTranslator(toDiverLocale(shop?.defaultLocale));
-  // Server configuration, never a request header (src/lib/notifications/app-url.ts);
+  // Server configuration, never a request header (src/lib/messages/notifications/app-url.ts);
   // the loopback fallback only exists for local dev, where APP_HOST is unset.
   const origin = publicAppUrl() ?? "http://localhost:3000";
 

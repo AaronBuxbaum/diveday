@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 import {
   dispatchDueIntegrationDeliveries,
   INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS,
@@ -27,7 +27,7 @@ export const WRITE_PATH_DISPATCH_BUDGET_MS = 15_000;
  * `/api/cron/integrations`, so a shop's Shopify/QuickBooks/Zapier event
  * waited for the next tick however idle the system was — up to half an hour for
  * something that was ready the instant the order was written (ADR
- * 20260919-integration-delivery-is-write-driven, issue #1900). Calling this
+ * 20260919-integration-delivery-is-write-driven). Calling this
  * right after a write makes the common case seconds instead.
  *
  * **Why `after` and not an inline await.** The delivery crosses the open
@@ -39,7 +39,7 @@ export const WRITE_PATH_DISPATCH_BUDGET_MS = 15_000;
  * a completed write into a long-lived function.
  *
  * **Why it is safe to run alongside the cron.** `claimIntegrationDelivery` is a
- * conditional `UPDATE ... RETURNING`: two workers may select the same row and
+ * conditional `UPDATE... RETURNING`: two workers may select the same row and
  * exactly one wins it. That property is what the at-least-once contract has
  * always rested on (ADR 20260815-outbound-integration-webhooks-and-zapier), and
  * it is why adding a second drainer needs no lock, no queue and no schema

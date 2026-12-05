@@ -17,11 +17,14 @@ import { gearItemKindLabel, gearPhaseLabel } from "@/i18n/gear-labels";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { type CounterRentalWaiverStanding, counterRentalWaiverFlag } from "@/lib/counter-rentals";
-import { formatCalendarDateRange } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
-import type { ShopWaiverStanding } from "@/lib/waivers";
+import {
+  type CounterRentalWaiverStanding,
+  counterRentalWaiverFlag,
+} from "@/lib/gear/counter-rentals";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatCalendarDateRange } from "@/lib/time/format";
+import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 import {
   PAYMENT_STATUS_KEYS,
   PAYMENT_STATUS_TONES,
@@ -46,7 +49,7 @@ import {
  * until something is raised.
  *
  * A counter rental also says where its holder stands with the shop's release
- * when that is anything short of signed (issue #2261, H-20261008-counter-rental-waiver-informs): a word on the
+ * when that is anything short of signed (H-20261008-counter-rental-waiver-informs): a word on the
  * row, never a gate, and the ticket door beside it is where the link is sent.
  *
  * A Server Component that takes its words as props, so it renders in a jsdom
@@ -243,7 +246,7 @@ function MoneyWord({ money, t }: { money: GearRentalMoney; t: StaffTranslator })
 
 /**
  * A current release standing over a physician's earlier "not cleared" or an
- * open referral (H-20261007-after-physician-says-no as amended, #2540): the ticket's own sentences, in the
+ * open referral (H-20261007-after-physician-says-no as amended): the ticket's own sentences, in the
  * warning ink, informing only (H-20261008-counter-rental-waiver-informs). The records are on the ticket.
  */
 function MedicalWarnings({

@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { verifyRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
 import { staffTranslator } from "@/i18n/staff-messages";
-import * as clock from "@/lib/clock";
+import * as clock from "@/lib/time/clock";
 import { RosterFreshness } from "./RosterFreshness";
 
 it("retains the read-boundary timestamp even when the server child renders later", () => {

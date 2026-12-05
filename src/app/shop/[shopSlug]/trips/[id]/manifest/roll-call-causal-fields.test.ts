@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { crewRollCallSchema, rollCallSchema } from "./roll-call-causal-fields";
 
 const subjectId = "10000000-0000-4000-8000-000000000001";

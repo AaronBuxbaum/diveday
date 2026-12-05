@@ -1,29 +1,30 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
-import { readCertificationEvidence } from "@/db/certification-evidence";
-import { createPerson } from "@/db/people";
-import { createCertification, upsertTripRequirements } from "@/db/readiness";
+import { createCertification, upsertTripRequirements } from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
+import { createPerson } from "@/db/people/people";
 import { bookings, cards, courses, people, tripAssignments, trips } from "@/db/schema/index";
-import { createTrip, listStaff } from "@/db/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
 import { bookedDepartures, nextDiveForBooking } from "./next-dive";
 
 // Spied rather than replaced: every case below still needs the real reads, and
 // the one thing being asserted is how many times they happen.
-vi.mock("@/db/certification-evidence", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/certification-evidence")>();
+vi.mock("@/db/certifications/certification-evidence", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/db/certifications/certification-evidence")>();
   return { ...actual, readCertificationEvidence: vi.fn(actual.readCertificationEvidence) };
 });
 
 /**
- * **The recap never points a diver at a boat they cannot board** (D35, issue
- * #1195) — and the rest of what this reader has to be true about the board it
+ * **The recap never points a diver at a boat they cannot board** — and the rest of what this reader
+ * has to be true about the board it
  * reads: public, live, still ahead of the one-hour buffer, and holding a seat.
  *
  * The rules that pick *which* of the survivors wins live in
- * `src/lib/next-dive.ts` and are pinned there against plain values. What is
+ * `src/lib/people/next-dive.ts` and are pinned there against plain values. What is
  * only checkable against a database is the filtering, and that is what these
  * cases are.
  *
@@ -188,7 +189,7 @@ describe("nextDiveForBooking", () => {
     });
     expect(openWater?.tripId).toBe(anyone.id);
     // The level it states is the shallow reef's own — every charter created
-    // through `createTrip` starts at Open Water (src/db/trips-create.ts) — and
+    // through `createTrip` starts at Open Water (src/db/trips/trips-create.ts) — and
     // this diver holds it, which is why the card may say so.
     expect(openWater?.levelCovered).toBe("open_water");
 
@@ -231,7 +232,7 @@ describe("nextDiveForBooking", () => {
 });
 
 /**
- * **Never a seat they already hold** (fifth-loop ideas, item 37). A recap that
+ * **Never a seat they already hold**. A recap that
  * offers "Back to the reef" on a departure the diver is already booked on reads
  * as the shop not knowing its own book.
  */
@@ -399,7 +400,7 @@ describe("nextDiveForBooking — the shop's own word for a kind of day (issue #1
   /**
    * `same_lens` is the one reason whose fact lives on a *second* table, so it
    * is the one the database half can get wrong on its own: the rules in
-   * `src/lib/next-dive.ts` are proven against plain values, and what is only
+   * `src/lib/people/next-dive.ts` are proven against plain values, and what is only
    * checkable here is that the sailed day's `lens_id` and each candidate's
    * both actually arrive, and that the word the sentence needs is read.
    */

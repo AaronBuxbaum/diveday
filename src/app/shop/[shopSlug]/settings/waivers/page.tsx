@@ -9,11 +9,11 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageWaiverTemplates, getWaiversPage } from "@/features/waivers/waivers-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
-import { OPERATIONAL_HORIZON_DAYS } from "@/lib/operational-window";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
-import { DEFAULT_WAIVER_BODY, isSampleRelease } from "@/lib/waivers";
+import { OPERATIONAL_HORIZON_DAYS } from "@/lib/day/operational-window";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { formatShortDate } from "@/lib/time/format";
+import { DEFAULT_WAIVER_BODY, isSampleRelease } from "@/lib/waivers/waivers";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { BlankReleaseLink } from "./_components/BlankReleaseLink";
 import { type CourseFormNotice, CourseFormsSection } from "./_components/CourseFormsSection";
@@ -29,7 +29,7 @@ import { saveWaiverAction } from "./actions";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -41,10 +41,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * **Waivers and forms: the setup, in Settings** (ADR 20260827-people-not-lists,
- * decision 4, split on Aaron's 2026-11-13 call: one-time or
- * occasional setup happens in Settings; whatever is logged or read happens in
- * the app itself). The release a shop publishes, its own questions, and the
+ * **Waivers and forms: the setup, in Settings** (ADR 20260827-people-not-lists, split on Aaron's
+ * 2026-11-13 call: one-time or occasional setup happens in Settings, whatever is logged or read
+ * happens in the app itself). The release a shop publishes, its own questions, and the
  * forms a course asks for. The signatures standing against the release are read
  * in Divers (`divers/waivers/page.tsx`), and this page links there.
  *
@@ -84,7 +83,7 @@ export default async function WaiversPage({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   // What publishing a new version would cost is read on every render so the
-  // choice can state it *before* the tap (issue #720).
+  // choice can state it *before* the tap.
   const { current, atRisk, courseForms, resign } = await getWaiversPage(db, shop.id);
   const courseFormNotice = courseFormNoticeFor(notice, formParam, t);
   const sampleRelease = isSampleRelease(current?.body);
@@ -119,7 +118,7 @@ export default async function WaiversPage({
   // staff Client Component never translates for itself.
   // The operational half. The lifetime number says what publishing costs;
   // this one says which boat it lands on, and it is the one that changes what
-  // the shop does next (issue #790).
+  // the shop does next.
   const boardingSoon =
     atRisk.boardingSoon > 0
       ? t("waiversStaff.publish.materialBoarding", {
@@ -200,8 +199,7 @@ export default async function WaiversPage({
           page, and who has signed is read in Divers. `saveWaiverAction`
           writes the same decision from the same `material` field, and
           `standingWaiverExposure` is still counted before the save so the
-          cost is stated before the tap (H-20260822-may-shop-explicitly-declare,
-          issue #720). */}
+          cost is stated before the tap (H-20260822-may-shop-explicitly-declare). */}
       <SectionCard padding="lg" className="device-text-settings-editor" id="release">
         {current ? <BlankReleaseLink shopSlug={shopSlug} t={t} /> : null}
         <ReleaseForm

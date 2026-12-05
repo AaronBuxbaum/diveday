@@ -7,8 +7,8 @@ import {
   appendOfflineRollCall,
   loadOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
@@ -32,14 +32,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => searchParams,
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   // The real class, not a stand-in: the view branches on
   // `error instanceof OfflineManifestError` and then on `error.code`, so a
   // duplicate declared here would make every refusal fall through to the
   // generic message and the copy tests below would assert nothing.
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -111,7 +111,7 @@ function openDeckDetails() {
 // Task 72 — dive-domain-expert review invariants (persona 10 Sal,
 // docs/product/archive/ux-personas-20260730-findings.md), exercised at the UI
 // level. The pure-function guarantees these depend on are covered directly
-// in src/lib/offline-manifests.test.ts and src/lib/offline-manifest-store.test.ts;
+// in src/lib/boarding/offline-manifests.test.ts and src/lib/boarding/offline-manifest-store.test.ts;
 // these confirm the ported UI honors them rather than adding its own gate.
 describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   beforeEach(() => {
@@ -128,7 +128,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
    * that can silence an alarm, and they cost the same on purpose: putting
    * somebody back aboard over a stated "not back aboard" and taking the mark
    * off are both in the person's panel, a deliberate tap away from the list
-   * (#1840) — and taking it off is recorded as a retraction rather than as a
+   * — and taking it off is recorded as a retraction rather than as a
    * sighting nobody made.
    */
   describe("a missing diver can be unsaid, and asserting them aboard cannot be a slip", () => {
@@ -160,8 +160,8 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     }
 
     /**
-     * **The regression this exists for** (#1840, ADR
-     * 20260827-the-departure-is-two-working-surfaces decision 3): a
+     * **The regression this exists for** (ADR 20260827-the-departure-is-two-working-surfaces
+     * decision 3): a
      * destructive roll-call claim is never one tap from the list. Every row,
      * diver and crew, at the dock and after a dive, missing or not, carries at
      * most one tap of its own — the affirmative circle — and every exception
@@ -169,8 +169,8 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
      * under every name until this.
      */
     /**
-     * **The missing word keeps an edge on its own row** (dive-domain review of
-     * #2341). Its opaque tint sits within a shade of the not-back row's fill
+     * **The missing word keeps an edge on its own row**. Its opaque tint sits within a shade of the
+     * not-back row's fill
      * (about 1.05:1), so without a border the pill had no edge in sunlight.
      */
     it("says the missing diver's state on the row's one status line, in danger ink", async () => {
@@ -180,7 +180,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
       const row = document.getElementById("offline-roll-call-diver-priya");
-      // One status line, not a pill (visual review 2026-10-24, B01); the
+      // One status line, not a pill; the
       // row's own danger tone stays (`rollCallRowTone`).
       const line = row?.querySelector("h3")?.parentElement?.nextElementSibling;
       expect(line).toBeTruthy();
@@ -375,7 +375,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
     /**
      * And once the server has refused a retraction, the row stops offering it —
-     * with the words that are now true (dive-domain review, 2026-08-15).
+     * with the words that are now true.
      *
      * The alarm stays up, which is the point. What must not stay is "Tap 'Not
      * back aboard' again to undo": the refusal means the statement standing is
@@ -435,7 +435,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     // mark that came off the snapshot was recorded somewhere else — on the live
     // manifest, or on another device — and a `cleared` aimed at it is a blind
     // newest-wins write on the strength of a copy up to a fortnight old
-    // (security review, 2026-08-15). So the row says where to undo it instead.
+    //. So the row says where to undo it instead.
     it("offers no retraction for a mark this device did not make", async () => {
       searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
       const saved = richEnvelope("trip-1");
@@ -505,7 +505,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
       // The settled control's accessible name is now the undo-bearing
-      // aria-label ("Boarded — tap again to undo", PR #607 review) rather
+      // aria-label ("Boarded — tap again to undo") rather
       // than its visible "Boarded ☑️" text — an aria-label replaces the
       // computed name outright, it does not append to it.
       fireEvent.click(screen.getByRole("button", { name: "Boarded — tap again to undo" }));

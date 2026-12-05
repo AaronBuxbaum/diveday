@@ -21,7 +21,7 @@ folds the first pair. Aaron chose to build it on 2026-11-02 (group 6).
 2. **Each half keeps its own evidence.** A seat's readiness and card snapshots and its
    `offline_snapshot_saved_at`, and a crew member's credential snapshot, are refused on the other
    kind by check constraints.
-3. **Every query names its half.** `seatMarks()` / `crewMarks()` (`src/db/roll-call-subject.ts`),
+3. **Every query names its half.** `seatMarks()` / `crewMarks()` (`src/db/boarding/roll-call-subject.ts`),
    enforced by `scripts/check-roll-call-subject.mjs` in `pnpm check:repo`. A join to `bookings`
    happens to drop crew rows; the guard does not accept that as the scope. A query that means both
    halves says `diveday:roll-call-both-subjects: <why>`.

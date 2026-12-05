@@ -1,13 +1,13 @@
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { MonthRef } from "@/lib/calendar";
+import type { MonthRef } from "@/lib/time/calendar";
 import { ordersMonthFile } from "../../orders/download/orders-month-file";
 import { crewSheetFile } from "../../settings/export/crew-sheet/crew-sheet-file";
 import { type MonthFileShop, monthReportFile } from "./month-report-file";
 
 /**
- * **A month's three files for the bookkeeper** (fifth loop, item 35): the
+ * **A month's three files for the bookkeeper**: the
  * report, the orders and the crew sheet, built by the same functions their
  * own download doors use. One list, read by "Download month-end files" on
  * Reports (one zip) and by the month-end email (three attachments), so the

@@ -12,15 +12,15 @@ import { buddyAlertText } from "@/i18n/buddy-labels";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffJobWithRatings } from "@/i18n/staff-role-labels";
-import { crewRowId, scopedId } from "@/lib/element-id";
-import { formatDateTimeTz } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   type ManifestBuddyTeam,
   type RollCallCheckpoint,
   rollCallLabel,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { crewRowId, scopedId } from "@/lib/trips/element-id";
 import { EmergencyTextLink } from "./EmergencyTextLink";
 import type { EmergencyTextFacts } from "./emergency-text";
 import { MissingDiverControls, type MissingDiverRowActions } from "./missing-diver-controls";
@@ -67,7 +67,7 @@ function CrewFacts({
 }: {
   member: TripManifest["crew"][number];
   labelled: boolean;
-  /** "Draft a text" under the contact (issue #4256), on the screen's sheet only. */
+  /** "Draft a text" under the contact, on the screen's sheet only. */
   textDraft?: EmergencyTextFacts;
   t: StaffTranslator;
 }) {
@@ -150,12 +150,12 @@ export function CrewRollCall({
   crewRollCallButtonCopy: RollCallButtonCopy;
   /**
    * "Start a missing diver report" and "Missing diver, alert owners now"
-   * (issue #2694) for a crew member marked not back aboard, bound to the
+   * for a crew member marked not back aboard, bound to the
    * departure; each null for a reader who may not start a report.
    */
   missingDiver?: MissingDiverRowActions;
   /**
-   * A cancelled departure nobody counted on (#2285): every roll-call write is
+   * A cancelled departure nobody counted on: every roll-call write is
    * refused, so no row or sheet draws a roll-call control.
    */
   rollCallClosed?: boolean;
@@ -166,7 +166,7 @@ export function CrewRollCall({
    * its name line and its printed facts, and neither crew link renders.
    */
   paper?: boolean;
-  /** "Draft a text" under each crew contact on the sheet (issue #4256). Absent on paper. */
+  /** "Draft a text" under each crew contact on the sheet. Absent on paper. */
   emergencyText?: EmergencyTextFacts;
   t: StaffTranslator;
 }) {
@@ -174,7 +174,7 @@ export function CrewRollCall({
     ? crew.filter((member) => member.id === selectedPersonId)
     : crew;
   const crewAssigned = visibleCrew.length;
-  // How many named crew another departure still claims (issue #1779), on the
+  // How many named crew another departure still claims, on the
   // same terms as each row's own line below: at the departure checkpoint and
   // only for somebody nobody has tapped yet. The instruction is said once,
   // here; the rows say only which other boat (UX audit 2026-10-07, item 3 —
@@ -283,7 +283,7 @@ export function CrewRollCall({
               ) : null;
               /**
                * **Printed aboard another boat too, and only while that is still
-               * a question** (issue #1779).
+               * a question**.
                *
                * At the **departure** checkpoint and only for a crew member
                * nobody has tapped yet. Two reasons, both from the
@@ -312,7 +312,7 @@ export function CrewRollCall({
                     {/* The reader's own words, never the enum: this
                         sheet goes ashore, and a role code with an
                         underscore in it is a database value on a safety
-                        document (issue #1680, dive-domain review). */}
+                        document. */}
                     <span className="text-sm text-muted">
                       {staffJobWithRatings(t, member.roles, member.standingRatings)}
                     </span>
@@ -438,7 +438,7 @@ export function CrewRollCall({
                             />
                           ) : null}
                           {/* The report, from the row that raised it, on the
-                            same terms as a diver's (domain review 2026-10-16):
+                            same terms as a diver's:
                             the staffer is named in it as affected. */}
                           <MissingDiverControls
                             actions={missingDiver}

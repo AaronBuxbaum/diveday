@@ -1,11 +1,14 @@
+import {
+  getTripRequirements,
+  getTripSiteRequirement,
+  listTripReadiness,
+} from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
-import { listTripPrepDivers } from "@/db/rental-fit";
-import { getTripWithBooked } from "@/db/trips";
+import { listTripPrepDivers } from "@/db/gear/rental-fit";
+import { getTripWithBooked } from "@/db/trips/trips";
 
 /**
- * **The five reads the trip page's Overview and Guests both need**, read once
- * (app audit 2026-10-07, item 3).
+ * **The five reads the trip page's Overview and Guests both need**, read once.
  *
  * `getTripOverview` and `getTripGuests` each began by reading the trip row and
  * then, inside their own fan-outs, the trip's requirements, its site
@@ -37,7 +40,7 @@ export async function loadTripSharedReads(
   // One wave: none of the four reads waits on the departure row (each takes
   // the shop and the id), so they go out beside it and are dropped with it if
   // the departure does not exist. A missing trip is the 404 path, where a few
-  // wasted reads cost less than a round trip on every real render (#2487).
+  // wasted reads cost less than a round trip on every real render.
   const [trip, requirement, siteRequirement, readiness, prepDivers] = await Promise.all([
     getTripWithBooked(db, shopId, tripId),
     getTripRequirements(db, shopId, tripId),

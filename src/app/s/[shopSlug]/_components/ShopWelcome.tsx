@@ -5,9 +5,9 @@ import { buttonClass } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
-import { parseBrandBadges } from "@/lib/brand";
-import { cachedFormatter } from "@/lib/intl-cache";
-import type { ReviewAggregate } from "@/lib/reviews";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
+import { parseBrandBadges } from "@/lib/shop-setup/brand";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 
 /** The lower story uses the same rule to avoid repeating the welcome's identity. */
@@ -26,7 +26,7 @@ export function hasShopWelcomeContent(
 }
 
 /**
- * **A short welcome above the timetable** (Aaron, 2026-11-11, #4336, option B). A returning diver
+ * **A short welcome above the timetable** (option B). A returning diver
  * wants the schedule first and still gets it one short scroll down; a first-timer, a parent or a
  * traveler comparing shops learns who these people are before reading departures.
  *
@@ -55,7 +55,7 @@ export function ShopWelcome({
   className: string;
 }) {
   const line = shop.tagline?.trim() || shop.description?.trim() || null;
-  // **The shop's notice** (#4387): one line it posts and takes down, above everything else.
+  // **The shop's notice**: one line it posts and takes down, above everything else.
   const notice = shop.noticeText?.trim() ? (
     <p
       className={`print:hidden rounded-panel border border-border bg-surface px-4 py-3 ${className}`}

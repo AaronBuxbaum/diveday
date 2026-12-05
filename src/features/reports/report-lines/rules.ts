@@ -1,9 +1,8 @@
 /**
- * **Where a month's money came from, line by line** (owner decision
- * 2026-10-09, the Reports brief). Pure: the db layer
+ * **Where a month's money came from, line by line** (the Reports brief). Pure: the db layer
  * (`src/features/reports/report-lines/store.ts`) hands up each paid order line, each completed
  * booking checkout's per-seat amounts, each booking a staff member marked paid
- * by hand, and the month's imported history (issue #2305), with the share the
+ * by hand, and the month's imported history, with the share the
  * shop kept, and every
  * rule about which line a charge belongs on and how a refund nets out lives
  * here.

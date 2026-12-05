@@ -6,7 +6,7 @@ import { courses, shops } from "@/db/schema";
 const PICKED_COURSE_TITLE = "Discover Scuba Diving";
 
 /**
- * **The demo shop's pick** (#4928): it features Discover Scuba Diving above the schedule.
+ * **The demo shop's pick**: it features Discover Scuba Diving above the schedule.
  *
  * A course, not one departure, because the page reads a pick back through the live, still-ahead
  * scope: a departure id would lapse the day it sailed, and a reset gives every trip and course a

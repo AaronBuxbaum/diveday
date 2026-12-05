@@ -6,7 +6,7 @@
 
 ## Context
 
-`issueWaiverRequest` (`src/db/waivers.ts`) minted a fresh 256-bit token on every call and marked
+`issueWaiverRequest` (`src/db/waivers/waivers.ts`) minted a fresh 256-bit token on every call and marked
 every non-superseded record for that booking or person `superseded_at = now`. One live link at a
 time, and the newest wins — which reads as obviously correct until you watch what a shop does with
 it.
@@ -23,7 +23,7 @@ queue, Today, or the diver record — superseded that record and took the half-f
 with it. Nothing in the product told anyone this had happened.
 
 What made it hard to fix is that the token is stored as a SHA-256 digest and nothing else
-(`src/lib/bearer-tokens.ts`): "a database reader — a backup, a support query, a leaked dump — must
+(`src/lib/accounts/bearer-tokens.ts`): "a database reader — a backup, a support query, a leaked dump — must
 not come away holding usable credentials." A digest cannot be read back, so there was no way to
 re-send the link a diver already had. Reissuing was not a policy anyone chose; it was the only
 thing the storage could do.
@@ -34,7 +34,7 @@ thing the storage could do.
 and refreshes its expiry, superseding nothing and inserting nothing.
 
 To make that possible, `waiver_records` gains `token_sealed`: the same token sealed with
-AES-256-GCM under `SECRET_ENCRYPTION_KEY` (`src/lib/secret-box.ts`, already how a shop's WhatsApp
+AES-256-GCM under `SECRET_ENCRYPTION_KEY` (`src/lib/platform/secret-box.ts`, already how a shop's WhatsApp
 credential is stored). `token_hash` is unchanged and is still what every lookup matches.
 
 "Live" is four conditions, and each is load-bearing:

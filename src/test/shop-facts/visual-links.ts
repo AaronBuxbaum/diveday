@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
-import { ownerLogins } from "@/db/owner-logins";
 import { userAccounts, weeklyDigestSends } from "@/db/schema/index";
-import { setShopShoreAlertContact } from "@/db/shops";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import {
   BOOKKEEPER_CONFIRMATION_TTL_MS,
   bookkeeperMonthOnSet,
@@ -19,9 +19,9 @@ import {
   issueShoreAlertConfirmation,
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
-import { addMonths, monthKey, parseMonthKey } from "@/lib/calendar";
-import { CAPABILITY_POLICY } from "@/lib/capabilities";
-import { digestWeeks } from "@/lib/weekly-digest";
+import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
+import { digestWeeks } from "@/lib/reports/weekly-digest";
+import { addMonths, monthKey, parseMonthKey } from "@/lib/time/calendar";
 import { FactRefused } from "./refusal";
 
 export const visualLinkArgs = z

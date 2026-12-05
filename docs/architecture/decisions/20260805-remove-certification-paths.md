@@ -38,8 +38,8 @@ instead.**
   that slug would start capturing the 308 that every printed link and bookmark to the old builder
   still resolves through.
 - Guidance still never gates. Ordering changes only what staff are *shown* first; admission stays on
-  each course's own `minimum_certification_level`, at booking time (`src/lib/trip-admission.ts`) and
-  at boarding time (`src/lib/readiness.ts`), exactly as before.
+  each course's own `minimum_certification_level`, at booking time (`src/lib/bookings/trip-admission.ts`) and
+  at boarding time (`src/lib/boarding/readiness.ts`), exactly as before.
 
 This **partially supersedes** [20260730-schedule-builder-and-course-paths](20260730-schedule-builder-and-course-paths.md):
 its certification-paths half only. The schedule-is-the-builder half stands unchanged.

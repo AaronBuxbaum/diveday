@@ -1,11 +1,11 @@
-import type { CodeOutcome } from "@/db/shop-promos";
+import type { CodeOutcome } from "@/db/money/shop-promos";
 import type { DealOutcome, OutstandingLastMinutePromo } from "@/features/money/trip-promos";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatMoneyCents } from "@/lib/format";
+import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";
 import { promoDiscountText } from "./PromoDiscountFields";
 import type { TripDealRow } from "./PromoLedger";
 
-// **What each deal and code sold** (fifth loop, item 28), worded: "Sent to 8
+// **What each deal and code sold**, worded: "Sent to 8
 // divers · 2 booked · $142 in seats" and "Redeemed 3 times · $28.50 off $285
 // of seats". Read by the page's reader (`getPromosPage`, src/features/money/promos-page.ts).
 

@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
-import { withExplicitSslMode } from "../src/db/connection-string";
+import { withExplicitSslMode } from "../src/db/platform/connection-string";
 
 export async function migrateRestoredDatabase(pool: Pool): Promise<void> {
   const client = await pool.connect();

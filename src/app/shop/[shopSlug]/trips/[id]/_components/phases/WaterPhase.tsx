@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { listTripIncidentReports } from "@/db/incident-reports";
+import { listTripIncidentReports } from "@/db/safety/incident-reports";
 import type { requireShopSurface } from "@/features/accounts/session";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { depthInUnit } from "@/lib/depth-units";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { depthInUnit } from "@/lib/sites/depth-units";
 import { readManifestView } from "../../manifest/_components/manifest-view";
 import { TripDiveRecord } from "../TripDiveRecord";
 import { TripSentenceLine } from "../TripSentenceLine";

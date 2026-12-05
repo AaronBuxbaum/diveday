@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { FirstBookableCard } from "./FirstBookableCard";
 
 /** The once-in-a-shop's-life share card, when the first departure lands on the board. */

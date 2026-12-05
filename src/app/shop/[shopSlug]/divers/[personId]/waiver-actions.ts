@@ -2,19 +2,19 @@
 
 import { z } from "zod";
 import { paperWaiverAttestation, paperWaiverRefused } from "@/app/actions/paper-waiver-fields";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   hasUnansweredMedicalHold,
   type MedicalEvaluationOutcome,
   recordInPersonWaiver,
   recordMedicalEvaluation,
   rejectDiverMedicalForm,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import type { PaperWaiverFormState } from "@/lib/paper-waiver-form";
-import { storeMedicalClearanceDocument } from "@/lib/storage";
-import { uuidParam } from "@/lib/uuid";
+import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
+import type { PaperWaiverFormState } from "@/lib/waivers/paper-waiver-form";
 import { backTo, requireDiverActionContext, successUrl } from "./action-helpers";
 
 /**
@@ -28,7 +28,7 @@ const evaluationForm = z.object({
   medicalClearanceDocument: formValue(),
   // A checkbox: present ("on") only when ticked.
   earlierLetterConfirmed: text(),
-  // A checkbox carrying the release whose diver-sent form to use (issue #2797).
+  // A checkbox carrying the release whose diver-sent form to use.
   diverFormRecordId: trimmedText(),
 });
 
@@ -72,9 +72,9 @@ export async function markWaiverInPersonAction(
   });
   // **Only success navigates.** A refusal used to redirect with its own
   // `?notice=` — including the one an honest submission produces, a guardian
-  // whose name is the diver's own (issue 1539) — and that redirect is what
+  // whose name is the diver's own — and that redirect is what
   // emptied the form the staffer had just filled in, down to the medical tick
-  // (issue #1674). It answers in the form instead, carrying the typed values
+  //. It answers in the form instead, carrying the typed values
   // back, and the words are still this surface's own (`paperWaiverCopy`'s
   // `diver`): a namesake family is sent to the counter, where the confirmation
   // the other two surfaces offer is a thing somebody actually witnessed.
@@ -89,9 +89,9 @@ export async function markWaiverInPersonAction(
  * release in `medical_review` and readiness refuses to board the diver; the
  * diver comes back holding a signed evaluation; before this the only lift was
  * `markWaiverInPersonAction` above, whose checkbox asserts that *no answer
- * needs physician sign-off* — untrue of exactly this diver (issue #1252).
+ * needs physician sign-off* — untrue of exactly this diver.
  *
- * **Either answer** (issue #1283). A refusal is the same act with the opposite
+ * **Either answer**. A refusal is the same act with the opposite
  * result and it lifts nothing — the hold stands, readiness still refuses, and
  * what changes is only that the record can say the answer arrived. The outcome
  * is read off the form rather than assumed, and an unrecognised value is a
@@ -109,7 +109,7 @@ export async function markWaiverInPersonAction(
  * *attributed* — `medical_cleared_by_person_id` names whoever pressed it — and
  * that it can only ever lift a hold the questionnaire itself created. If this
  * ever needs narrowing, the gate belongs beside `canErasePersonalData` in
- * `src/lib/authz.ts` and applies to the paper attestation too; splitting them
+ * `src/lib/accounts/authz.ts` and applies to the paper attestation too; splitting them
  * would leave the weaker door open.
  *
  * **The hold is resolved before the evaluation is stored.** Uploading first and
@@ -233,7 +233,7 @@ const MEDICAL_CLEARANCE_NOTICES: Record<
 };
 
 /**
- * **"Can't use this form"** (issue #2797, domain review 3): the staffer turns
+ * **"Can't use this form"**: the staffer turns
  * away the signed form a diver sent (blurry, the wrong page, unsigned). The
  * file is deleted, the trail says who decided, and the diver may send another
  * from the doctor's page. Same subject rule as recording: the diver is this

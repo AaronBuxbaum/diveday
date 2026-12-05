@@ -56,7 +56,7 @@ describe("TripPlanSection", () => {
 
   it("carries no door and no sentence about the dive log", () => {
     // "Changed the plan? Say why in the dive log after each dive." stood under
-    // the plan at the dock (UX audit 2026-10-07, item 3); the log is on the
+    // the plan at the dock; the log is on the
     // checkpoint switch, at the checkpoint where a change is recorded.
     const { container } = plan();
     const section = container.querySelector("section");

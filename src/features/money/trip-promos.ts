@@ -12,8 +12,8 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { offsetPage, PAGE_SIZE } from "@/db/paging";
-import { queryAll } from "@/db/query-helpers";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -25,8 +25,8 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { liveTrip } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A last-minute deal**: a `deals` row sent for one departure
@@ -277,7 +277,7 @@ export async function tripIdsSuitedToADeal(
   return new Set(rows.map((row) => row.id));
 }
 
-/** What a last-minute deal sold (fifth loop, item 28). */
+/** What a last-minute deal sold. */
 export type DealOutcome = { seats: number; seatsCents: number };
 
 /**

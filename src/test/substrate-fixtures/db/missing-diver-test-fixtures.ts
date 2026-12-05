@@ -2,12 +2,12 @@ import { and, eq, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, incidentReports, shops } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/clock";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { nowDate } from "@/lib/time/clock";
 import { fixture } from "./incident-reports-test-fixtures";
 
 /**
- * Shared set-up for the missing-diver alert and Found tests (issue #2694):
+ * Shared set-up for the missing-diver alert and Found tests:
  * a real (not demo) shop's departure with a seat marked not back aboard
  * five minutes ago, so the alert pushes too.
  */

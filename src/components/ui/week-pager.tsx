@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/button";
  *
  * Links, not buttons: each step is a whole reading of the surface and belongs
  * in the URL a staffer can keep open. The parameter behind them is `?week=`
- * (`src/lib/week-board.ts`), and it is deliberately one grammar across every
+ * (`src/lib/crew-and-boats/week-board.ts`), and it is deliberately one grammar across every
  * surface that reads a week — the schedule board (ADR
  * 20260827-clearwater-surface-language, decision 5) and the staffing week (ADR
  * 20260827-the-shops-shelves, decision 3). This component is that control
@@ -42,7 +42,7 @@ export function WeekPager({
     // at 390 the row could not wrap, so both shrank and broke inside
     // themselves ("This / week"). Now the link drops to a line of its own,
     // which is what lets it stand at `md`, level with the 48px `icon` arrows
-    // and at their 16px type: one size per row (#1982).
+    // and at their 16px type: one size per row.
     <div className={`flex flex-wrap items-center gap-2 ${className}`.trim()}>
       <Link
         href={previousHref}
@@ -59,7 +59,6 @@ export function WeekPager({
         // Copy-free, because the label beside it is not: a Spanish run cannot
         // name this step, and the e2e board crawl walks the horizon one week
         // at a time through it since the day stream's cursor pager went
-        // (#1923).
         data-week-step="next"
         className={buttonClass({ variant: "secondary", size: "icon" })}
       >

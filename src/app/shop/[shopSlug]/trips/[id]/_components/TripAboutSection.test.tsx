@@ -7,10 +7,10 @@ afterEach(cleanup);
 
 /**
  * The Details tab's contract: the departure's rows are the whole tab, laid
- * flat and never folded behind a card-level disclosure (owner, 2026-10-05).
+ * flat and never folded behind a card-level disclosure.
  * A row *is* its own disclosure, so the editors are not a second set of
  * headed sections below the rows restating them, and the rare and destructive
- * acts are one closed list at the foot (design review 2026-09-17).
+ * acts are one closed list at the foot.
  */
 describe("Trip About panel", () => {
   const props = {
@@ -54,7 +54,7 @@ describe("Trip About panel", () => {
   });
 
   it("puts the rows' rules 8px past the column, and an editable row's square fill between them with the words inset 8px", () => {
-    // The pixel probe (2026-09-25, trip-crew-clash and five more): the row's
+    // The pixel probe (trip-crew-clash and five more): the row's
     // summary is its hover fill, and with no room of its own the fill's edge
     // ran into "THE PLAN" (0px). The ledger's answer, not a rounded chip
     // hanging past square rules: the rules move out by 8px, the summary spans

@@ -17,11 +17,11 @@ import { getCourseEditPage } from "@/features/training/course-edit-page";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { translationBoxId } from "@/lib/assists/shop-translate";
-import { toShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { translationBoxId } from "@/lib/ai/assists/shop-translate";
+import { toShopCurrency } from "@/lib/money/money";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { loadTranslationBox } from "../../../_components/ShopTextTranslation";
 import { draftCourseSummaryAction } from "../../../content-assist-actions";
 import { SpanishBox } from "../../../dive-sites/_components/SiteAssists";
@@ -56,7 +56,7 @@ import {
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -126,7 +126,7 @@ export default async function EditCoursePage({
   // `Object.hasOwn`, not `messages[notice]` / `errors[error]`: both params are
   // attacker-supplied, and a bare lookup walks the prototype —
   // `?notice=constructor` resolved to a *function*, which React then tried to
-  // render as a child (src/lib/staff-notices.ts).
+  // render as a child (src/lib/platform/staff-notices.ts).
   const noticeText = noticeFromParam(notice, messages);
   const errorText = noticeFromParam(error, errors);
 
@@ -171,8 +171,8 @@ export default async function EditCoursePage({
   ];
 
   // "Schedule a session" on every published course, for whoever may schedule
-  // (#2561): the roster row shows "Schedule" only on a course the shop has run
-  // (third UX review, item 35), so this is the first session's door; after it
+  //: the roster row shows "Schedule" only on a course the shop has run
+  //, so this is the first session's door; after it
   // the course has been on the board and the row shows "Schedule" by itself.
   const offersSchedule = course.isActive;
 
@@ -180,7 +180,7 @@ export default async function EditCoursePage({
 
   return (
     // The form's own measure: the jump rail that widened this page from `lg`
-    // up is gone (visual review 2026-10-24, A11).
+    // up is gone.
     <StaffPage width="reading">
       {/* One-shot, like every other staff notice: without this, `?notice=saved`
           stayed in the URL and replayed "Saved" on every refresh and every
@@ -219,7 +219,7 @@ export default async function EditCoursePage({
             ) : (
               /* The hidden course's public URL now answers 404 to anyone the
                  edge cannot verify as this shop's staff, which is the whole
-                 point of hiding it (issue #1735) — so this is the only door
+                 point of hiding it — so this is the only door
                  left to it, and it has to be here. The link mints its
                  capability on the tap rather than carrying one in this HTML;
                  the route handler says why. */
@@ -267,14 +267,13 @@ export default async function EditCoursePage({
           >
             {/* The row's edit generation, as this render saw it. The save
                 compares it and refuses rather than reverting somebody else's
-                page (issue #820). `createdAt` when the row has never been saved
+                page. `createdAt` when the row has never been saved
                 since the column arrived, which is what stops the protection
                 switching itself off for a course nobody has edited yet — the
                 comparison coalesces the same way. */}
             <input type="hidden" name="expectedVersion" value={String(course.rowVersion)} />
             {/* The open sections on hairlines, then every other section
-                closed behind its name in one list (visual review 2026-10-24,
-                A11). One rhythm on the wrapper rather than a margin per
+                closed behind its name in one list. One rhythm on the wrapper rather than a margin per
                 section (docs/design/forms-and-controls.md § "Section rhythm").
                 The summary's Spanish and the forms a student signs are part of
                 this form, saved by its one Save. */}

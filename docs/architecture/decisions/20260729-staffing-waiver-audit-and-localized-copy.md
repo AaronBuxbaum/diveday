@@ -64,7 +64,7 @@ question's id, kind, prompt, whether it was required, a choice's options and the
 snapshot is what was asked and answered, so it is signed evidence and the seal covers it.
 
 - **The key is conditional.** `shopAnswers` joins the version 1 field set in `signedMetadata`
-  (`src/lib/waiver-integrity.ts`) only when the column is not null. A release signed before shops
+  (`src/lib/waivers/waiver-integrity.ts`) only when the column is not null. A release signed before shops
   could ask anything, and any release whose version asked nothing, has a null snapshot and hashes
   exactly the bytes it was sealed with, so every existing digest still verifies with no backfill
   and no new version number. A record whose version asked questions always has a non-null snapshot

@@ -87,10 +87,10 @@ describe("every seat surface escapes what it puts in a path segment", () => {
  *
  * The held seat is the one that was missing. A seat taken off the counter's
  * "is this the same diver?" prompt is identity-unconfirmed, so the boarding
- * gate refuses it (H-20260724-one-person-per-email, issue #1556) — and every door answered that with the
+ * gate refuses it (H-20260724-one-person-per-email) — and every door answered that with the
  * same "Added" it answers an ordinary seat with. The staffer met the hold on
  * the next tap instead: a check-in refusal, with the diver at the counter and
- * the confirm control on the trip roster (`dive-domain-expert`, 2026-09-11).
+ * the confirm control on the trip roster.
  * A door whose held-seat code collapses back onto its plain one reopens that.
  */
 describe("every seat surface says a held seat is held", () => {
@@ -105,7 +105,7 @@ describe("every seat surface says a held seat is held", () => {
       ).toBe(3);
       // The one spelling a notice code is allowed to have — a code the landing
       // page's map cannot match renders no banner at all
-      // (src/lib/staff-notices.ts, `NOTICE_CODE_PATTERN`).
+      // (src/lib/platform/staff-notices.ts, `NOTICE_CODE_PATTERN`).
       expect(seatedIdentityUnconfirmedNotice).toMatch(/^[a-z0-9-]+$/);
     });
   }
@@ -113,7 +113,7 @@ describe("every seat surface says a held seat is held", () => {
 
 /**
  * The `?gate=` signature is bound to the id the landing route owns
- * (src/lib/trip-admission-gate.ts). A surface that returned the *wrong* one
+ * (src/lib/bookings/trip-admission-gate.ts). A surface that returned the *wrong* one
  * would mint a signature its own reader could never verify — a specific refusal
  * silently downgraded to the generic sentence on every gate refusal.
  */

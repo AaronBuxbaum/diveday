@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CourseCrewGapCourse } from "@/lib/course-ratios";
-import type { CrewAssignmentRequest } from "@/lib/crew-requests";
+import type { CrewAssignmentRequest } from "@/lib/crew-and-boats/crew-requests";
+import type { CourseCrewGapCourse } from "@/lib/training/course-ratios";
 import {
   crewGapFor,
   GAP_TONE,
@@ -401,7 +401,7 @@ describe("staffWeek", () => {
   });
 
   /**
-   * Two boats at 8:00 AM (issue #2176). Start time alone left them in whatever
+   * Two boats at 8:00 AM. Start time alone left them in whatever
    * order they arrived, so the week traded them between loads; the title the
    * reader sees decides, then the id when two departures share a name. Each
    * case runs both arrival orders and expects one answer.
@@ -455,8 +455,8 @@ describe("staffWeek", () => {
 });
 
 /**
- * The crew's own half of the week (issue #1235, ADR
- * 20260902-crew-requests-and-blackouts). The assembly's job is to place two new
+ * The crew's own half of the week (ADR 20260902-crew-requests-and-blackouts). The assembly's job is
+ * to place two new
  * facts and to answer one question — may this reader ask for that departure —
  * with the same rule the write uses.
  */
@@ -765,7 +765,7 @@ describe("blackouts and requests", () => {
 });
 
 /**
- * The one place a course gap's ratio kind becomes a chip code (issue #1339).
+ * The one place a course gap's ratio kind becomes a chip code.
  * `courseCrewGap` has always carried it; the staffing week threw it away.
  */
 describe("staffGapForCourseGap", () => {
@@ -793,7 +793,7 @@ describe("staffGapForCourseGap", () => {
   });
 
   // Past the per-instructor ceiling an assistant buys nothing, so the chip
-  // names the instructor (dive-domain review of #1677).
+  // names the instructor.
   it("gives the entry-level cap past its ceiling a chip of its own", () => {
     expect(
       staffGapForCourseGap({
@@ -820,7 +820,7 @@ describe("staffGapForCourseGap", () => {
 });
 
 /**
- * **A standing crew clash** (issue #1695): one person rostered on two
+ * **A standing crew clash**: one person rostered on two
  * departures whose hours overlap. `setTripCrew` refuses to write that, so a
  * shop only reaches it through a write that moves the **boat** without reading
  * the roster — `moveTrip`, the Details form, or reinstating a called-off
@@ -828,9 +828,9 @@ describe("staffGapForCourseGap", () => {
  * both boats as if it were a shift pattern.
  *
  * The rule is the **window**, never the day, and it is the same half-open
- * predicate the roster refuses on (`src/db/trips-crew.ts`): a morning boat plus
+ * predicate the roster refuses on (`src/db/trips/trips-crew.ts`): a morning boat plus
  * an afternoon boat is an ordinary double shift, and a warning that is
- * routinely wrong is one a crew learns to click past (#757, #1203).
+ * routinely wrong is one a crew learns to click past.
  */
 describe("a standing crew clash", () => {
   /** Thursday, Key Largo: 9:00 AM – 1:00 PM. */
@@ -950,8 +950,8 @@ describe("a standing crew clash", () => {
   });
 
   /**
-   * **Nothing once both boats are home** (dive-domain-expert review,
-   * 2026-09-12). The week shows up to six days behind the shop's own today and
+   * **Nothing once both boats are home**. The week shows up to six days behind the shop's own today
+   * and
    * `trip_status` stays `scheduled` after a boat comes back, so a Friday
    * afternoon was drawing a full warning about Thursday morning's double
    * booking: permanent, unfixable and true, which is exactly the saturation
@@ -1036,7 +1036,7 @@ describe("a standing crew clash", () => {
 });
 
 /**
- * **One decision for a departure's crew gap** (issue #2482). The staffing week
+ * **One decision for a departure's crew gap**. The staffing week
  * and Today's queue both read it, so a ratio rule changed in one place cannot
  * leave the week saying a boat is fine while Today says it is short.
  */

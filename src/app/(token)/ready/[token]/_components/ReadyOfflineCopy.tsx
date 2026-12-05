@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/ready-offline";
+import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready-offline";
 
 /**
  * Keeps this page's snapshot on the diver's phone for the marina with no
@@ -11,7 +11,7 @@ import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/ready-offline"
  * go and when, built by the server (`/ready/<token>/offline`) and dated in its
  * own banner; this component draws nothing into it.
  *
- * **The copy is kept on any browser that opens the link** (issue #2693), a
+ * **The copy is kept on any browser that opens the link**, a
  * hotel PC or a shop tablet as well as the diver's phone, so once one is kept
  * the page says so and offers "Remove saved copy" (`forgetReadyPageCopy`).
  * **Never offline** (domain review 2, blocking): a page still open when the

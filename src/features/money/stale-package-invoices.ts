@@ -1,15 +1,15 @@
 import { and, asc, eq, exists, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { refreshOrderStatus, voidOrder } from "@/db/orders";
+import { refreshOrderStatus, voidOrder } from "@/db/money/orders";
+import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { orderLineItems, orders } from "@/db/schema/index";
-import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
-import { DAY_MS } from "@/lib/clock";
-import { log } from "@/lib/log";
-import type { InvoicingProvider } from "@/lib/payments/invoicing";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
+import { log } from "@/lib/platform/log";
+import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **How long a dive package bought on the shop's public pages may sit unpaid**
- * before it is voided (issue #2304): 7 days, the product owner's call of
+ * before it is voided: 7 days, the product owner's call of
  * 2026-10-13 (over a proposed 14). The invoice is due in a day
  * (`createDiverPackageOrder`), so a week is a diver who meant to pay and
  * forgot, not one still deciding; after it the order is a dead row in the

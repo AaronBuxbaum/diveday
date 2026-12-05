@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_COLUMNS } from "@/lib/import";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_COLUMNS } from "@/lib/records/import";
 import { MAX_GEAR_IMPORT_ROWS, prepareGearImport } from "./rules";
 
 /**
- * **The four caps the contacts importer enforces** (issue #1846), from the
+ * **The four caps the contacts importer enforces**, from the
  * module this one borrows `parseCsv` from. Without them a 16 MB server-action
  * body of bare tags is hundreds of thousands of writes in one request.
  */

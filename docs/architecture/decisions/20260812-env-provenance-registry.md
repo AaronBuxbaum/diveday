@@ -98,7 +98,7 @@ The parser is fixed (`scripts/dotenv.mjs`, one implementation, both directions).
 point is that the value should never have made the journey. So:
 
 - `APP_HOST`, `SES_FROM_EMAIL`, `STRIPE_CONNECT_CLIENT_ID` and `NEXT_PUBLIC_SENTRY_DSN` are now
-  module constants beside the code that reads them, resolved through `src/lib/configured.ts`.
+  module constants beside the code that reads them, resolved through `src/lib/platform/configured.ts`.
   Their variables survive only as overrides for a fork, a staging deploy, or a self-hosted instance.
 - `REG_SUIT_GITHUB_CLIENT_ID` is inlined in `regconfig.json`. The application never read it.
 - The `constant` provenance is gone rather than left empty, along with `constantValue()`. Machinery

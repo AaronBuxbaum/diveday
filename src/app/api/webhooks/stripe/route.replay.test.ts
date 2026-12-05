@@ -2,8 +2,8 @@ import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { listUnfinished } from "@/db/unfinished";
-import { nowMs } from "@/lib/clock";
+import { listUnfinished } from "@/db/platform/unfinished";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -54,26 +54,28 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { createBookingParty } = await import("@/db/bookings");
-const { markCheckoutExpiredBySessionId, startBookingCheckout } = await import("@/db/checkouts");
-const { createOrder, recordPaymentOnOpenOrder, refundOrder } = await import("@/db/orders");
+const { createBookingParty } = await import("@/db/bookings/bookings");
+const { markCheckoutExpiredBySessionId, startBookingCheckout } = await import(
+  "@/db/money/checkouts"
+);
+const { createOrder, recordPaymentOnOpenOrder, refundOrder } = await import("@/db/money/orders");
 const { getBookingPayment, listBookingPaymentEvents, setBookingPayment } = await import(
-  "@/db/payments"
+  "@/db/money/payments"
 );
 const { bookingCheckouts, integrationEvents, orders, paymentDisputes } = await import(
   "@/db/schema"
 );
 const { recordPaymentOperationStripeObject, resolvePaymentOperation, startPaymentOperation } =
-  await import("@/db/payment-operations");
+  await import("@/db/money/payment-operations");
 const { paymentOperationIntents } = await import("@/db/schema");
-const { refundBookingOnShopCancellation } = await import("@/db/refunds");
+const { refundBookingOnShopCancellation } = await import("@/db/money/refunds");
 const { listOpenPaymentDisputes } = await import("@/features/money/payment-disputes");
 const { getShopStripeAccount, setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
-const { startTipCheckout } = await import("@/db/tips");
-const { editTrip } = await import("@/db/trips");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { startTipCheckout } = await import("@/db/money/tips");
+const { editTrip } = await import("@/db/trips/trips");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 const { POST } = await import("./route");
 
 type Db = AppDb;

@@ -1,14 +1,14 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **Tell the owner that Stripe turned card payments off** (batch 6 item 8).

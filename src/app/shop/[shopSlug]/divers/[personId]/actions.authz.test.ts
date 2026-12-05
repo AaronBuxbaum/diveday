@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
   incidentReportPeople,
   incidentReports,
@@ -13,8 +13,8 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -65,13 +65,13 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { replyToDiverAction, savePersonAction } = await import("./details-actions");
 const { deletePersonAction, eraseGuardianEmailAction, erasePersonAction, mergeDiverAction } =
   await import("./record-actions");
-const { mergeDiverRecords } = await import("@/db/diver-merge");
+const { mergeDiverRecords } = await import("@/db/people/diver-merge");
 
 /**
  * A seeded diver — someone with no *staff* role. `anonymizeDiver` refuses to
@@ -239,7 +239,7 @@ describe("erasing a diver's personal and medical data", () => {
    * The state gate, which is not an authorization gate and is deliberately
    * tested beside them: erasure is offered on a **deleted** record only, so the
    * owner who may do it is still refused while the diver is on the roster
-   * (ADR 20260802-diver-data-erasure, 2026-08-21 amendment). The record's page
+   * (ADR 20260802-diver-data-erasure). The record's page
    * renders the control by the same rule, but a tab left open on a diver who was
    * deleted and then restored would post this exactly — which is the whole
    * reason the action does not take the page's word for it.
@@ -318,7 +318,7 @@ describe("erasing a diver's personal and medical data", () => {
 });
 
 /**
- * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure, issue #1673).
+ * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure).
  * Owner-only like the diver's erasure, typed back to confirm, and on a live
  * record — the child stays a diver.
  */
@@ -423,8 +423,8 @@ describe("erasing a guardian's email from a diver's releases", () => {
 });
 
 /**
- * **Answering a diver is open to every live staff role** (issues #1505/#1518,
- * decided 2026-09-10 as an H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
+ * **Answering a diver is open to every live staff role** (decided 2026-09-10 as an
+ * H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
  * `canPersonAnswerShopInbox` on top of the live-staff check until then; with
  * that predicate deleted, this is the test that catches the gate coming back
  * by accident, and the one that names the check still standing —

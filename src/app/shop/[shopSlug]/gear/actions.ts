@@ -1,126 +1,114 @@
 "use server";
 
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import {
   checkOutGearReservation,
   createGearItem,
   releaseGearReservation,
   restoreGearItem,
   returnGearReservation,
-} from "@/db/gear";
-import { requireStaffSession } from "@/features/accounts/session";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+} from "@/db/gear/gear";
+import { single } from "@/features/platform/form-parse";
+import {
+  type ActionContext,
+  defineAction,
+  land,
+  reasonNotice,
+} from "@/features/platform/server-action";
+import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 
 // Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no
-// fleet position is a compile error (issue #1799); zod's `enum` wants a
-// mutable non-empty tuple.
+// fleet position is a compile error; zod's `enum` wants a mutable non-empty tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
 const unitFormSchema = z.object({
-  kind: z.enum(kindValues),
-  label: z.string().trim().max(80),
+  kind: single(z.enum(kindValues)),
+  label: single(z.string().trim().max(80)),
   // **The fit cap, not a number that happens to match it.** A unit's size is
   // copied verbatim into `rental_fit_profiles.bcd_size` and its siblings by
-  // `keepRentalFitAction` — the evening's one-tap "Keep it" — where every form
-  // caps at `RENTAL_FIT_TEXT_LIMITS.size` and re-posts what is stored. A wider
-  // cap here re-creates issue #1754 through this door: a size that lands in the
-  // column and then makes that diver's whole fit form unsaveable.
-  size: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size),
-  serialNumber: z.string().trim().max(80),
-  brandModel: z.string().trim().max(120),
-  purchasedOn: z.string().trim().max(10),
+  // `keepRentalFitAction`, where every form caps at `RENTAL_FIT_TEXT_LIMITS.size`
+  // and re-posts what is stored. A wider cap here would store a size that makes
+  // that diver's whole fit form unsaveable.
+  size: single(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
+  serialNumber: single(z.string().trim().max(80)),
+  brandModel: single(z.string().trim().max(120)),
+  purchasedOn: single(z.string().trim().max(10)),
 });
 
-async function requireGearSurface() {
-  const session = await requireStaffSession();
-  return { session, gear: shopPath(session.user.shopSlug, "gear") };
-}
-
-export async function createGearItemAction(formData: FormData) {
-  const { session, gear } = await requireGearSurface();
-  const parsed = unitFormSchema.safeParse(Object.fromEntries(formData));
-  // A refusal names its field where one is to blame (fifth loop, item 14), so
-  // it renders beside that box with the rest of the form still typed.
-  if (!parsed.success) {
-    const field = parsed.error.issues[0]?.path[0];
-    revalidateAndRedirect(
-      gear,
-      noticeUrl(gear, field === "purchasedOn" ? "invalid-date" : "invalid"),
-    );
-  }
-
-  const outcome = await createGearItem(await getDb(), {
-    shopId: session.user.shopId,
-    ...parsed.data,
-  });
-  revalidateAndRedirect(gear, noticeUrl(gear, outcome.ok ? "added" : outcome.reason));
-}
+export const createGearItemAction = defineAction({
+  gate: "staff",
+  input: unitFormSchema,
+  // A refusal names its field where one is to blame, so it renders beside that
+  // box with the rest of the form still typed.
+  invalid: ({ path }, { fields }) =>
+    land(path("gear"), fields[0] === "purchasedOn" ? "invalid-date" : "invalid"),
+  async run({ db, shopId, path }, fields) {
+    const outcome = await createGearItem(db, { shopId, ...fields });
+    return outcome.ok
+      ? land(path("gear"), "added")
+      : land(path("gear"), reasonNotice(outcome.reason));
+  },
+});
 
 /**
  * Put a deleted unit back — the undo toast's action, and the Deleted list's.
  * It clears the stamp on the row the shop already had, so the unit returns
  * with its service history and its rental windows attached.
  */
-export async function restoreGearItemAction(formData: FormData) {
-  const { session, gear } = await requireGearSurface();
-  const parsed = z.object({ gearItemId: z.uuid() }).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(gear, noticeUrl(gear, "invalid"));
+export const restoreGearItemAction = defineAction({
+  gate: "staff",
+  input: z.object({ gearItemId: single(z.uuid()) }),
+  invalid: ({ path }) => land(path("gear"), "invalid"),
+  async run({ db, shopId, path }, { gearItemId }) {
+    const outcome = await restoreGearItem(db, { shopId, gearItemId });
+    if (outcome.ok) return land(path("gear"), "restored");
+    // A tag collision on the way back is its own code: plain `duplicate-label`
+    // is the add form's refusal and would render on that form's Tag field,
+    // pointing a staffer at a box they never typed in.
+    return outcome.reason === "duplicate_label"
+      ? land(path("gear"), "restore-duplicate-label")
+      : land(path("gear"), reasonNotice(outcome.reason));
+  },
+});
 
-  const outcome = await restoreGearItem(await getDb(), {
-    shopId: session.user.shopId,
-    gearItemId: parsed.data.gearItemId,
+/**
+ * A reservation verb, from the register or from a unit's own page. A form that
+ * posts its `gearItemId` lands back on that unit; a missing reservation is not a
+ * missing unit, so the unit page still exists and renders the refusal.
+ */
+function reservationVerb(
+  success: "returned" | "checked-out" | "released",
+  act: (ctx: ActionContext, reservationId: string) => ReturnType<typeof returnGearReservation>,
+) {
+  return defineAction({
+    gate: "staff",
+    input: z.object({
+      reservationId: single(z.uuid()),
+      gearItemId: single(z.uuid().optional()),
+    }),
+    invalid: ({ path }) => land(path("gear"), "invalid"),
+    async run(ctx, { reservationId, gearItemId }) {
+      const page = gearItemId ? ctx.path("gear", gearItemId) : ctx.path("gear");
+      const outcome = await act(ctx, reservationId);
+      return outcome.ok ? land(page, success) : land(page, reasonNotice(outcome.reason));
+    },
   });
-  // A tag collision on the way back is its own code: plain `duplicate-label`
-  // is the add form's refusal and would render on that form's Tag field,
-  // pointing a staffer at a box they never typed in.
-  const refusal = outcome.ok
-    ? "restored"
-    : outcome.reason === "duplicate_label"
-      ? "restore-duplicate-label"
-      : outcome.reason;
-  revalidateAndRedirect(gear, noticeUrl(gear, refusal));
 }
 
-const reservationActionSchema = z.object({ reservationId: z.uuid() });
+export const returnGearReservationAction = reservationVerb(
+  "returned",
+  ({ db, shopId }, reservationId) => returnGearReservation(db, { shopId, reservationId }),
+);
 
-export async function returnGearReservationAction(formData: FormData) {
-  const { session, gear } = await requireGearSurface();
-  const parsed = reservationActionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(gear, noticeUrl(gear, "invalid"));
+export const checkOutGearReservationAction = reservationVerb(
+  "checked-out",
+  ({ db, shopId }, reservationId) => checkOutGearReservation(db, { shopId, reservationId }),
+);
 
-  const outcome = await returnGearReservation(await getDb(), {
-    shopId: session.user.shopId,
-    reservationId: parsed.data.reservationId,
-  });
-  revalidateAndRedirect(gear, noticeUrl(gear, outcome.ok ? "returned" : outcome.reason));
-}
-
-export async function checkOutGearReservationAction(formData: FormData) {
-  const { session, gear } = await requireGearSurface();
-  const parsed = reservationActionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(gear, noticeUrl(gear, "invalid"));
-
-  const outcome = await checkOutGearReservation(await getDb(), {
-    shopId: session.user.shopId,
-    reservationId: parsed.data.reservationId,
-  });
-  revalidateAndRedirect(gear, noticeUrl(gear, outcome.ok ? "checked-out" : outcome.reason));
-}
-
-/** The returns panel's close for a unit that never left the counter. */
-export async function releaseGearReservationFromRegisterAction(formData: FormData) {
-  const { session, gear } = await requireGearSurface();
-  const parsed = reservationActionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(gear, noticeUrl(gear, "invalid"));
-
-  const outcome = await releaseGearReservation(await getDb(), {
-    shopId: session.user.shopId,
-    reservationId: parsed.data.reservationId,
-    releasedByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(gear, noticeUrl(gear, outcome.ok ? "released" : outcome.reason));
-}
+/** The close for a unit that never left the counter. */
+export const releaseGearReservationAction = reservationVerb(
+  "released",
+  ({ db, shopId, personId }, reservationId) =>
+    releaseGearReservation(db, { shopId, reservationId, releasedByPersonId: personId }),
+);

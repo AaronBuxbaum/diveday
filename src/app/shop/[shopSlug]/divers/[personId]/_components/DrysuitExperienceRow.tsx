@@ -2,13 +2,16 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { DRYSUIT_EXPERIENCE_NOTE_MAX, drysuitExperienceRecordable } from "@/lib/drysuit-card";
-import { formatShortDate } from "@/lib/format";
+import {
+  DRYSUIT_EXPERIENCE_NOTE_MAX,
+  drysuitExperienceRecordable,
+} from "@/lib/safety/drysuit-card";
+import { formatShortDate } from "@/lib/time/format";
 import { clearDrysuitExperienceAction, recordDrysuitExperienceAction } from "../card-actions";
 import type { DiverProfile, Shop } from "./shared";
 
 /**
- * **A staffer's "seen diving dry"** (issue #2136), as one list item in the
+ * **A staffer's "seen diving dry"**, as one list item in the
  * certifications group. Deliberately not a `CardRow`: it is staff-observed, not
  * a card, and must never read as one. It quiets the roster's drysuit-card
  * advisory and nothing else.

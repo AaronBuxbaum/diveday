@@ -10,7 +10,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { ledgerKindColumnClass } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB } from "@/lib/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
 import { RecapSendControl } from "./RecapSendControl";
 
 /** Thumbnails, not panels: a recap's photos are checked at a glance, not studied. */
@@ -185,7 +185,7 @@ export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }
           its own line in the footer instead, with the live countdown. */}
       {recapLocked ? <p className="mt-2 max-w-2xl text-sm text-muted">{statusSummary}</p> : null}
 
-      {/* **Compose, then send** (2026-10-05). The open recap reads top to
+      {/* **Compose, then send**. The open recap reads top to
           bottom in the order a crew makes it: the note, the photos, and last
           the line that says when it goes out with the two controls that
           change that. It used to open on "Recap sending" and its buttons,

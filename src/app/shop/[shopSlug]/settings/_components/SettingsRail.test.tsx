@@ -67,7 +67,7 @@ function renderRail(options: RailOptions = {}) {
 
 describe("the map covers the whole hub", () => {
   it("derives the section ids from the rail's section rows, in the rail's order", () => {
-    // One registry (issue #2740): a section cannot exist without its row, nor a
+    // One registry: a section cannot exist without its row, nor a
     // row point at a section the hub does not know. Pinned literally so adding
     // or retiring a section is a visible edit to this list.
     expect([...SECTION_IDS]).toEqual([
@@ -468,7 +468,7 @@ describe("the rail keeps the current row in view", () => {
     expect(scroller.scrollTop).toBeGreaterThan(0);
     const settledTop = scroller.scrollTop;
     // Chromium's full-page screenshot resets the box mid-shot and fires a
-    // resize; the rail lands back exactly where it was, not a row away (#4703).
+    // resize; the rail lands back exactly where it was, not a row away.
     scroller.scrollTop = 0;
     fireEvent(window, new Event("resize"));
     expect(scroller.scrollTop).toBe(settledTop);
@@ -551,7 +551,7 @@ describe("the rail keeps the current row in view", () => {
   it("centres an untouched rail's row even when it is already in view", () => {
     // Where the box sits is the layout's answer alone, never what an earlier
     // reveal left behind: that history put the rail one row apart in two
-    // captures of the same page (#4703).
+    // captures of the same page.
     pathname = `${BASE}/settings/team`;
     stubBoxes({
       scroller: { top: 56, height: 744 },
@@ -566,7 +566,7 @@ describe("the rail keeps the current row in view", () => {
 
   it("centres an untouched phone bar's row even when it is already in view", () => {
     // The horizontal bar had its own early return for a row in sight, so where
-    // it ended up was where the last width left it (#4703).
+    // it ended up was where the last width left it.
     pathname = `${BASE}/settings/team`;
     vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(() => 2000);
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => 390);

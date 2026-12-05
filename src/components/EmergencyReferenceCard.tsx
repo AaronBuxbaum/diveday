@@ -1,12 +1,15 @@
 import { TONE_PANEL_CLASS, TONE_PANEL_IN_OVERLAY_CLASS } from "@/components/ui/card";
-import { type DepartureEmergencyReference, hasEmergencyReference } from "@/lib/emergency-reference";
+import {
+  type DepartureEmergencyReference,
+  hasEmergencyReference,
+} from "@/lib/safety/emergency-reference";
 
 /**
  * **The card a crew reads during, on every surface that survives a bad day.**
  *
  * Rendered on the live manifest, in the printed packet, and inside the offline
  * viewer — paper being the fallback under the fallback. Every value is the
- * shop's own; DiveDay authors none of them (issue #688).
+ * shop's own; DiveDay authors none of them.
  *
  * Takes its words as props: the offline viewer is a Client Component with no
  * translator, and staff copy never crosses that boundary (AGENTS.md).
@@ -23,15 +26,15 @@ export type EmergencyReferenceCopy = {
   callSignLabel: string;
   mmsiLabel: string;
   /**
-   * "Working channel (VHF):" — the boat's working channel (issue #2672).
+   * "Working channel (VHF):" — the boat's working channel.
    * Never a bare "Channel": on a card headed "In an emergency" that reads as
    * the channel to call on (dock review B1).
    */
   workingChannelLabel: string;
   /**
    * "not recorded", for a boat whose row holds no working channel. Absent,
-   * the row is omitted instead (the saved offline copy, visual review
-   * 2026-10-24, B51: a fact not recorded is never shown as a fact there).
+   * the row is omitted instead (the saved offline copy, B51: a fact not recorded is never shown as
+   * a fact there).
    * The distress line under it stays either way.
    */
   workingChannelNotRecorded?: string;
@@ -124,7 +127,7 @@ export function EmergencyReferenceCard({
                   <span className="font-mono tabular-nums">{reference.boat.mmsi}</span>
                 </p>
               ) : null}
-              {/* The channel the boat works on (issue #2672), on its own
+              {/* The channel the boat works on, on its own
                   line so it is never read as part of the MMSI, always named
                   a working channel and always followed by the fixed line
                   that distress stays on 16 (dock review B1). An empty one

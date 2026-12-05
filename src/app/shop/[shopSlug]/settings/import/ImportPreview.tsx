@@ -4,8 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { fill, pluralForm } from "@/i18n/fill";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import type { ImportIssue, ManualImportMapping, PreparedImport } from "@/lib/import";
+import type { ImportIssue, ManualImportMapping, PreparedImport } from "@/lib/records/import";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { ImportActionState } from "./actions";
 import type { ImportWizardCopy } from "./import-wizard-copy";
 
@@ -27,7 +27,7 @@ function issueTemplate(template: string | { one: string; other: string }, count?
 /**
  * One issue's placeholder values, with `field` resolved from the `ImportField`
  * code to the column label this staffer is already reading on the mapping
- * table above. `src/lib/import.ts` emits codes and never words, so the label
+ * table above. `src/lib/records/import/` emits codes and never words, so the label
  * can only be looked up here, where the translated copy is.
  */
 function issueValues(
@@ -273,7 +273,7 @@ export function ImportPreview({
             // Quiet ink rather than `opacity-60`: dimming the whole row
             // dimmed its "skipped" chip with it, to 2.81:1 — a row you are
             // being asked to *check* rendered below the floor for reading
-            // it (issue #793). `text-muted` is the same signal at a ratio
+            // it. `text-muted` is the same signal at a ratio
             // the palette stands behind, and the chip keeps its own colour.
             <tr key={row.rowNumber} className={row.action === "skip" ? "text-muted" : ""}>
               <Td numeric muted>

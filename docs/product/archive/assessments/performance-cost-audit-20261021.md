@@ -227,24 +227,24 @@ DB method or every business invariant.
 
 Existing safeguards worth preserving:
 
-- `src/db/query-budgets.test.ts:38-137` protects batched readiness, constant-query paged orders,
+- `src/db/money/query-budgets.test.ts:38-137` protects batched readiness, constant-query paged orders,
   and a Today statement ceiling. `src/app/shop/[shopSlug]/staff-render-cost.test.ts:551-718` additionally pins
   gate/chrome/Today/trip/public-trip/ready counts and phase ceilings. These are ceilings, not
   current measurements; Today is allowed 74 statements in that test and the trip render 68.
-- `src/db/query-helpers.ts:30-37` runs query fan-out concurrently on a pool and sequentially in
+- `src/db/platform/query-helpers.ts:30-37` runs query fan-out concurrently on a pool and sequentially in
   transactions. Do not replace it with indiscriminate `Promise.all`.
-- `src/lib/db-pool-config.ts:36-81` already selects a 10-client Neon pooler pool versus five
+- `src/lib/platform/db-pool-config.ts:36-81` already selects a 10-client Neon pooler pool versus five
   direct clients, with idle/connect timeouts. `src/db/client.ts:39-44,85-118` memoizes startup,
   clears failed initialization, and closes failed production pools.
-- `src/db/dev-bootstrap.ts:33-71` already avoids repeated seeding with one indexed existence
+- `src/db/platform/dev-bootstrap.ts:33-71` already avoids repeated seeding with one indexed existence
   query; the seed graph is dynamically imported. A proposal to eliminate unconditional full
   seeding would be obsolete.
-- `src/db/lock-bounds.ts:28-31` bounds seat/money lock waits to five seconds. Capacity locks and
+- `src/db/platform/lock-bounds.ts:28-31` bounds seat/money lock waits to five seconds. Capacity locks and
   readiness freshness must survive any performance change.
-- `src/db/search-indexes.test.ts:14-100` checks trigram coverage and the phone expression index;
+- `src/db/platform/search-indexes.test.ts:14-100` checks trigram coverage and the phone expression index;
   `src/db/schema/trips.ts:660-695` includes cross-shop cron time-window indexes. Do not call
   wildcard search or reminder windows universally unindexed.
-- `src/db/people-fk-indexes.test.ts:14-69` deliberately indexes high-volume person FKs and
+- `src/db/platform/people-fk-indexes.test.ts:14-69` deliberately indexes high-volume person FKs and
   ratchets others. Its 113 ceiling is a documented write-cost tradeoff, not 113 proven missing
   indexes to add blindly.
 - Export reads use a read-only repeatable-read transaction (`src/db/export/index.ts:114-144`), while
@@ -279,8 +279,8 @@ Compare last successful backup age per shop, not just latest bucket write. Effor
 **Confirmed code; resource failure threshold needs measurement.**
 `src/db/export/index.ts:273` and its table readers materialize the whole shop.
 `src/features/records/backup-export/bundle.ts:53-79` retains bundle input, all photo bytes, generated
-files, and the zip result. `src/lib/export.ts:430-435` synchronously compresses everything
-with `zipSync`. `src/lib/export.ts:467-485` launches a fetch for every unique managed photo
+files, and the zip result. `src/lib/records/export.ts:430-435` synchronously compresses everything
+with `zipSync`. `src/lib/records/export.ts:467-485` launches a fetch for every unique managed photo
 in one `Promise.all` and reads each full `arrayBuffer`. The ten-second per-photo timeout
 bounds individual waits, not simultaneous sockets, total bytes, or peak RSS. Photo growth
 therefore increases memory, bandwidth, compression CPU, and request failure risk together.
@@ -444,9 +444,9 @@ Consolidated under INF-05 below; this is one recommendation, not a second work i
 ### DB-13 — General statement execution has no application-defined server deadline (P2)
 
 **Confirmed application config; database role/provider defaults are unknown.**
-`src/lib/db-pool-config.ts:34-81` configures pool size and connection/idle timeouts only;
-`src/db/lock-bounds.ts:31` applies only a lock-wait timeout. An explicit statement timeout
-appears in the WhatsApp transaction (`src/db/whatsapp-accounts.ts:322-324`), not as a general
+`src/lib/platform/db-pool-config.ts:34-81` configures pool size and connection/idle timeouts only;
+`src/db/platform/lock-bounds.ts:31` applies only a lock-wait timeout. An explicit statement timeout
+appears in the WhatsApp transaction (`src/db/messages/whatsapp-accounts.ts:322-324`), not as a general
 request-query policy. A connected but expensive query can occupy a backend long after a
 short operation's useful deadline unless provider/role defaults supply a bound.
 
@@ -472,7 +472,7 @@ Each read calls `/api/offline-manifests/upcoming`; that handler constructs all t
 window using `Promise.all(tripIds.map(...))` at `src/app/api/offline-manifests/upcoming/route.ts:100-159`,
 including `getTripManifests`, checklist checks and boat safety. At the client, it decrypts existing
 records to purge other tenants and re-encrypts current snapshots:
-`src/lib/offline-manifest-store.ts:475-488,552-588,591-617`.
+`src/lib/boarding/offline-manifest-store.ts:475-488,552-588,591-617`.
 
 **Cost model:** while timers run, `tabs × 12` full-board requests/hour, plus visibility/reconnect
 triggers. Three tabs per staff member over eight hours imply 288 interval requests per device-day,
@@ -521,7 +521,7 @@ therefore opens roughly 15 streams/hour, even with no business event. Three tabs
 are about 360 stream openings, before browser freezing or disconnects; no dollar amount is implied.
 
 The implementation already shares one direct LISTEN connection per warm process and closes it after
-120 seconds with no subscribers (`src/db/manifest-events.ts:21-37,115-124`), and caps subscribers at
+120 seconds with no subscribers (`src/db/boarding/manifest-events.ts:21-37,115-124`), and caps subscribers at
 500 per instance (`:40-59`). These are important existing protections. The missing view is
 fleet-wide active instances/connections, hidden-tab hours, and cost per useful event; 500 per instance
 is not a deployment-wide connection cap.
@@ -725,10 +725,10 @@ The stale risks are independently contradicted by current code:
 - Realtime uses `src/app/api/trips/[id]/manifest-events/route.ts`, not the old path in the cost
   document. It retires after 240 seconds (`:46,216`), rather than deliberately timing out at 300.
 - LISTEN uses one connection per warm process with viewers, not per tablet
-  (`src/db/manifest-events.ts:114-126`); idle connections close after 120 seconds (`:37`).
+  (`src/db/boarding/manifest-events.ts:114-126`); idle connections close after 120 seconds (`:37`).
 - Production rate limiting requires the Upstash pair in the environment registry
   (`config/env-registry.mjs:774-786`) and emits a warning on unexpected fallback
-  (`src/lib/rate-limit.ts:232-248`). The static report cannot establish that production currently
+  (`src/lib/platform/rate-limit.ts:232-248`). The static report cannot establish that production currently
   uses memory.
 - `docs/architecture/infrastructure-costs-and-risks.md` still recommends a delivered S3 migration,
   describes a daily dump although the actual schedule is weekly
@@ -744,7 +744,7 @@ readings carry their provenance; current source topology cannot silently drift f
 
 **P1 if production is Free; otherwise P2 measurement work; confirmed conditional mismatch.**
 
-`src/lib/cost-guardrails.ts:140-153` warns at 40% of 300 CU-hours, i.e. **120 CU-hours**.
+`src/lib/platform/cost-guardrails.ts:140-153` warns at 40% of 300 CU-hours, i.e. **120 CU-hours**.
 The registry explicitly says these are owner-chosen guardrails, not provider allowances. That is a
 valid budget, but does not make it a quota exhaustion warning. The current official Neon pricing
 page lists **100 CU-hours monthly per project**, and 1 GB storage per Free project:
@@ -768,7 +768,7 @@ Do not automatically shut down bookings to save money; alert-only posture is del
 
 **P2; confirmed model mismatch; medium effort, actual billing owner needs account verification.**
 
-`src/lib/cost-guardrails.ts:203-218` measures `conversations` with a 1,000 ceiling and marks the
+`src/lib/platform/cost-guardrails.ts:203-218` measures `conversations` with a 1,000 ceiling and marks the
 reading console-only. `scripts/cost-report.mjs:67-73` describes utility/marketing conversations
 above 1,000 free service conversations. Current official pricing describes charging per delivered
 message, with category and market differentiation:
@@ -802,7 +802,7 @@ or that every successful request currently waits for logs; most use Next's post-
 
 **P2; confirmed observability gap; medium effort.**
 
-`src/lib/observability/query-timing.ts:20-37` explicitly drops counts outside render passes or an
+`src/lib/platform/observability/query-timing.ts:20-37` explicitly drops counts outside render passes or an
 explicit `withQueryStats` scope; `:184-187` avoids misleading zero counts in route handlers/actions.
 Render measurements are good, but background fan-out, webhook reconciliation and retries can
 become the largest operational database workloads. Existing cron logs include useful item counts,
@@ -883,7 +883,7 @@ in an unversioned, separate bucket (`:1192-1213`). Media has only incomplete-upl
 The old cost document multiplies 120 tablets × four hours × 30 days into 14,400 function-hours
 and describes this as GB-hours, then associates 120 viewers with 120 direct LISTEN connections.
 Current code shares a listener per warm instance and permits up to 500 subscribers per instance
-(`src/db/manifest-events.ts:37-59,114-126`). Each stream reconnects about every 242 seconds
+(`src/db/boarding/manifest-events.ts:37-59,114-126`). Each stream reconnects about every 242 seconds
 (`manifest-events/route.ts:46,57`), so a four-hour viewing session creates approximately 60 opens,
 with auth/trip lookup work on each. That request-count estimate is useful; the cost estimate needs
 instance memory, active CPU, concurrency packing and real deployment billing mode.
@@ -915,7 +915,7 @@ merely package tidiness.
 ### OPS-01 — Put a real deadline around the distributed rate-limit request (P1, S)
 
 **Confirmed missing application deadline; user impact requires a stalled provider.**
-`src/lib/rate-limit.ts:159-177` awaits the Upstash fetch and response JSON without an abort signal.
+`src/lib/platform/rate-limit.ts:159-177` awaits the Upstash fetch and response JSON without an abort signal.
 The outer policy handles a rejected promise, but cannot fail open or closed while that promise is
 still pending. Tests at `rate-limit.test.ts:81-126` simulate thrown/rejected failures, not a stalled
 connection. This shared boundary sits in front of public writes, so a limiter intended to protect
@@ -932,7 +932,7 @@ registry already requires the pair and warns about accidental memory fallback.
 ### OPS-02 — Measure SMS segments and remove avoidable encoding expansion (P2, S/M)
 
 **Confirmed avoidable non-GSM punctuation; savings depend on actual message lengths and traffic.**
-`src/lib/notifications/sms.ts:137-143` explicitly normalizes nonbreaking spaces to avoid UCS-2,
+`src/lib/messages/notifications/sms.ts:137-143` explicitly normalizes nonbreaking spaces to avoid UCS-2,
 but leaves other template punctuation unchanged. `src/i18n/locales/en-US/diver.json:5581-5603`
 contains an em dash in waiver/course-form texts and a curly apostrophe in the medical-review note.
 The Spanish equivalents also contain the dash. One unsupported character changes the encoding for
@@ -952,7 +952,7 @@ automatic suppression of critical service messages would need its own product po
 ### OPS-03 — Provision weather for commercial use and measure cache miss amplification (P1 decision, P2 optimization)
 
 **Confirmed endpoint/configuration gap; account entitlement and production usage unknown.**
-`src/lib/marine-forecast.ts:390-398` calls the public `marine-api.open-meteo.com` and
+`src/lib/sites/marine-forecast.ts:390-398` calls the public `marine-api.open-meteo.com` and
 `api.open-meteo.com` endpoints without an API key. The existing cost inventory calls this free.
 Current first-party pricing describes the free endpoint as non-commercial, with paid commercial
 access through customer endpoints. Verify the required plan and marine endpoint support before

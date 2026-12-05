@@ -14,9 +14,9 @@ import { FOUNDER_EMAIL, FOUNDER_NAME } from "@/features/public-site/company-iden
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { switchingHref } from "@/lib/funnel";
-import { sharedLinkCard } from "@/lib/marketing";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
+import { switchingHref } from "@/lib/reports/funnel";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped
 // read sits behind a `<Suspense>` boundary — this segment's `loading.tsx`, or
@@ -133,7 +133,7 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
       </section>
 
       {/* Who is behind it comes straight after why. This band is the one place
-          the page speaks in the founder's first person (Aaron, 2026-11-14):
+          the page speaks in the founder's first person:
           his own years on software that must never lose a person, and why
           that makes him trust a roll call by name. */}
       <section className="border-b border-border bg-surface">
@@ -162,7 +162,7 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
                 })}
               </p>
               {/* The band is in the first person and signed by the one person
-                  the page names (Aaron, 2026-11-11; #4316). */}
+                  the page names. */}
               <p className="pt-2">
                 <span className="sr-only">{FOUNDER_NAME}</span>
                 <FounderSignature className="h-auto w-64 text-foreground sm:w-72" />

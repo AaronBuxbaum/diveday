@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChoicePill } from "@/components/ui/form";
-import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/medical";
-import { applicableResponsesOnly, medicalProgress, medicalQuestionField } from "@/lib/medical";
+import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
+import {
+  applicableResponsesOnly,
+  medicalProgress,
+  medicalQuestionField,
+} from "@/lib/waivers/medical";
 
 /**
  * Every word this component renders, resolved server-side. The waiver page has
@@ -44,7 +48,7 @@ function RadioQuestion({
   // that choice. The parent reconciles the live DOM once into its state so
   // dynamic Boxes and the outcome line learn the same answer.
   return (
-    // **No card of its own** (UX review 2026-10-10, item 14): each statement
+    // **No card of its own**: each statement
     // used to be a bordered card around two bordered radios, ten of them and
     // their boxes, which ran the waiver to 4,300px at 390. The questions are
     // now rows of one list (`MedicalQuestionnaireFields` draws the rules), the
@@ -204,7 +208,7 @@ export function MedicalQuestionnaireFields({
           }
           if (!changed) return previous;
           // **Pruned after the merge**, because this is the third door into the
-          // response map and it bypasses `answer()` entirely (issue #1135). The
+          // response map and it bypasses `answer()` entirely. The
           // sequence it closes: a Box is server-rendered open with its children
           // checked, the diver taps the parent "no" before hydration — nothing
           // hides, so the children are still checked in the DOM — and this
@@ -223,7 +227,7 @@ export function MedicalQuestionnaireFields({
       // a changed answer can never carry a hidden yes into the result, and so a
       // reopened Box asks again rather than opening pre-filled.
       //
-      // **`delete`, not `= false`** (issue #1135, owner ruling 2026-09-02). The
+      // **`delete`, not `= false`** (owner ruling 2026-09-02). The
       // sequence: a diver answers yes to "I am over 45 years of age", works
       // through Box B's four cardiac questions, changes their mind, sets it to
       // no, then back to yes. Writing `false` reopened the Box with all four
@@ -293,8 +297,7 @@ export function MedicalQuestionnaireFields({
   return (
     <div ref={rootRef} className="mt-4 flex flex-col gap-3">
       {/* One rule between statements, the full measure for the words: a list
-          a diver reads down, not a stack of cards (UX review 2026-10-10,
-          item 14). */}
+          a diver reads down, not a stack of cards. */}
       <ul className="divide-y divide-border border-y border-border">
         {primary.map(renderQuestion)}
       </ul>

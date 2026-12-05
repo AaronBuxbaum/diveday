@@ -9,7 +9,7 @@ This module owns Wrapped up's Money card: what one departure collected, what of 
 
 ## Does not own
 
-Payment state, balances and refunds stay in their own modules (`payment-marks`, `src/db/payments.ts`); this module only reads them. Reports' monthly figures stay in `reporting`.
+Payment state, balances and refunds stay in their own modules (`payment-marks`, `src/db/money/payments.ts`); this module only reads them. Reports' monthly figures stay in `reporting`.
 
 ## Invariants
 

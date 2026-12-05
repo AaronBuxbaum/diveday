@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { MinimumSeatsState } from "@/lib/minimum-seats";
+import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { dayProfileFacts } from "./TripDayPlan";
 import { TripPaperSheet } from "./TripPaperSheet";
 import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
@@ -93,7 +93,7 @@ function sheet(
 }
 
 /**
- * **A departure on paper** (issue #2745): the public trip page, framed or
+ * **A departure on paper**: the public trip page, framed or
  * not, prints this one sheet and never its screen. It carries what a diver
  * reads before they buy; it never carries what the page reserves for a
  * booked diver or what a bearer link opened.

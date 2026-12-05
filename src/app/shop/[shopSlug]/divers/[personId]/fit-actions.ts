@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonOverrideGearRequest, loadActiveStaffRoles } from "@/db/authz";
-import { getRentalFit, recordRentalFit, setNeedsStaffFit } from "@/db/rental-fit";
+import { canPersonOverrideGearRequest, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { getRentalFit, recordRentalFit, setNeedsStaffFit } from "@/db/gear/rental-fit";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { canOverrideGearRequest, isStaff } from "@/lib/authz";
-import { RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/rentals";
+import { canOverrideGearRequest, isStaff } from "@/lib/accounts/authz";
+import { RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/gear/rentals";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 const needsStaffFitSchema = z.object({
@@ -33,7 +33,7 @@ const profileSchema = z.object({
   // posts no `weightPreference` key at all -- and a required field failed on
   // `undefined`, refusing every save that shop could make with "Check the
   // details and try again." on a form where every visible box was right
-  // (issue #1062). `.default("")` parses, and then blanks a stored size for
+  //. `.default("")` parses, and then blanks a stored size for
   // every item the shop does not currently offer, which is the destructive
   // half of the same bug; `recordRentalFit` leaves an absent size alone instead.
   bcdSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
@@ -72,7 +72,7 @@ export async function saveProfileAction(shopSlug: string, personId: string, form
     // An item this shop's catalog has dropped renders no checkbox in
     // `GearAndSizes.tsx`, so it posts nothing and arrives here as `false`.
     // `recordRentalFit` re-derives the offered set and leaves those columns alone
-    // rather than reading the silence as "no" (issue #1755) — which matters
+    // rather than reading the silence as "no" — which matters
     // most on this writer of the two, because there is a staffer present,
     // correcting a boot size, who would never be told.
     rentsBcd: parsed.data.bcd === "on",

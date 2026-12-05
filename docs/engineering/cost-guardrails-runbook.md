@@ -24,7 +24,7 @@ and the only consequences of crossing one are an email and a Sentry event.
 | Provider | What for | Guardrail | Who watches |
 | --- | --- | --- | --- |
 | AWS | SES, SNS, S3 (visual baselines, backups), Location Service | `AWS::Budgets::Budget` + Cost Anomaly Detection, both alert-only | AWS itself, via email — no DiveDay code involved |
-| Vercel | Hosting, functions, bandwidth, Analytics, Speed Insights | `vercel_spend` in `src/lib/cost-guardrails.ts`, polled daily | `/api/cron/usage` |
+| Vercel | Hosting, functions, bandwidth, Analytics, Speed Insights | `vercel_spend` in `src/lib/platform/cost-guardrails.ts`, polled daily | `/api/cron/usage` |
 | Neon | Postgres compute, storage, egress | `neon_compute`, `neon_storage`, `neon_egress`, polled daily | `/api/cron/usage` |
 | Sentry | Error events | `sentry_errors` — **console only** | Nobody. See below. |
 | Meta (WhatsApp Cloud API) | Delivered-message pricing depends on account/category/market/rate | Verified callback observations; no monetary ceiling or assumed allowance | Account/invoice reconciliation still required |
@@ -33,7 +33,7 @@ and the only consequences of crossing one are an email and a Sentry event.
 
 `anthropic_spend` is the one ceiling read from our own database rather than a vendor's API: every
 Claude call records its token counts and its cost at list price, so the reading is as good as the
-price table in `src/lib/claude/models.ts`. Reconcile it against the Anthropic console once a
+price table in `src/lib/ai/claude/models.ts`. Reconcile it against the Anthropic console once a
 month. Separately from this alert-only ceiling, each shop's assists go dark at $15 a month
 (`DIVEDAY_CLAUDE_SHOP_MONTHLY_CAP_USD`, [ADR 20261018-claude-assists](../architecture/decisions/20261018-claude-assists.md)):
 switching off a suggestion costs a shop nothing it relies on, which is why that cap may stop
@@ -123,7 +123,7 @@ the other three crons. It:
 1. Polls Vercel's `GET /v1/billing/charges` and Neon's
    `GET /api/v2/consumption_history/v2/projects`, both read-only, both bounded by a 15-second
    timeout, both parsed narrowly with zod.
-2. Evaluates every ceiling in `src/lib/cost-guardrails.ts` against what came back.
+2. Evaluates every ceiling in `src/lib/platform/cost-guardrails.ts` against what came back.
 3. Emails `alertRecipient()` — `OPS_ALERT_EMAIL`, falling back to `ALERT_EMAIL` — for anything at
    `warn` or `over`, **once per ceiling per period per level**.
 4. Captures the same to Sentry, plus a warning for any probe that went blind.
@@ -155,7 +155,7 @@ The honest part. Read this before trusting a quiet inbox.
 - **Every ceiling number is a figure a human chose**, not a plan allowance quoted from a vendor.
   Free tiers change several times a year; a number in the repo claiming to be "the Neon free-tier
   allowance" would be wrong within months while still looking authoritative. Review the array in
-  `src/lib/cost-guardrails.ts` when the plan changes.
+  `src/lib/platform/cost-guardrails.ts` when the plan changes.
 - **No live-account reconciliation is recorded here.** The parsers and project diagnostics are
   covered with fixtures, not a current production account observation. Credential presence alone
   does not verify a response shape or currency. Compare the first real reading with the matching
@@ -219,8 +219,8 @@ Reason codes on `unavailable`, from the response body or `cron_usage.scan_comple
 
 ## Changing a ceiling
 
-Edit the array in `src/lib/cost-guardrails.ts`. Nothing else needs to change: the alert body, the
-log line, the response, and the tests all derive from it. `src/lib/cost-guardrails.test.ts` holds
+Edit the array in `src/lib/platform/cost-guardrails.ts`. Nothing else needs to change: the alert body, the
+log line, the response, and the tests all derive from it. `src/lib/platform/cost-guardrails.test.ts` holds
 the invariants a new row must satisfy (positive ceiling, `warnAt` strictly inside it, machine-key
 ids and metrics).
 

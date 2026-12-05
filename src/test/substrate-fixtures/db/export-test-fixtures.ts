@@ -215,7 +215,7 @@ export const EXPORTED_TABLES = [
 ];
 
 /**
- * One ledger, two files (issue #2700): `subject_kind` is which file a row lands
+ * One ledger, two files: `subject_kind` is which file a row lands
  * in, and a crew row's `crew_person_id` is roll_call_crew_events.csv's `person_id`.
  */
 export const ROLL_CALL_SPLIT = ["subject_kind", "crew_person_id"];

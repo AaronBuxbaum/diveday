@@ -1,12 +1,12 @@
-import { HOUR_MS, nowMs } from "@/lib/clock";
-import type { DepthUnit } from "@/lib/depth-units";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { AsyncTtlCache } from "@/lib/ttl-lru";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * **What a NOAA station id actually names, and whether it is anywhere near the
  * site that claims it** — ADR 20260907-noaa-tide-predictions, amended
- * 2026-09-10 (issue #1468).
+ * 2026-09-10.
  *
  * `tides.ts`'s `isTideStationId` is `/^\d{7}$/` and that is the whole of the
  * validation a station id has ever had. Every seven-digit id answers, and a

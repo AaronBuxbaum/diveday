@@ -7,13 +7,13 @@ import {
   type ResolveHost,
   resolveHost,
 } from "@/features/platform/net";
-import { externalHttpBlocked, type Fetch } from "@/lib/seam";
+import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import {
   type ImageUpload,
   isManagedStorageUrl,
   MAX_IMAGE_BYTES,
   type StoredImage,
-} from "@/lib/storage";
+} from "@/lib/platform/storage";
 
 /**
  * Fetches a staff-pasted third-party image URL once, server-side, and hands
@@ -109,7 +109,7 @@ export async function ingestImageUrl(
   // The early answer: refuse before opening any connection. It is not the
   // guard against DNS rebinding — a second resolution can answer differently.
   // That guard is the default transport, which checks the address it actually
-  // connects to (issue #3267).
+  // connects to.
   if (addresses.some(({ address }) => isUnsafeAddress(address))) return { status: "blocked" };
 
   const fetchImpl = options.fetchImpl ?? publicOnlyFetch({ resolve: lookup });

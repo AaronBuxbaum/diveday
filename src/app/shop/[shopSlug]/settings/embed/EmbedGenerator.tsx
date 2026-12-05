@@ -16,7 +16,7 @@ import {
   PLATFORMS,
   type Platform,
   partnerLinkUrl,
-} from "@/lib/embed-snippets";
+} from "@/lib/public-site/embed-snippets";
 import { EmbedKindChoices } from "./EmbedKindChoices";
 import { SnippetField } from "./SnippetField";
 
@@ -64,7 +64,7 @@ const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "
  * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision
  * 2): the one place a shop chooses what goes on its own website. Four choices
  * — what to embed, what it shows, how it looks, which language — compose one
- * snippet through `src/lib/embed-snippets.ts`, the same grammar
+ * snippet through `src/lib/public-site/embed-snippets.ts`, the same grammar
  * `public/embed.js` reads, so the preview on the right *is* the widget the
  * shop will get: a real frame of the real page. The QR code is drawn here in
  * the browser from the same target URL, so nothing is stored for it.
@@ -95,7 +95,7 @@ export function EmbedGenerator({
    */
   kinds?: readonly EmbedKind[];
   trips: readonly { id: string; label: string }[];
-  /** The shop's active courses, by slug, for the courses widget (issue #1284). */
+  /** The shop's active courses, by slug, for the courses widget. */
   courses: readonly { id: string; label: string }[];
   locales: readonly string[];
   /**
@@ -115,7 +115,7 @@ export function EmbedGenerator({
   const [partner, setPartner] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   // Which frame has finished loading. The box is drawn only around a widget
-  // that is there to see (visual review 2026-10-24, A45): an empty rounded
+  // that is there to see: an empty rounded
   // rectangle while the iframe loads read as a broken preview.
   const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
@@ -134,7 +134,7 @@ export function EmbedGenerator({
   // snippet waits for the choice rather than being pasted broken. **The
   // courses widget is deliberately not in that boat**: "every course" is the
   // whole catalogue and is what it has always meant, so an unchosen course is
-  // a valid embed rather than a missing answer (issue #1284).
+  // a valid embed rather than a missing answer.
   const showMissing = kind === "departure" && !show;
   // Departures are chosen by id, courses by slug, and one select does both —
   // so the list has to change with the kind, and a choice made for one kind
@@ -208,8 +208,7 @@ export function EmbedGenerator({
         {/* Side by side only when the *card* is wide enough to leave the
             preview 28rem (`@4xl`, 56rem). Keyed to the viewport (`lg`) it sat
             beside the form at 1280, where the staff sidebar and the Settings
-            rail left the preview 170px and the widget unreadable (Aaron,
-            2026-10-03). Narrower, it stacks under the form at full width. */}
+            rail left the preview 170px and the widget unreadable. Narrower, it stacks under the form at full width. */}
         <div className="@container">
           <div className="grid gap-6 @4xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <div className="space-y-5">
@@ -271,7 +270,7 @@ export function EmbedGenerator({
                 <FieldGrid columns={1}>
                   {/* `group`: two radios are not one control, and wrapped in the
                     caption's label the caption named the first radio and a
-                    click on it chose "Your site" (#1972, K-13 review). */}
+                    click on it chose "Your site". */}
                   <Field label={copy.look} hint={look === "site" ? copy.lookNote : undefined} group>
                     {/* Two radios, so the segmented recipe rather than
                       `SegmentedControl` (a `<nav>` of links): the look is a

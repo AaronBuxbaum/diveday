@@ -4,8 +4,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
-vi.mock("@/db/courtesy-email", () => ({ optOutAddressAfterComplaint: vi.fn() }));
+vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
+vi.mock("@/db/messages/courtesy-email", () => ({ optOutAddressAfterComplaint: vi.fn() }));
 vi.mock("@/features/messages/email-bounces", () => ({ recordEmailBounces: vi.fn() }));
 vi.mock("@/features/money/bookkeeper/store", () => ({
   recordBookkeeperDeliveryOutcome: vi.fn(),
@@ -16,15 +16,17 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { applyProviderEmailEvent } = await import("@/db/notification-deliveries");
-const { optOutAddressAfterComplaint } = await import("@/db/courtesy-email");
+const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
+const { optOutAddressAfterComplaint } = await import("@/db/messages/courtesy-email");
 const { recordEmailBounces } = await import("@/features/messages/email-bounces");
 const { recordBookkeeperDeliveryOutcome } = await import("@/features/money/bookkeeper/store");
 const { verifySnsMessage, confirmSnsSubscription } = await import(
   "@/features/messages/sns-webhook/rules"
 );
 const { POST } = await import("./route");
-const { forgetWebhookRefusalReports } = await import("@/features/platform/webhook-refusal");
+const { __resetForTests: forgetWebhookRefusalReports } = await import(
+  "@/features/platform/webhook-refusal"
+);
 
 const FAKE_DB = { fake: "db" };
 

@@ -1,14 +1,14 @@
 import type { AppDb } from "@/db/client";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { MAX_SITE_IMAGES } from "@/features/sites/dive-sites";
+import { safeJson } from "@/lib/platform/safe-json";
+import { storeDiveSiteImage } from "@/lib/platform/storage";
 import {
   type DiveSiteLandmark,
   landmarkPhotoField,
   MAX_SITE_LANDMARKS,
   parseDiveSiteLandmarks,
-} from "@/lib/dive-site-landmarks";
-import { safeJson } from "@/lib/safe-json";
-import { storeDiveSiteImage } from "@/lib/storage";
+} from "@/lib/sites/dive-site-landmarks";
 
 /**
  * The dive-site briefing's photos, as files a staffer picks.

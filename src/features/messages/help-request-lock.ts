@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
 import { tripHelpRequests, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 
 /** All writers take departure -> request -> crew locks; FK desk lines need the departure too. */
 export async function lockHelpRequestDeparture(

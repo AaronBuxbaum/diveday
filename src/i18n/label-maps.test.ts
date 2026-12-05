@@ -10,39 +10,39 @@ import {
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
-import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/boat-safety";
-import type { CertificationCardRowState } from "@/lib/certification-cards";
-import type { DepthUnit } from "@/lib/depth-units";
-import { DESK_PAYMENTS } from "@/lib/desk-payment";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import type { RentalItemKind } from "@/lib/dive-prep";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/dive-site-difficulty";
+import type { RollCallLabel } from "@/lib/boarding/manifests";
+import {
+  BLOCKER_CATEGORY,
+  type ReadinessBlockerCode,
+  type ReadinessBlockerParams,
+} from "@/lib/boarding/readiness";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import {
   GEAR_ITEM_STATUSES,
   type GearItemKind,
   type GearReservationPhase,
   type GearServiceKind,
-} from "@/lib/gear";
-import { GUARDIAN_RELATIONSHIPS } from "@/lib/guardian";
-import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/incident-reports";
-import type { RollCallLabel } from "@/lib/manifests";
-import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/marine-forecast";
-import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import {
-  BLOCKER_CATEGORY,
-  type ReadinessBlockerCode,
-  type ReadinessBlockerParams,
-} from "@/lib/readiness";
-import { REMINDER_ACTION_CODES } from "@/lib/readiness-summary";
-import { type RentableItemKind, SUIT_CHOICES } from "@/lib/rentals";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/roll-call-gaps";
+} from "@/lib/gear/gear";
+import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
+import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
+import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
+import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
+import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
   type TripChangeLineCode,
-} from "@/lib/shop-activity";
-import type { TemperatureUnit } from "@/lib/temperature-units";
-import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/work-orders";
+} from "@/lib/shop-setup/shop-activity";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
+import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
+import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
@@ -150,7 +150,7 @@ import {
 } from "./work-order-labels";
 
 /**
- * **Every code-to-message-key map in this directory, rendered** (issue #1701).
+ * **Every code-to-message-key map in this directory, rendered**.
  *
  * A `Record<Code, StaffMessageKey>` proves every code has a valid key name.
  * It does not prove that the key a code is mapped **to** resolves to a
@@ -332,7 +332,7 @@ const TEMPERATURE_UNITS = everyCodeOf<TemperatureUnit>({ celsius: true, fahrenhe
 
 /**
  * **The two maps that were keyed by `string`, now keyed by their enum.** The
- * issue that folded these rows in (#1756) called deciding their codes the one
+ * issue that folded these rows in called deciding their codes the one
  * judgement call, because `Record<string, StaffMessageKey>` has no codes a
  * compiler can name and the keys of the literal only ever prove the rows
  * somebody already wrote. Both had a closed source of truth already — the
@@ -1050,8 +1050,8 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * these does have a Spanish form, this file says so in one failing line and the
  * fix is deleting the entry.
  *
- * **This list stays now that `check:locale` counts identical values too**
- * (issue #1757), because the two make different claims. That guard compares
+ * **This list stays now that `check:locale` counts identical values too**,
+ * because the two make different claims. That guard compares
  * two bundle *values*; this compares two *rendered* labels, and a resolver
  * sits between them — it interpolates, it translates a second code into a
  * placeholder, and `KIND_SOURCES` redirects half its codes into another
@@ -1112,7 +1112,7 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the
   // way the certification ladder above is. The rung added beside them, on the
   // other hand, is genuinely translated — "Asistente de instructor" — so it is
-  // deliberately absent here and asserted as different (issue #1680).
+  // deliberately absent here and asserted as different.
   ["STAFF_ROLE_LABEL_KEYS.instructor", "the same word in both languages"],
   ["STAFF_ROLE_LABEL_KEYS.divemaster", "rating name, used untranslated"],
   // The diver's own chip for the same category *is* translated ("La sesión

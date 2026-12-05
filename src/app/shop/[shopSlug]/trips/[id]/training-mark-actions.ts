@@ -8,16 +8,16 @@ import {
   clearTrainingDive,
   type MarkTrainingDiveOutcome,
   markTrainingDive,
-} from "@/db/training-marks";
+} from "@/db/training/training-marks";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 import { requireTripConfig } from "./trip-config";
 
 /**
- * A training dive on a charter seat (issue #2275), marked and cleared from
+ * A training dive on a charter seat, marked and cleared from
  * the departure's Trip page. Both take `requireTripConfig` (owner, manager,
  * instructor); clearing one with forms owed is narrowed again by the writer.
  * Their gate is pinned beside them (`training-mark-actions.authz.test.ts`).
@@ -52,7 +52,7 @@ const TRAINING_MARK_NOTICE: Record<
 
 /**
  * **Mark a seat on this departure as a training dive** for one of the diver's
- * course seats (issue #2275), so boarding asks that course's forms on it.
+ * course seats, so boarding asks that course's forms on it.
  * Trip definition's gate (`requireTripConfig`: owner, manager or instructor),
  * as the ADR names; `markTrainingDive` re-reads the roles and every condition
  * of the mark before it writes, and refuses a second course on a marked seat.

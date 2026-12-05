@@ -2,9 +2,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
-import { nowDate } from "@/lib/clock";
-import type { CertificationLevel } from "@/lib/readiness";
+import { createPerson } from "@/db/people/people";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
@@ -29,7 +29,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { levelShort } from "@/test/admission-refusals";
 import { seatDiver } from "./seat-diver";
 
@@ -398,8 +398,8 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
 });
 
 /**
- * **A diver booked by phone hears what an online booker hears** (fourth UX
- * review, item 3). A staff seating for a departure that has not sailed sends
+ * **A diver booked by phone hears what an online booker hears**. A staff seating for a departure
+ * that has not sailed sends
  * the booking confirmation with the waiver riding in it, one email; only the
  * walk-in counter's seat on today's boat keeps the counter's path, the diver
  * standing at the desk.
@@ -424,7 +424,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
 
     expect(result).toMatchObject({ ok: true, confirmation: "sent", waiver: "sent" });
     // One seating, one email, one link: the confirmation carries the waiver as
-    // its readiness link's Sign step, never a waiver link (issue #2743).
+    // its readiness link's Sign step, never a waiver link.
     expect(send).toHaveBeenCalledOnce();
     expect(sentBodies(send)[0]).toMatch(/\/ready\/[A-Za-z0-9._-]+\/waiver/);
     expect(sentBodies(send)[0]).not.toContain("/waivers/");
@@ -549,10 +549,10 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
  *
  * A seat taken off the counter's "is this the same diver?" prompt attaches
  * itself to an existing person on a guess, and the boarding gate refuses it
- * until a staffer confirms the identity (H-20260724-one-person-per-email, issue #1556). Every door used to
+ * until a staffer confirms the identity (H-20260724-one-person-per-email). Every door used to
  * answer that with a plain "Added", and the staffer learned the seat was held
  * one tap later — `checkInBooking` refusing `not_ready` with the diver at the
- * counter (`dive-domain-expert`, 2026-09-11). A door can only say so if the
+ * counter. A door can only say so if the
  * consequence path tells it, so this is the contract that lets it.
  */
 describe("seatDiver identity reporting (what a door is allowed to claim)", () => {
@@ -600,7 +600,8 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
 
   /**
    * **A seat picked from the counter's search list lands released, by
-   * decision** (H-20260916-unconfirmed-identity-withhold-cost, issue #1790). That list is a search a staffer went
+   * decision** (H-20260916-unconfirmed-identity-withhold-cost). That list is a search a staffer
+   * went
    * looking in, not a guess the product offered, and holding it would put a
    * held seat and an extra tap on every ordinary search-and-seat. It stays so
    * when the search is the kind most likely to have found the wrong row: a

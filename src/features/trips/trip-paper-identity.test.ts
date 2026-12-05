@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { boats, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { seededShopContext } from "@/test/db";
 import { readTripPaperIdentity } from "./trip-paper-identity";
 

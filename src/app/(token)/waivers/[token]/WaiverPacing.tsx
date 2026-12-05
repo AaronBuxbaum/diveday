@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { fill, pluralForm } from "@/i18n/fill";
-import { MEDICAL_FIELD_PREFIX } from "@/lib/medical";
-import { SHOP_ANSWER_FIELD_PREFIX } from "@/lib/waiver-questions";
+import { MEDICAL_FIELD_PREFIX } from "@/lib/waivers/medical";
+import { SHOP_ANSWER_FIELD_PREFIX } from "@/lib/waivers/waiver-questions";
 import { SHOP_QUESTIONS_ANCHOR } from "./ShopQuestionsSection";
 import {
   type WaiverRailLabels,

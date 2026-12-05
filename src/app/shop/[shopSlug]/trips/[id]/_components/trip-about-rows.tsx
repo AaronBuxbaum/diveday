@@ -5,31 +5,31 @@ import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { getTripOverview } from "@/features/trips/trip-overview";
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
+import { toShopCurrency } from "@/lib/money/money";
+import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
+import {
+  type TemperatureUnit,
+  temperatureInUnit,
+  temperatureUnitFor,
+} from "@/lib/sites/temperature-units";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   formatMoneyCents,
   formatMoneyScanned,
   formatTimeTz,
   formatWeekdayTime,
-} from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { meetingPointLine, meetingPointOfRows } from "@/lib/meeting-point";
-import { toShopCurrency } from "@/lib/money";
-import { type FormNotice, noticeForForm, shopPath } from "@/lib/staff-notices";
-import {
-  type TemperatureUnit,
-  temperatureInUnit,
-  temperatureUnitFor,
-} from "@/lib/temperature-units";
-import { laterMeetingDates, laterMeetingHours } from "@/lib/trip-days";
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
+import { meetingPointLine, meetingPointOfRows } from "@/lib/trips/meeting-point";
+import { laterMeetingDates, laterMeetingHours } from "@/lib/trips/trip-days";
 import { clearConditionsAction, saveConditionsAction } from "../conditions-actions";
 import { moveTripCrewAction, updateTripCrewAction } from "../crew-actions";
 import type { DepartureDetailsSection } from "../departure-detail-sections";
@@ -82,7 +82,7 @@ export function assignedCrewNames(overview: TripOverview): string[] {
 /**
  * The crew's published read as the Conditions row's facts, in the shop's own
  * units: their sentence, the surface, the water and the visibility. The water
- * is half of what a diver dresses for (fourth review, item 54).
+ * is half of what a diver dresses for.
  */
 function crewConditionFacts(
   trip: {
@@ -405,9 +405,9 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
             }}
           />
-          {/* One step to another boat that day (issue #4474). */}
+          {/* One step to another boat that day. */}
           {crewMoveFormFor(context)}
-          {/* "No longer working it" (#2678, dock review S2). */}
+          {/* "No longer working it". */}
           <CrewAwayWorkingList
             shopSlug={shopSlug}
             tripId={tripId}

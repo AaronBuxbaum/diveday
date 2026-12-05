@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { recordPushDevice } from "@/db/push-subscriptions";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { recordPushDevice } from "@/db/messages/push-subscriptions";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { recordHelpRequest } from "@/features/messages/help-requests/store";
 import { fileScopedShopContext } from "@/test/db";
 import { markBookingRunningLate } from "./running-late";
 
 // Mocked at the transport boundary: who is pushed, and the words, are real.
-vi.mock("@/lib/notifications/web-push", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications/web-push")>();
+vi.mock("@/lib/messages/notifications/web-push", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications/web-push")>();
   return { ...actual, sendWebPush: vi.fn() };
 });
-const { sendWebPush } = await import("@/lib/notifications/web-push");
+const { sendWebPush } = await import("@/lib/messages/notifications/web-push");
 
 const ctx = fileScopedShopContext();
 

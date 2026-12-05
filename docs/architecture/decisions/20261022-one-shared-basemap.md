@@ -14,7 +14,7 @@ and CARTO now refuses unkeyed requests (#2930). A route is stored as percentages
 
 ## Decision
 
-1. **One basemap**, `src/lib/basemap.ts`: Esri World Imagery under Esri's place labels, from the
+1. **One basemap**, `src/lib/sites/basemap.ts`: Esri World Imagery under Esri's place labels, from the
    keyless `server.arcgisonline.com` tile service, credited as Esri asks. Levels past 18 scale
    level 18.
 2. **One Leaflet setup**, `src/components/map/leaflet-basemap.ts`, used by the interactive
@@ -45,7 +45,7 @@ and CARTO now refuses unkeyed requests (#2930). A route is stored as percentages
 
 - One style and one code path for every map; a basemap change is one file.
 - The keyless imagery endpoint carries no usage guarantee; moving the imagery onto the key is
-  a URL change in `src/lib/basemap.ts`.
+  a URL change in `src/lib/sites/basemap.ts`.
 - The key is public in the browser; a referrer restriction in the ArcGIS dashboard guards it.
 - CI runs keyless, so vector labels are checked on a deploy with the key.
 - Imagery is darker than the brand surfaces; pins, the shop's stem and the cards carry their own

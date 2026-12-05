@@ -23,7 +23,7 @@ import { useEffect, useRef, useState } from "react";
  * (the command palette's own "focus the input") fires before the content
  * exists. The first version of this hook set `mounted` from a `useEffect`
  * reacting to `open`, which inserted exactly that one-render gap and broke
- * the palette's autofocus in e2e (issue #832 review). `mounted` is now a
+ * the palette's autofocus in e2e. `mounted` is now a
  * plain derived value, `open || closing`, computed every render directly
  * from the caller's own `open` — no state, no delay. Only `closing` needs
  * React's timer-driven state, and it is set *during render* rather than in
@@ -43,8 +43,8 @@ import { useEffect, useRef, useState } from "react";
  * ```tsx
  * const { mounted, closing } = useExitAnimation(open, 180);
  * return mounted ? (
- *   <div className={closing ? "animate-scale-out" : "animate-scale-in"}>…</div>
- * ) : null;
+ *   <div className={closing ? "animate-scale-out": "animate-scale-in"}>…</div>
+ * ): null;
  * ```
  */
 export function useExitAnimation(

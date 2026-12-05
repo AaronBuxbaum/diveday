@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { PACKET_PAPER } from "@/lib/print-sheets";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { ShopSheet } from "../../../../print/_components/ShopSheet";
 
 /**
- * **The Boat tab on paper** (issue #2745): what the live manifest prints, and
+ * **The Boat tab on paper**: what the live manifest prints, and
  * the only thing it prints. The screen (count panel, stage strip, checkpoint
  * switch, row panels, buddy builder, device settings) never reaches a
  * printer; this sheet is drawn under it, shown only to the printer
@@ -35,13 +35,13 @@ export function BoatTabSheet({
   /**
    * Which departure: its title, then its date and zone, then the boat and the
    * checkpoint. In the body, because Safari never draws the page margin that
-   * also carries it, and two boats' sheets must not read the same (#2745).
+   * also carries it, and two boats' sheets must not read the same.
    */
   departure: readonly string[];
   /**
    * What the screen's count panel and warnings say and paper cannot: the
    * back-aboard tally, a dive before still open, a later count with someone
-   * missing (`boatSheetStatus`, issue #4067). Empty at the dock.
+   * missing (`boatSheetStatus`). Empty at the dock.
    */
   status?: readonly string[];
   /** The checkpoint's logged dive, after a dive; null at the dock. */

@@ -1,7 +1,10 @@
-import type { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
+import type {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { OpenSnag } from "@/features/crew-and-boats/boat-snags";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import type { SnagActions } from "./PreDepartureCheckList";
 
 /**
@@ -46,7 +49,7 @@ export function snagSentences({
 /**
  * The boat check as `PreDepartureCheckList` draws it: each item with who
  * checked it and when, the sentence paper keeps, and the summary line's
- * count. With the boat's open snags (fifth-loop ideas, item 1): the ones an
+ * count. With the boat's open snags: the ones an
  * earlier crew handed on stand above the list, and the ones this crew wrote
  * sit under their own line.
  */

@@ -8,7 +8,7 @@
  * - **Where it is, as an address would say it** — an ISO 3166 country and,
  *   where one country holds several areas or other places a shop could be, a
  *   subdivision. That is what decides whether the catalog is near a shop
- *   (`catalogAreasForShop` in `src/lib/curated-defaults.ts`): a shop's
+ *   (`catalogAreasForShop` in `src/lib/shop-setup/curated-defaults.ts`): a shop's
  *   address is matched against it, never its timezone alone (issue #2477).
  * - **A denominator.** `src/content/coverage/<area>.json` lists the named
  *   sites shops in that area actually run, from the sources it names, and

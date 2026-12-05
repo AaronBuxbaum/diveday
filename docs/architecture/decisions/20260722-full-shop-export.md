@@ -29,11 +29,11 @@ the strategy criticizes), tenant-scoped by the session's shop, and boringly dete
   counts, column notes, and the deliberate gaps (credentials are never exported). IDs are
   included alongside human-readable names so the files work in a spreadsheet *and* as relational
   data.
-- Layering: CSV/bundle assembly is framework-free in `src/lib/export.ts`; per-shop data loading in
+- Layering: CSV/bundle assembly is framework-free in `src/lib/records/export.ts`; per-shop data loading in
   `src/db/export/index.ts`; the route stays thin and reads the shop from the session, never the URL.
 - New runtime dependency **`fflate`** for ZIP writing (`zipSync`/`unzipSync`): zero-dependency,
   ~8 kB, synchronous API, widely used; the unzip side also lets tests round-trip the bundle.
-- Access: **owner/manager only** (`canExportShopData` in `src/lib/authz.ts`), the one staff
+- Access: **owner/manager only** (`canExportShopData` in `src/lib/accounts/authz.ts`), the one staff
   feature gated past `isStaff`. Staff surfaces show only *flagged* medical prompts; the bundle
   carries every diver's complete signed medical answers plus the whole roster's contact details,
   so "staff can already see it" does not hold here. Other staff get an explanation on the page
@@ -60,7 +60,7 @@ read API reuse; tests can unzip and assert the exact bundle. Hard: every schema 
 export decision to make — the schema-coverage test in `src/db/export/index.test.ts` enumerates every
 table and fails until a new one is exported, folded into another file, or added to the explicit
 exclusion list. Commits us to fflate; escape hatch is swapping the ZIP seam in
-`src/lib/export.ts` (one function), cost near zero.
+`src/lib/records/export.ts` (one function), cost near zero.
 > Revised by [20260724-export-bundled-photos](20260724-export-bundled-photos.md): the bundle now
 > fetches and includes every DiveDay-stored image as a real file under `photos/`, not only a URL
 > reference — the "revisit CSV scope" note below is resolved for DiveDay's own storage. A URL never

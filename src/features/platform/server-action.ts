@@ -9,10 +9,10 @@ import {
 } from "@/features/accounts/session";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
- * One declared server action (issue #2763)
+ * One declared server action
  *
  * A staff mutation used to be assembled by hand in every `*-actions.ts` file:
  * read the session, ask one or two live permission gates through a per-area
@@ -106,6 +106,14 @@ type Kebab<Code extends string> = Code extends `${infer Head}_${infer Rest}`
  */
 export type KebabCode<Code extends string> = Lowercase<Kebab<Code>>;
 
+/**
+ * A domain reason (`not_found`) as the notice code it lands with (`not-found`),
+ * typed so a page's map keyed by `NoticeOf` must word every reason the union holds.
+ */
+export function reasonNotice<Reason extends string>(reason: Reason): NoticeCodeOf<Reason> {
+  return noticeCode(reason) as NoticeCodeOf<Reason>;
+}
+
 /** The landing `run` answers with. */
 export function land<Code extends string>(
   path: string,
@@ -146,10 +154,15 @@ export type ActionSpec<Schema extends z.ZodType, Code extends string> = {
    * Where a form the schema refuses lands. Absent, a refusal throws as
    * `readForm` does: the schema reads raw values (`formValue`, `text`) and
    * cannot refuse an honest form, so `run` narrows and lands on its own.
+   * `refused` names the fields the schema refused, and carries the posted form
+   * for a landing that depends on a field that did parse (the unit it was about).
    */
-  readonly invalid?: (ctx: ActionContext) => Landing<Code>;
+  readonly invalid?: (ctx: ActionContext, refused: InvalidForm) => Landing<Code>;
   readonly run: (ctx: ActionContext, input: z.infer<Schema>) => Promise<Landing<Code>>;
 };
+
+/** What `invalid` is told about a refused form. */
+export type InvalidForm = { readonly fields: readonly string[]; readonly form: FormData };
 
 const noFields = z.object({});
 
@@ -163,10 +176,11 @@ export function defineAction<
 >(spec: ActionSpec<Schema, Code>): DeclaredAction<Code> {
   return async (formData?: FormData): Promise<never> => {
     const ctx = await actionContext(spec.gate);
-    const parsed = parseForm(spec.input ?? noFields, formData ?? new FormData());
+    const form = formData ?? new FormData();
+    const parsed = parseForm(spec.input ?? noFields, form);
     if (!parsed.ok) {
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
-      return arrive(spec.invalid(ctx));
+      return arrive(spec.invalid(ctx, { fields: parsed.fields, form }));
     }
     return arrive(await spec.run(ctx, parsed.data as z.infer<Schema>));
   };

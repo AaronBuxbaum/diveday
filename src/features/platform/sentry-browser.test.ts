@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { deferSentry, type SentryBrowserSdk } from "./sentry-browser";
 
 /**
- * **The browser SDK arrives on idle, and nothing thrown before it is lost**
- * (code review 2026-10-13b, item 34). The SDK was about 55 to 60 KB of the
+ * **The browser SDK arrives on idle, and nothing thrown before it is lost**.
+ * The SDK was about 55 to 60 KB of the
  * shared first-load floor, paid by every route before it painted, for a
  * reporter whose only job before the first idle moment is to remember.
  */

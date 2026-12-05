@@ -3,7 +3,7 @@
 // rendering surface resolves from the staff bundle.
 import type { ReactNode } from "react";
 import { DiveDayGlyph, trimmedViewBox } from "@/components/DiveDayIcon";
-import type { StaffDestinationId } from "@/lib/staff-destinations";
+import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /**
  * One stroke icon per staff destination, for the surfaces that show the
@@ -15,7 +15,7 @@ import type { StaffDestinationId } from "@/lib/staff-destinations";
  * **Every destination a staffer can reach has artwork, and `tsc` keeps it
  * that way.** The map started as the five `primary` tabs the dock draws, and
  * grew to every destination once the command palette drew the same rail down
- * all of its rows (issue #773), where a partial set is worse than none. It was
+ * all of its rows, where a partial set is worse than none. It was
  * still typed partial, with a neutral dot promised for a destination added
  * without artwork, and that dot could never render: `DiveDayIcon` tested
  * `name in ICON_PATHS`, found nothing, and fell through to the shared marks, so

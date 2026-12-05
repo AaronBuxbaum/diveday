@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WELCOME_HELLOS } from "@/lib/welcome-cue";
+import { WELCOME_HELLOS } from "@/lib/day/welcome-cue";
 import { catchUpSentences } from "./activity-labels";
 import { staffTranslator } from "./staff-messages";
 import {

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   computerDiveProfiles,
@@ -10,10 +10,8 @@ import {
   personRoles,
   userAccounts,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips";
-import { canExportShopData, isStaff } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { livePerson } from "@/db/trips/trips";
+import { canExportShopData, isStaff } from "@/lib/accounts/authz";
 import {
   type ComputerLogbookProvider,
   type ComputerParseOptions,
@@ -21,7 +19,9 @@ import {
   type ParsedComputerDive,
   parseComputerFile,
   validateComputerParseOptions,
-} from "@/lib/computer-import";
+} from "@/lib/after-the-dive/computer-import";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { createDuplicateIndex } from "./duplicate-index";
 import { computerHistorySummaryCsv } from "./summary-csv";
 

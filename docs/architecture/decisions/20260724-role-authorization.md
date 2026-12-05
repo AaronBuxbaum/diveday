@@ -23,7 +23,7 @@ already establish the pattern this decision extends.
 
 ## Decision
 
-Add five role predicates to `src/lib/authz.ts`, each guarding one surface, and enforce each in
+Add five role predicates to `src/lib/accounts/authz.ts`, each guarding one surface, and enforce each in
 **both** layers the codebase already uses: the page that renders the surface and the server
 action(s) that mutate it, never one alone (ADR-0006). The UI additionally hides the control from
 roles that lack it, so a crew member is never shown a button they would be bounced from — but
@@ -31,7 +31,7 @@ hiding is presentation, not a security layer.
 
 Enforcement checks the person's **live** roles, re-read from the database, not the roles baked into
 the JWT — mirroring the export/import/reports surfaces (`canPersonViewShopReports`). A shared
-`loadActiveStaffRoles(db, shopId, personId)` in `src/db/authz.ts` loads the person (not deleted),
+`loadActiveStaffRoles(db, shopId, personId)` in `src/db/accounts/authz.ts` loads the person (not deleted),
 their account (active), and their `person_roles`, and each surface's `canPersonManagePaymentSettings`
 / `canPersonRefund` / `canPersonManageWaiverTemplates` / `canPersonDeleteDiver` /
 `canPersonConfigureTrips` applies the matching predicate to that live set. So a manager demoted,

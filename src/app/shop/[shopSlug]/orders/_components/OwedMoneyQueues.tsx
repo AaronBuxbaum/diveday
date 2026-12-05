@@ -6,13 +6,13 @@ import type {
   FailedRefund,
   OwedCancellationRefund,
   OwedShopCancellationRefund,
-} from "@/db/unfinished";
+} from "@/db/platform/unfinished";
 import type { PaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
 import { refundFailureReasonOf } from "@/features/money/payments";
 import type { UnattributedRefund } from "@/features/money/unattributed-refunds";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatShortDate, joinFacts } from "@/lib/format";
-import { owedAfterCancelIsADecision } from "@/lib/owed-after-cancel";
+import { owedAfterCancelIsADecision } from "@/lib/money/owed-after-cancel";
+import { formatMoneyCents, formatShortDate, joinFacts } from "@/lib/time/format";
 import { matchStripeRefundAction, refundPaidAfterCloseAction } from "../actions";
 import {
   keepCancelledSeatMoneyAction,

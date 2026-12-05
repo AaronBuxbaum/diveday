@@ -1,15 +1,15 @@
-import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 
-export type { RecapPulseCategory } from "@/lib/recap-pulse-category";
+export type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, people, recapPulseCategory, recapPulses, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The private pulse** — delight report D40 (issue #1200), slice 16i of ADR
+ * **The private pulse** — delight report D40, slice 16i of ADR
  * 20260904-reef-all-the-way-down.
  *
  * The recap asks a diver for a review, and a review is public. So the diver

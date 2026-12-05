@@ -26,8 +26,8 @@ vi.mock("@/db/client", async (original) => ({
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("../register-block", () => ({ registerBlock: vi.fn() }));
-vi.mock("@/lib/storage", async (original) => {
-  const actual = await original<typeof import("@/lib/storage")>();
+vi.mock("@/lib/platform/storage", async (original) => {
+  const actual = await original<typeof import("@/lib/platform/storage")>();
   return {
     ...actual,
     storeShopHeroImage: (upload: Parameters<typeof actual.storeShopHeroImage>[0]) =>

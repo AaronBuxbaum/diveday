@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { setupRequests } from "@/db/schema/index";
 import { deleteSetupRequestsByEmail, recordSetupRequest } from "@/features/reports/funnel";
-import { DAY_MS, HOUR_MS } from "@/lib/clock";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
 import {
   claimSetupRequestReceipt,

@@ -16,7 +16,7 @@ the crew functionality to sit behind a configuration, because not every shop wan
 
 One part of the layer is not about rostering at all. A course session's in-water training ratio is
 an agency safety cap, and `createBookingRecord` refuses seats from the instructors named on the
-departure (`courseSeatCapacity`, `src/lib/course-ratios.ts`). Hiding that roster would leave a
+departure (`courseSeatCapacity`, `src/lib/training/course-ratios.ts`). Hiding that roster would leave a
 teaching shop unable to enrol anyone.
 
 ## Decision

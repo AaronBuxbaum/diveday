@@ -18,7 +18,7 @@ The Trip page (`src/app/shop/[shopSlug]/trips/[id]/`) shows one of five phases a
 **Filling**, **Getting ready**, **Check-in**, **On the water** and **Wrapped up**. **Edit trip**
 (`?view=edit`) holds everything about the trip that is not about today.
 
-- **The clock is built on `tripPhaseOf`, never beside it** (`src/lib/trip-clock.ts`). Prep splits
+- **The clock is built on `tripPhaseOf`, never beside it** (`src/lib/trips/trip-clock.ts`). Prep splits
   at shop-local midnight of the day before the departure's day (on a multi-day run, the day before
   the next meeting day); `checkin`, `aboard` and `back` map to Check-in, On the water and Wrapped
   up. The crew's tap still beats the clock. A cancelled trip has no phase and opens on Wrapped up.

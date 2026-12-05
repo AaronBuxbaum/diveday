@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { dismissBoardingObservation } from "@/db/boarding-observations";
+import { dismissBoardingObservation } from "@/db/boarding/boarding-observations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { settleDockObservations } from "@/features/boarding/no-show";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * "Try again" on a diver waiting at the dock (issue #4474): the departure's
+ * "Try again" on a diver waiting at the dock: the departure's
  * observations are allocated again under its lock, so a seat freed since, or
  * an instructor added since, puts them back. Open to every staffer, as the
  * desk's own tap is; scoped to the session's shop.

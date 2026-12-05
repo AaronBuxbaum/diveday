@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { listTripReadiness } from "@/db/readiness";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seededShopContext } from "@/test/db";
 
 /**
@@ -49,7 +49,7 @@ describe("the counter's five-blocker fixture", () => {
     // `is_private` defaults to false, so this sits on /s/blue-mantis between two
     // priced charters. Unpriced, `checkoutCharge` returns null, the booking
     // action never asks for money, and `payment_due` stands forever for every
-    // diver who takes a seat (issue #692).
+    // diver who takes a seat.
     expect(trip.priceCents).toBeGreaterThan(0);
     expect(trip.description).not.toMatch(/paid at booking/i);
   });

@@ -9,10 +9,10 @@ import type {
   TripLastMinutePromoRecipientItem,
 } from "@/features/money/trip-promos";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatMoneyScanned } from "@/lib/format";
-import { promoDiscountOf } from "@/lib/promo-codes";
-import type { FormNotice } from "@/lib/staff-notices";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { promoDiscountOf } from "@/lib/money/promo-codes";
+import type { FormNotice } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 
 const STATUS_TONE: Record<TripLastMinutePromo["status"], BadgeTone> = {
   active: "success",

@@ -5,7 +5,7 @@ import { DIVER_LOCALES } from "./settings";
 /**
  * **Nothing in this app had ever set a direction** — `globals.css` carried a
  * `:dir(rtl)` rule for the `<select>` indicator, written on purpose, that
- * could never match (issue #733). These pin the attribute now that it exists,
+ * could never match. These pin the attribute now that it exists,
  * and pin that it is *derived* rather than typed.
  */
 describe("localeDirection", () => {

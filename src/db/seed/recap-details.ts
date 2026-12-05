@@ -11,10 +11,10 @@ import {
   tripRecapPhotos,
   trips,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /** Add a little of the crew's closeout to returned demo departures. */
 export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: string) {

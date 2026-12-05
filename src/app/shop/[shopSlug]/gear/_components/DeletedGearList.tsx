@@ -1,10 +1,10 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
-import type { DeletedGearItemRow } from "@/db/gear";
+import type { DeletedGearItemRow } from "@/db/gear/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { restoreGearItemAction } from "../actions";
 
 /**
@@ -15,7 +15,7 @@ import { restoreGearItemAction } from "../actions";
  * (ADR 20260827-the-shops-shelves).
  *
  * The row is a door to the unit's own record, which reads as a read-only
- * history while the unit is deleted (issue #614) — so "when was this last
+ * history while the unit is deleted — so "when was this last
  * serviced" no longer costs a restore-and-delete round trip.
  */
 export function DeletedList({

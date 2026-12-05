@@ -5,15 +5,15 @@ import { FactLine } from "@/components/ui/FactLine";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
 import { ShopNotice } from "@/components/ui/outcome";
-import type { stripeCurrencyMismatch } from "@/db/stripe-accounts";
+import type { stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
 import { currencyOptions } from "@/i18n/currency-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
 import {
   type CuratedTimeZone,
   type CuratedTimezoneGroupKey,
   DEFAULT_TIMEZONE,
-} from "@/lib/timezones";
+} from "@/lib/time/timezones";
 import { AddressSearch } from "../../AddressSearch";
 import {
   saveJuniorBuddyPolicyAction,
@@ -25,7 +25,7 @@ import { SectionNotice, SettingsGroup, type SettingsView, SHOP_GROUP } from "./k
 import { searchListingRow, seasonRow } from "./shop-rows";
 
 /**
- * The words for the timezone picker's structure. `src/lib/timezones.ts` hands
+ * The words for the timezone picker's structure. `src/lib/time/timezones.ts` hands
  * back zone ids and group keys — data with no language in it — and this is
  * where those become headings, the same division every other domain-layer code
  * in this file goes through. Sign-up has its own copy of this map against the
@@ -76,7 +76,7 @@ const CURATED_TIMEZONE_KEYS: Record<CuratedTimeZone, StaffMessageKey> = {
 /**
  * The Shop group: the timezone every date is read through, the units a shop
  * reads its own numbers in, and where it is, then the season, the diving
- * options and the search listing (once "Rarely changed", issue #2813), and the
+ * options and the search listing (once "Rarely changed"), and the
  * doors to the shop's registers. The contact row is Messages'.
  */
 export function ShopGroup({
@@ -262,7 +262,7 @@ export function ShopGroup({
                 is left with a ninety-five peso trip (ADR
                 20260731-shop-currency). Before any money exists the change
                 is free, and saying this to a shop on its first afternoon
-                would be noise (issue #712). Informs, never refuses: the
+                would be noise. Informs, never refuses: the
                 shop that genuinely set the wrong currency needs that select
                 to work.
 
@@ -343,7 +343,7 @@ export function ShopGroup({
             }}
             // No geocoder credentials is the ordinary local and self-hosted
             // case: the card says so in a sentence rather than offering a box
-            // that answers nothing (src/lib/address-lookup.ts).
+            // that answers nothing (src/lib/shop-setup/address-lookup.ts).
             enabled={addressLookupEnabled}
             copy={{
               searchLabel: t("settings.main.address.searchLabel"),
@@ -371,14 +371,13 @@ export function ShopGroup({
         {/* **Not gated on boat diving.** A shore operation's crew needs a chamber number exactly as much as a
             boat's does. Its own row rather than a line inside another
             because it is the one thing on this page a crew reads when
-            something has gone wrong (issue #688). */}
+            something has gone wrong. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/emergency-reference`}
           heading={t("settings.main.emergency.heading")}
         />
 
-        {/* **The registers are doors, not settings** (glossary "Register and
-            setting", issue #2659): each is a table of the shop's things that a
+        {/* **The registers are doors, not settings** (glossary "Register and setting"): each is a table of the shop's things that a
             departure points at, at its own address beside gear, with a
             permission of its own. Settings links to them and holds none. A
             shore-and-pool shop has no hulls to name, so the fleet's door is

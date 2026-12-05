@@ -12,7 +12,7 @@ party link on the way, so the new roster showed four strangers (#2556).
 
 ## Decision
 
-`moveParty` in `src/db/bookings/` moves the lead and every live follower in **one transaction**
+`moveParty` in `src/db/bookings/bookings/` moves the lead and every live follower in **one transaction**
 and keeps `party_lead_booking_id`. It amends the seat-move ADR; the rest of that ADR stands.
 
 - **The same refusals, once.** Both trips are locked in id order, then each seat goes through the

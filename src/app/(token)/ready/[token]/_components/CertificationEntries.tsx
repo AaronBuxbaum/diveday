@@ -12,8 +12,8 @@ import {
   DIVER_CERTIFICATION_LEVEL_KEYS,
   DIVER_SPECIALTY_KEYS,
 } from "@/i18n/readiness-labels";
-import type { ReadinessBlockerCode } from "@/lib/readiness";
-import type { DiverChecklistItem } from "@/lib/readiness-summary";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import {
   declareNoCertificationFromReady,
   saveCertificationFromReady,
@@ -44,7 +44,7 @@ const CERT_ENTRY_CODES = new Set<ReadinessBlockerCode>([
 ]);
 
 /**
- * Where "I'm not certified yet" is offered (third UX review, item 23): the
+ * Where "I'm not certified yet" is offered: the
  * shop holds nothing for the diver, so a first-timer is looking at agency,
  * level and number with nothing to pick. Never on `insufficient`, where a card
  * is on file and the statement would be refused (`card_on_file`).
@@ -102,8 +102,8 @@ function CertificationDisclosure({
   optionalLabel?: string;
   /**
    * The step's own card: at rest its summary is the step's one action, a
-   * filled primary like "Sign your waiver" and "Save rental fit" (visual
-   * review 2026-10-24, B26). Open, the summary steps out of sight, its words
+   * filled primary like "Sign your waiver" and "Save rental fit". Open, the summary steps out of
+   * sight, its words
    * head the form, and the form's save is the primary; the summary stays the
    * focused control, so a keyboard can still close it.
    */
@@ -263,11 +263,11 @@ export function CertificationEntries({
  *
  * **Capture, never clearance.** The card lands `pending` and must be verified
  * through staff review or an agency check before it counts toward readiness
- * (`src/db/readiness.ts`). Submission alone does not clear the diver's gate.
+ * (`src/db/boarding/readiness.ts`). Submission alone does not clear the diver's gate.
  *
  * Before this, the checklist named "we still need your certification card" and
  * offered no way to answer it, so the card arrived as a photo in a reply-to
- * email or not until the dock (2026-08-06 review).
+ * email or not until the dock.
  */
 function CertificationEntry({
   token,
@@ -372,9 +372,9 @@ function CardAtCheckInEntry({ token, t }: { token: string; t: DiverTranslator })
 }
 
 /**
- * **The honest answer for a diver with no card** (third UX review, item 23).
+ * **The honest answer for a diver with no card**.
  *
- * The sale does not ask for a rung (Aaron, 2026-08-27), so a first-timer meets
+ * The sale does not ask for a rung, so a first-timer meets
  * agency, level and number here with nothing to pick. One tap records their
  * word (`declareNoCertificationFromReady`); the step then says the crew will
  * get in touch before the day, and Today names the reason. It clears nothing.
@@ -492,7 +492,7 @@ function SpecialtyEntry({
 /**
  * A nitrox card, typed in. No level and no expiry — a nitrox card is a yes/no
  * qualification and a nitrox card has no expiry state at all
- * (`src/lib/readiness.ts` raises no `nitrox_expired`).
+ * (`src/lib/boarding/readiness.ts` raises no `nitrox_expired`).
  *
  * `optional` is when the trip does not require nitrox but the shop fills it.
  * The card can make the gear-row request box available; it is not fill

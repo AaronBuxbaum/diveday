@@ -22,8 +22,8 @@ import {
 } from "./store";
 
 /**
- * The bookkeeper's address, its confirmation and the month-end claim (fifth
- * loop, item 35; security review B1), over an unseeded database so every shop
+ * The bookkeeper's address, its confirmation and the month-end claim, over an unseeded database so
+ * every shop
  * is the test's own.
  */
 
@@ -114,7 +114,7 @@ describe("setBookkeeper", () => {
       bookkeeperConfirmTokenHash: null,
       bookkeeperConfirmExpiresAt: null,
     });
-    // The month-end link is withdrawn with the address (issue #3721).
+    // The month-end link is withdrawn with the address.
     expect(await resolveBookkeeperStopToken(db, won.stopToken)).toBeNull();
     expect(await set(db, shopId, null)).toEqual({ change: "none", confirmed: false });
   });
@@ -383,7 +383,7 @@ describe("the stop link (second-pass N1)", () => {
       alreadyStopped: false,
     });
     // Giving a month back keeps every link; the caller withdraws the claim's own
-    // when nothing was sent (`withdrawBookkeeperClaimStop`, issue #3947).
+    // when nothing was sent (`withdrawBookkeeperClaimStop`).
     const december = await claim(db, shopId, "2026-12");
     if (!december) throw new Error("no claim");
     await releaseBookkeeperMonth(db, {
@@ -489,7 +489,7 @@ describe("who hears about the address (second-pass N5)", () => {
     expect(await bookkeeperNoticeRecipients(db, { shopId, actorPersonId: mia })).toEqual([
       { personId: null, fullName: null, email: "desk@shop.example", locale: null },
     ]);
-    // Unconfirmed is still the shop's own address (#4061).
+    // Unconfirmed is still the shop's own address.
     await db.update(shops).set({ contactEmailConfirmedAt: null }).where(eq(shops.id, shopId));
     expect(await bookkeeperNoticeRecipients(db, { shopId, actorPersonId: mia })).toEqual([
       { personId: null, fullName: null, email: "desk@shop.example", locale: null },

@@ -65,9 +65,10 @@ describe("dependency direction", () => {
 
   it("lets the allowed directions through", async () => {
     const root = await fixture({
-      "src/components/Card.tsx": 'import { fmt } from "@/lib/format";\nimport t from "@/i18n/x";\n',
-      "src/i18n/negotiate.ts": 'import { getDb } from "@/lib/clock";\n',
-      "src/lib/format.ts": 'import path from "node:path";\nimport "./polyfill";\n',
+      "src/components/Card.tsx":
+        'import { fmt } from "@/lib/time/format";\nimport t from "@/i18n/x";\n',
+      "src/i18n/negotiate.ts": 'import { getDb } from "@/lib/time/clock";\n',
+      "src/lib/time/format.ts": 'import path from "node:path";\nimport "./polyfill";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([]);
   });
@@ -114,7 +115,7 @@ describe("the seams", () => {
     const root = await fixture({
       "src/lib/worded.ts": 'import { staffTranslator } from "@/i18n/staff-messages";\n',
       "src/lib/typed.ts": 'import type { StaffTranslator } from "@/i18n/staff-messages";\n',
-      "src/lib/notifications/email.ts":
+      "src/lib/messages/notifications/email.ts":
         'import { staffTranslator } from "@/i18n/staff-messages";\n',
       "src/lib/worded.test.ts": 'import { staffTranslator } from "@/i18n/staff-messages";\n',
       "src/db/sender.ts": 'import { messagesFor } from "../i18n/messages";\n',
@@ -168,16 +169,16 @@ describe("the seams", () => {
 
   it("sends everything outside src/db through the trips barrel", async () => {
     const root = await fixture({
-      "src/app/trip/page.tsx": 'import { getTripRecord } from "@/db/trips-record";\n',
-      "src/components/Roster.tsx": 'import type { TripRoster } from "@/db/trips-manifest";\n',
-      "src/app/trip/ok.tsx": 'import { getTripRecord } from "@/db/trips";\n',
+      "src/app/trip/page.tsx": 'import { getTripRecord } from "@/db/trips/trips-record";\n',
+      "src/components/Roster.tsx": 'import type { TripRoster } from "@/db/trips/trips-manifest";\n',
+      "src/app/trip/ok.tsx": 'import { getTripRecord } from "@/db/trips/trips";\n',
       "src/app/trip/reader.tsx": 'import { getTripOverview } from "@/db/trip-overview";\n',
       "src/db/today.ts": 'import { listStaff } from "./trips-crew";\n',
       "src/app/trip/other.tsx": 'import { x } from "@/db/trip-promos";\n',
     });
     expect(flat(await collectViolations(root)).sort()).toEqual([
-      expect.stringContaining("src/app/trip/page.tsx: imports @/db/trips-record"),
-      expect.stringContaining("src/components/Roster.tsx: imports @/db/trips-manifest"),
+      expect.stringContaining("src/app/trip/page.tsx: imports @/db/trips/trips-record"),
+      expect.stringContaining("src/components/Roster.tsx: imports @/db/trips/trips-manifest"),
     ]);
   });
 });
@@ -185,12 +186,12 @@ describe("the seams", () => {
 describe("an index is a door", () => {
   it("refuses a file past the index of any src/lib or src/db directory that has one", async () => {
     const root = await fixture({
-      "src/lib/storage/index.ts": "export const upload = 1;\n",
-      "src/lib/storage/limits.ts": "export const MAX = 1;\n",
-      "src/lib/storage/s3.ts": 'import { MAX } from "./limits";\n',
-      "src/app/page.tsx": 'import { MAX } from "@/lib/storage/limits";\n',
+      "src/lib/platform/storage/index.ts": "export const upload = 1;\n",
+      "src/lib/platform/storage/limits.ts": "export const MAX = 1;\n",
+      "src/lib/platform/storage/s3.ts": 'import { MAX } from "./limits";\n',
+      "src/app/page.tsx": 'import { MAX } from "@/lib/platform/storage/limits";\n',
       "src/components/Ok.tsx":
-        'import { upload } from "@/lib/storage";\nimport { x } from "@/lib/storage/index";\n',
+        'import { upload } from "@/lib/platform/storage";\nimport { x } from "@/lib/platform/storage/index";\n',
       "src/db/schema/index.ts": "export {};\n",
       "src/db/schema/people.ts": "export {};\n",
       "src/lib/other.ts": 'import type { P } from "@/db/schema/people";\n',
@@ -202,7 +203,7 @@ describe("an index is a door", () => {
     });
     expect(flat(await collectViolations(root)).sort()).toEqual([
       expect.stringContaining(
-        'src/app/page.tsx: imports @/lib/storage/limits \u2014 src/lib/storage is a module, reach it through "@/lib/storage"',
+        'src/app/page.tsx: imports @/lib/platform/storage/limits \u2014 src/lib/platform/storage is a module, reach it through "@/lib/platform/storage"',
       ),
       expect.stringContaining(
         'src/db/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',
@@ -272,6 +273,30 @@ describe("feature areas and concept doors", () => {
     ]);
   });
 
+  it("refuses a ../ import that leaves its concept folder, tests included", async () => {
+    const root = await fixture({
+      ...area,
+      "src/lib/time/clock.ts": "export const now = 1;\n",
+      "src/features/crew-and-boats/calendar-sync/feed.ts":
+        'import { now } from "../../../lib/time/clock";\n',
+      "src/features/crew-and-boats/calendar-sync/feed.test.ts":
+        'import { boats } from "../boats";\n',
+    });
+    expect(flat(await collectViolations(root))).toEqual([
+      'src/features/crew-and-boats/calendar-sync/feed.test.ts: imports ../boats — a relative path that leaves its concept folder; name it "@/features/crew-and-boats/boats"',
+      'src/features/crew-and-boats/calendar-sync/feed.ts: imports ../../../lib/time/clock — a relative path that leaves its concept folder; name it "@/lib/time/clock"',
+    ]);
+  });
+
+  it("leaves ./ siblings and a ../ that stays inside its concept alone", async () => {
+    const root = await fixture({
+      ...area,
+      "src/features/crew-and-boats/calendar-sync/parts/one.ts": 'import { x } from "../feed";\n',
+      "src/features/crew-and-boats/crew.ts": 'import { x } from "./calendar-sync";\n',
+    });
+    expect(flat(await collectViolations(root))).toEqual([]);
+  });
+
   it("refuses an import of a bare area, which has no door", async () => {
     const root = await fixture({
       ...area,
@@ -301,6 +326,22 @@ describe("feature areas and concept doors", () => {
     ]);
     expect(violations.get("src/features/bare/concept")).toEqual([
       expect.stringContaining("missing index.ts"),
+    ]);
+  });
+});
+
+describe("a test reset stays in tests", () => {
+  const reset = "__resetFor" + "Tests";
+  it("refuses a production import of a test reset and lets test code have it", async () => {
+    const root = await fixture({
+      "src/lib/cache.ts": `export function ${reset}() {}\n`,
+      "src/lib/reader.ts": `import { ${reset} as forget } from "./cache";\n`,
+      "src/lib/reader.test.ts": `import { ${reset} } from "./cache";\n`,
+      "src/lib/reader.test-support.ts": `import { ${reset} } from "./cache";\n`,
+      "src/test/setup.ts": `import { ${reset} } from "@/lib/cache";\n`,
+    });
+    expect(flat(await collectViolations(root))).toEqual([
+      `src/lib/reader.ts: imports ${reset} from ./cache — a test reset is for test code only`,
     ]);
   });
 });
@@ -364,21 +405,25 @@ describe("server-only modules stay out of client bundles", () => {
   const phone = 'import { parsePhoneNumberFromString } from "libphonenumber-js/mobile";\n';
   it("keeps the full computer-file decoder out of CSV setup client bundles", async () => {
     const root = await fixture({
-      "src/lib/computer-import/index.ts":
+      "src/lib/after-the-dive/computer-import/index.ts":
         "export const inspect = () => []; export type Mapping = string;",
-      "src/app/Form.tsx": '"use client";\nimport { inspect } from "@/lib/computer-import";',
+      "src/app/Form.tsx":
+        '"use client";\nimport { inspect } from "@/lib/after-the-dive/computer-import";',
     });
     expect(flat(await collectViolations(root))).toEqual([
-      expect.stringContaining("reaches server-only src/lib/computer-import/index.ts"),
+      expect.stringContaining(
+        "reaches server-only src/lib/after-the-dive/computer-import/index.ts",
+      ),
     ]);
   });
   it("permits computer-import types and a browser-safe CSV header primitive", async () => {
     const root = await fixture({
-      "src/lib/computer-import/index.ts":
+      "src/lib/after-the-dive/computer-import/index.ts":
         "export const inspect = () => []; export type Mapping = string;",
-      "src/lib/computer-csv-columns.ts": "export const inspectComputerCsvColumns = () => [];",
+      "src/lib/after-the-dive/computer-csv-columns.ts":
+        "export const inspectComputerCsvColumns = () => [];",
       "src/app/Form.tsx":
-        '"use client";\nimport type { Mapping } from "@/lib/computer-import";\nimport { inspectComputerCsvColumns } from "@/lib/computer-csv-columns";',
+        '"use client";\nimport type { Mapping } from "@/lib/after-the-dive/computer-import";\nimport { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";',
     });
     expect(flat(await collectViolations(root))).toEqual([]);
   });
@@ -449,11 +494,11 @@ describe("server-only modules stay out of client bundles", () => {
 
   it("stops at a use-server module, which the browser gets as a call stub", async () => {
     const root = await fixture({
-      "src/lib/payments/stripe-client.ts": "export const stripe = 1;\n",
-      "src/lib/payments/checkout.ts": 'import { stripe } from "./stripe-client";\n',
-      "src/app/actions.ts": '"use server";\nimport { x } from "@/lib/payments/checkout";\n',
+      "src/lib/money/payments/stripe-client.ts": "export const stripe = 1;\n",
+      "src/lib/money/payments/checkout.ts": 'import { stripe } from "./stripe-client";\n',
+      "src/app/actions.ts": '"use server";\nimport { x } from "@/lib/money/payments/checkout";\n',
       "src/app/Form.tsx": '"use client";\nimport { act } from "@/app/actions";\n',
-      "src/app/Leaky.tsx": '"use client";\nimport { x } from "@/lib/payments/checkout";\n',
+      "src/app/Leaky.tsx": '"use client";\nimport { x } from "@/lib/money/payments/checkout";\n',
     });
     expect([...(await collectViolations(root)).keys()]).toEqual(["src/app/Leaky.tsx"]);
   });
@@ -461,11 +506,11 @@ describe("server-only modules stay out of client bundles", () => {
   it("leaves alone a server file, a type-only import and a clean client file", async () => {
     const root = await fixture({
       "src/lib/phone-line-type.ts": phone,
-      "src/lib/phone.ts": "export const CALLING_CODES = {};\n",
+      "src/lib/people/phone.ts": "export const CALLING_CODES = {};\n",
       "src/app/actions.ts":
         '"use server";\nimport { canReceiveText } from "@/lib/phone-line-type";\n',
       "src/app/Types.tsx":
-        '"use client";\nimport type { canReceiveText } from "@/lib/phone-line-type";\nimport { CALLING_CODES } from "@/lib/phone";\n',
+        '"use client";\nimport type { canReceiveText } from "@/lib/phone-line-type";\nimport { CALLING_CODES } from "@/lib/people/phone";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([]);
   });
@@ -475,16 +520,16 @@ describe("a staff page reads through one reader", () => {
   it("refuses a staff page that value-imports a second db module", async () => {
     const root = await fixture({
       "src/app/shop/[shopSlug]/orders/page.tsx":
-        'import { getOrdersIndex } from "@/db/orders-index";\nimport { canPersonManageOrders } from "@/db/authz";\n',
+        'import { getOrdersIndex } from "@/db/orders-index";\nimport { canPersonManageOrders } from "@/db/accounts/authz";\n',
       "src/app/shop/[shopSlug]/boats/page.tsx":
         'import { getBoatsPage } from "@/db/boats-page";\nimport type { Boat } from "@/db/boats";\n',
       "src/app/shop/[shopSlug]/boats/actions.ts":
-        'import { editBoat } from "@/db/boats";\nimport { canPersonConfigureTrips } from "@/db/authz";\n',
+        'import { editBoat } from "@/db/boats";\nimport { canPersonConfigureTrips } from "@/db/accounts/authz";\n',
       "src/app/s/[shopSlug]/page.tsx": 'import { a } from "@/db/a";\nimport { b } from "@/db/b";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([
       expect.stringContaining(
-        "src/app/shop/[shopSlug]/orders/page.tsx: reads @/db/authz, @/db/orders-index",
+        "src/app/shop/[shopSlug]/orders/page.tsx: reads @/db/accounts/authz, @/db/orders-index",
       ),
     ]);
   });
@@ -558,11 +603,14 @@ describe("ruleSplit", () => {
 
   it("splits the banked violations by rule, largest first, with the modules reached past", () => {
     const violations = new Map([
-      ["src/a.ts", [door("src/a.ts", "lib/notifications"), door("src/a.ts", "lib/storage")]],
+      [
+        "src/a.ts",
+        [door("src/a.ts", "lib/messages/notifications"), door("src/a.ts", "lib/platform/storage")],
+      ],
       [
         "src/b.ts",
         [
-          door("src/b.ts", "lib/notifications"),
+          door("src/b.ts", "lib/messages/notifications"),
           "src/b.ts: value-imports @/db/client — src/lib is the framework-free domain layer",
         ],
       ],
@@ -570,10 +618,10 @@ describe("ruleSplit", () => {
     const split = ruleSplit(violations);
     expect(split.map(({ count }) => count)).toEqual([3, 1]);
     expect(split[0].modules).toEqual([
-      ["src/lib/notifications", 2],
-      ["src/lib/storage", 1],
+      ["src/lib/messages/notifications", 2],
+      ["src/lib/platform/storage", 1],
     ]);
-    expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/notifications 2");
+    expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/messages/notifications 2");
     expect(renderRuleSplit(split)[1]).toBe("- 1: src/lib is the framework-free domain layer");
   });
 

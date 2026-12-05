@@ -10,7 +10,7 @@ on:
       - "pnpm-lock.yaml"
       - "src/components/StoredPhoto.tsx"
       - "src/app/**/opengraph-image.tsx"
-      - "src/lib/storage/**"
+      - "src/lib/platform/storage/**"
       - "public/**"
       - "scripts/e2e-build*.mjs"
       - "src/features/public-site/og-rasterizer.ts"

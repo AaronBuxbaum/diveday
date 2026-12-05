@@ -47,13 +47,13 @@ are truncation shorthand in the drawing, not a control.
 ## 9a — The dive-site library and the catalog door
 
 ```ts
-// src/db/dive-sites.ts — grouping is presentation over the existing page reader:
+// src/db/sites/dive-sites.ts — grouping is presentation over the existing page reader:
 export type SiteLibraryGroup = {
   label: "beginner" | "intermediate" | "advanced" | "unrated";
   sites: DiveSiteRow[];
 };
 export function groupSiteLibrary(rows: DiveSiteRow[]): SiteLibraryGroup[];
-// Group by `difficulty_level` (src/lib/dive-site-difficulty.ts's three codes), easiest first —
+// Group by `difficulty_level` (src/lib/sites/dive-site-difficulty.ts's three codes), easiest first —
 // beginner, intermediate, advanced — worded by the existing labels module
 // (src/i18n/dive-site-labels.ts's `site.difficulty.*` words). A site with no chosen level
 // renders in "unrated", last: `siteFit`'s keyword sniff yields a fit *tone*
@@ -120,7 +120,7 @@ export function EditorRail(props: {
 ## 9d — The gear register's one story
 
 ```ts
-// src/db/gear.ts — one read shaped for the three groups:
+// src/db/gear/gear.ts — one read shaped for the three groups:
 export type GearRegisterGroups = {
   out: GearUnitRow[];                     // an open window not yet lapsed — see the phase map
   overdue: GearUnitRow[];                 // a lapsed window not yet closed — see the phase map
@@ -134,7 +134,7 @@ export function gearRegisterGroups(db: AppDb, shopId: string,
 // Pager (listGearItems' pageSize 50), per the preamble's grouping rule.
 ```
 
-Every `reservationPhase` value (`src/lib/gear.ts`) maps to exactly one group and one act set —
+Every `reservationPhase` value (`src/lib/gear/gear.ts`) maps to exactly one group and one act set —
 the pin "a unit appears in exactly one group" is this table:
 
 | Phase | Group | Acts and word |

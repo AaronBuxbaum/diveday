@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
-import { getShopById } from "@/db/shops";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   attachDiverMedicalForm,
   contactOnFile,
@@ -8,11 +8,11 @@ import {
   getWaiverForToken,
   revealDoctorReferral,
   type WaiverKey,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { storeMedicalClearanceDocument } from "@/lib/storage";
+import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
 import { isDoctorFormUpload } from "./doctor-form-upload";
 import { referralRefLabel } from "./referral-labels";
 
@@ -39,7 +39,7 @@ export type DoctorAnswersState =
 /**
  * The unlock itself, for a caller that has already spent its door's per-IP
  * bucket: the waiver link above, or the diver's thread
- * (`/ready/<token>/waiver/doctor`, issue #2743), which names the record from its
+ * (`/ready/<token>/waiver/doctor`), which names the record from its
  * own verified capability. Never called with a key a client could choose.
  */
 export async function revealDoctorAnswersFor(

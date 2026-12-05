@@ -13,7 +13,7 @@ afterEach(cleanup);
  * returns the reader after submission. The status can land below the fold —
  * the same silence, from the other direction. Measured on the diver record's
  * gear group at 1280×720, the notice sat 26px above the fold, and clearing
- * the sticky bar for anchor landings (#1941) spent that margin.
+ * the sticky bar for anchor landings spent that margin.
  *
  * jsdom lays nothing out, so every rectangle here is stubbed: what is under
  * test is the *decision* — when to move the page and when to leave it alone —

@@ -4,9 +4,9 @@ import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import type {
   OfflineManifestSnapshotRequest,
   OfflineManifestSnapshotResponse,
-} from "@/lib/offline-manifests";
-import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/boarding/offline-manifests";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
+import { uuidParam } from "@/lib/platform/uuid";
 import { authorizeOfflineManifestStaff, OFFLINE_MANIFEST_NO_STORE } from "../../staff-context";
 
 const counter = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -25,7 +25,7 @@ const bodySchema = z.object({
 });
 
 /**
- * **A device saving the manifest page's rows** (issue #4391). The page reads
+ * **A device saving the manifest page's rows**. The page reads
  * its manifest on the pool and issues nothing; the copy a device saves needs a
  * snapshot id, the next server revision (so an older read never replaces a
  * newer copy) and the signed erasure epoch its queued notes are judged by.

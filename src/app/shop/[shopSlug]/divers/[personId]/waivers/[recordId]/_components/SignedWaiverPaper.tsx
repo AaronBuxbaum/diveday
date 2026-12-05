@@ -4,7 +4,7 @@ import { ShopAnswersCard } from "./ShopAnswersCard";
 import { type SignedWaiverRecord, signedWaiverView } from "./signed-waiver-view";
 
 /**
- * **A signed release on the shop's paper** (issue #4142): whose it is, when
+ * **A signed release on the shop's paper**: whose it is, when
  * and how it was signed, the seal, the medical line and the prompts that
  * flagged, the answers to the shop's own questions, whether a medical alert is
  * on file, and the text the diver signed. The same facts the record's screen

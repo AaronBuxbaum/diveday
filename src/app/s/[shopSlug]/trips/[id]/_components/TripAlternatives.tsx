@@ -48,8 +48,7 @@ export type TripAlternative = {
 };
 
 /**
- * **The right departure, not just the next open seat** (ADR
- * 20260904-reef-all-the-way-down; issue #1161, delight report D01).
+ * **The right departure, not just the next open seat** (ADR 20260904-reef-all-the-way-down).
  *
  * At most two other departures a diver reading this one might prefer, each
  * printing the visible fact that put it here. Guidance and never a gate: every

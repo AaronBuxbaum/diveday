@@ -1,16 +1,16 @@
 import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
+import { listStandingDepartureMarksByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { listStandingDepartureMarksByTrip } from "@/db/manifests";
 import { bookings, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { hasReturned } from "@/lib/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { hasReturned } from "@/lib/trips/trips";
 import { listRollCallGaps } from "./roll-call-gaps";
 
 /**
- * **A shop's safety record: four counts and the days they cover** (issue
- * #4255; glossary "Safety record"). Computed from the rows the crew already
+ * **A shop's safety record: four counts and the days they cover** (glossary "Safety record").
+ * Computed from the rows the crew already
  * write, shown on the shopfront only when the owner turns it on
  * (`shops.safety_record_enabled`, off for a new shop), and a statement of
  * nothing beyond the numbers.

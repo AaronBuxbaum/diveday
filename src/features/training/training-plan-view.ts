@@ -5,14 +5,13 @@ import {
   ratioRuleOf,
   readTrainingEnrollments,
   trustedCrewOfTrips,
-} from "@/db/training-mark-resolve";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
+} from "@/db/training/training-mark-resolve";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
 import { readTrainingPlan } from "@/features/training/training-plans";
-
-import { inWaterCrewRole } from "@/lib/crew-roles";
-import type { ParticipantType } from "@/lib/participant-types";
-import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training-mark";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
+import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training/training-mark";
 
 /** A planning view only; it never changes the safety decision for a seat. */
 export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: string) {

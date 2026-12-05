@@ -6,23 +6,23 @@ vi.mock("next/headers", () => ({
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(),
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonManagePaymentSettings: vi.fn(),
 }));
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   upsertShopStripeAccount: vi.fn(),
   setShopStripeAccountStatus: vi.fn(),
 }));
-vi.mock("@/lib/notifications", () => ({
+vi.mock("@/lib/messages/notifications", () => ({
   publicAppUrl: vi.fn(() => "https://shop.example.com"),
 }));
-vi.mock("@/lib/payments/connect", () => ({
+vi.mock("@/lib/money/payments/connect", () => ({
   connectProviderFromEnvironment: vi.fn(),
   STRIPE_CONNECT_STATE_COOKIE: "stripe_connect_state",
   stripeConnectCallbackUrl: vi.fn(() => "https://shop.example.com/api/stripe/connect/callback"),
@@ -30,13 +30,13 @@ vi.mock("@/lib/payments/connect", () => ({
 
 const { cookies } = await import("next/headers");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { canPersonManagePaymentSettings } = await import("@/db/authz");
+const { canPersonManagePaymentSettings } = await import("@/db/accounts/authz");
 const { getDb } = await import("@/db/client");
-const { getShopById } = await import("@/db/shops");
+const { getShopById } = await import("@/db/shop-setup/shops");
 const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
-const { connectProviderFromEnvironment } = await import("@/lib/payments/connect");
+const { connectProviderFromEnvironment } = await import("@/lib/money/payments/connect");
 const { GET } = await import("./route");
 
 const FAKE_DB = { fake: "db" };

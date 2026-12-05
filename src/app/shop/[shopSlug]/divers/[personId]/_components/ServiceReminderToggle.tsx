@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { ServiceReminderState } from "@/features/gear/work-order-follow-up";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { setCustomerGearRemindersAction } from "../../../gear/work-orders/follow-up-actions";
 
 /**

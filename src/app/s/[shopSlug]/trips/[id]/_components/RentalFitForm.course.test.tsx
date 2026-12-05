@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RentableItemKind, RentalPricing } from "@/lib/rentals";
+import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { RentalFitForm } from "./RentalFitForm";
 
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 /**
- * **A course whose fee includes the gear** (fifth-loop ideas, item 16): the
+ * **A course whose fee includes the gear**: the
  * student is asked for sizes and nothing else. No price beside an item, no
  * estimate, and no "ask the shop what's included", because the course says.
  */
@@ -93,7 +93,7 @@ describe("RentalFitForm on a course that includes the gear", () => {
 });
 
 /**
- * **A course fee that includes a set of its own** (issue #2796): the sizes
+ * **A course fee that includes a set of its own**: the sizes
  * form asks about what the fee includes with no price, keeps the shop's price
  * on the scuba unit and the suit when the fee leaves them out, and leaves the
  * personal gear the fee leaves out to the student.

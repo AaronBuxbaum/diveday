@@ -16,14 +16,14 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { MAX_FIRST_DAY_NAME, parseFirstDayFields } from "@/features/shop-setup/first-day";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { setUpHref } from "@/lib/funnel";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
-import { suggestShopSlug } from "@/lib/onboarding";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { setUpHref } from "@/lib/reports/funnel";
+import { suggestShopSlug } from "@/lib/shop-setup/onboarding";
 import {
   type CuratedTimeZone,
   type CuratedTimezoneGroupKey,
   DEFAULT_TIMEZONE,
-} from "@/lib/timezones";
+} from "@/lib/time/timezones";
 import { OnboardDemoDoor } from "./_components/OnboardDemoDoor";
 import { SetupLinkField, setupLinkDoor } from "./_components/setup-link-door";
 import { onboardAction } from "./actions";
@@ -50,7 +50,7 @@ export const instant = true;
  * document outline a screen reader walks does not.
  */
 /**
- * The words for the timezone picker's structure. `src/lib/timezones.ts` hands
+ * The words for the timezone picker's structure. `src/lib/time/timezones.ts` hands
  * back zone ids and group keys — data with no language in it — and this is
  * where those become headings and labels, the same division every other
  * domain-layer code in this file goes through.
@@ -207,7 +207,7 @@ export default async function OnboardPage({
                 // time the field is announced — and on the caption row it
                 // pushed the label five lines tall, leaving a ~100px hole above
                 // "Shop name" beside it and floating the required `*` at the
-                // end of a paragraph (issue #784).
+                // end of a paragraph.
                 //
                 // The description is now the storefront URL the box produces,
                 // written live as the owner types, and `SuggestShopLink` mounts

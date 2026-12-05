@@ -6,7 +6,7 @@ addresses (`aaron@`, `legal@`) work. Decision and rationale:
 and [20260803-ses-sole-email-provider](../architecture/decisions/20260803-ses-sole-email-provider.md).
 
 Shop mail sends as `"{Shop} via DiveDay" <notifications@ses.dive.day>` (`DEFAULT_SENDER` in
-`src/lib/notifications/ses.ts`); the SES identity is the whole `ses.dive.day` domain, so no
+`src/lib/messages/notifications/ses.ts`); the SES identity is the whole `ses.dive.day` domain, so no
 per-address verification is needed. Replies go to the shop through `Reply-To`.
 
 AWS SES is the only email provider (Resend has been removed entirely). Two AWS-side steps are still
@@ -26,7 +26,7 @@ Two separate systems, deliberately:
 | Handled by | AWS SES, from the app | A hosted mail provider |
 | Lives in | `notification_deliveries` | The recipient's own mailbox |
 | Domain | `ses.dive.day` | `dive.day` |
-| In this repo | Yes — `src/lib/notifications/` | **No.** DNS and a provider account |
+| In this repo | Yes — `src/lib/messages/notifications/` | **No.** DNS and a provider account |
 
 Everything on the sending side degrades to "not configured" rather than half-working. With none of
 it set the app runs, sends nothing, and records `not_configured` where a send would have gone.
@@ -41,7 +41,7 @@ reminders, recaps, and checkout recovery. A permanent 4xx is not retried.
 **The retry cadence is one attempt per day, and that is the whole of it.** Nothing polls the send
 queue — the daily tick is the only thing that reads `next_attempt_at` — so a message SES refuses at
 09:00 is next attempted at 14:00 UTC the following day, not minutes later. Three daily passes is the
-whole budget (`RETRY_WINDOW_MS` in `src/db/notifications.ts`, derived from
+whole budget (`RETRY_WINDOW_MS` in `src/db/messages/notifications/queue.ts`, derived from
 `DAILY_TICK_INTERVAL_MS`); after the third the row is written off as `failed` rather than retried a
 fourth time. No staff screen lists it (issue #1826): the drain logs `notification.send_abandoned`
 and the `diveday-notification-send-failures` alarm pages the operator — see
@@ -51,8 +51,8 @@ This used to read as a 30s → 1h exponential ladder in the code, which describe
 not exist: under a once-a-day drain every rung of it collapsed to "tomorrow", and the eight attempts
 sized for that ladder stretched to eight days (OPS-6). If you need faster than daily, the change is a
 hosting-plan one — a second, sub-daily `crons` entry in `vercel.json` — and both the schedule
-constant and the retry window move together, because `src/lib/cron-schedule.ts` is where the cadence
-lives and `src/lib/cron-schedule.test.ts` reads `vercel.json` and fails if they disagree.
+constant and the retry window move together, because `src/lib/time/cron-schedule.ts` is where the cadence
+lives and `src/lib/time/cron-schedule.test.ts` reads `vercel.json` and fails if they disagree.
 
 SES has no request-level idempotency token — a client-side timeout racing a server-side success can
 double-send in a way a provider with one wouldn't. The queue-level dedup on
@@ -61,9 +61,9 @@ double-send in a way a provider with one wouldn't. The queue-level dedup on
 
 Reserved test recipients (`example.com`, `demo.com`, `.invalid`, and similar) are rejected before a request is made — DiveDay records the issue without spending a send.
 
-A demo shop (`shops.is_demo`, the canonical `blue-mantis` and every minted per-visitor one) sends no email. `sesNotificationProvider` returns `DEMO_SHOP_HELD_DELIVERY` (`demo_shop_held`, non-retryable) before SES is asked, so a demo's crons spend none of the send quota and can bounce nothing, whatever address a visitor typed. `NotificationSender.demoShop` is read off the shop row by `shopSenderFor()` in `src/db/notifications.ts`. The code is in `HELD_SEND_ERROR_CODES` (`src/db/send-holds.ts`), so a held send is not listed as a delivery issue. The seed's divers, guardians and shop desks keep human-looking addresses under the reserved domain `mail.example` (`demoEmail()` in `src/lib/simulator-email.ts`), which the provider refuses anywhere else. Staff demo sign-ins stay under `demo.invalid`, because that namespace is half of the demo sign-in bypass (`src/lib/demo-identity.ts`) and must never be an address anyone can receive at.
+A demo shop (`shops.is_demo`, the canonical `blue-mantis` and every minted per-visitor one) sends no email. `sesNotificationProvider` returns `DEMO_SHOP_HELD_DELIVERY` (`demo_shop_held`, non-retryable) before SES is asked, so a demo's crons spend none of the send quota and can bounce nothing, whatever address a visitor typed. `NotificationSender.demoShop` is read off the shop row by `shopSenderFor()` in `src/db/messages/notifications/send.ts`. The code is in `HELD_SEND_ERROR_CODES` (`src/db/messages/send-holds.ts`), so a held send is not listed as a delivery issue. The seed's divers, guardians and shop desks keep human-looking addresses under the reserved domain `mail.example` (`demoEmail()` in `src/lib/messages/simulator-email.ts`), which the provider refuses anywhere else. Staff demo sign-ins stay under `demo.invalid`, because that namespace is half of the demo sign-in bypass (`src/lib/demo/demo-identity.ts`) and must never be an address anyone can receive at.
 
-**A recipient that bounced for good is not mailed again.** `notificationHeldBeforeSend` (`src/db/send-holds.ts`) is the one door every outbound email passes (single send, fan-out and retry drain). It holds a rehearsal and any address with a Permanent bounce or a complaint in `email_bounces` (`recipient_suppressed`, non-retryable), so a send that SES would only bounce again is never made.
+**A recipient that bounced for good is not mailed again.** `notificationHeldBeforeSend` (`src/db/messages/send-holds.ts`) is the one door every outbound email passes (single send, fan-out and retry drain). It holds a rehearsal and any address with a Permanent bounce or a complaint in `email_bounces` (`recipient_suppressed`, non-retryable), so a send that SES would only bounce again is never made.
 
 To test the failure paths by hand, use `bounce@simulator.amazonses.com` or `complaint@simulator.amazonses.com` (a `+label` works on these too), or a real inbox when you need to read the message.
 
@@ -289,7 +289,7 @@ Beyond the body, three things a receiving mailbox and a reviewer both read
 | `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058 one-click) on those same kinds | The notification's own `unsubscribeUrl` | Never absent on a commercial kind — `kinds.ts` makes the URL required there |
 | SES message tags `diveday_shop` and `diveday_kind`, plus `diveday_purpose` on the two kinds that serve several readers | The notification (`purpose` of an `address_confirmation`: `account`, `shop_contact`, `shore_alert`; `event` of an `operator_alert`) | Never — every send is tagged, and every event SES publishes echoes them back; `diveday_purpose` is absent on every other kind |
 
-Both shop-sourced values are resolved once per send in `src/db/notifications.ts` (`shopSenderFor`),
+Both shop-sourced values are resolved once per send in `src/db/messages/notifications/send.ts` (`shopSenderFor`),
 never by the composer, so a new kind gets them for free. Transactional mail (a confirmation, a waiver
 link, a reminder) carries the `Reply-To` and nothing else.
 
@@ -409,7 +409,7 @@ In order. Stop at the first that works.
 
 Send it whole. Every paragraph is a row of the reviewer's checklist, in the order their follow-up
 email asks: how often, how addresses are kept, bounces and complaints and unsubscribes, samples. The
-samples are rendered by `messageFor` (`src/lib/notifications/render.ts`) from made-up data; when a
+samples are rendered by `messageFor` (`src/lib/messages/notifications/render.ts`) from made-up data; when a
 kind is added, add it to *What we send*. Update the history and the volume line before each filing.
 
 ```text
@@ -480,7 +480,7 @@ The follow-up mail, when it comes, is one of these. Answer on the case, not in a
 | "How do you handle bounces and complaints?" / "Do you have a process in place?" | The *Bounce and complaint handling* paragraph, plus the two commands: `aws sesv2 get-configuration-set --configuration-set-name diveday-transactional-email --query SuppressionOptions.SuppressedReasons` shows `BOUNCE, COMPLAINT` (the configuration set is where this stack sets them — `get-account` reports the account default, which it overrides); `aws sns list-subscriptions-by-topic` shows the confirmed endpoint |
 | "How do recipients opt out?" | The *Opting out* paragraph. If they push on the transactional set: "those messages exist only for a seat the recipient booked and are the confirmation, waiver and reminder for that seat; cancelling the booking ends them" |
 | "What is your expected sending volume and rate?" | The *Volume* paragraph with today's real numbers. Ask for less than you think you need; a quota is raised on evidence, in a later case that is routinely approved |
-| "Please provide a sample of the email you will send" | Paste the booking-confirmation sample and, if asked for HTML, the `messageFor` output of `pnpm test src/lib/notifications/render.test.ts` — or send a real one to yourself from the deployed app and forward it |
+| "Please provide a sample of the email you will send" | Paste the booking-confirmation sample and, if asked for HTML, the `messageFor` output of `pnpm test src/lib/messages/notifications/render.test.ts` — or send a real one to yourself from the deployed app and forward it |
 | "Do you have a website / privacy policy?" | `https://dive.day`, `https://dive.day/privacy`, `https://dive.day/terms` |
 | "Is this mail marketing?" | "No. Every message is triggered by an action the recipient or their dive shop took, addressed to that one person about that one event. The four optional kinds are opt-in and carry one-click unsubscribe" |
 | "Who can replies reach?" / "How do you know the Reply-To address is the sender's?" | "Reply-To is the dive shop's own front-desk address, and we set it only after the shop has opened a one-time link we sent to that address (`shops.contact_email_confirmed_at`). A changed address starts unconfirmed again. Until then messages carry no Reply-To at all" |
@@ -529,7 +529,7 @@ address, SES's `bounceType` and `bounceSubType`, the SMTP codes from the diagnos
 text), the complaint's feedback type, and the `diveday_kind`, `diveday_purpose`, `diveday_shop` and
 `diveday_sender` tags, so each one says which email it was, which shop it was for and which staff
 member's action sent it. `diveday_sender` is the signed-in staff member at the moment of the send
-(`currentSendActor`, `src/lib/notifications/send-actor.ts`) when the mail is for that staff member's
+(`currentSendActor`, `src/lib/messages/notifications/send-actor.ts`) when the mail is for that staff member's
 own shop, carried into a queued retry, and absent on mail nobody pressed a button for. Each also logs `ses_webhook.bounce_recorded` with the
 same facts and the recipient's domain, never the address. The founder's Monday digest lists last
 week's rows, newest first, with each address masked (`no***@example.com`): a mailbox outlives the
@@ -551,10 +551,10 @@ Or, without the database, CloudWatch Logs Insights over `/diveday/app`:
 `filter event = "ses_webhook.bounce_recorded" | fields @timestamp, verdict, bounceType, bounceSubType, smtpStatus, kind, shopId, sentByPersonId, recipientDomain`.
 
 **A complaint is an unsubscribe.** Every send is tagged with its shop and kind (`diveday_shop`,
-`diveday_kind`; `src/lib/notifications/ses-tags.ts`), and SES echoes the tags on every event. On a
+`diveday_kind`; `src/lib/messages/notifications/ses-tags.ts`), and SES echoes the tags on every event. On a
 `Complaint`, the route opts the complained-about address out of courtesy mail for that shop
 (`people.courtesy_email_opt_out_at`) and off every live last-minute-list entry it has there
-(`optOutAddressAfterComplaint`, `src/db/courtesy-email.ts`), logging `ses_webhook.complaint_opt_out`
+(`optOutAddressAfterComplaint`, `src/db/messages/courtesy-email.ts`), logging `ses_webhook.complaint_opt_out`
 with counts and never the address. It is keyed by address and shop, not message id, because the
 courtesy kinds record no id and a complaint on one of them is the whole point. A bounce opts nobody
 out — that is a wrong address for a staffer to fix, and the suppression list below already refuses
@@ -638,7 +638,7 @@ carries an `sms` channel for the day it lands.
 Not built into the app, on purpose — `aaron@dive.day` is a hosted mailbox and `legal@dive.day`
 forwards to the lawyer. `support@dive.day` (general contact) and `onboarding@dive.day` (trial →
 paid upgrades) are the two addresses the app itself renders on public and staff surfaces
-(`src/lib/platform-mail.ts`) — both route to the same small team as `aaron@`, just without a named
+(`src/lib/platform/platform-mail.ts`) — both route to the same small team as `aaron@`, just without a named
 individual's address attached to a support promise (see the product-owner decision retiring
 founder-direct support in docs/product/human-decisions/README.md). Attachments, threading, search,
 replying, and mobile all come from the mail provider rather than from us.

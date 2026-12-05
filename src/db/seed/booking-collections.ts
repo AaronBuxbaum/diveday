@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
-import { recordCheckoutCollection } from "@/db/collection-ledger";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -76,7 +76,7 @@ export async function seedBookingCollections(
       !checkoutSeats.has(payment.bookingId),
   );
   if (!manual.length) return;
-  // One statement for every manual mark rather than one per seat (#4763).
+  // One statement for every manual mark rather than one per seat.
   const marks = sql.join(
     manual.map(
       (payment) =>

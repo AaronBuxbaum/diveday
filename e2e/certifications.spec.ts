@@ -345,7 +345,7 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
  * rejection, CR-012 decode/re-encode and disguised-file rejection) went with
  * the picker itself — there is no longer any way to attach a photo to a level
  * or specialty card. The shared upload pipeline they exercised is unchanged
- * and still covered by `src/lib/storage/index.test.ts` and the course, recap,
+ * and still covered by `src/lib/platform/storage/index.test.ts` and the course, recap,
  * and dive-site uploads that still use it.
  */
 

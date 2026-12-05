@@ -5,12 +5,12 @@ import { Activity, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ALL_SWITCHES_ON } from "@/lib/shop-features";
 import {
   type StaffDestinationGates,
   staffNavSections,
   staffShopRoot,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
+import { ALL_SWITCHES_ON } from "@/lib/shop-setup/shop-features";
 import { LIVE_REFRESH_INTERVAL_MS, LiveRefresh } from "./LiveRefresh";
 import { type ShopSectionNavCopy, ShopSidebar, ShopTabBar } from "./ShopSectionNav";
 
@@ -66,7 +66,7 @@ function link(container: HTMLElement, name: string): HTMLAnchorElement {
 
 /**
  * **A click before the sidebar wakes up must not leave it pointing at the
- * page the staffer left** (issue #2273).
+ * page the staffer left**.
  *
  * The sidebar streams in under its own `<Suspense>`, so a staffer quick off
  * the mark opens a departure before it hydrates. It then hydrates against the
@@ -109,7 +109,7 @@ describe.each([
     expect(link(container, "Today").hasAttribute("aria-current")).toBe(false);
   });
 
-  // The e2e harness waits on this before clicking a row (#2332).
+  // The e2e harness waits on this before clicking a row.
   it("says it is hydrated only once React has redrawn it", async () => {
     location.pathname = root;
     const container = document.createElement("div");

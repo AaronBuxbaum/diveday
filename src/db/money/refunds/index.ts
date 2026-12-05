@@ -1,0 +1,28 @@
+/**
+ * Booking refunds — the door. Everything outside this folder imports
+ * `@/db/money/refunds`; the siblings import each other by file.
+ *
+ * | Sibling | What lives there |
+ * | --- | --- |
+ * | `cancellation.ts` | the refund a diver's cancellation owes, claimed once and parked while a reversal is open |
+ * | `shop-cancellation.ts` | the refund owed when the shop cancels a seat or a departure |
+ * | `external.ts` | refunds made in Stripe's dashboard, recorded and applied |
+ */
+
+export {
+  type CancellationRefundOutcome,
+  type RefundOnCancellationInput,
+  refundBookingOnCancellation,
+} from "./cancellation";
+export {
+  type ExternalRefundInput,
+  type ExternalRefundOutcome,
+  recordStripeChargeRefund,
+} from "./external";
+export {
+  queueBookingRefundOnShopCancellation,
+  refundBookingOnShopCancellation,
+  refundBookingsForShopCancelledTrip,
+  type ShopCancellationRefundOutcome,
+  shopCancellationPaymentStory,
+} from "./shop-cancellation";

@@ -1,7 +1,7 @@
-import { ORDER_DEFAULT_RANGE_DAYS, type ShopOrderFilter } from "@/db/orders";
+import { ORDER_DEFAULT_RANGE_DAYS, type ShopOrderFilter } from "@/db/money/orders";
 import { orderStatus } from "@/db/schema";
-import { uuidParam } from "@/lib/uuid";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { uuidParam } from "@/lib/platform/uuid";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 
 /** The Orders index's own URL parameters, as the toolbar and the links into it write them. */
 export type OrderIndexParams = {
@@ -36,7 +36,7 @@ function dayBoundary(
 }
 
 /**
- * Shared page/export URL filtering (UX review 3, item 34). Malformed UUIDs
+ * Shared page/export URL filtering. Malformed UUIDs
  * are ignored before querying. `all` and `recent` override date bounds;
  * `custom` applies them. Without a recognized range, bounds select `custom`,
  * otherwise the bounded recent window applies. Empty custom bounds impose no

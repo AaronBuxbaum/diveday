@@ -7,8 +7,12 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { FEATURE_PHASES, featurePagePath, featurePagesIn } from "@/lib/feature-pages";
-import { type CapabilityGroupId, capabilityGroup, hubOnlyCapabilityGroups } from "@/lib/marketing";
+import { FEATURE_PHASES, featurePagePath, featurePagesIn } from "@/lib/public-site/feature-pages";
+import {
+  type CapabilityGroupId,
+  capabilityGroup,
+  hubOnlyCapabilityGroups,
+} from "@/lib/public-site/marketing";
 
 /**
  * Shared marketing rendering used by the landing, product, and pricing pages so
@@ -143,7 +147,7 @@ export function MarginNotes({
  *
  * **The product hub renders the full feature directory.** The homepage uses a
  * curated five-step path and links into these same feature pages; it does not
- * render this directory. `src/lib/feature-pages.ts` supplies every row here
+ * render this directory. `src/lib/public-site/feature-pages.ts` supplies every row here
  * and the homepage's feature-page destinations.
  *
  * **On the hub the directory is also the full list** (`lines`). Each row

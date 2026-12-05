@@ -56,7 +56,7 @@ it on.**
 gear_items
   id                uuid PK
   shop_id           uuid FK → shops, not null
-  kind              RentableItemKind (reuse src/lib/rentals.ts's existing enum)
+  kind              RentableItemKind (reuse src/lib/gear/rentals.ts's existing enum)
   label             text not null              -- the shop's own tag, e.g. "BCD #14"
   size              text                       -- optional; mirrors rental_fit_profiles' size fields
   status            gear_item_status not null default 'in_service'
@@ -87,7 +87,7 @@ gear_reservations
   surface at `/shop/[shopSlug]/gear` lists items, their current reservation if any, and status.
   (The sketch here originally said "new feature module, per
   [20260730-feature-module-contracts](20260730-feature-module-contracts.md)" — superseded by the
-  build amendment below: the shipped boundary is `src/lib/gear.ts` + `src/db/gear.ts`, no
+  build amendment below: the shipped boundary is `src/lib/gear/gear.ts` + `src/db/gear/gear.ts`, no
   `src/features/gear`, because Today's gear rows live in `src/features/day/today/today-reader.ts` and `src/db` may not
   import `src/features`.)
 - **Payments** — no new payment machinery. A reservation attaches to the same
@@ -141,7 +141,7 @@ gear_reservations
   and falls back to sizes-only with no data loss — reservations simply stop being made. If nobody
   ever adopts it, the cost of leaving is two dormant tables.
 - **On acceptance (not before):** move roadmap §3 from "open work" to "in progress," and add
-  `gear_items.csv` / `gear_reservations.csv` to `src/lib/export.ts`'s manifest.
+  `gear_items.csv` / `gear_reservations.csv` to `src/lib/records/export.ts`'s manifest.
 
 ## 2026-08-20 amendment — what the build extended or corrected
 
@@ -156,7 +156,7 @@ schema sketch above, each for a reason worth keeping:
   "what's due for service" actually means for a dive fleet: a tank runs two independent
   compliance clocks (US DOT hydro every five years, annual VIP) plus an O2-clean renewal, and a
   shop wants the printable history as proof of care. Not a work order *here* — no parts, no labor,
-  no billing on a care event (`src/lib/gear.ts` holds the interval conventions; the form suggests,
+  no billing on a care event (`src/lib/gear/gear.ts` holds the interval conventions; the form suggests,
   staff decide). Work orders themselves arrived beside the register on 2026-10-08
   ([20261008-gear-work-orders](20261008-gear-work-orders.md)), and collecting a ticket is now one
   of the things that writes a `gear_service_events` row.
@@ -169,7 +169,7 @@ schema sketch above, each for a reason worth keeping:
 - **`shop_id` on every table.** The sketch's `gear_reservations` had none; every domain table
   carries it (tenancy + the delete-path coverage tests force the decision anyway).
 - **No feature module.** The sketch said `src/features/gear`; the shipped shape is
-  `src/lib/gear.ts` + `src/db/gear.ts`, because the Today queue's gear rows live in
+  `src/lib/gear/gear.ts` + `src/db/gear/gear.ts`, because the Today queue's gear rows live in
   `src/features/day/today/today-reader.ts`, and `src/db` may not import `src/features` (the one-way layering
   `pnpm check:architecture` enforces). The surface is ordinary app routes at
   `/shop/[shopSlug]/gear`, like every other pillar's.
@@ -295,7 +295,7 @@ delete it again. Two writes and a window of wrong state to answer a question.
 `getGearItemDetail` therefore drops `liveGearItem()` and reports `deleted_at`
 instead, and the record branches on it: a Deleted badge in the header, the
 clocks and the unfolded service history, the rental record without its
-actions, and **no write form at all** — every writer in `src/db/gear.ts`
+actions, and **no write form at all** — every writer in `src/db/gear/gear.ts`
 refuses a deleted row, so a rendered form would be a control that cannot work.
 The Status card becomes the one act left, Restore, where Delete was.
 
@@ -353,7 +353,7 @@ amendment records what was built on it and the calls the build made.
   per-unit advisory lock as `reserveGearUnit`, refuses a unit that is deleted or not in service,
   and leaves the double booking to `gear_reservations_no_overlap` (23P01, naming the unit that
   lost). A rental may not start before the shop's today and runs 31 days at most
-  (`src/lib/counter-rentals.ts`); 20 units is the most one rental lends.
+  (`src/lib/gear/counter-rentals.ts`); 20 units is the most one rental lends.
 - **A counter rental is the person-held rows written in one transaction**: same shop, same
   `person_id`, same `created_at` (the transaction's `now()`). No grouping table: the ticket's id
   is any of its reservation ids, and the set acts (hand over, return with one outcome, release
@@ -390,7 +390,7 @@ the counter nobody does, and the unit is gone for days.
 
 - **Life support needs a verified card.** The life-support kinds are regulator, BCD, tank, dive
   computer, drysuit, DPV, O2 kit and nitrox analyzer (`COUNTER_LIFE_SUPPORT_KINDS` in
-  `src/lib/counter-rentals.ts`); everything else (mask, fins, boots, wetsuit, hood, gloves, torch,
+  `src/lib/gear/counter-rentals.ts`); everything else (mask, fins, boots, wetsuit, hood, gloves, torch,
   SMB, reel, camera, lead, other) is soft goods and goes to anybody. Renting any life-support
   kind needs a certification that passes `validVerifiedCertification`, the predicate boarding
   reads, so a pending card, a self-declaration or a "no card" declaration clears nothing. A
@@ -452,7 +452,7 @@ Roadmap N-08, approved by Aaron for the project stack. The boat's own emergency 
 register units, not a second inventory:
 
 - **Four kinds are safety kit**: `o2_kit` (already a kind) and three new ones, `aed`,
-  `first_aid_kit` and `flares` (`SAFETY_KIT_KINDS`, `src/lib/boat-safety.ts`). They follow the
+  `first_aid_kit` and `flares` (`SAFETY_KIT_KINDS`, `src/lib/safety/boat-safety.ts`). They follow the
   register's one taxonomy: the enum, `GEAR_KIND_ORDER`, the clock list and the labels.
 - **Three new clocks**: `aed_pads` and `aed_battery` (an AED's two printed dates, replaced on their
   own schedules) and `expiry` (the one printed date on flares or a first-aid kit's contents). None
@@ -473,7 +473,7 @@ go: a cancelled booking or departure, or a move onto dates the unit is taken for
 that a unit was held, which a shop needs when a counter-rental customer disputes a no-show charge
 (ADR 20260820-every-delete-is-soft). The `gear_reservations_no_overlap` WHERE is now `returned_at
 is null and released_at is null`, so a released hold never blocks a new one, and every
-open-reservation read carries the same pair (`openGearReservation` in `src/db/gear.ts`). A release
+open-reservation read carries the same pair (`openGearReservation` in `src/db/gear/gear.ts`). A release
 stamp is refused on a unit that left the counter (`gear_reservations_release_never_left`), and a
 released hold is not restorable: the unit is held again.
 

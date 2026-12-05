@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { recordDiverActivity } from "@/db/operations";
+import { recordDiverActivity } from "@/db/platform/operations";
 import { waiverRecords } from "@/db/schema";
-import { completeWaiver } from "@/db/waivers-completion";
-import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
-import { DAY_MS, nowMs } from "@/lib/clock";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -22,7 +22,7 @@ const waiverContext = waiverContextFor(ctx);
 
 /**
  * **A physician's letter from before the latest referral, from the diver's own
- * record** (issue #2616). The form's tick is the staff confirmation that the
+ * record**. The form's tick is the staff confirmation that the
  * physician evaluated the diver's current condition; the action passes it
  * through as typed and the domain refuses the earlier letter without it.
  */
@@ -39,7 +39,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
@@ -118,7 +118,7 @@ describe("recording an earlier physician letter", () => {
 });
 
 /**
- * **The signed form the diver sent, used as the evaluation** (issue #2797).
+ * **The signed form the diver sent, used as the evaluation**.
  * The checkbox carries the release that holds it; the action narrows it to an
  * id and the domain decides whether it is still this diver's to use.
  */

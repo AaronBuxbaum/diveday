@@ -30,7 +30,7 @@ exactly: nothing disables, throttles, or degrades anything, ever.** A false-posi
 caused by a misread usage API would take a dive shop's booking page down on a Saturday; a surprise
 invoice would not. That asymmetry decides the whole design.
 
-**`src/lib/cost-guardrails.ts` is the registry** — provider-neutral, pure, framework-free, codes
+**`src/lib/platform/cost-guardrails.ts` is the registry** — provider-neutral, pure, framework-free, codes
 not sentences. One row per ceiling worth watching, each naming its provider, metric, unit, value,
 period, warning fraction, whether anything can observe it, and what the provider does when it is
 reached. `evaluateCeiling` turns a sample into `ok`/`warn`/`over`, with `>=` at both boundaries:

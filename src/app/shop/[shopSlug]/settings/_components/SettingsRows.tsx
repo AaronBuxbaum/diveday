@@ -237,7 +237,7 @@ export function SettingsDoorRow({
 }: {
   href: string;
   heading: string;
-  /** The connection's state word, a pill beside the caret (issue #3661). */
+  /** The connection's state word, a pill beside the caret. */
   state?: { text: string; tone: "neutral" | "warning" };
   /** A `mailto:`/`https:` destination rather than an app route. */
   external?: boolean;

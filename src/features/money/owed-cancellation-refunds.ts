@@ -4,7 +4,7 @@
  * with why and who cancelled, and listed on Orders and Today until the money is returned (by
  * card, or marked returned by hand) or staff say the shop keeps it.
  *
- * Two kinds (`src/lib/owed-after-cancel.ts`): money **owed back** (an in-window cancel that could
+ * Two kinds (`src/lib/money/owed-after-cancel.ts`): money **owed back** (an in-window cancel that could
  * not refund by itself, or a refund that failed) and a **refund-or-keep decision** (no stated
  * window, a turned-away diver, crew who may not move money). A forfeit inside the stated window, a
  * seat with nothing captured and a refund already at Stripe never mark the seat.
@@ -12,18 +12,18 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   type CancellationRefundOutcome,
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
   type ShopCancellationRefundOutcome,
-} from "@/db/refunds";
+} from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import type { CancelledBy, OwedAfterCancelReason } from "@/lib/owed-after-cancel";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import type { CheckoutProvider } from "@/lib/payments/checkout";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
+import { nowDate } from "@/lib/time/clock";
 
 /** Why a cancellation outcome leaves money with the shop and a person to settle it; null when nothing is held. */
 export function owedAfterCancelReasonOf(

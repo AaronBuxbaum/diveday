@@ -6,18 +6,18 @@ import { EmptyState } from "@/components/EmptyState";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/dive-packages";
-import { canAcceptPayments, shopStripeAccountForRender } from "@/db/stripe-accounts";
+import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/money/dive-packages";
+import { canAcceptPayments, shopStripeAccountForRender } from "@/db/money/stripe-accounts";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { requestTranslator } from "@/i18n/request";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { packageSavingCents } from "@/lib/dive-packages";
-import { formatMoneyScanned } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { publicPackagesPath, publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
+import { packageSavingCents } from "@/lib/money/dive-packages";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicPackagesPath, publicSchedulePath } from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyScanned } from "@/lib/time/format";
 import { PackagePriceList } from "./_components/PackagePriceList";
 import { type PackageOffer, PackagePurchaseForm } from "./_components/PackagePurchaseForm";
 
@@ -50,7 +50,7 @@ export async function generateMetadata({
  * which offers the tab only while something here is on sale. A shop with
  * nothing on sale still answers the URL, with a quiet line and a door to the
  * schedule: a link a diver was sent, or a package that just sold out, used to
- * land on a 404 (UX review 2026-10-10, item 18).
+ * land on a 404.
  */
 export default async function PublicPackagesPage({
   params,
@@ -99,7 +99,7 @@ export default async function PublicPackagesPage({
   const offers: PackageOffer[] = packages.map((pkg) => {
     // What the card saves against the same dives bought singly, computed from
     // the schedule's own prices and never typed; no line when nothing on the
-    // schedule compares honestly (issue #4388).
+    // schedule compares honestly.
     const saving = packageSavingCents(pkg, singleDiveCents);
     return {
       id: pkg.id,
@@ -112,12 +112,12 @@ export default async function PublicPackagesPage({
           ? []
           : [t("packages.saves", { amount: money(saving), count: pkg.diveCount })]),
         // Whether the card runs out is part of a few-hundred-dollar decision, so it is said
-        // either way (third UX review, item 28).
+        // either way.
         pkg.validUntil
           ? t("packages.useBy", { date: formatCalendarDate(pkg.validUntil, locale) })
           : t("packages.noExpiry"),
         // What it covers, on the card only when the cards differ; said once in
-        // the intro when every card says the same (visual review 2026-10-24, B39).
+        // the intro when every card says the same.
         ...(sharedScope ? [] : [scopeText(pkg.scope)]),
       ],
       // A dive is one tank (H-20261014-package-dive-is-a): said on the card, where the $200 is decided.
@@ -130,7 +130,7 @@ export default async function PublicPackagesPage({
       {/* No eyebrow: the public nav already marks Packages current, as it
           does Courses. */}
       {/* What a package is, said once above the first card: the sentence
-          lived only in the meta description (third UX review, item 28). */}
+          lived only in the meta description. */}
       <div id="package-introduction">
         <ShopPageHeader
           title={t("packages.title")}

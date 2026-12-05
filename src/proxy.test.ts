@@ -4,7 +4,7 @@ import {
   EMBED_REQUEST_HEADER,
   REFUSED_SHOP_SLUG_HEADER,
   REQUEST_PATH_HEADER,
-} from "@/lib/embed-routes";
+} from "@/lib/public-site/embed-routes";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
 import type { PublicRouteQuery } from "./features/public-site/public-route-shape";
 
@@ -38,7 +38,7 @@ const existence = vi.hoisted(() => ({
   /**
    * Course slugs the stub reports as `hidden` — the row is there and the shop
    * has taken it off its public site. The one flag the proxy applies rather
-   * than reports (issue #1735).
+   * than reports.
    */
   hiddenCourses: null as Set<string> | null,
 }));
@@ -50,7 +50,7 @@ const existence = vi.hoisted(() => ({
  * its source; this is the class. `refusedPublicRoute`'s `catch` serves the page
  * on purpose — a database outage must not take every live shop off the internet
  * — and while the verifier ran inside that `try`, *any* raise from it was an
- * admission rather than a refusal (security review, issue #1735).
+ * admission rather than a refusal.
  */
 const preview = vi.hoisted(() => ({ throws: false }));
 vi.mock("./features/training/course-preview-gate", async (importOriginal) => {
@@ -104,7 +104,7 @@ vi.mock("better-auth/cookies", () => ({
   }),
 }));
 
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { proxy } from "@/proxy";
 import {
   COURSE_PREVIEW_PARAM,
@@ -129,7 +129,7 @@ async function run(req: NextRequest): Promise<Response> {
  * module scope — that is what makes the bound per instance — so a test that
  * expects the first line of a fresh instance has to say so, or it passes or
  * fails on file order. The `vi.hoisted` `existence` stub survives
- * `vi.resetModules()`, which is what makes this safe (`src/lib/rate-limit.test.ts`
+ * `vi.resetModules()`, which is what makes this safe (`src/lib/platform/rate-limit.test.ts`
  * leans on the same thing).
  */
 async function freshProxy(): Promise<typeof proxy> {
@@ -179,7 +179,7 @@ describe("proxy request-header forwarding", () => {
 });
 
 /**
- * **A frame is where the URL is** (issue #2744). The framing exception, the
+ * **A frame is where the URL is**. The framing exception, the
  * embed header and the host's look are decided by the path alone: everything
  * under `/s/<slug>/embed/` that renders, and nothing else. No query parameter
  * grants any of it, so there is no repeated or forged one to weigh, and the
@@ -207,7 +207,7 @@ describe("proxy embed handling", () => {
       expect(res.headers.get("X-Frame-Options"), url).toBeNull();
       // The framing exception is about `frame-ancestors` and nothing else. An
       // embedded page is still a page of this app, so it keeps the rest of the
-      // policy (issue #718).
+      // policy.
       const csp = res.headers.get("Content-Security-Policy") ?? "";
       expect(csp, url).not.toContain("frame-ancestors");
       expect(csp, url).toContain("object-src 'none'");
@@ -319,7 +319,7 @@ describe("the public namespace's edge refusal", () => {
   /**
    * Every structured line `log()` wrote while `act` ran, parsed back.
    *
-   * `src/lib/log.ts` writes over `console.error`/`console.warn`, so this reads
+   * `src/lib/platform/log.ts` writes over `console.error`/`console.warn`, so this reads
    * what a log drain would receive — which is the point of the assertions
    * below: what is *absent* from the shipped line matters as much as what is
    * in it.
@@ -382,7 +382,7 @@ describe("the public namespace's edge refusal", () => {
     const res = await run(request("/s/blue-mantis/trips/not-a-uuid"));
     expect(rewriteTarget(res)).toBe("/_not-found");
     // One question. The shape needs no resource query, and the shop probe that
-    // decides whose 404 the diver is about to read (issue #765) comes back on
+    // decides whose 404 the diver is about to read comes back on
     // the same answer — it used to be a second call from this file.
     expect(existence.asked).toEqual([{ kind: "malformed", shopSlug: "blue-mantis" }]);
     expect(res.headers.get(`x-middleware-request-${REFUSED_SHOP_SLUG_HEADER}`)).toBe("blue-mantis");
@@ -407,7 +407,7 @@ describe("the public namespace's edge refusal", () => {
   });
 
   /**
-   * The dynamic route outside `/s/**` (issue #1734). It answered 200
+   * The dynamic route outside `/s/**`. It answered 200
    * with a not-found page for six weeks after this refusal shipped, because a
    * pathname `publicRouteShape` has no opinion about is passed through
    * untouched — silence by construction, which is why
@@ -752,7 +752,7 @@ describe("the public namespace's edge refusal", () => {
     // produces it, and it takes this whole check back to fail-open soft 404s
     // for every diver. It used to classify into the damped `warn` branch, where
     // no metric counted it and whoever was flooding `/s/%00` could at best
-    // delay it by a minute (issue #1750). It is now the `error` line
+    // delay it by a minute. It is now the `error` line
     // `DatabaseUnavailable` alarms on at one datapoint in five minutes, which
     // is never damped — so it arrives on its first occurrence even while a
     // flood is in progress.
@@ -826,7 +826,7 @@ describe("the public namespace's edge refusal", () => {
 });
 
 /**
- * **A hidden course is the one flag the edge applies** (issue #1735).
+ * **A hidden course is the one flag the edge applies**.
  *
  * Course slugs are minted from a shared template catalogue, so leaving
  * `is_active` entirely to the page put a draft on 200 and a slug that never
@@ -896,7 +896,7 @@ describe("a hidden course at the edge", () => {
   });
 
   /**
-   * **The end-to-end shape of the fail-open** (security review, issue #1735).
+   * **The end-to-end shape of the fail-open**.
    *
    * The gate's own test pins that a 43-character, 44-byte signature returns
    * false instead of raising. This pins what a raise would have *cost*: the
@@ -939,7 +939,7 @@ describe("a hidden course at the edge", () => {
 });
 
 /**
- * **The offline manifests have no shop in their address** (#2433). The page is
+ * **The offline manifests have no shop in their address**. The page is
  * `/offline-manifest`, outside the staff shell on purpose, since it has to open
  * with no network and no session. A staffer who types the shape every other
  * staff page has got a staff 404, at exactly the moment they were thinking

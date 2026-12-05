@@ -17,7 +17,7 @@ const ENV = ["@vitest", "environment"].join("-");
 describe("classifyTestFile", () => {
   it("sends an unregistered database fixture file to dbShared, wherever it lives", () => {
     const source = `import { seededShopContext } from "${FIXTURE}";`;
-    expect(classifyTestFile("src/db/bookings.test.ts", source)).toBe("dbShared");
+    expect(classifyTestFile("src/db/bookings/bookings.test.ts", source)).toBe("dbShared");
     expect(classifyTestFile("src/app/api/search/route.test.ts", source)).toBe("dbShared");
     expect(classifyTestFile("src/features/unregistered/store.test.ts", source)).toBe("dbShared");
     expect(
@@ -109,8 +109,12 @@ describe("classifyTestFile", () => {
   });
 
   it("puts src/lib in lib unless the file owns its module registry", () => {
-    expect(classifyTestFile("src/lib/trips.test.ts", `import { x } from "./trips";`)).toBe("lib");
-    expect(classifyTestFile("src/lib/payments/a.test.ts", `import { x } from "./a";`)).toBe("lib");
+    expect(classifyTestFile("src/lib/trips/trips.test.ts", `import { x } from "./trips";`)).toBe(
+      "lib",
+    );
+    expect(classifyTestFile("src/lib/money/payments/a.test.ts", `import { x } from "./a";`)).toBe(
+      "lib",
+    );
     for (const call of ["vi.mock", "vi.doMock", "vi.resetModules", "vi.stubEnv", "vi.stubGlobal"]) {
       expect(classifyTestFile("src/lib/a.test.ts", `${call}("x");`)).toBe("node");
     }
@@ -129,7 +133,7 @@ describe("partitionTestFiles", () => {
     const all = PROJECT_NAMES.flatMap((name) => groups[name]);
     expect(new Set(all).size).toBe(all.length);
     expect(all).toContain("src/test/projects.test.ts");
-    expect(all).toContain("src/db/bookings.test.ts");
+    expect(all).toContain("src/db/bookings/bookings.test.ts");
     expect(all.some((file) => file.includes("node_modules"))).toBe(false);
     for (const name of PROJECT_NAMES) expect(groups[name].length).toBeGreaterThan(0);
   });

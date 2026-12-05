@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   addDockRider,
@@ -11,8 +11,8 @@ import {
   type DockRiderRefusal,
 } from "@/features/boarding/dock-rider";
 import { blankAsAbsent, parseForm, single } from "@/features/platform/form-parse";
-import { diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { shopPath } from "@/lib/staff-notices";
+import { diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * The Boat tab's "Add a rider" (batch 4, D6). Its own file so the manifest's

@@ -27,7 +27,7 @@ its account, and must never be called with the live one.
 - **Two variables name the demo's connection**: `STRIPE_DEMO_ACCOUNT_ID` (an `acct_` id the
   founder connects to the platform in test mode) and `STRIPE_DEMO_SECRET_KEY` (the platform's
   test-mode secret or restricted key, `sk_test_` or `rk_test_` only). Both, valid, or neither
-  (`demoStripeAccount`, `src/lib/payments/stripe-keys.ts`). Registered in
+  (`demoStripeAccount`, `src/lib/money/payments/stripe-keys.ts`). Registered in
   `config/env-registry.mjs` with `STRIPE_TEST_WEBHOOK_SECRET`, which the webhook already read and
   the registry had never listed.
 - **The key follows the account and who holds it.** Every Stripe call on a connected account
@@ -45,7 +45,7 @@ its account, and must never be called with the live one.
   allows it (the canonical demo on the configured account, or no live key configured at all), so
   `canAcceptPayments` is false for it on every surface.
 - **The connection is configuration, only on the canonical demo.** `syncDemoStripeAccount`
-  (`src/db/stripe-accounts.ts`) writes a connected, charges-enabled row for the shop at
+  (`src/db/money/stripe-accounts.ts`) writes a connected, charges-enabled row for the shop at
   `DEMO_SHOP_SLUG` with `is_demo`, and removes it when the pair is gone. It runs in the seed, in
   every demo reset (which clears the shop's Stripe row with its other settings) and in the nightly
   demo refresh, so configuring the pair connects the demo by the next morning. A real shop is never

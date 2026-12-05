@@ -1,11 +1,11 @@
 import { urgencyFor } from "@/features/day/today-urgency";
 import { boatSnagDetailText, openBoatCheckActionText } from "@/i18n/today-labels";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 
 /**
- * **A snag still open on a boat** (fifth-loop ideas, item 1): one `boat_snag`
+ * **A snag still open on a boat**: one `boat_snag`
  * row each, naming the boat, the checklist line and what is wrong, who wrote
  * it and how many departures have sailed with it since.
  *

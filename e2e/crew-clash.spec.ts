@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { weekStartOf } from "@/lib/week-board";
+import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { setShopSearchListing } from "@/db/shops";
+import { setShopSearchListing } from "@/db/shop-setup/shops";
 import { fileScopedShopContext } from "@/test/db";
 
 const fileCtx = fileScopedShopContext();

@@ -10,7 +10,7 @@
   corrected surface
 - **Scope:** every staff surface under `src/app/shop/**`, the primitives in `src/components/ui/`,
   the staff shell (`ShopNav`, `StaffTabBar`, `ShopPageHeader`, the trip layout's tab strip), the
-  destination registry `src/lib/staff-destinations.ts`, the tokens in `src/app/globals.css`; the
+  destination registry `src/lib/platform/staff-destinations.ts`, the tokens in `src/app/globals.css`; the
   storefront `src/app/s/**` on the picked direction's rows and controls under Harbor's face and
   colour. DiveDay's own marketing pages are out of scope (#1881 owns them) and take the picked
   surface only when it lands

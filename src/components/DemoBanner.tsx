@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL } from "@/components/ui/menu";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 
 /** One role's row, resolved server-side (name is data, the title is translated copy). */
 interface DemoRoleInfo {
@@ -156,8 +156,7 @@ export function DemoBanner({
             </p>
           </div>
 
-          {/* **A popover, anchored to its button** (visual review 2026-10-24,
-              A41): the picker floats over the page rather than opening a band
+          {/* **A popover, anchored to its button**: the picker floats over the page rather than opening a band
               that pushed every page down by a screen of role cards. One row
               per role: its name, the sample person, and Switch; the role in
               force reads "Current" and is not a control. */}

@@ -1,9 +1,12 @@
+import {
+  resolveInterestUnsubscribeToken,
+  unsubscribeAnytimeInterestByToken,
+} from "@/db/bookings/interests";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   optOutPersonFromCourtesyEmailByToken,
   resolveCourtesyEmailUnsubscribeToken,
-} from "@/db/courtesy-email";
-import { resolveInterestUnsubscribeToken, unsubscribeAnytimeInterestByToken } from "@/db/interests";
+} from "@/db/messages/courtesy-email";
 import { resolveBookkeeperStopToken, stopBookkeeperByToken } from "@/features/money/bookkeeper";
 import {
   resolveWeeklyDigestUnsubscribeToken,
@@ -15,12 +18,12 @@ import {
 } from "@/features/safety/shore-alert-tokens";
 
 /**
- * The one resolver behind `/unsubscribe/[token]` (issue #3659).
+ * The one resolver behind `/unsubscribe/[token]`.
  *
  * Five kinds of email carry an unsubscribe link: a last-minute-list
  * interest, a person's courtesy email, a staffer's Monday digest, a shop's
  * shore-alert contact and a shop's bookkeeper. Every one is a row of
- * `capabilities` under its own purpose (issue #3721), and each kind's resolver
+ * `capabilities` under its own purpose, and each kind's resolver
  * reads it through `verifyCapability` with that purpose in the predicate. The
  * page, the confirm action and the RFC 8058 one-click route all ask here, and
  * only here.

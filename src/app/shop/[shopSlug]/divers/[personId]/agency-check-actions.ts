@@ -2,8 +2,8 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
-import { reviewNitroxCertification } from "@/db/nitrox";
-import { reviewCertification, reviewSpecialtyCertification } from "@/db/readiness";
+import { reviewCertification, reviewSpecialtyCertification } from "@/db/boarding/readiness";
+import { reviewNitroxCertification } from "@/db/gear/nitrox";
 import { diveSpecialty } from "@/db/schema";
 import {
   addAgencyListedCards,
@@ -25,11 +25,11 @@ import {
   judgeAgencyPage,
   nameOverride,
   PAGE_TEXT_MAX_LENGTH,
-} from "@/lib/agency-check";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { versionAtLeast } from "@/lib/cert-check-extension";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+} from "@/lib/certifications/agency-check";
+import { versionAtLeast } from "@/lib/certifications/cert-check-extension";
+import { log } from "@/lib/platform/log";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { requireDiverActionContext } from "./action-helpers";
 import type { MarkCertifiedResult } from "./card-actions";
 import { cardForm, cardIdFromForm } from "./card-form";
@@ -69,7 +69,7 @@ export type AgencyCheckResult =
       verdict: "level_unconfirmed" | "limited_card" | "junior_under_15";
       evidence: string;
       /**
-       * Set when the card checked is a nitrox or specialty card (issue #2592):
+       * Set when the card checked is a nitrox or specialty card:
        * "not at this level" is then "not this certification".
        */
       listedCard?: true;
@@ -124,7 +124,7 @@ export async function agencyCheckAction(
   if (!certificationId) return { ok: false, reason: "invalid" };
   const shopId = staff.user.shopId;
   // The table the card is in: the level ladder unless the form names a nitrox
-  // or specialty card (issue #2592). Anything else is a hand-built post.
+  // or specialty card. Anything else is a hand-built post.
   const checkedKind = z
     .enum(["level", "nitrox", "specialty"])
     .safeParse(fields.cardType ?? "level");
@@ -233,7 +233,7 @@ export async function agencyCheckAction(
 }
 
 /**
- * **The agency check of one nitrox or specialty card** (issue #2592): the
+ * **The agency check of one nitrox or specialty card**: the
  * level check's rule on the other two card tables. The card and diver are read
  * again from the database (`listedCardForAgencyCheck`), the page is judged by
  * the closed per-agency wording for this kind (`judgeAgencyListedCard`), and

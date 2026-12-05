@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { incidentReports, shops, tripSightings, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
+import { liveTrip } from "@/db/trips/trips";
 import {
   RECAP_LINE_FEATURE,
   type RecapLog,
@@ -11,8 +11,8 @@ import {
 import { readAssistResult, recordAssistResult } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssist, runAssistOutcome } from "@/features/ai/assists";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { sourceDigest } from "@/lib/assists/shop-translate";
-import { temperatureInUnit, temperatureUnitFor } from "@/lib/temperature-units";
+import { sourceDigest } from "@/lib/ai/assists/shop-translate";
+import { temperatureInUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 
 /**
  * **recap**: the recap's highlight line, drafted from what the crew logged on

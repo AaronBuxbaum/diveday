@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TONE_PANEL_CLASS, TONE_PANEL_IN_OVERLAY_CLASS } from "@/components/ui/card";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/emergency-reference";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { EmergencyReferenceCard } from "./EmergencyReferenceCard";
 
 const copy = {

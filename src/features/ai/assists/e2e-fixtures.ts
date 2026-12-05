@@ -8,9 +8,9 @@ import { RENTAL_NOTE_SYSTEM, rentalNoteFixture } from "@/features/gear/rental-no
 import { SAME_PERSON_SYSTEM, samePersonFixture } from "@/features/people/same-person";
 import { MONDAY_READ_SYSTEM, mondayReadFixture } from "@/features/reports/monday-summary";
 import { SITE_BRIEF_SYSTEM, siteBriefFixture } from "@/features/sites/site-brief";
-import { SHOP_TRANSLATE_SYSTEM, shopTranslateFixture } from "@/lib/assists/shop-translate";
-import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/claude/provider";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { SHOP_TRANSLATE_SYSTEM, shopTranslateFixture } from "@/lib/ai/assists/shop-translate";
+import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FRONT_FIXTURES } from "./front-fixtures";
 
 /**

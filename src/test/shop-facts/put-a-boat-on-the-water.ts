@@ -1,12 +1,12 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { upsertExecutedDive } from "@/db/executed-dives";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { diveSites, people, tripAssignments, tripDives, trips } from "@/db/schema/index";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import { recordTripSighting } from "@/features/sites/trip-sightings";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { seedOperationalTrust } from "./operational-trust";
 import { sendADepartureOut } from "./send-a-departure-out";
 
@@ -33,10 +33,10 @@ export const boatOnTheWaterArgs = z
  * yet; `home` brings it back five hours in, both dives counted complete and
  * logged, for Wrapped up with nothing left to close; `recorded` is `home` with
  * two species seen at dive 1's site and a mask found aboard, for What
- * happened's Seen and Left aboard rows (issue #4811); `unfinished` is home too,
+ * happened's Seen and Left aboard rows; `unfinished` is home too,
  * with dive 2's count missing one person and dive 2 not logged; `skipped` is home
- * with dive 1 counted and logged and dive 2 never begun, for "Dive 2 not made"
- * (issue #4681); `cancelled` is the same departure called off before anyone was
+ * with dive 1 counted and logged and dive 2 never begun, for "Dive 2 not made";
+ * `cancelled` is the same departure called off before anyone was
  * counted.
  */
 export async function putABoatOnTheWater(
@@ -155,7 +155,7 @@ export async function putABoatOnTheWater(
 
 /**
  * Dive 1 planned at the shop's first site, two species tapped there, and one
- * item found aboard (issue #4811).
+ * item found aboard.
  */
 async function recordSeenAndLeftAboard(
   db: AppDb,

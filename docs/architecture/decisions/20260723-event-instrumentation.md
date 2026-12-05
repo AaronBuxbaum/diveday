@@ -17,7 +17,7 @@ inside a user flow if a call isn't defensively wrapped.
 
 ## Decision
 
-One seam, `src/lib/analytics.ts`, mirroring the notification and storage seams:
+One seam, `src/lib/platform/analytics.ts`, mirroring the notification and storage seams:
 
 - **A typed `AnalyticsEvent` union** is the vocabulary. Adding a measurable moment means adding a
   variant here, so the full set is reviewable in one file and every consumer shares the same prop

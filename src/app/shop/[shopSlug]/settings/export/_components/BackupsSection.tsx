@@ -14,7 +14,7 @@ import type {
   listBackupDeliveries,
 } from "@/features/records/backup-export";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatByteSize, formatDateTimeTz } from "@/lib/format";
+import { formatByteSize, formatDateTimeTz } from "@/lib/time/format";
 import { disconnectBackupAction, saveBackupDestinationAction, testBackupAction } from "../actions";
 
 /**
@@ -299,8 +299,7 @@ export function BackupsSection({
                 never had the room: the settings pane is about 610px at 1280,
                 the stamp, run, outcome and size take 544 of it, and Details,
                 a 40-character object key or a failure sentence, broke one
-                syllable per line in what was left ("dive day/ dive day- back
-                up-b lue-…", third review #36). The stack gives it the row.
+                syllable per line in what was left ("dive day/ dive day- back up-b lue-…"). The stack gives it the row.
 
                 Still a table, so each delivery stays a row and each value a
                 cell to assistive tech and to the e2e specs that read them; the

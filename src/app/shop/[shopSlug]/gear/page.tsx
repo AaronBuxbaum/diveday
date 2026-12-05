@@ -15,10 +15,10 @@ import { getGearRegisterPage } from "@/features/gear/gear-register-page";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { AddUnitControl } from "./_components/AddUnitControl";
 import { AddUnitForm } from "./_components/AddUnitForm";
@@ -29,7 +29,7 @@ import { GearSearchForm } from "./_components/GearSearchForm";
 import { RegisterHeaderActions } from "./_components/RegisterHeaderActions";
 import {
   checkOutGearReservationAction,
-  releaseGearReservationFromRegisterAction,
+  releaseGearReservationAction,
   restoreGearItemAction,
   returnGearReservationAction,
 } from "./actions";
@@ -37,7 +37,7 @@ import * as rentOut from "./rentals/_components/RentOutPanel";
 
 /** `?notice=` codes this page redirects back to itself with. Read through
  * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/staff-notices.ts). */
+ * attacker-supplied (src/lib/platform/staff-notices.ts). */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   added: { tone: "success", key: "gear.notice.added" },
   restored: { tone: "success", key: "gear.notice.restored" },
@@ -67,7 +67,7 @@ const ADD_FORM_NOTICES = new Set(["empty-label", "duplicate-label", "invalid-dat
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -364,7 +364,7 @@ export default async function GearRegisterPage({
                 todayLocal={todayLocal}
                 returnAction={returnGearReservationAction}
                 checkOutAction={checkOutGearReservationAction}
-                releaseAction={releaseGearReservationFromRegisterAction}
+                releaseAction={releaseGearReservationAction}
               />
             ) : find && groups.out.length + groups.overdue.length + groups.onWall.total === 0 ? (
               <EmptyState title={t("gear.fleet.noMatch")} className="mt-6" />
@@ -382,7 +382,7 @@ export default async function GearRegisterPage({
                   pageHref={(target) => gearHref({ kind, find, page: target })}
                   returnAction={returnGearReservationAction}
                   checkOutAction={checkOutGearReservationAction}
-                  releaseAction={releaseGearReservationFromRegisterAction}
+                  releaseAction={releaseGearReservationAction}
                 />
               </div>
             )}

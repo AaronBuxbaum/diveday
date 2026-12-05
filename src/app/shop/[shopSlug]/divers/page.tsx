@@ -14,21 +14,21 @@ import { getDiversPage } from "@/features/people/divers-page";
 import { readUndoOffer, UNDO_PARAMS } from "@/features/platform/undo";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { addPanelOpen } from "@/lib/add-panel";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate, formatTime } from "@/lib/format";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
-import type { AboardBlockerKind } from "@/lib/readiness";
-import { rosterLetter, rosterRowFact } from "@/lib/roster-rows";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import type { AboardBlockerKind } from "@/lib/boarding/readiness";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
+import { rosterLetter, rosterRowFact } from "@/lib/people/roster-rows";
+import { addPanelOpen } from "@/lib/platform/add-panel";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { AddDiverPanel, type AddDiverSearch, addDiverCloseHref } from "./_components/AddDiverPanel";
 import { DiverList, type RosterBadge, type RosterRow } from "./_components/DiverList";
 import { RosterOrderLine, rosterHref } from "./_components/RosterOrderLine";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -177,7 +177,7 @@ export default async function DiversPage({
   /**
    * The row's one quiet fact, worded here because this is the only layer that
    * knows both the reader's language and the shop's zone. Which fact a row
-   * gets is `rosterRowFact`'s call (`src/lib/roster-rows.ts`); this only
+   * gets is `rosterRowFact`'s call (`src/lib/people/roster-rows.ts`); this only
    * spells it.
    */
   const factFor = (personId: string, lastDivedAt: Date | null): string | null => {
@@ -194,7 +194,7 @@ export default async function DiversPage({
     if (fact.kind === "imported") return t("divers.list.importedOnly");
     // Where the record came from, dated: "signed up at the counter" this
     // morning is the person standing there, and in March is a returning diver
-    // the shop has still never seated (issue #1236).
+    // the shop has still never seated.
     if (fact.kind === "selfRegistered") {
       return t("divers.list.selfRegistered", {
         date: formatShortDate(fact.at, locale, shop.timezone),

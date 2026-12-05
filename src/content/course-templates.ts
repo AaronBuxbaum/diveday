@@ -1,8 +1,8 @@
 // i18n-exempt-file: shop-editable starter course content, not app UI copy — see CourseContent's doc comment
 
-import { courseTemplateSnapshot } from "@/lib/course-template-sync";
-import type { CourseContent, CourseGalleryPhoto } from "@/lib/courses";
-import type { CertificationLevel } from "@/lib/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
+import type { CourseContent, CourseGalleryPhoto } from "@/lib/training/courses";
 
 /**
  * DiveDay's published course pages: the words a shop starts from, not the words
@@ -21,13 +21,13 @@ import type { CertificationLevel } from "@/lib/readiness";
  * "18 meters (60 feet)".** The prose lands in the shop's own row as free text,
  * and a Florida shop reading feet on every other surface in the app was being
  * told "No deeper than 12 meters" by its own course page. `{depth18}` resolves
- * at render through `resolveCourseContentDepths` (src/lib/courses.ts) into the
+ * at render through `resolveCourseContentDepths` (src/lib/training/courses.ts) into the
  * shop's `shops.depth_unit`, so the same row reads "18 meters" in Cozumel and
  * "60 feet" in Key Largo.
  *
  * The number in the token is metres, but the resolution is a **lookup, not a
  * conversion** — `COURSE_DEPTHS` carries the agency pairs (12/40, 18/60, 21/70,
- * 30/100, 40/130), the same table `DepthCeiling` in src/lib/depth-ceiling.ts
+ * 30/100, 40/130), the same table `DepthCeiling` in src/lib/certifications/depth-ceiling.ts
  * holds, so a page and a roster warning can never quote different limits. A
  * naive conversion would print "59 ft", a number in no dive manual anywhere.
  * `{depth30n}` is the bare number for a range: "to {depth30n}–{depth40}".
@@ -64,7 +64,7 @@ export type CourseTemplate = {
    * Only the courses whose card *is* a rung of DiveDay's ladder. SSI's
    * Advanced Adventurer and SDI's Advanced Adventure Diver are the Advanced
    * rung here because they are everywhere else: the importer maps the card to
-   * `advanced_open_water` (`src/lib/import.ts`), the SSI page quotes its 30 m
+   * `advanced_open_water` (`src/lib/records/import/`), the SSI page quotes its 30 m
    * limit, and the SDI continuing-education templates name it as their
    * Advanced prerequisite.
    *

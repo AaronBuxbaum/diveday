@@ -3,7 +3,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { BADGE_LOGOS, type BadgeLogo } from "@/features/public-site/badge-logos";
 import { brandBadgeLabel } from "@/i18n/brand-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { BrandBadgeCode } from "@/lib/brand";
+import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
 
 /**
  * The badge wall (Harbor — ADR 20260901-diveday-reimagined, decision 2): the
@@ -26,8 +26,8 @@ export function BadgeWall({
   t: DiverTranslator;
   className?: string;
   /**
-   * The most pills a phone shows before a quiet "N more" opens the rest
-   * (#4933). The welcome band sets it so its two doors stay on the first
+   * The most pills a phone shows before a quiet "N more" opens the rest.
+   * The welcome band sets it so its two doors stay on the first
    * screen; from `sm` up every pill shows as before. The year counts as a pill.
    */
   phoneLimit?: number;

@@ -30,12 +30,12 @@ function component(file: string): string {
 
 /**
  * The signing form's two acts, which moved out of the page into the route's
- * `signing.ts`: shared by the waiver link and the diver's thread (issue #2743).
+ * `signing.ts`: shared by the waiver link and the diver's thread.
  */
 const ACTIONS = component("signing.ts");
 /** The form both doors draw (`waiverSigningForm`). */
 const FORM = component("WaiverSigningForm.tsx");
-/** The thread's own door onto the same form (issue #2743). */
+/** The thread's own door onto the same form. */
 const THREAD = routeSource(`${import.meta.dirname}/../../ready/[token]/waiver`, "page.tsx");
 const RELEASE = component("WaiverRelease.tsx");
 const COMPLETED = component("WaiverCompleted.tsx");
@@ -58,7 +58,7 @@ describe("the waiver's pacing", () => {
 /**
  * **The emergency contact's two boxes move together** — the one rule on this
  * page that no markup can express, so what is asserted here is that the page
- * reads it (`readEmergencyContact`, whose docblock in `src/lib/contact.ts` is
+ * reads it (`readEmergencyContact`, whose docblock in `src/lib/messages/contact.ts` is
  * where the rule and the hazard behind it are written out) on both submits and
  * refuses where the diver can see it.
  */
@@ -94,7 +94,7 @@ describe("what this slice was forbidden to touch", () => {
 
   it("leaves the signature and medical semantics where it found them", () => {
     // `readFormMedicalAnswers` is the `FormData` adapter over
-    // `readMedicalAnswers`, which moved to src/lib/medical.ts in issue #1135 —
+    // `readMedicalAnswers`, which moved to src/lib/waivers/medical.ts in issue #1135 —
     // it is the one function deciding what enters a signed medical record, it
     // is written by three callers that have to agree, and it had no test at all
     // while it was a private helper in this file. What this line guards is
@@ -114,7 +114,7 @@ describe("what this slice was forbidden to touch", () => {
 });
 
 /**
- * **A held seat's link names nobody** (issue #2125). The signer hint is the
+ * **A held seat's link names nobody**. The signer hint is the
  * matched person's full name and the guardian section says whether they are a
  * minor, so no key reaches a held seat's release and the thread redirects
  * before either is read.
@@ -134,15 +134,15 @@ describe("a held seat's release", () => {
 });
 
 /**
- * **A refused submit records nothing about the person** (security review of
- * issue #2125). The diver's own language is first-hand evidence only once the
+ * **A refused submit records nothing about the person**. The diver's own language is first-hand
+ * evidence only once the
  * writer accepted the form; recorded before it, a held or dead link wrote a
  * locale onto the matched person's record. The held branch returns before any
  * form renders, so the page keeps no held-seat branches of its own.
  */
 describe("the diver's own locale", () => {
   it("is recorded only after the draft or the signature is taken", () => {
-    // Both draft saves (Save and finish later, and each step's, issue #3985) go through one core.
+    // Both draft saves (Save and finish later, and each step's) go through one core.
     const draft = ACTIONS.slice(ACTIONS.indexOf("async function recordDraftFrom"));
     expect(draft.indexOf('if (!savedDraft) return { status: "unavailable" };')).toBeGreaterThan(-1);
     expect(draft.indexOf("recordDiverOwnLocale(")).toBeGreaterThan(

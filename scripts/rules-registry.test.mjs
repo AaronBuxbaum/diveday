@@ -17,7 +17,7 @@ describe("the rules registry", () => {
   it("holds every guard and every rule test", async () => {
     const rows = await rulesRegistry();
     expect(rows.filter((row) => row.kind === "guard")).toHaveLength(GUARDS.length);
-    expect(rows.some((row) => row.holder === "src/lib/cookie-scope.test.ts")).toBe(true);
+    expect(rows.some((row) => row.holder === "src/lib/accounts/cookie-scope.test.ts")).toBe(true);
   });
 
   it("reads the first sentence of a header past a shebang and the imports", () => {

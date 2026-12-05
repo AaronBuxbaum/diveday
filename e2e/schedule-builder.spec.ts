@@ -236,7 +236,7 @@ test.describe("schedule builder", () => {
    * for every booked seat; the board says how many it is telling, with Undo,
    * and after Undo it says the divers still have the old time and offers to
    * tell them. Undone before it drains, so nothing is sent from here; the send
-   * itself is `src/db/trip-rescheduled.test.ts`.
+   * itself is `src/db/trips/trip-rescheduled.test.ts`.
    */
   test("moving a booked departure holds a notice to its divers, with Undo", async ({ page }) => {
     test.setTimeout(30_000);
@@ -765,7 +765,7 @@ test.describe("schedule builder", () => {
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     // `?week=` takes any date inside the week and normalises it to that
-    // week's Monday (src/lib/week-board.ts), so the departure's own day is a
+    // week's Monday (src/lib/crew-and-boats/week-board.ts), so the departure's own day is a
     // valid address for the week it sails in — no paging, no guessing.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BOARD}?week=${addDay}`);

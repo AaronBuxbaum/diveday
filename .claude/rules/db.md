@@ -33,25 +33,25 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   copy fails to compile (ADR 20260813-marine-life-is-diveday-copy).
 - **Date interests** (`interests`, `scope = 'date'`): a row names a course or an interest
   (`interests_scope_columns`) and never creates a person (H-20260724-one-person-per-email).
-- **Integrations** are sealed by `src/lib/secret-box.ts`; OAuth state is single-use and bound to
+- **Integrations** are sealed by `src/lib/platform/secret-box.ts`; OAuth state is single-use and bound to
   shop and person.
 
 ## Two kinds of module
 
-- **A table module** (`src/db/<table>.ts`) holds a table's rows and the transitions on them, named
+- **A table module** (`src/db/<area>/<table>.ts`; the areas are the feature areas, ADR 20261121-feature-areas) holds a table's rows and the transitions on them, named
   by the transition (`record`, `mark`, `issue`, `claim`, `release`, `consume`, `restore`,
   `cancel`, `edit`), never `update` or `save` (`check-architecture.mjs` rule 7).
-- **A surface reader** (`src/db/<surface>.ts`, e.g. `recap.ts`; Today's are in `src/features/day/today`) answers one page's
+- **A surface reader** (`src/db/<area>/<surface>.ts`; Today's are in `src/features/day/today`) answers one page's
   question in one call. Every staff `page.tsx` reads through `requireShopSurface` plus exactly one
   `@/db/*` module, its reader; permissions and constants the page needs come back from it
   (`check-architecture.mjs` rule 6). The trip page's readers (`trip-page.ts`, over `trip-overview.ts` and
-  `trip-guests.ts`; `trip-prep.ts`) are not in the `@/db/trips` barrel, which holds only the departure aggregate. It detects nothing of its own (a rule lives in `src/lib`, once) and returns
+  `trip-guests.ts`; `trip-prep.ts`) are not in the `@/db/trips/trips` barrel, which holds only the departure aggregate. It detects nothing of its own (a rule lives in `src/lib`, once) and returns
   codes and data, not a sentence: `src/db` may not value-import `@/i18n/messages` or
   `@/i18n/staff-messages`, and `src/lib` may not value-import `drizzle-orm` (`scripts/check-architecture.mjs`
   seams; files that still do are banked in `scripts/ratchets.json`, and a new one fails). An outbound
-  message's words live in its renderer under `src/lib/notifications/` (`waiver-text.ts`,
+  message's words live in its renderer under `src/lib/messages/notifications/` (`waiver-text.ts`,
   `staff-push.ts`, …); the db sender passes the recipient's locale and the facts. A
-  page that needs a rule from Today's queue takes the small file below it (`src/lib/today-kinds.ts`,
+  page that needs a rule from Today's queue takes the small file below it (`src/lib/day/today-kinds.ts`,
   `today-urgency.ts`, `roll-call-gaps.ts`), not the queue, which no `src/db` module may import.
 
 ## Rules
@@ -81,13 +81,13 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
-- **A column that references `people` gets one row in `src/db/person-columns.ts`**: its kind, what a
+- **A column that references `people` gets one row in `src/db/people/person-columns.ts`**: its kind, what a
   merge does with it, what an erasure does (`erase`; an `actor` defaults to `keep`), and whether a
   diver's own export reads it as theirs by person id (`export`: `own` or `withheld` with a reason;
   a `subject` states it, a withheld `crew` row says why; reads by booking id are outside it). A plain `delete` needs no statement in `anonymize.ts`: the registry runs it.
   `person-columns.test.ts` fails with the column's name until it has a row,
   `erasure-registry.test.ts` until its fate matches the sweep it names, and
-  `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724). **A person is minted only by `createPerson`** (`src/db/people.ts`), which writes
+  `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724). **A person is minted only by `createPerson`** (`src/db/people/people.ts`), which writes
   `people.origin` and the roles: person-door guard (`scripts/check-person-door.mjs`, issue #2726).
   **A reader of `bookings.status` says `seatHeld` or `seatNotCancelled`**, never a hand-typed
   `ne(..., "cancelled")`: seat-status guard (`scripts/check-seat-status.mjs`, issue #2758).

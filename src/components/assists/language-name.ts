@@ -1,4 +1,4 @@
-import { cachedDisplayNames } from "@/lib/intl-cache";
+import { cachedDisplayNames } from "@/lib/time/intl-cache";
 
 /**
  * A language code ("de") in the reader's own words ("German", "alemán"), for

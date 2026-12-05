@@ -5,9 +5,9 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { scopedId } from "@/lib/element-id";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
-import { hasNonDivers } from "@/lib/participant-types";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import { hasNonDivers } from "@/lib/bookings/participant-types";
+import { scopedId } from "@/lib/trips/element-id";
 import { HeadCount } from "./HeadCount";
 import { PanelHeight } from "./PanelHeight";
 
@@ -60,7 +60,7 @@ export function SummaryPanel({
   /**
    * "Not boarded" is the dock's word for *never left*; after a dive the same
    * number means "not back aboard" (DOM-H3, `isNotBackAboard` in
-   * src/lib/manifests.ts). The page resolves which checkpoint this is — the
+   * src/lib/boarding/manifests.ts). The page resolves which checkpoint this is — the
    * count row and the blocked sentence both follow it, so no surface can put a
    * dock word beside a diver who is unaccounted for in the water.
    */
@@ -70,7 +70,7 @@ export function SummaryPanel({
   summary: TripManifest["summary"];
   /**
    * A count of split *teams*, not of rows wearing an alert (`splitBuddyTeamIds`,
-   * src/lib/manifests.ts) — the page derives it, this only says it.
+   * src/lib/boarding/manifests.ts) — the page derives it, this only says it.
    */
   separatedTeams: number;
   /**
@@ -93,13 +93,13 @@ export function SummaryPanel({
   notBackAboardCrew: ReadonlyArray<{ id: string; fullName: string }>;
   /**
    * The blocked divers the head count speaks of (`blockedAtDock` in
-   * src/lib/manifests.ts): still to decide about, and marked aboard anyway.
+   * src/lib/boarding/manifests.ts): still to decide about, and marked aboard anyway.
    * Read at the departure checkpoint only.
    */
   blockedAtDock?: { undecided: number; aboard: number };
   /**
    * Passengers counted aboard past the boat's certificate
-   * (`passengersAboveCertificateAboard`, src/lib/boat-safety.ts), or null. The
+   * (`passengersAboveCertificateAboard`, src/lib/safety/boat-safety.ts), or null. The
    * head count wears it; the seats line below stands down while it does,
    * because the certificate is the lower of the two numbers and the graver.
    */
@@ -279,8 +279,8 @@ export function SummaryPanel({
               every `not_boarded` result, and the glass is everyone still
               expected aboard. One expression serves both.
 
-              **And a seat the desk released is not a body to expect** (#1209,
-              dive-domain review 20260911). A diver marked not here has had
+              **And a seat the desk released is not a body to expect** (dive-domain review
+              * 20260911). A diver marked not here has had
               their seat put back on sale, quite possibly to somebody already
               standing at the rail, so counting them in the denominator asks
               the crew for a head that the shop has told is not coming. They
@@ -387,7 +387,7 @@ export function SummaryPanel({
         {/* **More passengers aboard than this trip allows.** Nothing on the
             boarding path refuses — a crew member tapping Boarded on a diver
             the desk wrote off as not here takes that seat back rather than
-            being told no (`reclaimReleasedSeat`, src/db/manifests/) — so
+            being told no (`reclaimReleasedSeat`, src/db/boarding/manifests/) — so
             this line is the whole of how the consequence reaches anybody. It
             is pinned with the other danger lines for the same reason they are:
             a captain scrolling the roster must not be able to push it off the

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listDateInterestsByIds } from "@/db/bookings/interest-dates";
+import { setDateInterestOutcome } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { listDateInterestsByIds } from "@/db/interest-dates";
-import { setDateInterestOutcome } from "@/db/interests";
 import { interestReplies, interests, shops } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -331,7 +331,7 @@ describe("sendInterestReply", () => {
   });
 
   /**
-   * **Reopen does not re-arm a lead without end** (security review of #2555):
+   * **Reopen does not re-arm a lead without end**:
    * reply, Reopen, reply again is refused past the cap in a day, whether the
    * attempts went or not, before the request is claimed or a provider reached.
    */

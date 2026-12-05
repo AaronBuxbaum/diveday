@@ -1,14 +1,14 @@
 import { and, asc, eq, gte, inArray, min, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, trips, type WaiverRecord, waiverRecords, waiverTemplates } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { seatNotCancelled } from "@/db/trips-queries";
-import { nowMs } from "@/lib/clock";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { nowMs } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
+} from "@/lib/waivers/waiver-integrity";
 import { at, withinDeskHours } from "./clock";
 
 /**
@@ -26,7 +26,7 @@ import { at, withinDeskHours } from "./clock";
  *     which is days or weeks before they dive.
  *  2. **Nothing was sealed.** `completeWaiver` and `recordInPersonWaiver` both
  *     seal a record the moment they write it (an HMAC over the immutable signed
- *     metadata — src/lib/waiver-integrity.ts), so a live shop's recent evidence
+ *     metadata — src/lib/waivers/waiver-integrity.ts), so a live shop's recent evidence
  *     verifies. A seeded record never went through either, so *every* row read
  *     "Can’t be checked for changes" and the integrity column had exactly one value.
  *
@@ -97,7 +97,7 @@ export function signedAtFor(index: number): Date {
 const SIGNING_LEAD_MS = 45 * 60_000;
 
 /**
- * **A release is signed before the boat it covers sails** (issue #2698). The
+ * **A release is signed before the boat it covers sails**. The
  * spread above knows nothing of departures, so a release it lays "35 minutes
  * ago" reads, on a boat that left at dawn, as signed hours after boarding, and
  * the departure log is the record an insurer reads. A signature later than the
@@ -243,7 +243,7 @@ export async function seedWaiverEvidence(db: DbExecutor, shopId: string): Promis
       integrityHash: hash,
       integrityVersion: hash ? WAIVER_INTEGRITY_VERSION_SIGNED : null,
     };
-    // Checked when it was sealed, as `completeWaiver` stamps it (issue #2562).
+    // Checked when it was sealed, as `completeWaiver` stamps it.
     const checkedAt = resealed.completedAt ?? resealed.signedAt ?? resealed.createdAt;
     updates.push({
       id: record.id,

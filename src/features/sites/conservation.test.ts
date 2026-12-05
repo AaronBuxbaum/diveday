@@ -10,8 +10,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { createTrip } from "@/db/trips/trips";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripConservationPanel,

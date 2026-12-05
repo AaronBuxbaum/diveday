@@ -1,10 +1,10 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents, tripAssignments, trips, userAccounts, waiverRecords } from "@/db/schema";
-import { completeWaiver } from "@/db/waivers-completion";
-import { issueWaiverRequest } from "@/db/waivers-requests";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -35,8 +35,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 // The real writer, wrapped so one test can make the trail refuse the line.
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 vi.mock("@/features/accounts/session", async () =>
@@ -44,7 +44,7 @@ vi.mock("@/features/accounts/session", async () =>
 );
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDiverActivity } = await import("@/db/operations");
+const { recordDiverActivity } = await import("@/db/platform/operations");
 const { emergencyShowSeatMedicalAlertAction, showSeatMedicalAlertAction } = await import(
   "./medical-alert-action"
 );
@@ -54,7 +54,7 @@ const waiverContext = waiverContextFor(ctx);
 const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 
 /**
- * **Opening a medical alert on the manifest** (issue #2960): the owner, a
+ * **Opening a medical alert on the manifest**: the owner, a
  * manager, or this departure's crew; each read on the diver's trail first.
  */
 async function alerted() {
@@ -214,7 +214,7 @@ describe("showSeatMedicalAlertAction", () => {
 });
 
 /**
- * **"Emergency: show the alert"** (issue #2990): a staffer the crew rule
+ * **"Emergency: show the alert"**: a staffer the crew rule
  * refuses, on the day only, every confirm on the diver's trail.
  */
 describe("emergencyShowSeatMedicalAlertAction", () => {

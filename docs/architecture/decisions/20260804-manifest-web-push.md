@@ -42,7 +42,7 @@ subscribe.
      `last_pushed_at` rather than in process memory (which does not survive a serverless invocation).
      A burst of roll-call writes collapses into one notification.
    - **Only around departure.** A subscription is only pushed while its trip is within the departure
-     window, read from the live trip row at send time (`pushIsLive`, `src/lib/departure-clock.ts`) so a trip that moves
+     window, read from the live trip row at send time (`pushIsLive`, `src/lib/trips/departure-clock.ts`) so a trip that moves
      takes its window with it.
 3. **The service worker writes the device copy.** On `push` it refreshes any live client *and*, when
    no visible page will do it, saves the snapshot itself through the real store before showing the
@@ -59,7 +59,7 @@ subscribe.
 This is the sharpest constraint and the least obvious, so it is recorded rather than left to be
 rediscovered.
 
-`src/lib/offline-manifest-store.ts` encrypts every snapshot under a **non-extractable AES-GCM
+`src/lib/boarding/offline-manifest-store.ts` encrypts every snapshot under a **non-extractable AES-GCM
 `CryptoKey` held in IndexedDB**. A service worker shares the origin, so it *could* fetch that key and
 use it — the mechanism is not the obstacle. The obstacle is that `public/manifest-sw.js` is a static
 file outside the Next.js build and cannot import the store module. Writing snapshots from the worker
@@ -148,7 +148,7 @@ problem; unflushed roll-call events are *the record of who came back aboard* sit
 Background Sync is the API built for exactly this: register a tag when a write fails offline, and the
 browser fires `sync` when connectivity returns, page or no page.
 
-This is now fixed, by the same build change. `requestBackgroundFlush()` (`src/lib/background-flush.ts`)
+This is now fixed, by the same build change. `requestBackgroundFlush()` (`src/lib/boarding/background-flush.ts`)
 registers a tag whenever a reconcile is offline or fails, and the worker's `sync` handler drains every
 saved trip through the real `syncOfflineManifest` when connectivity returns — with no page open. A
 partial failure rethrows, which is what asks the browser to retry the tag rather than treating an
@@ -232,7 +232,7 @@ is the ADR's own "silent refresh" row and stops the device doing roll call from 
    trip with no row. Enabling a second departure reuses the browser subscription and adds a row;
    disabling one only tears that subscription down once no other trip still needs it.
 2. **`trip_starts_at` is gone.** The window is computed from the live trip row at send time
-   (`pushIsLive`, `src/lib/departure-clock.ts`), so a departure that moves takes its window with it. The column and its
+   (`pushIsLive`, `src/lib/trips/departure-clock.ts`), so a departure that moves takes its window with it. The column and its
    index were dropped rather than kept as a stale-looking authority.
 3. **Multi-day trips are covered for their whole run.** The window closes on the later of the trip's
    own end and its last scheduled day, not on a fixed offset from the start.

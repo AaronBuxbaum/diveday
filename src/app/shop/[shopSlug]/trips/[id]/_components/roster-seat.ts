@@ -2,19 +2,19 @@ import type { PaymentMarkFacts } from "@/features/money/payment-marks";
 import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
-import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/age";
-import { checkDrysuitCard } from "@/lib/drysuit-card";
-import { depthAdvisoryIn } from "@/lib/findings";
-import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/format";
-import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/guardian";
-import { heldSeatBlockers } from "@/lib/identity-match";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { flaggedMedicalPrompts } from "@/lib/medical";
+import { depthAdvisoryIn } from "@/lib/boarding/findings";
 import {
   isCapturedPaymentStatus,
   type PaymentStatusValue,
   paymentSourceLine,
-} from "@/lib/payment-source";
+} from "@/lib/money/payment-source";
+import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
+import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/people/guardian";
+import { heldSeatBlockers } from "@/lib/people/identity-match";
+import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
+import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
 import type { RosterRowContext } from "./RosterRow";
 import { rosterSeatWaiver, seatMoveForRow } from "./roster-model";
 import type { RosterEntry } from "./types";
@@ -247,7 +247,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     paymentMarkRetry,
   );
   // Party payment is offered on the lead while two or more seats owe and
-  // none was paid online; the server refuses those payments too (#2605).
+  // none was paid online; the server refuses those payments too.
   const partySeats = rows.roster.filter(
     (entry) => entry.booking.id === booking.id || entry.booking.partyLeadBookingId === booking.id,
   );
@@ -301,10 +301,10 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     Boolean(booking.identityUnconfirmedAt) ||
     Boolean(readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
   /**
-   * **The flag gates disclosure as well as boarding** (security review
-   * 2026-09-11). This seat attached itself to an existing person on a guess
-   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email,
-   * issue #1556) — and everything the roster knows
+   * **The flag gates disclosure as well as boarding**. This seat attached itself to an existing
+   * person on a guess
+   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email) — and
+   * everything the roster knows
    * about that person is then a fact about *somebody*, not provably about
    * whoever is standing at the counter. Until a staffer confirms it, one
    * mis-tap would otherwise print a real diver's flagged medical answers,
@@ -334,21 +334,21 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // every diver who has never been asked (H-20260730-minimum-age-gate-data).
   const dateOfBirth = person.dateOfBirth;
   // With no date, the age the booker typed beside "Under 18" stands in, so the
-  // crew reads "Minor · age 12" before the dock (issue #4897).
+  // crew reads "Minor · age 12" before the dock.
   const age = !showsPersonDetail
     ? null
     : dateOfBirth
       ? ageOnDate(dateOfBirth, tripDate)
       : (booking.declaredAge ?? null);
   // The booker's "Under 18" on this seat stands in for a date the shop does
-  // not hold, for the badge and the co-signature alike (decision 2026-10-13).
+  // not hold, for the badge and the co-signature alike.
   const minorDeclared = Boolean(booking.minorDeclaredAt);
   const minor =
     showsPersonDetail && (dateOfBirth ? isMinorOnDate(dateOfBirth, tripDate) : minorDeclared);
   const requiresGuardian = guardianSignatureRequired(dateOfBirth, signedToday, minorDeclared);
   const birthday = showsPersonDetail ? birthdayCallout(dateOfBirth, tripDate) : null;
   const hasEmergencyContact = Boolean(person.emergencyContactName && person.emergencyContactPhone);
-  // An advisory, never a gate (`src/lib/findings.ts`): an instructor may plan around a deep site.
+  // An advisory, never a gate (`src/lib/boarding/findings.ts`): an instructor may plan around a deep site.
   // Withheld on a held seat, as everything measured against the matched person is.
   const depth = showsPersonDetail ? depthAdvisoryIn(seatRow?.advisories) : undefined;
   const notes = notesByBooking.get(booking.id) ?? [];
@@ -382,7 +382,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
   const arrivalBelow =
     arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
-  // The charter seats sold only on this course seat (issue #2058), said in
+  // The charter seats sold only on this course seat, said in
   // its Remove confirm and its move: those seats stay booked, and still need
   // the card to board.
   const carried = dependentCharters?.get(booking.id) ?? [];

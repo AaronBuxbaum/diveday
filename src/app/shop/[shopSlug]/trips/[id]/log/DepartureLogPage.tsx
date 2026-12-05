@@ -12,11 +12,11 @@ import { getTripLogPage } from "@/features/safety/incident-export";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatEvidenceDateTimeTz } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import type { RollCallCheckpoint } from "@/lib/manifests";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { formatEvidenceDateTimeTz } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { sheetAttribution } from "../../../print/_components/ShopSheet";
 import { DeparturePaperIdentity, formatPaperDateTime } from "../_components/DeparturePaperIdentity";
@@ -172,7 +172,7 @@ export async function DepartureLogPage({
             <li key={diver.bookingId} className="break-inside-avoid px-5 py-3">
               <p className="font-semibold">{diver.fullName}</p>
               {/* A held seat's release and cards would be the matched
-                  person's (issue #2128): one sentence, never "not sent" or
+                  person's: one sentence, never "not sent" or
                   "no cards", which would be wrong facts on this document. */}
               {diver.identityWithheld || !diver.waiver ? (
                 <p className="mt-1 text-sm text-muted">{t("incidentExport.identityWithheld")}</p>

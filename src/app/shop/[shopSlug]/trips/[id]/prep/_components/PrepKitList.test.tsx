@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import { diveRecencyText } from "@/i18n/readiness-labels";
-import type { PrepGrouping } from "@/lib/dive-prep";
+import type { PrepGrouping } from "@/lib/trips/dive-prep";
 import { PrepKitList } from "./PrepKitList";
 import { KIT_PHONE_ROW_CLASS } from "./prep-lines";
 import {
@@ -59,8 +59,8 @@ describe("snorkel vests", () => {
  * measured wrong; the probe re-measures the pixels.
  */
 /**
- * **The tab says what is short on the piece, not in a sentence about the list**
- * (UX review 2026-10-10, item 26). Grace rents weights and gave no weight:
+ * **The tab says what is short on the piece, not in a sentence about the list**.
+ * Grace rents weights and gave no weight:
  * her weights line carries "Size missing" in the warning ink, by item and by
  * diver.
  */

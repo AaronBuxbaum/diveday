@@ -1,9 +1,9 @@
 // i18n-exempt-file: the facts a reply draft quotes are written for Claude, never shown on a page
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { personThread } from "@/db/inbound-messages";
+import { personThread } from "@/db/messages/inbound-messages";
 import { inboundMessages, shops } from "@/db/schema/index";
-import { offsetUpcomingTripsWithCounts } from "@/db/trips";
+import { offsetUpcomingTripsWithCounts } from "@/db/trips/trips";
 import {
   type AssistOptions,
   assistsAvailable,
@@ -21,16 +21,16 @@ import {
   replyTranslationCall,
   storedTriage,
   type ThreadLine,
-} from "@/lib/assists/inbox";
-import { nowDate } from "@/lib/clock";
-import { deskTimeValue } from "@/lib/desk-hours";
-import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/format";
-import { log } from "@/lib/log";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips";
+} from "@/lib/ai/assists/inbox";
+import { deskTimeValue } from "@/lib/messages/desk-hours";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyCents, formatShortDate, formatTime } from "@/lib/time/format";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 
 /**
  * **The inbox assists, run against the database** (ADR 20261018-claude-assists).
- * The prompts are `src/lib/assists/inbox.ts`; this module reads what they
+ * The prompts are `src/lib/ai/assists/inbox.ts`; this module reads what they
  * need inside the caller's shop, runs them through `runAssist`, and stores
  * what is worth keeping. Every function answers null or does nothing when the
  * shop's assists are dark, so each caller reads exactly as it did without

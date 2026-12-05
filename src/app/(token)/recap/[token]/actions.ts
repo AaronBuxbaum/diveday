@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocaleForBooking } from "@/db/people";
-import { openRecapLink } from "@/db/recap-links";
-import { getTipCurrencyForBooking, startTipCheckout, tipBoundsCents } from "@/db/tips";
+import { getTipCurrencyForBooking, startTipCheckout, tipBoundsCents } from "@/db/money/tips";
+import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import {
   isRecapOpen,
   parseRecapPulseCategories,
@@ -17,19 +17,19 @@ import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { diverTranslator } from "@/i18n/messages";
 import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
-import { readTypedMoney } from "@/lib/forgiving-fields";
-import { majorToMinor } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { parseReviewRating } from "@/lib/reviews";
+import { parseReviewRating } from "@/lib/after-the-dive/reviews";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { majorToMinor } from "@/lib/money/money";
+import { readTypedMoney } from "@/lib/people/forgiving-fields";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { uploadRecapPhotos } from "./photo-upload";
 
 /** A review: the rating is narrowed by `parseReviewRating`, the comment by the writer. */
 const reviewForm = z.object({
   rating: z.string().optional(),
   comment: z.string().default(""),
-  // The optional thanks to one crew member (loop 5, row 6): a menu choice, never a person id (#3912).
+  // The optional thanks to one crew member: a menu choice, never a person id.
   crewThanksChoice: z.string().default(""),
   crewThanks: z.string().default(""),
 });
@@ -58,8 +58,8 @@ export async function uploadRecapPhotoAction(token: string, formData: FormData) 
 }
 
 /**
- * **A diver takes a photo they shared back from the boat** (issue #2806; ADR
- * 20261016-shared-boat-photos, Consequences). The photo stays on their own
+ * **A diver takes a photo they shared back from the boat** (ADR 20261016-shared-boat-photos,
+ * Consequences). The photo stays on their own
  * recap and leaves every other seat's.
  *
  * The signed recap token is the only credential and names the booking; the
@@ -238,8 +238,7 @@ export async function submitReviewAction(token: string, formData: FormData) {
 }
 
 /**
- * **A diver tells the shop, and only the shop, what to fix** (D40, issue
- * #1200).
+ * **A diver tells the shop, and only the shop, what to fix**.
  *
  * Same authorization shape as the review above and for the same reasons: the
  * signed recap token is the only credential, it resolves to a booking, and

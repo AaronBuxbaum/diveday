@@ -20,10 +20,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/shops", () => ({ getShopBySlug: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { getShopBySlug } = await import("@/db/shops");
+const { getShopBySlug } = await import("@/db/shop-setup/shops");
 const shopDoor = await import("./shop/route");
 const { knownFactNames, resolveFacts } = await import("@/test/shop-facts/index");
 
@@ -36,7 +36,7 @@ type SeedRoute = {
    * time. A row used to carry its own `handler:`, and nothing tied the two
    * together: `slug: "seed-arrival-code", handler: seedRecapPulse.POST` would have gone
    * green while `seed-arrival-code` was never called, and `check:e2e-fixtures` reads
-   * the slug, so the guard would have agreed (`security-reviewer`, 2026-09-13).
+   * the slug, so the guard would have agreed.
    */
   slug: string;
   /** Optional query for routes whose post-guard path requires a named fixture. */
@@ -320,7 +320,7 @@ describe("POST /api/test/shop — the caller-supplied slug", () => {
 });
 
 /**
- * **One demo-fixture gate, one refusal** (issue #2751). Every fact, and every
+ * **One demo-fixture gate, one refusal**. Every fact, and every
  * route that reads a shop, reaches it through `requireDemoTenant`
  * (`src/features/platform/e2e-test-routes/rules.ts`; `check:e2e-fixtures` refuses one that does
  * not): past the bearer guard, a real shop and a missing one get the same

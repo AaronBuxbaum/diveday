@@ -22,8 +22,8 @@ import {
   recordAssistResult,
 } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssistOutcome } from "@/features/ai/assists";
-import { sourceDigest } from "@/lib/assists/shop-translate";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { sourceDigest } from "@/lib/ai/assists/shop-translate";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * The review assists' reads and writes (`src/features/after-the-dive/review-flags.ts`,

@@ -1,19 +1,18 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { createPerson, findOrCreatePerson } from "@/db/people";
-import { storedPhone } from "@/db/person-phone";
-import { recordRentalFit } from "@/db/rental-fit";
+import { recordRentalFit } from "@/db/gear/rental-fit";
+import { createPerson, findOrCreatePerson } from "@/db/people/people";
+import { storedPhone } from "@/db/people/person-phone";
 import { people } from "@/db/schema/index";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
-import { issueAndDeliverPersonWaiver } from "@/db/waiver-issue";
-import { nowDate } from "@/lib/clock";
-import type { CourtesyProviders } from "@/lib/notifications/courtesy";
-import { NOTHING_RENTED } from "@/lib/rentals";
-import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/self-registration";
+import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
+import { NOTHING_RENTED } from "@/lib/gear/rentals";
+import type { CourtesyProviders } from "@/lib/messages/notifications";
+import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/people/self-registration";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **A diver puts themselves on the shop's file, before any booking exists**
- * (issue #1236).
+ * **A diver puts themselves on the shop's file, before any booking exists**.
  *
  * The counter's QR, and the one write behind it. Everything it does, a staff
  * member could already do from `/shop/**`; what is new is that the *diver* does
@@ -30,7 +29,7 @@ import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/self-registrat
  * somebody's health.
  *
  * So the shop learns all of it, on its own surfaces, and the visitor is told
- * only that the shop has their details. `src/lib/self-registration.ts` states
+ * only that the shop has their details. `src/lib/people/self-registration.ts` states
  * the rule; this is where it is kept.
  *
  * ### Nothing here is evidence
@@ -152,7 +151,7 @@ export async function registerDiverAtShop(
   // refreshed so it still read as freshly stated. The boat's packing list then
   // drops that diver's BCD, regulator, wetsuit and weights, and they find out
   // at the dock. Staff need `canOverrideGearRequest` to rewrite a diver's fit;
-  // an anonymous form must not be able to at all (`security-reviewer`, #1236).
+  // an anonymous form must not be able to at all.
   //
   // A returning diver correcting their sizes does it the way they already
   // could: the shop's own record, or the counter.
@@ -185,7 +184,7 @@ export async function registerDiverAtShop(
  * which is sign-once working). On the request path that difference is a
  * measurable person-enumeration oracle — the one thing this whole module is
  * shaped to deny — so both submissions return on the same work and the mail
- * leaves afterwards (`security-reviewer`, #1236).
+ * leaves afterwards.
  *
  * **The link goes to the diver, not to the screen**, for the same reason:
  * handing the visitor straight into their own waiver page would be the nicest
@@ -223,8 +222,8 @@ export async function deliverSelfRegistrationWaiver(
 }
 
 /**
- * **The form promises the release to whichever contact the diver gave**
- * (issue #2092). Email stays the default whenever there is one, which covers
+ * **The form promises the release to whichever contact the diver gave**.
+ * Email stays the default whenever there is one, which covers
  * every matched returning diver (matching is by email). A phone-only diver is
  * always a fresh row (`createPhoneOnlyPerson`), so the number texted is the one
  * this visitor typed and never somebody else's.

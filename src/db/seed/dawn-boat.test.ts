@@ -14,15 +14,15 @@ import {
   trips,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { seededShopContext } from "@/test/db";
 import { seedDawnBuddyTeams } from "./buddy-teams";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 
 /**
- * **The finished dawn boat reads as a crew that did its job** (UX review
- * 2026-10-13, item 40). Its departure log, "Ready to print if authorities or
+ * **The finished dawn boat reads as a crew that did its job**. Its departure log, "Ready to print
+ * if authorities or
  * insurers ever ask", printed five "Not checked", every crew checkpoint
  * "Awaiting roll call", no dive record, and a diver aboard with a card nobody
  * had reviewed, beside a Today card saying everyone was home.

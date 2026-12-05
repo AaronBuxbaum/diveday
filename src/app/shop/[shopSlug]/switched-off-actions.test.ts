@@ -13,12 +13,12 @@ import {
   tripSightings,
   workOrders,
 } from "@/db/schema";
-import { getShopById } from "@/db/shops";
-import { createTrip } from "@/db/trips";
+import { getShopById } from "@/db/shop-setup/shops";
+import { createTrip } from "@/db/trips/trips";
 import { recordLostItem } from "@/features/day/lost-items/store";
-import { nowDate } from "@/lib/clock";
-import type { ShopFeature } from "@/lib/shop-features";
-import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
+import type { ShopFeature } from "@/lib/shop-setup/shop-features";
+import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -298,7 +298,7 @@ describe("actions behind a switched-off feature", () => {
       title: "Switched-off asks",
       startsAt,
       endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-      // Open seats: the seat answer comes before the switch (review item 7).
+      // Open seats: the seat answer comes before the switch.
       capacity: 4,
     });
     if (!trip) throw new Error("trip not created");

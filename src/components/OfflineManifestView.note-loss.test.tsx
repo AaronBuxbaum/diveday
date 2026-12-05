@@ -7,7 +7,7 @@ import {
   loadOfflineManifest,
   readDiscardedOfflineRecords,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, FROZEN_MS, identityResponse, setOnline } from "./offline-manifest/view-fixtures";
 
@@ -16,10 +16,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => searchParams,
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   appendOfflineArrival: vi.fn(),

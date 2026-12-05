@@ -17,8 +17,8 @@ function action(overrides: Partial<TodayAction> = {}): TodayAction {
 }
 
 /**
- * **Who is away this week, on the week line** (issue #2671, decided by Aaron
- * 2026-10-17): a count of the people the week's `crew_away` rows name.
+ * **Who is away this week, on the week line**: a count of the people the week's `crew_away` rows
+ * name.
  */
 describe("weekCrewAway", () => {
   const away = (id: string, people: string[], dueAt: string) =>

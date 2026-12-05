@@ -20,8 +20,7 @@ import {
   workOrderOutcomeLabel,
   workOrderOutcomeTone,
 } from "@/i18n/work-order-labels";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import type { GearItemKind, GearServiceClock } from "@/lib/gear";
+import type { GearItemKind, GearServiceClock } from "@/lib/gear/gear";
 import {
   type CustomerRegulatorServiceMonths,
   suggestCareDueOn,
@@ -29,7 +28,8 @@ import {
   WORK_ORDER_TEXT_LIMITS,
   type WorkOrderOutcome,
   workOrderCareKinds,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { recordWorkOrderWorkAction } from "../actions";
 
 /** One piece the job was done on: a customer's, or the shop's own unit (no piece id). */

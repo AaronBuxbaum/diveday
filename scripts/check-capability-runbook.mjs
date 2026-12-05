@@ -19,9 +19,9 @@
 //
 // The members are read out of three places, and all three matter:
 //
-//   - `CAPABILITY_ROUTE_PREFIXES` (src/lib/capability-urls.ts) — the path-segment tokens.
+//   - `CAPABILITY_ROUTE_PREFIXES` (src/lib/platform/capability-urls.ts) — the path-segment tokens.
 //   - `CAPABILITY_QUERY_PARAMS` (same file) — the ones that ride a query parameter.
-//   - the `CapabilityPurpose` union (src/db/booking-capabilities.ts) — the purposes one
+//   - the `CapabilityPurpose` union (src/db/bookings/booking-capabilities.ts) — the purposes one
 //     `booking_capabilities` row can be minted for.
 //
 // A check keyed on the purpose union alone would have caught `handoff` and missed `shelf`
@@ -72,8 +72,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(import.meta.dirname, "..");
 
 const RUNBOOK = "docs/engineering/capability-telemetry-runbook.md";
-const CAPABILITY_URLS = "src/lib/capability-urls.ts";
-const BOOKING_CAPABILITIES = "src/db/booking-capabilities.ts";
+const CAPABILITY_URLS = "src/lib/platform/capability-urls.ts";
+const BOOKING_CAPABILITIES = "src/db/bookings/booking-capabilities.ts";
 
 /**
  * Where each list lives, and how a reader of the failure message should think about it.

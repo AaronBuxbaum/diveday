@@ -14,12 +14,12 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonManageStaffAccounts: mocks.canPersonManageStaffAccounts,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
-vi.mock("@/db/shops", () => ({ getShopById: mocks.getShopById }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: mocks.getShopById }));
 vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   createStaffShift: mocks.createStaffShift,
   deleteStaffShift: vi.fn(),

@@ -6,8 +6,8 @@ import {
 } from "./SectionTabs";
 
 /**
- * **No scroll bar on a tab strip** (Aaron, 2026-10-03: every tab component
- * showed one). The list used to be `overflow-x-auto` while each tab pulled its
+ * **No scroll bar on a tab strip** (2026-10-03: every tab component showed one). The list used to
+ * be `overflow-x-auto` while each tab pulled its
  * underline 1px over the rule with `-mb-px`; an `overflow-x` that is not
  * `visible` makes `overflow-y` scroll too, so that 1px became a vertical
  * scroll bar on every strip. The tabs now fit by sharing the row, so nothing

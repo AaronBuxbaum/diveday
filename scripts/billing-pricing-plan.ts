@@ -16,7 +16,7 @@ import { getDb } from "@/db/client";
 import { billingProviderFromEnvironment } from "@/features/money/billing";
 import { pricingConfig } from "@/features/money/pricing-flags";
 import { setShopPricingPlan } from "@/features/money/shop-subscriptions";
-import { type PlanTerms, parsePricingPlanArgs } from "@/lib/billing/pricing-plans";
+import { type PlanTerms, parsePricingPlanArgs } from "@/lib/money/billing/pricing-plans";
 
 const USAGE =
   "Usage: pnpm billing:pricing-plan <shop-slug> <flat|percent|auto> [--monthly-cents 0-100000] [--basis-points 0-1000]";

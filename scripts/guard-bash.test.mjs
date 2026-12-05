@@ -15,10 +15,13 @@ const refuses = (command) => violationFor(command, scripts) !== null;
 
 describe("the pnpm `--` forwarding trap", () => {
   it("refuses a bare `--` after a package script, and names the fix", () => {
-    const reason = violationFor("pnpm test -- src/db/bookings.test.ts --reporter=dot", scripts);
+    const reason = violationFor(
+      "pnpm test -- src/db/bookings/bookings.test.ts --reporter=dot",
+      scripts,
+    );
     expect(reason).toMatch(/silently drop/);
     // The refusal is only useful if it hands back the command the session meant to run.
-    expect(reason).toContain("pnpm test src/db/bookings.test.ts --reporter=dot");
+    expect(reason).toContain("pnpm test src/db/bookings/bookings.test.ts --reporter=dot");
   });
 
   /**
@@ -116,14 +119,14 @@ describe("the whole suite, locally", () => {
 
   /** Every focused form AGENTS.md and the skills actually ask for. */
   it("leaves a focused run alone", () => {
-    expect(refuses("pnpm test src/db/bookings.test.ts --reporter=dot")).toBe(false);
+    expect(refuses("pnpm test src/db/bookings/bookings.test.ts --reporter=dot")).toBe(false);
     expect(refuses("pnpm test scripts/guard-bash.test.mjs")).toBe(false);
     expect(refuses("pnpm verify --push")).toBe(false);
     expect(refuses("pnpm test --changed origin/main")).toBe(false);
     expect(refuses("pnpm test -t 'refuses a bare'")).toBe(false);
     expect(refuses("pnpm e2e e2e/booking.spec.ts --reporter=line")).toBe(false);
     expect(refuses("pnpm e2e:run e2e/booking.spec.ts")).toBe(false);
-    expect(refuses("pnpm exec vitest run src/lib/trips.test.ts")).toBe(false);
+    expect(refuses("pnpm exec vitest run src/lib/trips/trips.test.ts")).toBe(false);
     expect(refuses("pnpm exec vitest run --shard=1/4")).toBe(false);
     expect(refuses("pnpm exec playwright test e2e/visual.spec.ts -g 'orders'")).toBe(false);
     expect(refuses("pnpm check:repo")).toBe(false);
@@ -321,8 +324,8 @@ describe("the quiet reporter, written in", () => {
   const quiet = (command) => quietFormFor(command, new Set([...scripts, "e2e:run"]));
 
   it("appends --reporter=dot to a focused unit run and --reporter=line to a spec", () => {
-    expect(quiet("pnpm test src/db/bookings.test.ts")).toBe(
-      "pnpm test src/db/bookings.test.ts --reporter=dot",
+    expect(quiet("pnpm test src/db/bookings/bookings.test.ts")).toBe(
+      "pnpm test src/db/bookings/bookings.test.ts --reporter=dot",
     );
     expect(quiet("pnpm run test scripts/guard-bash.test.mjs")).toBe(
       "pnpm run test scripts/guard-bash.test.mjs --reporter=dot",
@@ -336,8 +339,8 @@ describe("the quiet reporter, written in", () => {
   });
 
   it("puts the flag before a redirection, so the file still gets the whole output", () => {
-    expect(quiet("pnpm test src/lib/trips.test.ts > /tmp/out.txt 2>&1")).toBe(
-      "pnpm test src/lib/trips.test.ts --reporter=dot > /tmp/out.txt 2>&1",
+    expect(quiet("pnpm test src/lib/trips/trips.test.ts > /tmp/out.txt 2>&1")).toBe(
+      "pnpm test src/lib/trips/trips.test.ts --reporter=dot > /tmp/out.txt 2>&1",
     );
     expect(quiet("CI=1 pnpm e2e e2e/booking.spec.ts 2>&1 > /tmp/e2e.txt")).toBe(
       "CI=1 pnpm e2e e2e/booking.spec.ts --reporter=line 2>&1 > /tmp/e2e.txt",

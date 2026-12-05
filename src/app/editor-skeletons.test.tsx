@@ -17,8 +17,8 @@ afterEach(cleanup);
 
 /**
  * **An editor's skeleton draws the editor it stands for** (docs/design/
- * pixel-craft.md, class 11): no rail, since the loaded editors have none
- * (visual review 2026-10-24, A11), then a bar group per open section and one
+ * pixel-craft.md, class 11): no rail, since the loaded editors have none,
+ * then a bar group per open section and one
  * row per closed section in a single card.
  */
 const SKELETONS: [

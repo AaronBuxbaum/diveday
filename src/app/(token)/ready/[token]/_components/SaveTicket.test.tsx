@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PostcardImage } from "@/lib/postcard-image";
+import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { SaveTicket } from "./SaveTicket";
 
-vi.mock("@/lib/postcard-image", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/postcard-image")>();
+vi.mock("@/lib/after-the-dive/postcard-image", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/after-the-dive/postcard-image")>();
   return { ...actual, drawPostcard: vi.fn() };
 });
-const { drawPostcard } = await import("@/lib/postcard-image");
+const { drawPostcard } = await import("@/lib/after-the-dive/postcard-image");
 
 const TICKET: PostcardImage = {
   shopName: "Blue Mantis Divers",

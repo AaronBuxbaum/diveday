@@ -4,7 +4,7 @@ import { carriedPreparationForDiver, type ReadyPageData } from "@/features/board
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 
 /**
- * **What survived a day that did not happen** (issue #1197, delight report D37).
+ * **What survived a day that did not happen**.
  *
  * A blown-out departure leaves this diver on a terminal card, holding a link to
  * a boat that is not going. The card already says so warmly and points at the
@@ -32,7 +32,7 @@ export async function CarriedPreparation({
   t: DiverTranslator;
 }) {
   // What the shop holds belongs to the matched diver record, and a held seat's
-  // link may be someone else's (#2082).
+  // link may be someone else's.
   if (data.identityHeld) return null;
   const carried = await carriedPreparationForDiver(db, {
     shopId: data.shop.id,

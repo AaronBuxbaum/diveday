@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fareCheckout } from "@/db/checkout-purpose";
-import { listTripReadiness } from "@/db/readiness";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { fareCheckout } from "@/db/money/checkout-purpose";
 import {
   boats,
   bookingCheckoutBookings,
@@ -30,7 +30,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 

@@ -9,12 +9,12 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/notifications", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/notifications")>()),
+vi.mock("@/lib/messages/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/messages/notifications")>()),
   notificationProviderFromEnvironment: vi.fn(),
 }));
 const { getDb } = await import("@/db/client");
-const { notificationProviderFromEnvironment } = await import("@/lib/notifications");
+const { notificationProviderFromEnvironment } = await import("@/lib/messages/notifications");
 const { sendSetupRequestReceipt } = await import("@/features/shop-setup/setup-request-receipts");
 const AT = new Date("2026-10-21T12:00:00Z");
 const input = (email: string) => ({

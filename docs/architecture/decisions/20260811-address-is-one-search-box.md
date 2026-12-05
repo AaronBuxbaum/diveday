@@ -52,11 +52,11 @@ be forgotten, never usefully reconsidered.
   it is one of them, never both. A bias only *ranks* and never excludes, which is what makes a rough
   anchor both safe and worth having: it puts the shop's own street above an identically-named place
   on another coast. The anchor is resolved best-signal-first:
-  1. **A dive site's own coordinate** (`shopSearchAnchor`, `src/db/dive-sites.ts`) — the most
+  1. **A dive site's own coordinate** (`shopSearchAnchor`, `src/db/sites/dive-sites.ts`) — the most
      precise thing this app holds, since a storefront is near the water it takes people to. Taken
      from the alphabetically-first sited site so the anchor cannot wobble between keystrokes and
      reshuffle a list mid-read.
-  2. **The shop's timezone** (`timeZoneAnchor`, `src/lib/timezones.ts`). Coarse — a longitude band,
+  2. **The shop's timezone** (`timeZoneAnchor`, `src/lib/time/timezones.ts`). Coarse — a longitude band,
      not a street — but `shops.timezone` is `notNull`, so every shop has one. This tier exists
      because tier 1 is frequently *absent*: the coordinate it reads is the optional **offshore
      marine-forecast point** ("Leave both blank to keep crew-only conditions"), so a shop that never

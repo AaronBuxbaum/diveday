@@ -1,4 +1,4 @@
-import type { ParticipantType } from "@/lib/participant-types";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 export {

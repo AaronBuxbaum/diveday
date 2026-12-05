@@ -1,17 +1,17 @@
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courseFormsAwaitingTextByCourse, listCourseForms } from "@/db/course-forms";
-import { listTripReadiness } from "@/db/readiness";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { bookings, courseFormRecords, courses, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { courseFormAwaitingText } from "@/lib/course-forms";
-import { utcToWallTime } from "@/lib/zoned";
+import { courseFormsAwaitingTextByCourse, listCourseForms } from "@/db/training/course-forms";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
+import { courseFormAwaitingText } from "@/lib/training/course-forms";
 import { seededShopContext } from "@/test/db";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 import { guardianNameFor } from "./course-form-wording";
 
 /**
- * **The demo's course forms are worded and signed** (fourth review, item 53):
+ * **The demo's course forms are worded and signed**:
  * no "Needs your text", no "courses need their agency form wording", and no
  * seeded student left owing a form the seed just put words into.
  */

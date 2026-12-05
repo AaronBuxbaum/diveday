@@ -32,21 +32,21 @@ vi.mock("@/features/accounts/session", () => {
     requireShopSurface: vi.fn(async () => ({ session: await requireStaffSession() })),
   };
 });
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(async () => true),
 }));
-vi.mock("@/db/shops", () => ({ getShopById: vi.fn(async () => ({ currency: "USD" })) }));
-vi.mock("@/db/media-deletions", () => ({ queueAndAttemptMediaDeletion: vi.fn() }));
-vi.mock("@/lib/storage", () => ({ storeCourseImage: vi.fn() }));
-vi.mock("@/db/shop-text-translations", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn(async () => ({ currency: "USD" })) }));
+vi.mock("@/db/platform/media-deletions", () => ({ queueAndAttemptMediaDeletion: vi.fn() }));
+vi.mock("@/lib/platform/storage", () => ({ storeCourseImage: vi.fn() }));
+vi.mock("@/db/shop-setup/shop-text-translations", () => ({
   readTranslations: vi.fn(async () => new Map()),
   recordTranslation: vi.fn(async () => "saved"),
 }));
-vi.mock("@/db/course-codes", () => ({
+vi.mock("@/db/training/course-codes", () => ({
   recordCourseCodes: vi.fn(async () => ({ ok: true })),
   cancelUnusedCourseCodes: vi.fn(async () => ({ removed: 0 })),
 }));
-vi.mock("@/db/course-forms", () => ({
+vi.mock("@/db/training/course-forms", () => ({
   courseFormListRefusal: vi.fn(async () => null),
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
@@ -61,13 +61,17 @@ const {
   setCourseVisibility,
   editCourseContent,
 } = await import("@/features/training/courses/store");
-const { readTranslations, recordTranslation } = await import("@/db/shop-text-translations");
+const { readTranslations, recordTranslation } = await import(
+  "@/db/shop-setup/shop-text-translations"
+);
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { canPersonEditCourseTemplates } = await import("@/db/authz");
-const { queueAndAttemptMediaDeletion } = await import("@/db/media-deletions");
-const { storeCourseImage } = await import("@/lib/storage");
-const { courseFormListRefusal, setCourseFormRequirements } = await import("@/db/course-forms");
-const { recordCourseCodes, cancelUnusedCourseCodes } = await import("@/db/course-codes");
+const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
+const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
+const { storeCourseImage } = await import("@/lib/platform/storage");
+const { courseFormListRefusal, setCourseFormRequirements } = await import(
+  "@/db/training/course-forms"
+);
+const { recordCourseCodes, cancelUnusedCourseCodes } = await import("@/db/training/course-codes");
 const { pullCourseTemplateUpdatesAction, saveCourseContentAction, setCourseVisibilityAction } =
   await import("./actions");
 
@@ -172,8 +176,8 @@ describe("pullCourseTemplateUpdatesAction", () => {
 });
 
 /**
- * **The forms a course asks for are saved by the editor's one Save** (visual
- * review 2026-10-24, A11). The section's own form and Save are gone; the page
+ * **The forms a course asks for are saved by the editor's one Save**. The section's own form and
+ * Save are gone; the page
  * posts `formsSection` with the list it drew, and a refused list refuses the
  * whole save before anything is written.
  */
@@ -254,8 +258,8 @@ describe("saveCourseContentAction, with the forms a course asks for", () => {
   });
 
   /**
-   * **A forms list the database would refuse refuses the whole save first**
-   * (dive-domain review, visual review 2026-10-24): the page's words and its
+   * **A forms list the database would refuse refuses the whole save first**:
+   * the page's words and its
    * prices are written before the forms, so a refusal found only in the forms
    * write would land after them.
    */
@@ -339,11 +343,11 @@ describe("saveCourseContentAction, with the forms a course asks for", () => {
 });
 
 /**
- * **The summary's Spanish rides the same Save** (visual review 2026-10-24,
- * A11): a refused box refuses the save before anything is written, and an
+ * **The summary's Spanish rides the same Save**: a refused box refuses the save before anything is
+ * written, and an
  * accepted one is written after the English it translates.
  */
-/** **What the course fee includes** (issue #2796): a set of rental kinds, behind one box. */
+/** **What the course fee includes**: a set of rental kinds, behind one box. */
 describe("saveCourseContentAction, with the gear the fee includes", () => {
   const includedSaved = () => vi.mocked(editCourse).mock.calls[0]?.[3]?.includedRentalKinds;
   it("saves only known personal kit while gear is included, and clears it when unticked", async () => {

@@ -27,12 +27,12 @@ type. That gap, not just the sourcing, is what let the wrong figure govern DSD b
 ## Decision
 
 **Enforce the real DSD ratio, scoped by `isIntroCourse`, and stop applying the Open Water figure to
-DSD sessions.** `src/lib/course-ratios.ts` gains `DSD_RATIO` (confined-water 4:1, open-water 2:1) and
+DSD sessions.** `src/lib/training/course-ratios.ts` gains `DSD_RATIO` (confined-water 4:1, open-water 2:1) and
 `entryLevelCourseCapacity` takes a third `isIntroCourse` argument: when true, capacity is
 `instructorCount * DSD_RATIO.openWaterStudentsPerInstructor`, with no assistant-bonus credit (none
 is published for DSD); when false (Open Water training and any other ungated PADI course),
 behavior is unchanged from the prior ADR. `courseCrewGap` and the booking-time gate in
-`src/db/bookings/` read `course.isIntroCourse` off the same course row they already have — no new
+`src/db/bookings/bookings/` read `course.isIntroCourse` off the same course row they already have — no new
 query — and so do `courseCrewGap`'s advisory consumers (the Today queue, the staffing coverage
 list, and the trip Overview page). See the [Amendment](#amendment-2026-08-02--agency-agnostic-scope-and-where-the-cap-is-enforced)
 for the two places the cap is deliberately *not* enforced.
@@ -113,7 +113,7 @@ option A on issue #4633:
   course session ran in.
 
 The departure's mode reaches every reader through one helper, `courseSession`
-(`src/lib/course-ratios.ts`), whose `poolSession` field is required, so the sale, the undo, the
+(`src/lib/training/course-ratios.ts`), whose `poolSession` field is required, so the sale, the undo, the
 wait list and offers, and the Today, staffing and trip-page advisories cannot read the water
 differently. Moving a pool session with more than two students per instructor to a boat leaves it
 over ratio: recorded, warned as `over_ratio`, and refused for new seats, like any other crew drift.

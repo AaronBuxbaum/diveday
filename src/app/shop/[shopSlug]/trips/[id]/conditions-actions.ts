@@ -7,20 +7,20 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { holdSend } from "@/db/held-sends";
-import { getShopById } from "@/db/shops";
-import { editTripConditions } from "@/db/trips";
+import { holdSend } from "@/db/messages/held-sends";
+import { getShopById } from "@/db/shop-setup/shops";
+import { editTripConditions } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters, maxEnteredVisibility } from "@/lib/depth-units";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { depthToMeters, maxEnteredVisibility } from "@/lib/sites/depth-units";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,
   temperatureToCelsius,
   temperatureUnitFor,
-} from "@/lib/temperature-units";
+} from "@/lib/sites/temperature-units";
+import { nowDate } from "@/lib/time/clock";
 import { tripPath } from "./roster-booking";
 
 /**

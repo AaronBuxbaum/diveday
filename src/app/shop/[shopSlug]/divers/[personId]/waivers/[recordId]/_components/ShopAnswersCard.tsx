@@ -1,9 +1,9 @@
 import { SectionCard } from "@/components/ui/card";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { formatDateWithYear } from "@/lib/format";
-import type { ShopAnswer, ShopQuestion } from "@/lib/waiver-questions";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { formatDateWithYear } from "@/lib/time/format";
+import type { ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 
 /**
  * **"Answers to your questions"** on a signed release (glossary *Shop

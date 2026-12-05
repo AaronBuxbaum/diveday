@@ -1,4 +1,4 @@
-import { parseWallTime, toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { parseWallTime, toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /** The providers that take sale events; Shopify takes a catalog and has nothing to backfill. */
 export const BACKFILL_PROVIDERS = ["quickbooks", "zapier"] as const;

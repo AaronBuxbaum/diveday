@@ -1,5 +1,5 @@
-import type { UsageSample } from "@/lib/cost-guardrails";
-import type { Environment, Fetch } from "@/lib/seam";
+import type { UsageSample } from "@/lib/platform/cost-guardrails";
+import type { Environment, Fetch } from "@/lib/platform/seam";
 
 /**
  * What every provider usage probe shares: the injected `fetch`, the refusal to

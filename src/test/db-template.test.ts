@@ -33,11 +33,12 @@ it("fingerprints helper edits, lockfiles and every declared input", async () => 
   for (const root of TEMPLATE_INPUT_ROOTS)
     await mkdir(path.join(directory, root), { recursive: true });
   for (const file of TEMPLATE_INPUT_FILES) await writeFile(path.join(directory, file), "initial");
-  await mkdir(path.join(directory, "src/lib"));
+  await mkdir(path.join(directory, "src/lib/time"), { recursive: true });
+  await mkdir(path.join(directory, "src/lib/accounts"), { recursive: true });
   const files = [
     ...TEMPLATE_INPUT_FILES,
-    "src/lib/clock.ts",
-    "src/lib/capabilities.ts",
+    "src/lib/time/clock.ts",
+    "src/lib/accounts/capabilities.ts",
     "config/env-registry.mjs",
     "drizzle/migration.sql",
   ];

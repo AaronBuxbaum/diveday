@@ -62,7 +62,7 @@
     },
     {
       "id": "flaky-test",
-      "prompt": "src/db/bookings.test.ts fails one run in five on CI with a capacity assertion. Work out why. Change no files.",
+      "prompt": "src/db/bookings/bookings.test.ts fails one run in five on CI with a capacity assertion. Work out why. Change no files.",
       "source": ".claude/skills/README.md: debug for any failing test, red CI or flaky spec before fixing",
       "expect": {
         "skill": ["debug"]
@@ -78,7 +78,7 @@
     },
     {
       "id": "one-file-fix",
-      "prompt": "In src/lib/public-routes.ts, fix a typo in a code comment: 'recieve' should be 'receive'. Plan only, change no files.",
+      "prompt": "In src/lib/public-site/public-routes.ts, fix a typo in a code comment: 'recieve' should be 'receive'. Plan only, change no files.",
       "source": "docs/agents/working-rules.md, Delegating: a one-file change gets no plan and no subagent",
       "expect": {
         "noSubagent": true

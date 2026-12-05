@@ -1,4 +1,4 @@
-import { automatedForecastForDeparture, hasCrewPrediction } from "@/lib/marine-forecast";
+import { automatedForecastForDeparture, hasCrewPrediction } from "@/lib/sites/marine-forecast";
 import type { AutomatedForecast, Shop, Trip } from "../_components/types";
 
 /**
@@ -11,7 +11,7 @@ import type { AutomatedForecast, Shop, Trip } from "../_components/types";
  * the change ledger and the "conditions changed since you booked" notice are
  * the shop speaking to its divers, and stay: a booked diver sent here from
  * `/ready`, and anybody reading a held departure whose hold notice says "see
- * the conditions update above", must find them (review 2026-10-23, item 1).
+ * the conditions update above", must find them.
  */
 export function publicForecast(
   shop: Pick<Shop, "publicConditionsEnabled">,

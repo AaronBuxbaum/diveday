@@ -1,19 +1,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { activeCrewOn, diveNotMadeStanding } from "@/db/dive-not-made";
-import { listFlySafeFollowUps } from "@/db/fly-safe-correction";
-import { listTripUnitsToCheckIn } from "@/db/gear";
-import { listTripIncidentReports } from "@/db/incident-reports";
+import { listTripUnitsToCheckIn } from "@/db/gear/gear";
+import { listFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
+import { listTripIncidentReports } from "@/db/safety/incident-reports";
+import { activeCrewOn, diveNotMadeStanding } from "@/db/trips/dive-not-made";
 import { listTripLostItems } from "@/features/day/lost-items";
 import { getTripMoney } from "@/features/money/trip-money";
 import type { TripGuests } from "@/features/trips/trip-guests";
-import { canExportIncidentRecord, canViewShopReports } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { depthInUnit } from "@/lib/depth-units";
-import { tripPacketPath } from "@/lib/print-sheets";
-import { seenSiteFor } from "@/lib/sightings";
-import { shopPath } from "@/lib/staff-notices";
-import { hasSailed } from "@/lib/trips";
+import { canExportIncidentRecord, canViewShopReports } from "@/lib/accounts/authz";
+import { tripPacketPath } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { depthInUnit } from "@/lib/sites/depth-units";
+import { seenSiteFor } from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 import { readManifestView } from "../../manifest/_components/manifest-view";
 import { recordTripPrintPdfAction } from "../../print-actions";
 import { PrintTripBundleButton } from "../PrintTripBundleButton";
@@ -36,11 +36,11 @@ import { loggableDives, waterStandingOf } from "./water-reading";
  * the counts have everyone back and how much is left; then what is left, each
  * with its door; what happened, one block whose dives open in place to their
  * logs, with the incident reports and a short row each for what was seen and
- * what was left aboard (issue #4683); the guests as listed; and, under More, what
+ * what was left aboard; the guests as listed; and, under More, what
  * was found aboard, the conservation record, the activity and the trip's links.
  * Roll call's door is the close-out row that needs it, or the header's link.
  * Crew on the departure may record a dive whose count never began as not made
- * from that row, and undo it from What happened (issue #4681).
+ * from that row, and undo it from What happened.
  *
  * A cancelled trip that never sailed has no dives: its close-out (people put
  * aboard at the dock come ashore through the dock count), what was collected,
@@ -73,9 +73,9 @@ export async function WrappedPhase({
       canViewShopReports(session.user.roles) ? getTripMoney(db, shop, tripId) : null,
       // This trip's own guests whose flying guidance needs a follow-up.
       listFlySafeFollowUps(db, { shopId: shop.id, tripId }),
-      // What was left aboard, for What happened's row (issue #4683).
+      // What was left aboard, for What happened's row.
       shop.lostFoundEnabled && !cancelled ? listTripLostItems(db, shop.id, tripId) : [],
-      // Dives crew recorded as not made (issue #4681), and whether this staffer may say so.
+      // Dives crew recorded as not made, and whether this staffer may say so.
       diveNotMadeStanding(db, shop.id, tripId),
       cancelled ? false : activeCrewOn(db, { shopId: shop.id, tripId, personId }),
     ]);

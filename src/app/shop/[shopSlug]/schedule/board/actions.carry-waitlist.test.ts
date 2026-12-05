@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { interests, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { createTrip } from "@/db/trips/trips";
 import { createDiver } from "@/features/people/divers/store";
-import { nowDate } from "@/lib/clock";
-import { addCalendarDays, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -16,7 +16,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Adding a departure from a demand banner carries its wait list** (#2559).
+ * **Adding a departure from a demand banner carries its wait list**.
  * The add form's `carryFrom` is the full departure the banner was on; the new
  * departure takes every waiting interest and the staffer lands on it. A
  * source that is not an id, or not this shop's, changes nothing.
@@ -33,7 +33,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");

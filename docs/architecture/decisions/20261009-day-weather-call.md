@@ -26,7 +26,7 @@ blow-out.**
 - `/shop/[shopSlug]/schedule/blowout/day/[date]` lists every live departure leaving on that shop day,
   with how many seats are booked on each and who is crewing it. **Nothing is selected when it
   opens.** Two presets select every callable departure or only those leaving before noon in the
-  shop's zone ("Before noon", `MORNING_ENDS_HOUR`, `src/lib/day-blowout.ts`); the staffer can select
+  shop's zone ("Before noon", `MORNING_ENDS_HOUR`, `src/lib/trips/day-blowout.ts`); the staffer can select
   any departures. A departure that was already called, is canceled, or is **underway** shows why;
   a called one links to its cascade record, and says "Messages unsent" with a "Finish sending" link
   while any diver row is still pending, sending or failed.
@@ -36,7 +36,7 @@ blow-out.**
   single-trip call too.
 - **Two steps.** "Review the call" opens the review, which lists exactly the selected departures
   and whose one button says what it does: "Cancel 2 departures, 5 divers". Only that button calls.
-- `callDayBlowout` (src/db/blowouts.ts) runs **phase one of the single-trip blow-out for every
+- `callDayBlowout` (src/db/trips/blowouts/call.ts) runs **phase one of the single-trip blow-out for every
   ticked departure first**: each in its own transaction, it cancels the trip, records the blow-out
   and snapshots the roster. Only then does it run phase two for each: refunds and messages. The
   candidate departures for every diver's alternatives are read after all of them are canceled, so
@@ -81,7 +81,7 @@ decisions where a choice was his:
   canceled, and the "all" preset selected it. Roll call then refused writes on the canceled trip.
   Now underway departures are blocked as above, the page opens with nothing selected, and roll call
   never refuses a write on a trip with any roll-call event, whatever its status
-  (`scheduledOrCountingHeads`, src/db/manifests/).
+  (`scheduledOrCountingHeads`, src/db/boarding/manifests/).
 - **Permissions (owner's decision):** the day call is owner, manager and captain only, and the
   review step states "Cancel N departures, M divers".
 - **Copy:** "Before noon" / "Antes del mediodía"; US English "select", not "tick"; es-ES "Ya

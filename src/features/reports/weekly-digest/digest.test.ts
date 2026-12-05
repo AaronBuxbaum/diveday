@@ -13,15 +13,15 @@ import {
   userAccounts,
   weeklyDigestSends,
 } from "@/db/schema";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import * as todayReader from "@/features/day/today";
 import { readOwed } from "@/features/money/owed";
-import { nowDate } from "@/lib/clock";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
-import { notificationSchema } from "@/lib/notifications/kinds";
-import { messageFor } from "@/lib/notifications/render";
-import { NO_EMERGENCY_READS } from "@/lib/weekly-digest";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
+import { notificationSchema } from "@/lib/messages/notifications/kinds";
+import { messageFor } from "@/lib/messages/notifications/render";
+import { NO_EMERGENCY_READS } from "@/lib/reports/weekly-digest";
+import { nowDate } from "@/lib/time/clock";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   previewWeeklyDigest,
@@ -407,7 +407,7 @@ describe("previewWeeklyDigest", () => {
   });
 
   /**
-   * **What the week made, by role** (third UX review, item 33; decision 5).
+   * **What the week made, by role**.
    * The owner's email says what last week's departures took and how many
    * orders are open, Reports' own figures; a crew member's never carries a
    * dollar or the Orders link.
@@ -455,7 +455,7 @@ describe("previewWeeklyDigest", () => {
   });
 
   /**
-   * **A request marked done is not waiting** (fourth UX review, item 24): the
+   * **A request marked done is not waiting**: the
    * digest filters on `closedAt` like every staff reader of requests.
    */
   it("counts only the date requests nobody has marked done", async () => {
@@ -543,7 +543,7 @@ describe("previewWeeklyDigest", () => {
   });
 
   /**
-   * **The boat worth a deal, and last year's week** (fifth loop, item 29):
+   * **The boat worth a deal, and last year's week**:
    * both are money calls, so the owner reads them and the crew does not.
    */
   it("names the week's emptiest boat for the owner only, linked to its deal form", async () => {
@@ -590,7 +590,7 @@ describe("previewWeeklyDigest", () => {
 });
 
 /**
- * **Last week's emergency reads of a medical alert** (issue #2990): the
+ * **Last week's emergency reads of a medical alert**: the
  * owner's Monday email lists each one (diver, departure, reader, when); the
  * crew's lists none, and a week without one names nothing.
  */

@@ -13,8 +13,8 @@ import { Bone } from "@/components/ui/pending";
 export type SectionTab = { id: string; href: string; label: string };
 
 /**
- * **Every tab is the same width** (Aaron, 2026-10-03: Money's "Discount codes"
- * tab was wider than "Orders", so the targets jumped as you moved along).
+ * **Every tab is the same width** (2026-10-03: Money's "Discount codes" tab was wider than
+ * "Orders", so the targets jumped as you moved along).
  *
  * The list is a grid of `1fr` columns floored at their content. From `sm` up
  * it is as wide as it needs (`w-fit`), which sizes every column to the widest
@@ -44,7 +44,7 @@ export function sectionTabClass(
 
 /**
  * The tab strip — or, with `pending` and a `count`, the same strip drawn as
- * bars for a `loading.tsx` (#2769): one bar per tab on the strip's own rule
+ * bars for a `loading.tsx`: one bar per tab on the strip's own rule
  * and grid, so the placeholder cannot sit anywhere the tabs will not.
  */
 export function SectionTabs(

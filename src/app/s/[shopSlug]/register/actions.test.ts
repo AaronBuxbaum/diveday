@@ -4,11 +4,11 @@ import {
   SELF_DECLARED_AGENCIES,
   SELF_DECLARED_LEVELS,
   SELF_REGISTRATION_DONE,
-} from "@/lib/self-registration";
+} from "@/lib/people/self-registration";
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: vi.fn(async () => ({ id: "shop", selfRegistrationEnabled: true })),
 }));
 vi.mock("@/features/people/self-registration", () => ({
@@ -16,12 +16,12 @@ vi.mock("@/features/people/self-registration", () => ({
   deliverSelfRegistrationWaiver: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/people/self-registration-delivery", () => ({
   selfRegistrationReleaseDelivery: vi.fn(async () => "send"),
 }));
-vi.mock("@/lib/rate-limit", async (original) => ({
-  ...(await original<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/platform/rate-limit", async (original) => ({
+  ...(await original<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 const { registerAtShopAction } = await import("./actions");

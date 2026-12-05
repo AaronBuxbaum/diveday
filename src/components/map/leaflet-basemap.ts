@@ -7,12 +7,12 @@ import {
   BASEMAP_MAX_NATIVE_ZOOM,
   BASEMAP_MAX_ZOOM,
   vectorLabelsStyleUrl,
-} from "@/lib/basemap";
+} from "@/lib/sites/basemap";
 
 /**
  * **Every DiveDay Leaflet map starts here**, so the library, the catalog, the
  * route editor and the briefing share one basemap, one zoom range and one way
- * of following their box (`src/lib/basemap.ts`).
+ * of following their box (`src/lib/sites/basemap.ts`).
  *
  * **The map follows its own box, in the same frame.** Leaflet's own
  * `trackResize` listens to the window and answers a frame later, so for one
@@ -83,8 +83,8 @@ export function createBasemapMap(
  * labels back, once, rather than leave a map with no place names.
  *
  * The style is read here before MapLibre sees it. Esri answers a key it
- * will not take with an error document, not a style (Aaron, 2026-10-23: the
- * maps showed `{"error":{"code":498,"message":"Token Invalid."}}`), and that
+ * will not take with an error document, not a style (2026-10-23: the maps showed
+ * `{"error":{"code":498, "message":"Token Invalid."}}`), and that
  * answer is the raster labels, quietly, with one console line for whoever
  * looks: never Esri's error.
  */
@@ -251,7 +251,7 @@ function hasWebGL2(): boolean {
   }
 }
 
-/** Tests only: forget the page's label style answer. */
-export function forgetLabelStyle(): void {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests(): void {
   labelStyleRead = null;
 }

@@ -39,7 +39,7 @@ describe("a switching hub row's skeleton", () => {
 /**
  * **The hub's rows: a hover fill that never touches its words or its rules.**
  *
- * The pixel probe (2026-09-25, switching-hub) measured each guide row's hover
+ * The pixel probe (switching-hub) measured each guide row's hover
  * fill leaving 0px between its left edge and the guide's title: the row link
  * was both the fill and the hairline, with no horizontal padding of its own.
  */

@@ -1,11 +1,11 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
-import { revokeBookingCapabilities } from "@/db/booking-capabilities";
-import { movableSameNameSeats } from "@/db/bookings";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { movableSameNameSeats } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { nextOfflineGeneration } from "@/db/offline-generation";
-import { recordDiverActivity, recordTripActivity } from "@/db/operations";
-import { violatesUniqueIndex } from "@/db/query-helpers";
+import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   gearReservations,
@@ -15,15 +15,15 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { clearWaiverDrafts } from "@/db/waiver-drafts";
-import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
-import { nowDate } from "@/lib/clock";
-import { hasReturned } from "@/lib/trips";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
+import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { nowDate } from "@/lib/time/clock";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * **The third answer to a held seat: it is another diver already on file**
- * (issue #2129, Aaron 2026-10-13, option a).
+ * (option a).
  *
  * A seat held because the shop holds more than one diver with the booked-as
  * name has a true answer besides "Same person" and "Different person": the
@@ -44,7 +44,7 @@ export type SameNamePerson = { personId: string; fullName: string };
  * (the "more than one diver is named …" reason), the shop's *other* live
  * people with exactly that name, lower-cased and trimmed, oldest record first.
  *
- * **Name only** (Aaron 2026-10-13, option a): nothing else from any of these
+ * **Name only** (option a): nothing else from any of these
  * records is read here, so the held row discloses nothing the staff diver
  * search does not already show; the staffer opens a record to check it. Seats
  * with any other reason, or nobody else to offer, are absent from the map.
@@ -390,7 +390,6 @@ async function repointInTransaction(
       personId: input.toPersonId,
       offlineAssignmentGeneration: sql`case when ${bookings.personId} is distinct from ${input.toPersonId}::uuid then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
       // A queued offline arrival saved before this was about another person
-      // (issue #3830).
       seatReopenedAt: now,
       flySafeRecipientSealed: null,
       flySafeAcknowledgementFingerprint: null,
@@ -437,7 +436,7 @@ async function repointInTransaction(
     )
     .returning({ id: waiverRecords.id });
   // A draft belongs to whoever typed it (security review M1): every door's
-  // draft of a moved link goes (issue #4130).
+  // draft of a moved link goes.
   await clearWaiverDrafts(
     tx,
     input.shopId,

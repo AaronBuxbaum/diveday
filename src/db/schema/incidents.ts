@@ -46,8 +46,7 @@ export const incidentHandoverKind = pgEnum("incident_handover_kind", [
 ]);
 
 /**
- * **What kind of incident it was** (batch 6, item 7; ADR
- * 20261012-incident-reports, amendment 2026-10-14). A missing diver is its own
+ * **What kind of incident it was** (ADR 20261012-incident-reports). A missing diver is its own
  * kind, not an injury: it is the one an insurer and a coastguard ask about
  * first. A fatality is its own kind too; `injury` reads "Injury or illness".
  * Null on a draft nobody has answered yet; filing needs it.
@@ -122,20 +121,20 @@ export const incidentReports = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /**
      * **A legal hold**, set and cleared by an owner: the seven-year retention
-     * prune skips a held report until it is released (ADR
-     * 20261012-incident-reports, amendment 2026-10-15). A held report cannot be
+     * prune skips a held report until it is released (ADR 20261012-incident-reports). A held report
+     * cannot be
      * discarded.
      */
     legalHoldAt: timestamp("legal_hold_at", { withTimezone: true }),
     /**
-     * **The missing-diver alert's lease** (H-20261016-missing-diver-report-alerts, decided 2026-10-16): stamped
+     * **The missing-diver alert's lease** (H-20261016-missing-diver-report-alerts): stamped
      * when a pass took the report to tell the owners, so two passes never send
      * at once. It is a lease, not the proof of a send: a pass that crashed
      * leaves it stamped, and once it is older than the lease the next pass
      * takes the report again. A send that did not reach every owner gives it
      * back at once. `missing_alert_sent_at` is what says the owners were told
      * (`sendMissingDiverAlerts`). Null on every other kind, and on a report
-     * neither filed nor raised (issue #2694).
+     * neither filed nor raised.
      */
     missingAlertedAt: timestamp("missing_alerted_at", { withTimezone: true }),
     /**
@@ -144,7 +143,7 @@ export const incidentReports = pgTable(
      */
     missingAlertSentAt: timestamp("missing_alert_sent_at", { withTimezone: true }),
     /**
-     * **Who the missing-diver alarm actually reached** (issue #2828): the
+     * **Who the missing-diver alarm actually reached**: the
      * `people.id` of every owner whose alarm email was sent, appended at send
      * time by `sendMissingDiverAlerts`, once per person however many passes
      * it took. A partial send records the owners it reached; one whose email
@@ -161,8 +160,8 @@ export const incidentReports = pgTable(
       .notNull()
       .default([]),
     /**
-     * **Owners whose alarm email is being sent right now** (issue #2828,
-     * adversarial review): written before the send, moved to
+     * **Owners whose alarm email is being sent right now** (adversarial review): written before the
+     * send, moved to
      * `missing_alert_reached_person_ids` once it went, and removed when the
      * provider said it failed. An id left here means nobody knows whether the
      * mail went (the process died mid-send), so the all-clear goes to them
@@ -174,8 +173,8 @@ export const incidentReports = pgTable(
       .notNull()
       .default([]),
     /**
-     * **"Missing diver, alert owners now"** from the roll-call row (issue
-     * #2694, decided by Aaron 2026-10-17): the one tap that tells the owners
+     * **"Missing diver, alert owners now"** from the roll-call row: the one tap that tells the
+     * owners
      * at once, before the report is filled in. The alert then goes as for a
      * filed report (`sendMissingDiverAlerts`); the report stays a draft until
      * someone files it. A raised report is never discarded (CHECK below): the
@@ -187,7 +186,7 @@ export const incidentReports = pgTable(
     ),
     /**
      * The raised report's affected person, as its `incident_report_people`
-     * row (review 2026-10-17): the owners were told this person is missing,
+     * row: the owners were told this person is missing,
      * so the row cannot be removed while this points at it (the foreign key
      * refuses), and a raised report always has one (CHECK below). Deleting the
      * report itself still takes its rows with it.
@@ -196,7 +195,7 @@ export const incidentReports = pgTable(
       (): AnyPgColumn => incidentReportPeople.id,
     ),
     /**
-     * **The diver was found** (issue #2694): recorded once, on a report whose
+     * **The diver was found**: recorded once, on a report whose
      * alert was raised or filed. It stops any alert not yet sent, and sends one
      * quiet all-clear by email to the owners. Never undone: a diver missing
      * again is a new disappearance, and a new report.
@@ -215,7 +214,7 @@ export const incidentReports = pgTable(
      */
     missingAllClearSentAt: timestamp("missing_all_clear_sent_at", { withTimezone: true }),
     /**
-     * **The owners whose all-clear went** (issue #2828): appended after each
+     * **The owners whose all-clear went**: appended after each
      * sent email, so a retry (a second Found tap, the hourly pass) sends only
      * to the owners still owed one, and nobody gets two.
      */
@@ -245,7 +244,7 @@ export const incidentReports = pgTable(
       sql`(${table.deletedAt} is null) = (${table.deletedByPersonId} is null)`,
     ),
     index("incident_reports_shop_occurred_idx").on(table.shopId, table.occurredAt),
-    // The two people FKs a raise and a find add (issue #2694), which erasure
+    // The two people FKs a raise and a find add, which erasure
     // and a merge check against every row.
     index("incident_reports_raised_by_idx")
       .on(table.missingAlertRaisedByPersonId)

@@ -9,11 +9,10 @@ import { formValue, parseForm } from "@/features/platform/form-parse";
 import { countSetupRequestsSince, recordSetupRequest } from "@/features/reports/funnel";
 import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
 import { requestLocale } from "@/i18n/request";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { eventSource, SET_UP_SENT_PATH } from "@/lib/funnel";
-import { log } from "@/lib/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { eventSource, SET_UP_SENT_PATH } from "@/lib/reports/funnel";
 import {
   parseSetupRequest,
   SETUP_CURRENT_SYSTEMS,
@@ -25,7 +24,8 @@ import {
   type SetupRequestFormState,
   setupSentPath,
   trippedHoneypot,
-} from "@/lib/setup-requests";
+} from "@/lib/shop-setup/setup-requests";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 // A plain module, deliberately not a second server action — see its comment.
 import { announceSetupRequest } from "./announce";
 
@@ -130,7 +130,7 @@ export async function submitSetupRequestAction(
   after(() => sendSetupRequestReceipt(row.id));
 
   // What they use today, and which system, and nothing else, ride to the next
-  // page (item 55; the system since 2026-10-22).
+  // page (the system since 2026-10-22).
   redirect(
     setupSentPath(SET_UP_SENT_PATH, parsed.data.currentSystem, parsed.data.currentSystemGuide),
   );

@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { staffShopRoot } from "@/lib/staff-destinations";
+import { staffShopRoot } from "@/lib/platform/staff-destinations";
 
 /**
  * The marketing header's markup, with the session already resolved to one
@@ -64,7 +64,7 @@ export function MarketingNavView({
           {/* One CTA slot, two audiences. Somebody already signed in cannot try
               the demo or start a trial — they have a shop — so the slot becomes
               the door back to it. Every marketing page carries it, the funnel's
-              own pages included (visual review 2026-10-24, B43). */}
+              own pages included. */}
           {shopSlug ? (
             <Link
               href={staffShopRoot(shopSlug)}

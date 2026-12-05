@@ -3,12 +3,12 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
-import type { IncidentLogReport } from "@/lib/incident-export";
+import type { IncidentLogReport } from "@/lib/safety/incident-export";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
- * **The departure's incident reports, at the end of its log** (safety sheet
- * 2026-10-15, item 5). A list and a link, never a report's contents: kind,
+ * **The departure's incident reports, at the end of its log**. A list and a link, never a report's
+ * contents: kind,
  * severity, when it was filed and by whom, and how many later notes it has.
  * An unfiled draft says so and who started it, because a log handed to an
  * insurer that is silent about a report the shop holds reads as no report.

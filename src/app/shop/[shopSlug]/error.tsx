@@ -33,7 +33,7 @@ export default function ShopError({ reset }: { error: Error; reset: () => void }
       // load when what had actually failed might be their tap. Saying "this
       // screen ran into a problem" covers both without claiming which — and
       // the sentence after it is the one that matters either way, because the
-      // client genuinely cannot know whether a write landed (issue #819).
+      // client genuinely cannot know whether a write landed.
       body="This screen ran into a problem. Your last change may not have saved — tap to try again."
       resetLabel="Try again"
       onReset={reset}

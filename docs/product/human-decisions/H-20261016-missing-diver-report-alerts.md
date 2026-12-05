@@ -19,7 +19,7 @@
 
 What the build took from the answer, each a one-line change if Aaron wants another:
 
-- **When:** at filing, not at draft. A draft that already says "missing diver" sends nothing; filing is the act that says the crew means it (`fileIncidentReport`, `src/db/incident-reports.ts`). Amended 2026-10-17 below: the roll-call row's own tap also sends, before the report is written.
+- **When:** at filing, not at draft. A draft that already says "missing diver" sends nothing; filing is the act that says the crew means it (`fileIncidentReport`, `src/db/safety/incident-reports.ts`). Amended 2026-10-17 below: the roll-call row's own tap also sends, before the report is written.
 - **Recipients: the stale alert's, re-read live.** Active owners with a login (`ownerLogins`) and the manifest's followers who are still live staff (`pushTripAlert`). A demoted owner, a disabled login or a follower who left hears nothing.
 - **The shore contact is not included.** Their consent and confirmation were given for the stale roll-call alert (H-20261014-stale-roll-call-recipients), and this is a different message; adding them is a decision of its own.
 - **Counts nothing, names nobody.** The mail says "Missing diver on {trip}. Reported {time}. Call the boat first." with the time the incident happened, a link to the report behind the staff sign-in and one to the emergency reference. The push says that a missing diver was reported on this departure. No name, severity or word of what happened: the report is personal and medical data.
@@ -27,7 +27,7 @@ What the build took from the answer, each a one-line change if Aaron wants anoth
 - **The push goes with the first sends only.** To followers of the manifest, within fifteen minutes of filing and only when the incident was within six hours of the filing; an older incident, or a late retry, is email only, so a long-ago event does not wake a boat.
 - **Nobody is left not knowing it failed.** A filed report shows "Owners alerted" with the time, or "Not reached yet. Call them." The crew-notices cron monitor checks in as an error while a filed report stays untold thirty minutes after filing, and a missing public origin is logged as an error.
 - **Filing warns.** The File card on a missing-diver draft says "Filing tells the owners now. Is the diver still missing?"
-- **Retry cadence stays hourly.** A tighter cron for one kind would wake the database on its own schedule, which `src/lib/cron-schedule.test.ts` keeps all hourly passes from doing; the send at filing is the fast path, and the screen and the monitor cover the rest.
+- **Retry cadence stays hourly.** A tighter cron for one kind would wake the database on its own schedule, which `src/lib/time/cron-schedule.test.ts` keeps all hourly passes from doing; the send at filing is the fast path, and the screen and the monitor cover the rest.
 - **Never for a rehearsal, a cancelled departure, a demo shop, a discarded report or any other kind.** The stale alert itself is unchanged.
 - **Not a new channel.** Email and the existing manifest push, no SMS.
 

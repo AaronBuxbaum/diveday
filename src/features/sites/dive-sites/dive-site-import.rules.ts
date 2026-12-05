@@ -1,10 +1,6 @@
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/marine-life-catalog";
-import { unguardFormula } from "@/lib/csv-formula";
-import { MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
-import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
-import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
-import { parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/dive-site-route";
-import { DOCK_DAY_LIMITS } from "@/lib/diver-planning";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
+import { unguardFormula } from "@/lib/platform/csv-formula";
+import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,
@@ -12,17 +8,20 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   widestRow,
-} from "@/lib/import";
-import { normalizeImportKey } from "@/lib/import-key";
-import { parseServiceWindow, type ServiceWindow } from "@/lib/service-window";
-import { isManagedStorageUrl } from "@/lib/storage/blob-host";
-import { TIDE_PREFERENCES, type TidePreference } from "@/lib/tides";
+} from "@/lib/records/import";
+import { normalizeImportKey } from "@/lib/records/import-key";
+import { MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
+import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
+import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
+import { parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/sites/dive-site-route";
+import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
+import { TIDE_PREFERENCES, type TidePreference } from "@/lib/sites/tides";
+import { parseServiceWindow, type ServiceWindow } from "@/lib/trips/service-window";
 import { MAX_SITE_IMAGES } from "./rules";
 
 /**
  * **Reading a `dive_sites.csv` back** — the half of the export bundle that did
- * not exist while three comments in and around it described a round trip
- * (issue #1771).
+ * not exist while three comments in and around it described a round trip.
  *
  * This is not the shape the contacts and gear importers have, and the
  * difference is the whole design. Those read a *competitor's* file: an unknown
@@ -54,7 +53,7 @@ export type PreparedDiveSiteImportRow = {
   description: string | null;
   locationName: string | null;
   difficultyLevel: DiveSiteDifficulty | null;
-  /** Empty cell is "not said", never false (issue #2214). */
+  /** Empty cell is "not said", never false. */
   snorkelSuitable: boolean | null;
   depthRange: string | null;
   depthMinMeters: number | null;
@@ -77,9 +76,9 @@ export type PreparedDiveSiteImportRow = {
   tideStationId: string | null;
   /**
    * What the file *claims*. Never what lands: the acknowledgement answers one
-   * pairing, so `confirmedStationWrite` (src/db/dive-sites.ts) grants it only
+   * pairing, so `confirmedStationWrite` (src/db/sites/dive-sites.ts) grants it only
    * where the stored row already holds this station id — which for a fresh
-   * site is never (issue #1731).
+   * site is never.
    */
   tideStationConfirmed: boolean;
   tidePreference: TidePreference | null;
@@ -91,7 +90,7 @@ export type PreparedDiveSiteImportRow = {
   routeZoom: number | null;
   imageUrls: string[] | null;
   planningNote: string | null;
-  /** The closure window the bundle carried (loop 5, row 5), or null for an open site. */
+  /** The closure window the bundle carried, or null for an open site. */
   closure: ServiceWindow | null;
   deletedAt: string | null;
   /** Why this row will be skipped, or empty if it will not be. */
@@ -133,7 +132,7 @@ export type PreparedDiveSiteImport = {
  * the row rather than anything the shop owns; and `planning_note_at` /
  * `planning_note_by_person_id` are a stamp `planningNoteWrite` owns — it moves
  * the date only when the words move, which is the rule that keeps a note's
- * ninety-day window from resetting on every depth correction (issue #1204).
+ * ninety-day window from resetting on every depth correction.
  */
 export const DIVE_SITE_IMPORT_COLUMNS = [
   "id",
@@ -185,7 +184,7 @@ type Column = (typeof DIVE_SITE_IMPORT_COLUMNS)[number];
 /**
  * One cell as the shop typed it: our export guards text that would open as a
  * formula with a leading apostrophe, and `parseCsv` turned the carriage return
- * that guard can precede into a line feed (see `src/lib/import.ts`).
+ * that guard can precede into a line feed (see `src/lib/records/import/`).
  */
 function readCell(value: string | undefined): string | undefined {
   return value === undefined ? undefined : unguardFormula(value.replace(/^'\n/, "'\r"));
@@ -248,7 +247,7 @@ function jsonArray(value: string | null): unknown[] | null {
 
 /**
  * **Every shaped column goes through the normalizer that already owns it**,
- * and none of them is re-derived here (security review, issue #1771).
+ * and none of them is re-derived here.
  *
  * `parseRoutePoints`, `parseRouteZoom` and `parseDiveSiteLandmarks` carry caps
  * and clamps a local re-implementation quietly dropped, and their own docblocks
@@ -311,7 +310,7 @@ function shapedLandmarks(
  * deployment stores; `//host/x` is not root-relative, it is protocol-relative,
  * and it is exactly the shape this refuses.
  *
- * **A stored URL is kept only when this shop already holds it** (issue #2078).
+ * **A stored URL is kept only when this shop already holds it**.
  * Our storage URLs are public and their keys carry no shop, so "on our media
  * origin" says nothing about whose object it is: a file naming another shop's
  * photo, imported here, would let this shop's next editor save that removed it
@@ -350,7 +349,7 @@ export function prepareDiveSiteImport(
   ownedPhotoUrls: ReadonlySet<string> = new Set(),
 ): PreparedDiveSiteImport {
   // **The same four caps the contacts importer enforces**, from the module this
-  // one already borrows `parseCsv` from (security review, issue #1771).
+  // one already borrows `parseCsv` from.
   //
   // Skipping them was not a smaller file; it was an unbounded one. The server
   // action's body limit is 16 MB, and `createDiveSite` calls
@@ -408,7 +407,7 @@ export function prepareDiveSiteImport(
       issues.push("invalid_longitude");
 
     // **The bounds the editor's own schema applies**, so a restore cannot write
-    // a site the form would have refused (security review, issue #1771). Both
+    // a site the form would have refused. Both
     // drive what a diver reads on a briefing, and the depth one is
     // safety-adjacent.
     const maxDepthMeters = finiteNumber(read(cells, "max_depth_meters"));
@@ -545,7 +544,7 @@ export function prepareDiveSiteImport(
 
 /**
  * **Reading `dive_site_creatures.csv` back** — the field guide each restored
- * site arrives without otherwise (issue #1841).
+ * site arrives without otherwise.
  *
  * The same contract as {@link prepareDiveSiteImport}: DiveDay's own file, so an
  * unrecognised column refuses the file rather than being guessed at, and the

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeckFlow } from "@/components/offline-manifest/DeckFlow";
 import { deckCopy } from "@/components/offline-manifest/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { DiverRollCall } from "./DiverRollCall";
 import { rollCallScrollMargin } from "./RollCallControls";
 import { SummaryPanel } from "./SummaryPanel";
@@ -211,7 +211,7 @@ describe("the closed checkpoint (ADR 20260901-diveday-reimagined, slice 13h)", (
  *
  * A seat the counter released as a no-show is sellable at once, and boarding
  * the passenger who turns up anyway takes the seat back rather than refusing a
- * body the crew is looking at (`reclaimReleasedSeat`, src/db/manifests/).
+ * body the crew is looking at (`reclaimReleasedSeat`, src/db/boarding/manifests/).
  * Both the passenger and total-occupant limits are warnings, and both stay
  * pinned with the other danger lines.
  */
@@ -265,11 +265,11 @@ describe("a boat carrying more than its certificate allows says so on the count"
 });
 
 /**
- * **The denominator is bodies to expect, not rows on paper** (#1209,
- * `dive-domain-expert` review 20260911).
+ * **The denominator is bodies to expect, not rows on paper** (`dive-domain-expert` review
+ * 20260911).
  *
  * The counter's own figures already leave a released seat out of every count
- * that means people (`isNoShowAtCounter`, src/lib/check-in.ts). The head count
+ * that means people (`isNoShowAtCounter`, src/lib/boarding/check-in.ts). The head count
  * at the rail is the same kind of figure and was the one that still asked the
  * crew for a head the shop had been told was not coming.
  */
@@ -462,7 +462,7 @@ describe("uncalled crew while divers are still open", () => {
  */
 describe("who the people are", () => {
   it("leaves out a type nobody is, as the offline copy does", () => {
-    // Regression (dive-domain review, PR #2224): the live panel printed
+    // Regression: the live panel printed
     // "0 riders" where the offline copy left the type out.
     renderPanel({
       summary: summary({ totalDivers: 4, byType: { diver: 3, snorkeler: 1, rider: 0 } }),
@@ -472,7 +472,7 @@ describe("who the people are", () => {
   });
 
   it("counts the blocked aboard as people, since a snorkeler or rider can be one", () => {
-    // Regression (visual triage, PR #2224): a mixed boat's Boat tab called a
+    // Regression: a mixed boat's Boat tab called a
     // snorkeler and a rider among its blocked "divers".
     renderPanel({
       isDeparture: true,
@@ -534,8 +534,8 @@ describe("the prose under the pinned card", () => {
 });
 
 /**
- * **The headline never reassures over a blocked row** (UX audit 2026-10-07,
- * item 16). "8 of 8 divers aboard" stood over three rows reading Blocked, and
+ * **The headline never reassures over a blocked row**. "8 of 8 divers aboard" stood over three rows
+ * reading Blocked, and
  * the count of them was a sentence in the half that scrolls away. The panel
  * says the summary's two settled-out figures, never `blocked` itself: a
  * blocked diver left ashore or released by the desk is outside the total, and

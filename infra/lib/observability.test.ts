@@ -89,7 +89,7 @@ async function emittedEventCodes(): Promise<Set<string>> {
       codes.add(match[1] as string);
     }
     // A code a module names once and logs through, `export const X_LOG_EVENT = "..."`
-    // (src/lib/page-shape.ts, src/lib/agency-check/).
+    // (src/lib/certifications/page-shape.ts, src/lib/certifications/agency-check/).
     for (const match of source.matchAll(/_LOG_EVENT = "([a-z0-9_.]+)"/g)) {
       codes.add(match[1] as string);
     }
@@ -228,7 +228,7 @@ describe("the log-signal registry", () => {
    */
   it("keeps the render-cost metrics tied to the event the server writes", async () => {
     const source = await readFile(
-      path.join(__dirname, "../../src/lib/observability/query-timing.ts"),
+      path.join(__dirname, "../../src/lib/platform/observability/query-timing.ts"),
       "utf8",
     );
     expect(source).toContain(`QUERY_TIMING_EVENT = "${RENDER_DB_QUERIES_SIGNAL.event}"`);
@@ -638,7 +638,7 @@ describe("the synthesized observability stack", () => {
 
   it("reads the same vital field names the app writes", async () => {
     const source = await readFile(
-      path.join(process.cwd(), "src/lib/observability/web-vitals.ts"),
+      path.join(process.cwd(), "src/lib/platform/observability/web-vitals.ts"),
       "utf8",
     );
     const declared = [...source.matchAll(/field:\s*"([a-z]+)"/g)].map((match) => match[1]);

@@ -5,8 +5,8 @@
  *
  * At a marina with no signal the diver had the printed pass or nothing. This
  * keeps one copy per readiness link (a parent with two children, a diver with
- * two bookings), at most {@link READY_COPY_LIMIT}, of a purpose-built snapshot
- * (issue #3225), under rules chosen so a copy can never be a way in that the
+ * two bookings), at most {@link READY_COPY_LIMIT}, of a purpose-built snapshot,
+ * under rules chosen so a copy can never be a way in that the
  * link itself was not:
  *
  * - **A snapshot, not the page.** The worker never stores the page it was
@@ -25,7 +25,7 @@
  *   Storage is origin-wide and any same-origin script can list its keys, so
  *   each copy lives at `readyCopyKey(<SHA-256 of its path>)`.
  * - **The diver can remove them**: "Remove saved copy" on the page, and every
- *   staff sign-out, run `forgetReadyPageCopy` (`src/lib/ready-offline.ts`).
+ *   staff sign-out, run `forgetReadyPageCopy` (`src/lib/boarding/ready-offline.ts`).
  * - **Expiry follows a trusted server time**: the snapshot carries the server's
  *   clock when it was built, which calibrates the device clock offset used to
  *   estimate expiry. A backward jump, or no clock history to compare with,
@@ -34,17 +34,16 @@
  *   instant its copy expires, capped at {@link READY_COPY_MAX_AGE_MS}. A server
  *   that refuses one (a cancelled booking, a departure called off, a dead
  *   link) clears that path's copy, and a cancelled landing forgets it
- *   outright (#2979). A save whose request began before that forget stores
+ *   outright. A save whose request began before that forget stores
  *   nothing: each path has a request marker in
  *   {@link READY_FORGOTTEN_CACHE_NAME} naming its newest request and its
  *   forget epoch.
  *
- * **A residual we accept** (issue #2478, decided 2026-10-16): a staff cancel
+ * **A residual we accept**: a staff cancel
  * or a blow-out reaches a copy only when the diver next opens the link online;
  * the copy's own date is the bound.
  */
 
-import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
 import {
   parseReadySnapshot,
   READY_CACHE_NAME,
@@ -53,7 +52,8 @@ import {
   readyCopyKey,
   readyPathHash,
   readySnapshotPath,
-} from "@/lib/ready-offline";
+} from "@/lib/boarding/ready-offline";
+import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 
 /** A readiness link and nothing else: `/ready/` and one booking-link token. */
 function isReadyPagePath(pathname: string): boolean {
@@ -513,7 +513,7 @@ export async function readyPageFallback(
 /**
  * Drop `path`'s copy: its seat was cancelled, or the server said there is
  * nothing to keep. Writes a new forget epoch on the path's marker first, so a
- * save begun before it stores nothing (#2979); other links' copies stay. A
+ * save begun before it stores nothing; other links' copies stay. A
  * delete that cannot finish deletes every copy on the phone rather than leave
  * this one. Answers whether the forget was durable; never throws.
  */

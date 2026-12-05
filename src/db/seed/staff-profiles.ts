@@ -1,13 +1,13 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, shops } from "@/db/schema";
-import type { PublicStaffProfile } from "@/lib/public-staff-profile";
+import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { DEMO_STAFF_PORTRAIT_PATHS } from "./staff-portraits";
 
 type CastKey = keyof typeof DEMO_STAFF_PORTRAIT_PATHS;
 
 /**
- * **"Who you'll dive with" in the demo** (#4928): five of the six crew have chosen to appear, each
+ * **"Who you'll dive with" in the demo**: five of the six crew have chosen to appear, each
  * in their own words with their existing portrait. Yusra Idrissi has not, so the opt-in shows: a
  * person who never wrote a profile is simply not on the page. Only a person with an active
  * sign-in appears on the storefront, so on the canonical demo that is Dana, Marcus, Keiko and Sal;

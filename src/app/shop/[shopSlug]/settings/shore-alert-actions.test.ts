@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents, shops } from "@/db/schema";
-import { getShopById } from "@/db/shops";
-import type { Notification } from "@/lib/notifications";
-import { rateLimitKey } from "@/lib/rate-limit";
+import { getShopById } from "@/db/shop-setup/shops";
+import type { Notification } from "@/lib/messages/notifications";
+import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -33,8 +33,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 const sent = vi.hoisted(() => ({ list: [] as Notification[] }));
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return {
     ...actual,
     sendNotification: vi.fn(async (_db: unknown, notification: Notification) => {
@@ -47,8 +47,8 @@ vi.mock("@/db/notifications", async (importOriginal) => {
 // address more often than that, so every check is allowed and only the keys
 // asked are recorded.
 const limited = vi.hoisted(() => ({ keys: [] as string[] }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: async (key: string) => {
@@ -57,8 +57,8 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 

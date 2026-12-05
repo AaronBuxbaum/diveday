@@ -3,13 +3,17 @@ import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
 import { buttonClass } from "@/components/ui/button";
-import { crewDives, needsDecompressionCardReminder } from "@/lib/decompression-reminder";
-import { isHeldSeat } from "@/lib/held-seat";
-import { physicalPeople } from "@/lib/manifest-person-counts";
-import { rollCallCheckpointOrdinal } from "@/lib/manifests";
-import { offlineStoragePersistence } from "@/lib/offline-storage-persistence";
-import { countParticipants, hasNonDivers, joinPassengerSplit } from "@/lib/participant-types";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
+import { offlineStoragePersistence } from "@/lib/boarding/offline-storage-persistence";
+import { isHeldSeat } from "@/lib/bookings/held-seat";
+import {
+  countParticipants,
+  hasNonDivers,
+  joinPassengerSplit,
+} from "@/lib/bookings/participant-types";
+import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompression-reminder";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import type { OfflineTripControls } from "./controls";
 import { StatusMessage } from "./StatusMessage";
 import type { OfflineTripView } from "./trip-view";

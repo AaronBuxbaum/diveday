@@ -2,12 +2,12 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentCertificationEvidence } from "@/lib/incident-export";
+import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
 import { CertificationLine } from "./CertificationLine";
 
 /**
  * One line of the departure log's certification evidence. The *facts* on it
- * are the incident export's (`src/lib/incident-export.test.ts`); this pins how
+ * are the incident export's (`src/lib/safety/incident-export.test.ts`); this pins how
  * the line sets them, on the one document a shop hands an insurer.
  */
 
@@ -51,7 +51,7 @@ describe("the card number", () => {
    * Four of eighteen certification lines split their number at a hyphen on a
    * phone — "PADI-12-" on one line and "3456" on the next — on the document an
    * investigator reads a number aloud from (K-355, DEPARTURE-4-05). The number
-   * is set whole, the rule the emergency phone already takes (issue #1035),
+   * is set whole, the rule the emergency phone already takes,
    * and never rewritten with non-breaking hyphens: a copied number has to
    * match the card.
    */

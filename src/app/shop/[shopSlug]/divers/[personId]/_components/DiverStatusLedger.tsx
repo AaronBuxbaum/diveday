@@ -9,7 +9,7 @@ import type {
 } from "@/features/people/diver-status";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { cardAwaitingAnchor } from "./shared";
 import { saysNotCertified, TripNeedsDisclosure, tripNeedsLines } from "./trip-needs";
 
@@ -46,7 +46,7 @@ const KIND_WORD: Record<DiverStatusKind, StaffMessageKey> = {
 
 /**
  * A row's words: its sentence, then any more blockers of the same family on
- * that departure (issue #2073), each a sentence of its own.
+ * that departure, each a sentence of its own.
  */
 export function statusRowText(t: StaffTranslator, row: DiverStatusRow): string {
   const first =

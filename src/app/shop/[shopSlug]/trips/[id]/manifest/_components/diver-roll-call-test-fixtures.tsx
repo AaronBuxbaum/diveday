@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import { DIVER_LOCALES, type DiverLocale } from "@/i18n/settings";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint, RollCallRecord, TripManifest } from "@/lib/manifests";
+import type { RollCallCheckpoint, RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
 import { DiverRollCall } from "./DiverRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 

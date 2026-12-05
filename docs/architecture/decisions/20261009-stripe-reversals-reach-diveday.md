@@ -10,7 +10,7 @@
 A shop's Stripe account is its own (Standard Connect), so an owner can refund a diver from the
 Stripe dashboard, and a diver's bank can open a dispute, without DiveDay hearing of either. Until
 now `charge.refunded` fell to the webhook's default arm on purpose: refunds moved only through
-`refundOrder` and the cancellation refunds in `src/db/refunds.ts`. The result was an order still
+`refundOrder` and the cancellation refunds in `src/db/money/refunds/`. The result was an order still
 reading `paid`, a Reports month overstating revenue, and QuickBooks/Xero/Zapier never receiving
 the `order.refunded` the shop's books needed. A dispute was invisible until the money was gone.
 
@@ -20,7 +20,7 @@ the `order.refunded` the shop's books needed. A dispute was invisible until the 
   `charge.dispute.updated` and `charge.dispute.closed`.** Both name only a PaymentIntent, so the
   PaymentIntent is recorded as each payment settles: `orders.stripe_payment_intent_id` off
   `invoice.paid`, `booking_checkouts.stripe_payment_intent_id` off the session's completion. When
-  neither has it, Stripe is asked once (`src/lib/payments/payment-sources.ts`: read-only list calls
+  neither has it, Stripe is asked once (`src/lib/money/payments/payment-sources.ts`: read-only list calls
   by PaymentIntent, with the key `stripeSecretKeyFor` chooses for the event's account, so the
   demo's account is asked with its test-mode key; issue #2296) and the answer is written back. Matching is always scoped to the event's own
   `account`.

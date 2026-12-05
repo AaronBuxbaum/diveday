@@ -10,9 +10,9 @@ import {
   tripSightings,
   trips,
 } from "@/db/schema";
-import { livePublicTripForShop, notRehearsal } from "@/db/trips-live";
-import { nowDate } from "@/lib/clock";
-import { sightingWindowStart } from "@/lib/sightings";
+import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips-live";
+import { sightingWindowStart } from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A month of the crew's own log, on the two reefs the demo sells** — so

@@ -1,8 +1,8 @@
 import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
-import { createBooking } from "@/db/bookings";
-import { recordRollCall } from "@/db/manifests";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { createBooking } from "@/db/bookings/bookings";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -24,12 +24,12 @@ import {
   tripRequirements,
   trips,
 } from "@/db/schema/index";
-import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips";
-import { seatHeld } from "@/db/trips-queries";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips-queries";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { planDiveOne, siteOfTrip } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
@@ -145,7 +145,7 @@ async function checkInAtTheDesk(ctx: Awaited<ReturnType<typeof context>>): Promi
 }
 
 /** The seat's arrival statements, newest first — the three keys every reader of
- * this trail orders by (`src/db/arrival-provenance.ts`). */
+ * this trail orders by (`src/db/boarding/arrival-provenance.ts`). */
 async function arrivalTrail(db: Awaited<ReturnType<typeof context>>["db"], bookingId: string) {
   const rows = await db
     .select({ status: bookingArrivalEvents.status })
@@ -162,7 +162,7 @@ async function arrivalTrail(db: Awaited<ReturnType<typeof context>>["db"], booki
 /**
  * A solo-instructor Discover Scuba session on a hull with room to spare, so the
  * only limit that can ever refuse a seat here is the 2:1 intro ratio. Far out
- * on the calendar for the reason `src/db/bookings.test.ts` gives its twin: it
+ * on the calendar for the reason `src/db/bookings/bookings.test.ts` gives its twin: it
  * must not land among the seeded board the other tests read.
  */
 const INTRO_SESSION_OFFSET_MS = 180 * 24 * 60 * 60 * 1000;
@@ -279,7 +279,7 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The mark does not take the sighting back** (issue #1558). A staffer stood
+   * **The mark does not take the sighting back**. A staffer stood
    * in front of this diver at 06:40 and tapped them in; that they then missed
    * the boat is a different statement, and writing a `cleared` row here would
    * erase the first one. Two readers spend the standing `arrived` row precisely
@@ -424,7 +424,7 @@ describe("markBookingNoShow", () => {
 
   /**
    * **The crew recorded this diver missing after a dive, and the desk may not
-   * call that an absence** (issue #1704).
+   * call that an absence**.
    *
    * `not_boarded` at an after-dive checkpoint is not "never came": it is "did
    * not come back from the dive", and it is the one row on the manifest that
@@ -454,7 +454,6 @@ describe("markBookingNoShow", () => {
     // Its **own** code, not the boarded one. The desk's next act differs — a
     // diver counted aboard is fine and this one is who the day is looking for —
     // so the counter says a different sentence for each
-    // (dive-domain-expert review, issue #1704).
     expect(
       await markBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
     ).toEqual({ ok: false, reason: "already_missing_after_dive" });
@@ -469,7 +468,7 @@ describe("markBookingNoShow", () => {
    * saying so too must still release the seat.
    *
    * The second case is the one that fails if the refusal is built on
-   * `carryForwardNotBoarded` (src/lib/roll-call.ts) rather than on persisted
+   * `carryForwardNotBoarded` (src/lib/boarding/roll-call.ts) rather than on persisted
    * rows. That helper carries the dock's `not_boarded` onto every later
    * checkpoint, so a reader composed on it sees a standing after-dive result
    * here — on a seat the crew touched exactly once, at the dock — and makes
@@ -615,7 +614,7 @@ describe("undoBookingNoShow", () => {
    * checked in before releasing the seat. Restoring every one of them to
    * `booked` put a diver standing at the counter back on the "still to come"
    * list and asked the staffer to check them in a second time with the diver in
-   * front of them (`dive-domain-expert`, 2026-09-11). The arrival trail is the
+   * front of them. The arrival trail is the
    * only record of which it was, because the mark deliberately leaves it alone.
    */
   it("puts a diver the desk had already seen back as checked in", async () => {
@@ -737,7 +736,7 @@ describe("undoBookingNoShow", () => {
   /**
    * **The boat is not the tightest limit a seat can hit.** An intro session
    * seats two students per instructor whatever the boat holds (DOM-H2,
-   * `src/lib/course-ratios.ts`), and an undo is a seat-granting write like
+   * `src/lib/training/course-ratios.ts`), and an undo is a seat-granting write like
    * every other one: capacity alone reads room on a twelve-seat hull while the
    * instructor has none, and the morning it costs somebody looks like this —
    * a late participant marked not here as the boat pulls out, a walk-up seated
@@ -830,7 +829,7 @@ describe("undoBookingNoShow", () => {
       await undoBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
     ).toMatchObject({ ok: true, state: "conflict", conflict: "trip_cancelled" });
     expect(await statusOf(db, bookingId)).toBe("no_show");
-    // No undo, and one line saying why not (issue #4474 review): the desk saw
+    // No undo, and one line saying why not: the desk saw
     // the diver, and the trail keeps that the called-off boat could not take
     // them. Reinstating the departure is still the recovery.
     const written = await db
@@ -1007,8 +1006,8 @@ describe("noShowSalvage", () => {
   });
 
   /**
-   * The walk asks `SALVAGE_STEP` days at a time (code review 2026-10-13b, item
-   * 36) and must still offer exactly what the one-at-a-time walk did: the
+   * The walk asks `SALVAGE_STEP` days at a time and must still offer exactly what the one-at-a-time
+   * walk did: the
    * first open day, then the next open one past a run of refusals that spans
    * the first step, in rank order. A full day never reaches the walk (the
    * board reads `hasSpace`), so the refusals here are a held seat and two
@@ -1070,8 +1069,8 @@ describe("noShowSalvage", () => {
   });
 
   /**
-   * The desk asks once for every diver who missed (code review 2026-10-13,
-   * item 13). The board is shared; the days offered are still each diver's
+   * The desk asks once for every diver who missed. The board is shared; the days offered are still
+   * each diver's
    * own, so a day one of them already holds a seat on is offered to the other.
    */
   it("answers every diver who missed at once, each with the days they could book", async () => {

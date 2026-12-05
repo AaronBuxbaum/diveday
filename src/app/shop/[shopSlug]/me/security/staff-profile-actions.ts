@@ -2,15 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   ownStaffProfile,
   writeOwnStaffProfile,
 } from "@/features/public-site/public-staff-profiles";
-import { publicStaffProfileSchema } from "@/lib/public-staff-profile";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { storeStaffProfileImage } from "@/lib/storage";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { storeStaffProfileImage } from "@/lib/platform/storage";
+import { publicStaffProfileSchema } from "@/lib/public-site/public-staff-profile";
 
 export async function saveStaffProfileAction(shopSlug: string, form: FormData) {
   const { session, db } = await requireShopSurface(shopSlug);

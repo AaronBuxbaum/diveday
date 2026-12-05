@@ -1,5 +1,5 @@
 import { after, connection } from "next/server";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 
 /**
  * `await connection()` for a page that also names its render pass, so the

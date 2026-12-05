@@ -22,7 +22,7 @@ It does not. `requireStaffSession()` (`src/features/accounts/session.ts`) — "t
 opens with" — checked only `isStaff(session.user.roles)`, the roles cached in the JWT at sign-in.
 Nothing re-read the account. `requireShopSurface`'s own doc comment already claimed the opposite
 ("a demoted or disabled staff member loses the surface immediately"), but that was only true for
-the ~12 `canPerson*`-gated actions (`src/db/authz.ts`'s `loadActiveStaffRoles`, added for the
+the ~12 `canPerson*`-gated actions (`src/db/accounts/authz.ts`'s `loadActiveStaffRoles`, added for the
 export/import/reports surfaces) — reached only when a page opted into `requireShopSurface`'s
 `allow` parameter. 27+ ordinary staff pages did not: the diver roster, the schedule board, walk-in
 booking, the departure log, gear, dive sites, orders, staffing. A disabled account's already-issued
@@ -32,14 +32,14 @@ leaves unset).
 Several `src/db` writer doc-comments (`check-in.ts`, `buddy-teams.ts`, `manifests.ts`,
 `waivers.ts`) already say, in almost identical language, that `setStaffAccountStatus` "revokes
 sign-in and leaves `person_roles` entirely intact" — which is true only of *future* sign-in
-attempts (`src/db/credentials.ts` refuses a non-active account at the Credentials provider). It
+attempts (`src/db/certifications/credentials.ts` refuses a non-active account at the Credentials provider). It
 does not touch a session already issued, because there is no session row to revoke against; the
 JWT itself is the only record.
 
 ## Decision
 
 - **`requireStaffSession()` re-reads the account on every call**, not only the H-20260724-staff-role-reach gates. A new
-  `loadActiveStaffRolesByPerson(db, personId)` (`src/db/authz.ts`) — the person-scoped sibling of
+  `loadActiveStaffRolesByPerson(db, personId)` (`src/db/accounts/authz.ts`) — the person-scoped sibling of
   the existing shop-scoped `loadActiveStaffRoles` — answers "is this specific account still an
   active, undeleted staff member of whatever shop it belongs to, and what are its live roles."
   `requireStaffSession()` redirects to `/sign-in?session=ended` when it comes back null or
@@ -50,7 +50,7 @@ JWT itself is the only record.
   deleted). The second question stays exactly where it already lived: `requireShopSurface`'s
   tenant assert, which 404s on it. `people.shop_id` is never reassigned once a person row exists,
   so scoping by `personId` alone is unambiguous.
-- **The edge proxy's `authorized()` callback (`src/lib/auth.config.ts`) stops bouncing
+- **The edge proxy's `authorized()` callback (`src/lib/accounts/auth.config.ts`) stops bouncing
   `?session=ended` away from `/sign-in`.** The edge has no database access by design (ADR-0006)
   and can only ever see the same stale, `isStaff`-shaped JWT claims this whole fix exists to
   stop trusting — so its existing "already signed in, skip the sign-in form" shortcut would

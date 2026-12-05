@@ -8,11 +8,11 @@
 [future-features.md, now merged into roadmap.md](../../product/archive/roadmap-20261110.md#not-scheduled--candidate-subsystems)
 flagged this as the highest-leverage of the three deferred revenue-layer candidates, gated on a
 shape decision between two payment models, and required an ADR before scheduling. The pricing math
-already ships (`RentalPricing` / `quoteRentalFit`, `src/lib/rentals.ts`) and is shop-configured; what
+already ships (`RentalPricing` / `quoteRentalFit`, `src/lib/gear/rentals.ts`) and is shop-configured; what
 is missing is *ordering*. Today `bookSpot` sends the diver to Stripe Checkout
 ([20260721-checkout-at-booking](20260721-checkout-at-booking.md)) before `RentalFitForm` ever
 renders — gear selection only exists post-booking, on `BookingConfirmation.tsx` and
-`/ready/[token]`. `src/lib/payments/checkout.ts` also builds exactly one hardcoded Stripe line item
+`/ready/[token]`. `src/lib/money/payments/checkout.ts` also builds exactly one hardcoded Stripe line item
 (`line_items[0]`), so a multi-item cart is a shape change to the checkout request, independent of
 which ordering is chosen.
 
@@ -45,7 +45,7 @@ which ordering is chosen.
 - **Unpriced gear stays out of checkout**, exactly as `quoteRentalFit` already models: an item the
   shop hasn't priced online is never added to a line item, surfaced instead as "settled at the shop"
   the same way the post-booking form already reports `unpricedKinds`.
-- **The rental fit itself is saved through the existing `recordRentalFit` path** (`src/db/rental-fit.ts`),
+- **The rental fit itself is saved through the existing `recordRentalFit` path** (`src/db/gear/rental-fit.ts`),
   now called at booking time instead of only post-booking; the post-booking form still exists for a
   diver who skipped the step or wants to change their mind later.
 - **Each diver's quoted gear subtotal is snapshotted onto their `booking_checkout_bookings` row**
@@ -68,7 +68,7 @@ which ordering is chosen.
   commercial point of "checkout upsells." Rejected.
 - **Per-item deposits / partial gear refunds in this slice** — real dive shops may eventually want to
   refund a cancelled trip fee while keeping a no-show's rental fee, but that needs the `gear_cents`
-  split this ADR already adds plus new refund-decision logic in `src/lib/deposits.ts`. Deferred: ship
+  split this ADR already adds plus new refund-decision logic in `src/lib/money/deposits.ts`. Deferred: ship
   whole-payment refund first, split it only if a shop actually asks.
 - **Keep one hardcoded checkout line and encode gear as a price adjustment on the trip-fee line** —
   would corrupt the per-diver trip-fee snapshot (`amountPerDiverCents`) that abandoned-checkout
@@ -93,5 +93,5 @@ which ordering is chosen.
   the existing no-pricing-configured path staying pixel-identical.
 - **Escape hatch:** if a shop later needs to refund gear independently of the trip fee (a genuine
   no-show who keeps rented-and-used gear), the `gear_cents` snapshot this ADR adds is exactly the
-  input a split-refund decision needs — extending `src/lib/deposits.ts`'s refund logic to take it into
+  input a split-refund decision needs — extending `src/lib/money/deposits.ts`'s refund logic to take it into
   account is additive, not a rework of this ADR's shape.

@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { people, staffShifts, trips } from "@/db/schema";
-import { createTripSeries } from "@/db/trips";
-import { weekdaySetFrom } from "@/lib/recurrence";
+import { createTripSeries } from "@/db/trips/trips";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { resolveFacts } from "./index";
 import { standingCrewShifts } from "./standing-crew-shifts";

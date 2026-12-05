@@ -14,7 +14,7 @@ import {
   readPastedList,
   seatPastedList,
 } from "@/features/bookings/paste-list";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
 
 /**
  * **Paste a list onto this departure** ("Try it Saturday", item 1). One

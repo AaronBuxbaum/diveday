@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { noticeForForm } from "@/lib/staff-notices";
+import { noticeForForm } from "@/lib/platform/staff-notices";
 import { ErasePersonalData } from "./ErasePersonalData";
 import { GuardianEmailErasure } from "./GuardianEmailErasure";
 import { MergeDiver } from "./MergeDiver";

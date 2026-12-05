@@ -1,8 +1,8 @@
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { tripConservation, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
-import { DAY_MS, nowDate } from "@/lib/clock";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * What the crew picked up, cut or removed on past departures, so the shop's

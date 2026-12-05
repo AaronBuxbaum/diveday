@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import { cards, type DiveSpecialty, people, personRoles } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { buildCast, type Cast, customerDefs } from "./cast";
 import { birthDateTurning, dateAt, nextCreatedAt } from "./clock";
 import { reviewedBy } from "./review";
@@ -32,7 +32,7 @@ export async function seedDivers(
         shopId,
         fullName: customer.fullName,
         email: demoEmail(customer.fullName),
-        // E.164, because that is what `createDiver` writes (issue #1547) and a
+        // E.164, because that is what `createDiver` writes and a
         // demo that stores a shape the app never produces teaches the wrong one.
         phone: `+130555501${String(i + 10).padStart(2, "0")}`,
         emergencyContactName: customer.emergencyContact?.[0] ?? null,

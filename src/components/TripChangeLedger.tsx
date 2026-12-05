@@ -1,8 +1,8 @@
 import { SectionCard } from "@/components/ui/card";
-import type { TripChangeEvent } from "@/db/trip-change-events";
+import type { TripChangeEvent } from "@/db/trips/trip-change-events";
 import { diverTranslator } from "@/i18n/messages";
 import { tripChangeEntries } from "@/i18n/trip-change-entries";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * **What changed**: the trip's facts that moved, each once with its newest
@@ -38,7 +38,7 @@ export function TripChangeLedger({
           <li key={id}>
             <p className="text-sm font-medium">{text}</p>
             {/* In the shop's own zone, named (`formatDateTimeTz`), never a
-                bare `toLocaleString` with its seconds (issue #799). */}
+                bare `toLocaleString` with its seconds. */}
             <p className="mt-1 text-sm text-muted">
               {t(source === "crew" ? "trip.changedByCrew" : "trip.changedByShop", {
                 when: formatDateTimeTz(occurredAt, locale, timeZone),

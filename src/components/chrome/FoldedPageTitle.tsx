@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
  * app the two live in different trees: `ChromeBar` is composed by `ShopNav` in
  * the shop *layout*, and the title is `ShopPageHeader`, rendered by the *page*.
  * A layout cannot read its page's props, so no arrangement of CSS alone can put
- * one inside the other (issue #1422).
+ * one inside the other.
  *
  * A portal was the smaller of the two answers. The alternative — a title slot
  * on the layout — needs a mechanism (a context, a parallel route, a per-page

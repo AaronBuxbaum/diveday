@@ -7,8 +7,8 @@ import {
   shopBackupDestinations,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips-live";
-import { DAY_MS, HOUR_MS } from "@/lib/clock";
+import { liveTrip } from "@/db/trips/trips-live";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
 /** Pin provider-owned display timestamps to the harness clock, without changing session validity. */

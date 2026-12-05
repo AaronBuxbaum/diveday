@@ -3,10 +3,10 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureRow, DisclosureRowList } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_NAME_MAX } from "@/lib/person-fields";
+import { DIVER_NAME_MAX } from "@/lib/people/person-fields";
 
 /**
- * **"Add a seat"** (UX review 2026-10-11, item 13): the diver who booked alone
+ * **"Add a seat"**: the diver who booked alone
  * brings a friend from their own page. One field, the friend's name, because
  * the seat is held under it until the friend claims it from the link the
  * party panel then shows — their own details, their own waiver.

@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { pushTripAlert } from "@/db/push-subscriptions";
+import { pushTripAlert } from "@/db/messages/push-subscriptions";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
-import { diverPingPush } from "@/lib/notifications";
-import { shopPath } from "@/lib/staff-notices";
+import { liveTrip } from "@/db/trips/trips";
+import { diverPingPush } from "@/lib/messages/notifications";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 type HelpKind = "carry_gear" | "first_timer" | "find_group";
 

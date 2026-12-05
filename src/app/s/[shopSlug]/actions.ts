@@ -2,27 +2,27 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { askAnytime } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
-import { askAnytime } from "@/db/interests";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isValidCalendarDate } from "@/lib/calendar-date";
 import {
   declarationWithinPersonBudget,
   diveDeclarationInput,
   diveDeclarationSchema,
   toDiveDeclaration,
-} from "@/lib/dive-declaration";
-import { publicAppUrl } from "@/lib/notifications";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+} from "@/lib/certifications/dive-declaration";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 const joinSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: diverNameSchema,
   email: diverEmailSchema,
   phone: blankAsAbsent(diverPhoneSchema),
@@ -59,7 +59,7 @@ export async function askAnytimeAction(
   const parsed = parseForm(joinSchema, formData);
   // Parsed apart from the identity fields on purpose: the "what can you dive?"
   // pair is optional, so a level code that fails validation is *not said* — it
-  // must never be the reason a sign-up is refused (src/lib/dive-declaration.ts).
+  // must never be the reason a sign-up is refused (src/lib/certifications/dive-declaration.ts).
   const declaration = diveDeclarationSchema.safeParse(diveDeclarationInput(formData));
   if (!parsed.ok) return { error: t("lastMinute.errors.invalid") };
   if (
@@ -85,7 +85,7 @@ export async function askAnytimeAction(
     availableUntil: parsed.data.availableUntil,
     // Recorded against the resolved person as a self-declared pending card, and
     // shown to staff before a blast goes out — never used to filter one
-    // (src/db/self-declared-cards.ts). Bounded per *subject* address rather
+    // (src/db/certifications/self-declared-cards.ts). Bounded per *subject* address rather
     // than per IP, which is the only key a rotating set of submitters cannot
     // clear; an exhausted budget drops the claim and lets the sign-up through.
     declaration: await declarationWithinPersonBudget(
@@ -101,7 +101,7 @@ const findMyBookingSchema = z.object({ email: diverEmailSchema });
 export type FindMyBookingFormState = { success?: boolean };
 
 /**
- * "Can't find your link?" (issue #723) — the public way back into a booking
+ * "Can't find your link?" — the public way back into a booking
  * whose confirmation never arrived. Every diver surface past the moment of
  * booking is a bearer token from an email (`/ready/[token]`,
  * `/waivers/[token]`, `/recap/[token]`, `/claim/[token]`); this re-issues one.
@@ -114,8 +114,8 @@ export type FindMyBookingFormState = { success?: boolean };
  * account-enumeration oracle. A well-formed email does the identical fixed
  * work — resolve the shop, check the per-IP limiter, schedule `after()` —
  * whether it is throttled, matches, or does not, so a throttled request is
- * not measurably cheaper than an allowed one (`security-reviewer`, issue
- * #723). Only a malformed email short-circuits earlier, the same shape
+ * not measurably cheaper than an allowed one. Only a malformed email short-circuits earlier, the
+ * same shape
  * `requestPasswordReset` accepts: it costs no DB read either way, so it
  * leaks nothing about the database.
  *

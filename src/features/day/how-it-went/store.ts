@@ -1,14 +1,14 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { canPersonExportIncidentRecord } from "@/db/authz";
+import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
+import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/manifests";
-import { rentalFitByBooking } from "@/db/rental-fit";
+import { rentalFitByBooking } from "@/db/gear/rental-fit";
 import { activityEvents } from "@/db/schema/index";
 import { getIncidentExport } from "@/features/safety/incident-export";
-import { nowDate } from "@/lib/clock";
-import type { TripManifest } from "@/lib/manifests";
-import { isTurnAwayReason, type TurnAwayReason } from "@/lib/turn-away";
-import { shopDayBounds } from "@/lib/zoned";
+import type { TripManifest } from "@/lib/boarding/manifests";
+import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { type HowItWent, howItWent, seatsTurnedAway } from "./rules";
 
 /**

@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { unsubscribeByToken } from "@/features/messages/unsubscribe";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * The one mutating step: `unsubscribeByToken` resolves the token to its one

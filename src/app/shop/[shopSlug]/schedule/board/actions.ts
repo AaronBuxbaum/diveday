@@ -2,12 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonConfigureTrips } from "@/db/authz";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
-import { getDiveSite, listDiveSites } from "@/db/dive-sites";
-import { recordShopActivity } from "@/db/shop-activity";
-import { getShopById } from "@/db/shops";
-import { holdRescheduleNotice } from "@/db/trip-rescheduled";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getDiveSite, listDiveSites } from "@/db/sites/dive-sites";
+import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import {
   createTripOrRefusal,
   createTripSeriesOrRefusal,
@@ -17,7 +17,7 @@ import {
   listStaff,
   moveTrip,
   setTripCrew,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import type { MovePreflight } from "@/features/bookings/move-preflight";
 import { getMovePreflight } from "@/features/bookings/move-preflight";
@@ -38,20 +38,24 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffTideWindowText } from "@/i18n/tide-labels";
-import { trackEvent } from "@/lib/analytics";
-import { calendarDateWeekday, isValidCalendarDate } from "@/lib/calendar-date";
-import { parseDockDayRhythm } from "@/lib/diver-planning";
-import { formatWallTime } from "@/lib/forgiving-fields";
-import { formatTime } from "@/lib/format";
-import { MAX_DECISION_HOURS, MAX_MINIMUM_BOOKINGS, MIN_DECISION_HOURS } from "@/lib/minimum-seats";
-import { minorToMajor } from "@/lib/money";
-import { isValidWeekdaySet, MAX_INTERVAL_WEEKS } from "@/lib/recurrence";
-import { shopPath } from "@/lib/staff-notices";
-import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
-import { tripDetailsPatch } from "@/lib/trip-details";
-import { MAX_COURSE_DIVES } from "@/lib/trip-dive-limits";
-import { uuidParam } from "@/lib/uuid";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { minorToMajor } from "@/lib/money/money";
+import { formatWallTime } from "@/lib/people/forgiving-fields";
+import { trackEvent } from "@/lib/platform/analytics";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { parseDockDayRhythm } from "@/lib/sites/diver-planning";
+import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { formatTime } from "@/lib/time/format";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import {
+  MAX_DECISION_HOURS,
+  MAX_MINIMUM_BOOKINGS,
+  MIN_DECISION_HOURS,
+} from "@/lib/trips/minimum-seats";
+import { isValidWeekdaySet, MAX_INTERVAL_WEEKS } from "@/lib/trips/recurrence";
+import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
+import { tripDetailsPatch } from "@/lib/trips/trip-details";
+import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
 import { builderCourseOptions } from "./_components/builder-course-options";
 import type { BuilderPattern, BuilderTideWindowInput } from "./_components/ScheduleBuilder";
 import { addRefusalLanding, landAfterAdd } from "./add-landing";
@@ -83,7 +87,7 @@ const removeDepartureForm = z.object({ tripId: z.uuid() });
 // refuses a slug that is not the session's shop, and the escaping stays as the
 // second layer: an unescaped slug traverses out of the `/shop/` namespace, and
 // one carrying a `?` swallows the `?builder=` code appended after it
-// (src/lib/staff-notices.ts).
+// (src/lib/platform/staff-notices.ts).
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 
 /**
@@ -314,7 +318,7 @@ const addSchema = z.object({
   endTime: z.string(),
   capacity: z.coerce.number().int().min(1).max(60),
   plannedDives: z.coerce.number().int().min(1).max(MAX_COURSE_DIVES),
-  // Consecutive days share one roster, set of waivers and crew (src/lib/trip-days.ts).
+  // Consecutive days share one roster, set of waivers and crew (src/lib/trips/trip-days.ts).
   dayCount: z.preprocess(
     (value) => (value === "" || value === undefined ? MIN_TRIP_DAYS : value),
     z.coerce.number().int().min(MIN_TRIP_DAYS).max(MAX_TRIP_DAYS),
@@ -337,7 +341,7 @@ const addSchema = z.object({
   ),
   // The head count this departure needs to run, and how long before it leaves
   // the shop makes that call. Blank is every trip that exists today — the boat
-  // goes with whoever booked (src/lib/minimum-seats.ts).
+  // goes with whoever booked (src/lib/trips/minimum-seats.ts).
   minimumBookings: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(1).max(MAX_MINIMUM_BOOKINGS).optional(),
@@ -389,7 +393,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
   if (!parsed.success) return await invalid();
   // The interest ids a Requests link carried are navigation context, not authority:
   // the writer reads each one inside this shop's date interests, so a shareable URL
-  // or a hand-built POST reaches nothing outside it (issue #1679).
+  // or a hand-built POST reaches nothing outside it.
   const {
     title,
     description,
@@ -415,7 +419,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
     lensId,
     alsoUsualStart,
   } = parsed.data;
-  // A charter request's departure is private, whatever the box said (loop 5, row 11).
+  // A charter request's departure is private, whatever the box said.
   const isPrivate = parsed.data.isPrivate || (await requestsAskForCharter(db, shop.id, formData));
   // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a
   // series would re-mint practice days on the board every night. Refused
@@ -430,12 +434,11 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
   }
   const crewPersonIds = crewPersonIdsFrom(formData);
   if (!crewPersonIds) return await invalid();
-  // One date per later day when the course skips days (third UX review, item
-  // 10). Absent or empty is the consecutive run; `meetingDaysFor` checks the
-  // rest, so a list that disagrees with the count is refused there.
+  // One date per later day when the course skips days. Absent or empty is the consecutive
+  // run; `meetingDaysFor` refuses a list that disagrees with the count.
   const laterDates = z.array(z.string()).safeParse(formData.getAll("meetingDate"));
   if (!laterDates.success) return await invalid();
-  // Each later day's own hours (#2558); none is day one's on every day.
+  // Each later day's own hours; none is day one's on every day.
   const laterHours = laterHoursFromForm(
     formData.getAll("meetingStart"),
     formData.getAll("meetingEnd"),
@@ -540,8 +543,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
       timeZone: shop.timezone,
       template: { startsAt, endsAt, scheduleDays },
     });
-    // Issue #3915: a later week on a hull in the yard refuses the whole run,
-    // and the notice names that week's first day (dock review S4).
+    // A later week on a hull in the yard refuses the whole run; the notice names that week's first day.
     if (isSeriesBoatOutOfService(series)) {
       await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
       redirect(`${back}&builder=series-boat-out-of-service&on=${series.firstDay}${returnWeek}`);
@@ -582,7 +584,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
   }
 
   // Loop 5, row 5: a hull in the yard is refused in the write, under the
-  // window's lock, naming its first yard day (issues #4009, #4026).
+  // window's lock, naming its first yard day.
   const created = await createTripOrRefusal(db, { ...common, startsAt, endsAt, scheduleDays });
   if (!created) return await invalid();
   if ("refusal" in created) {
@@ -687,7 +689,7 @@ async function addPatternDeparture(
   if (also.lensId && !(await getTripLens(db, shop.id, also.lensId)))
     return { added: false, crewIncomplete: false };
   // Issue #3915: the second departure refuses a hull in the yard as the first
-  // does, in the write (#4009).
+  // does, in the write.
   const created = await createTripOrRefusal(db, {
     shopId: shop.id,
     title: also.title ?? fallback.title,
@@ -723,11 +725,8 @@ async function addPatternDeparture(
 }
 
 /**
- * **What moving this departure will cost**, fetched when a staff member opens
- * the Move panel (issue #1203, D43). Same shape as `loadBuilderOptionsAction`
- * above and for the same reason: a board page carries a page of departures, and
- * seven counts per row for panels that are all closed is a query bill nobody
- * asked for. One departure, on the path that opens it.
+ * **What moving this departure will cost**, fetched when the Move panel opens: a board page
+ * carries a page of departures, and seven counts per closed panel is a query bill nobody asked for.
  *
  * **Reads only** — the boundary this feature is defined by. It calls no
  * mutation, writes nothing, and the move that follows is not conditioned on
@@ -746,11 +745,8 @@ export async function loadMovePreflightAction(
    * either field is empty or half-typed — which is the shape a date or time
    * input holds until every segment is filled.
    *
-   * The parts of the preview that depend on it are the two crew lines (issue
-   * #1310), so the panel re-calls this as the fields change rather than once
-   * on mount. A native date or time input publishes a value only when it is
-   * complete, so that is at most a handful of calls per open panel and needs
-   * no debounce — deliberately not `input`-per-keystroke against a text field.
+   * The two crew lines depend on it, so the panel re-calls this as the fields change. A native
+   * date or time input publishes only a complete value, so it needs no debounce.
    */
   target: { date: string; startTime: string } | null = null,
 ): Promise<MovePreflight | null> {
@@ -815,10 +811,8 @@ export async function moveDepartureAction(shopSlug: string, formData: FormData) 
     actorPersonId: session.user.personId,
     write: { code: "departure_moved", tripId: parsed.data.tripId },
   });
-  // **Tell the divers** (ux review 2026-10-11, item 1): every booked seat
-  // hears the new time after the same eight-second hold every staff send
-  // takes; the board shows count-free progress with Undo. Nothing
-  // is held for a departure with nobody on it.
+  // **Tell the divers**: every booked seat hears the new time after the eight-second hold every
+  // staff send takes. Nothing is held for a departure with nobody on it.
   const notice = await holdRescheduleNotice(db, {
     shopId: shop.id,
     tripId: parsed.data.tripId,

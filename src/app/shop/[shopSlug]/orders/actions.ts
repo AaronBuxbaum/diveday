@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/authz";
+import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -10,8 +10,8 @@ import { refundPaidAfterCloseCheckout } from "@/features/money/checkouts-paid-af
 import { attributeUnattributedRefund } from "@/features/money/unattributed-refunds";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 const refundForm = z.object({ checkoutId: z.string().default("") });
 
@@ -25,8 +25,8 @@ const NOTICE_FOR = {
 } as const;
 
 /**
- * Refund money a diver paid on a checkout DiveDay had already closed (issue
- * #2335), from the Orders index queue. Owner/manager work like every refund
+ * Refund money a diver paid on a checkout DiveDay had already closed, from the Orders index queue.
+ * Owner/manager work like every refund
  * (H-20260724-staff-role-reach), behind the money step-up; the checkout is read under the session's
  * own shop, never trusted from the form beyond its id. `not_owed` reads as
  * done: a second tap after the first went through has nothing left to send.
@@ -65,7 +65,7 @@ const MATCH_NOTICE_FOR = {
 
 /**
  * Say which seat a refund made in the Stripe dashboard on a party's checkout
- * was for (issue #2293), from the Orders index queue. Owner/manager work like
+ * was for, from the Orders index queue. Owner/manager work like
  * every refund (H-20260724-staff-role-reach), behind the money step-up; both ids are only handles,
  * read again under the session's own shop.
  */

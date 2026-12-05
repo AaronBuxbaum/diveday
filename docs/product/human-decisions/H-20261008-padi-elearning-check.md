@@ -17,6 +17,6 @@ Whether to build it before anyone has seen the real PADI page, and whether a fin
 
 ## Unblocks / follow-up
 
-The PADI page address, its search box and its wording are a best guess: nobody has seen the real page. A staffer signed in to the PADI Pros' Site must try it once (`extension/README.md`) and the guesses in `extension/agencies.js` and `src/lib/elearning-check.ts` corrected to what it shows. Until then a wrong guess answers "Couldn't read PADI's page" and writes nothing.
+The PADI page address, its search box and its wording are a best guess: nobody has seen the real page. A staffer signed in to the PADI Pros' Site must try it once (`extension/README.md`) and the guesses in `extension/agencies.js` and `src/lib/training/elearning-check.ts` corrected to what it shows. Until then a wrong guess answers "Couldn't read PADI's page" and writes nothing.
 
 Part of the [human decision log](README.md#decision-register).

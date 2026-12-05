@@ -3855,7 +3855,7 @@ there is no open work.
 **Preserve/review:** A weekly digest is not an emergency alert or current live truth; preserve
 existing alerting and safety processes, domain review.
 
-**Source:** src/lib/notifications/weekly-digest-email.ts
+**Source:** src/lib/messages/notifications/weekly-digest-email.ts
 
 **Historical GitHub matching:** exact-existing. Execution target: issue #3073 (original drafting
 state was queued). Historical or partial references below remain context and are not automatic

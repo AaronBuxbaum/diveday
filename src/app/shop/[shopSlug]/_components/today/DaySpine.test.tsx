@@ -3,7 +3,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_KIND_META } from "@/features/day/today";
-import type { TodayActionKind } from "@/lib/today-kinds";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 // The spine composes WaiverSendControl/ResendConfirmationControl/
 // PaymentActionControl, each of which statically imports its own `"use server"`
@@ -188,7 +188,7 @@ describe("the evening reading", () => {
   });
 
   it("carries no unsold-seats post-mortem on a settled station", () => {
-    // It moved to the departure's Details tab (UX review 2026-10-10, item 31):
+    // It moved to the departure's Details tab:
     // the day spine is where the desk looks for what needs doing.
     renderSpine({ departures: [], evening: evening([closed({ tripId: "t1", booked: 8 })]) });
     expect(screen.queryByText("Unsold seats")).toBeNull();
@@ -338,7 +338,7 @@ describe("the evening reading", () => {
   });
 
   /**
-   * **The two counts explain each other** (#2413). The sentence under the date
+   * **The two counts explain each other**. The sentence under the date
    * counts what is due before the next boat; the list counts everything. Read
    * side by side, "1 thing … before the 1:00 PM" over "2 things" looked like a
    * contradiction, so the list says how many of its rows are the boat's.
@@ -553,7 +553,7 @@ describe("the evening reading", () => {
 });
 
 /**
- * **The empty queue names no season** (issue #2661). It used to append a
+ * **The empty queue names no season**. It used to append a
  * June-to-August-is-summer sentence for every shop, which is the wrong season
  * for a southern-hemisphere or tropical shop. The body is the empty-body copy alone.
  */

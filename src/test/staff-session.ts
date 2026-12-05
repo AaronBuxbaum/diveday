@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, personRoles } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
+import type { DiveDaySession } from "@/lib/accounts/auth";
+import type { Role } from "@/lib/accounts/authz";
 
 /**
  * Helpers for the server-action authorization tests (`*.authz.test.ts`).
  *
- * Those tests answer a question `src/lib/authz.test.ts` and
- * `src/db/authz.test.ts` cannot: the predicates are right, but does the *action*
+ * Those tests answer a question `src/lib/accounts/authz.test.ts` and
+ * `src/db/accounts/authz.test.ts` cannot: the predicates are right, but does the *action*
  * actually call one before it writes? So they run the real exported action
  * against a real seeded database, with only the session and Next's navigation
  * primitives faked — delete a gate line from an action and the matching test

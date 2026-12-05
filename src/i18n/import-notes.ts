@@ -1,9 +1,9 @@
-import type { RentalItemKind } from "@/lib/dive-prep";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { rentalItemLabel } from "./rental-labels";
 import { staffTranslator } from "./staff-messages";
 
 /**
- * The staff note an import writes for a size it could not store (issue #1801),
+ * The staff note an import writes for a size it could not store,
  * in the shop's own language: "Prior shop recorded wetsuit 5mm".
  *
  * Its own module, not `rental-labels.ts`: that file is in the offline

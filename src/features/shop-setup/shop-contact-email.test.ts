@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { shopContactEmailConfirmationTokens, shops } from "@/db/schema/index";
-import { setShopContact } from "@/db/shops";
+import { setShopContact } from "@/db/shop-setup/shops";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   checkShopContactEmailConfirmation,

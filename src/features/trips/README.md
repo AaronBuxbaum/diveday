@@ -18,7 +18,7 @@ pack, what to tell guests, and recovering a cancelled day.
 
 ## Does not own
 
-The trip queries (the `@/db/trips` barrel), seating (`bookings`), boarding
+The trip queries (the `@/db/trips/trips` barrel), seating (`bookings`), boarding
 (`boarding`) and the money a trip makes (`src/features/money/trip-money/`).
 
 ## Invariants

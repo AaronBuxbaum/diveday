@@ -1,13 +1,13 @@
 import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEvent } from "@/db/manifest-events";
 import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
-import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
+import { liveTrip } from "@/db/trips/trips";
+import { isStaff } from "@/lib/accounts/authz";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Snags: what one crew tells the next about a boat** (fifth-loop ideas,
@@ -220,7 +220,7 @@ export async function openSnagsForTrip(
       stillThereAt: boatSnags.stillThereAt,
     })
     .from(boatSnags)
-    // Every join carries the shop as well (src/db/gear-returns.ts), so a
+    // Every join carries the shop as well (src/db/gear/gear-returns.ts), so a
     // future mismatched row never renders another tenant's words.
     .innerJoin(
       preDepartureChecklistItems,

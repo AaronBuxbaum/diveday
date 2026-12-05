@@ -6,7 +6,7 @@ import { DeckFlow } from "@/components/offline-manifest/DeckFlow";
 import { deckCopy } from "@/components/offline-manifest/deck-copy";
 import { savedCopy } from "@/components/offline-manifest/section-fixtures";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { OfflineManifestManager } from "./OfflineManifestManager";
 
 const sync = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));

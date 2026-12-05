@@ -1,11 +1,11 @@
 /** Operator-only mint: no application route imports this issuer. */
 import type { PoolClient } from "pg";
-import { DEMO_SIGN_IN_TTL_MS } from "@/lib/account-tokens";
-import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
-import { demoBypassEnabled } from "@/lib/demo-bypass";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { DEMO_SIGN_IN_TTL_MS } from "@/lib/accounts/account-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { demoBypassEnabled } from "@/lib/demo/demo-bypass";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { nowDate } from "@/lib/time/clock";
 
 /** Caller owns the read/write transaction. Account lock serializes mint with consume/removal. */
 export async function mintDemoLink(db: Pick<PoolClient, "query">, slug: string) {

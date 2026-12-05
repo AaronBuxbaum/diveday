@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
   bookings,
@@ -12,12 +12,12 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { demoEmail } from "@/lib/simulator-email";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
+import { demoEmail } from "@/lib/messages/simulator-email";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import type { Cast } from "./cast";
 import { DEMO_SHOP_TIMEZONE, nextCreatedAt } from "./clock";
 import { DEMO_RECAP_BOOKING_ID } from "./identifiers";
@@ -50,8 +50,7 @@ const DEMO_GUARDIANS: Record<string, { name: string; relationship: "parent" | "l
  *
  * The thirteen-year-old (Lena Fischer, 2) is among them: the reef boat is a
  * day boat at every hour the demo is seeded (`demoTodayDepartureStart` never
- * sails it after the day boats), so she is never aboard a night boat (UX
- * review 2026-10-13, item 40).
+ * sails it after the day boats), so she is never aboard a night boat.
  */
 export const DEMO_REEF_DIVER_INDEXES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -342,7 +341,7 @@ export async function seedBookings(
   // The words name no shop. This seed runs for the canonical demo and for every
   // shop minted through privateShop (a mint through /api/test/shop) (ADR
   // 20260815-per-test-private-shops), so a shop name baked in here turns up on a
-  // recap belonging to a shop of another name (issue #1513).
+  // recap belonging to a shop of another name.
   await db
     .update(trips)
     .set({
@@ -394,7 +393,7 @@ export async function seedBookings(
   // norm at a real front desk, not the exception — so the seed signs it for
   // the large majority of upcoming bookings. A signature is effective for the
   // *person*, not just the one booking (effectiveWaiverForBooking in
-  // src/lib/waivers.ts reuses a diver's latest completed waiver across every
+  // src/lib/waivers/waivers.ts reuses a diver's latest completed waiver across every
   // trip they're on), so today's reef roster (customers 1-8; customer[0]
   // Priya is the deliberate holdout above) gets signed too. That still leaves
   // today's boat with one diver flagged "Readiness needs attention" — a
@@ -417,7 +416,7 @@ export async function seedBookings(
   );
   /**
    * The guardian half of a seeded release, for the divers the rule asks it of
-   * (`src/lib/guardian.ts`) — and nothing at all for everybody else.
+   * (`src/lib/people/guardian.ts`) — and nothing at all for everybody else.
    */
   const guardianColumns = (personId: string, signedAt: Date) => {
     const person = customers.find((customer) => customer.id === personId);

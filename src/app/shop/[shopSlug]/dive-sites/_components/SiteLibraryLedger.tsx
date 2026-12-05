@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
-import type { SiteLibraryGroup } from "@/db/dive-sites";
+import type { SiteLibraryGroup } from "@/db/sites/dive-sites";
 import { planningNoteIsFresh } from "@/features/sites/dive-site-memory";
 import { siteFitCutsAgainstGroup, siteLibraryRequirement } from "@/features/sites/dive-sites";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
@@ -8,9 +8,9 @@ import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { SiteLibraryGroupLabel } from "@/lib/dive-site-difficulty";
-import { type SiteFitTone, siteFit } from "@/lib/diver-planning";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { SiteLibraryGroupLabel } from "@/lib/sites/dive-site-difficulty";
+import { type SiteFitTone, siteFit } from "@/lib/sites/diver-planning";
 
 /**
  * **The dive-site library as one ledger** — ADR 20260827-the-shops-shelves,
@@ -214,7 +214,7 @@ function SiteRow({
         <p className="font-medium break-words">{site.name}</p>
         <p className="mt-0.5 text-sm break-words text-muted">{meta.join(" · ")}</p>
         {/* What the shop wants to remember about running this site, while it
-            is still recent enough to plan against (issue #1204). A site with
+            is still recent enough to plan against. A site with
             no note, or one that has aged past the window, shows nothing —
             the note is still on the row and still on its own editor. */}
         {planningNoteIsFresh(site.planningNoteAt) && site.planningNote ? (

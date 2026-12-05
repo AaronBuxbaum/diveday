@@ -2,29 +2,29 @@ import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
-import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/authz";
+import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
-import { type getShopById, shopByIdCached } from "@/db/shops";
+import { type getShopById, shopByIdCached } from "@/db/shop-setup/shops";
 import { type ShopClock, shopClock } from "@/features/day/shop-clock";
-import { auth, type DiveDaySession } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
+import { auth, type DiveDaySession } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import {
   type LandedRefusalNotice,
   noticeUrl,
   shopPath,
   type TodayRefusalNotice,
-} from "@/lib/staff-notices";
+} from "@/lib/platform/staff-notices";
 
 /**
  * Server-side staff gate for /shop surfaces. The proxy already blocks these
  * routes at the edge; this is the inner layer that server code must still
  * call (ADR-0006).
  *
- * **Every call re-reads the account live** (issue #701), not only the H-20260724-staff-role-reach
+ * **Every call re-reads the account live**, not only the H-20260724-staff-role-reach
  * role-specific gates. Sessions are better-auth database sessions
- * (`account_sessions`, configured in `src/lib/auth.ts`) whose
+ * (`account_sessions`, configured in `src/lib/accounts/auth.ts`) whose
  * `personId`/`shopId`/`roles` fields are written once at sign-in, and read
  * back through a JWE cookie cache (five minutes) that the edge proxy decodes
  * without a database round trip. Nothing re-derives those roles from the
@@ -71,10 +71,10 @@ export async function requireStaffSession() {
  * — for the public `/s/[shopSlug]/**` surfaces, which can never call
  * `requireStaffSession()` themselves (a genuine diver visitor must not be
  * redirected to `/sign-in`) but still gate a staff-only preview off session
- * state. `requireStaffSession()` closed this gap for `/shop/**` (issue #701);
+ * state. `requireStaffSession()` closed this gap for `/shop/**`;
  * these callers compared only `isStaff(session.user.roles)` against the
  * cached JWT, so a disabled, deleted, or demoted staffer's already-issued
- * 30-day token kept unlocking a staff-only preview here too (issue #966).
+ * 30-day token kept unlocking a staff-only preview here too.
  * Shop-scoped like `loadActiveStaffRoles` itself: every caller here already
  * has the shop row resolved, so this also replaces the separate
  * `session.user.shopId === shop.id` JWT-claim comparison those call sites
@@ -92,7 +92,7 @@ export async function isLiveShopStaff(
 
 /**
  * A live, database-checked permission predicate — the shape every H-20260724-staff-role-reach gate in
- * `src/db/authz.ts` already has (`canPersonViewShopReports`,
+ * `src/db/accounts/authz.ts` already has (`canPersonViewShopReports`,
  * `canPersonManageWaiverTemplates`, …). Named as a type so `requireShopSurface`
  * takes the gate itself rather than a pre-computed boolean: a boolean parameter
  * would be evaluated by the caller, which is exactly the step that gets

@@ -5,11 +5,11 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { GroupLabel } from "@/components/ui/group-label";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
-import type { SignedWaiverEntry } from "@/db/waivers";
+import type { SignedWaiverEntry } from "@/db/waivers/waivers";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, groupByLocalDay } from "@/lib/calendar-date";
-import { formatDateTimeTz, formatShortDate, formatTime } from "@/lib/format";
+import { formatCalendarDate, groupByLocalDay } from "@/lib/time/calendar-date";
+import { formatDateTimeTz, formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
  * **The signature log as a day-grouped ledger** (ADR 20260827-people-not-lists,
@@ -42,7 +42,7 @@ import { formatDateTimeTz, formatShortDate, formatTime } from "@/lib/format";
  * where the medical detail lives, which is the same gating the trip roster
  * applies (`RosterSection.tsx`): the summary says where a medical hold stands, and
  * the prompts themselves are one deliberate gesture away. Nothing here ever
- * renders the raw questionnaire — `src/db/waivers.ts` does not carry it.
+ * renders the raw questionnaire — `src/db/waivers/waivers.ts` does not carry it.
  *
  * The links live in the block rather than on the summary on purpose: a link
  * inside a `<summary>` is a control nested in a control, which is both an axe
@@ -85,8 +85,8 @@ function IntegrityBadge({ entry, t }: { entry: SignedWaiverEntry; t: StaffTransl
 }
 
 /**
- * **Where a medical hold stands, from its status** (dive-domain-expert review
- * of #2579). The hold is `medical_review`, never the stored answers: a paper or
+ * **Where a medical hold stands, from its status**. The hold is `medical_review`, never the stored
+ * answers: a paper or
  * status-only hold has none and still refuses boarding. A clearance leaves the
  * status where it was (`isCleanCompletion`), so the stamps say which of the
  * three it is, and a cleared diver is never called waiting.
@@ -198,7 +198,7 @@ function SignatureRow({
             global ring sits 2-5px outside the box, and the pinned bar sits
             2-4px outside it, so a keyboard reaching the pinned record painted
             the ring over the one mark that says which record the link
-            resolved (dive-domain-expert review, 2026-09-25).
+            resolved.
 
             51px (`min-h-12.75`) under the row's 1px rule is a `LedgerRow`'s
             52: its `min-h-13` sits on the element carrying its rule. The old

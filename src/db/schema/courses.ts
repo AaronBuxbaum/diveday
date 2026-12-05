@@ -11,15 +11,15 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import type { CourseTemplateSnapshot } from "@/lib/course-template-sync";
+import type { RentableItemKind } from "@/lib/gear/rentals";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import type { CourseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import type {
   CourseFaq,
   CourseGalleryPhoto,
   CourseLearningMaterial,
   CourseScheduleDay,
-} from "@/lib/courses";
-import type { RentableItemKind } from "@/lib/rentals";
+} from "@/lib/training/courses";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { certificationLevel, people, shops } from "./core";
@@ -51,7 +51,7 @@ export const courses = pgTable(
      * edit: the course roster and the public course list puts "Ángel" beside "Ana"
      * rather than after "Zoe", on PGlite and on a real server alike.
      * Deterministic, so the per-shop unique index stays byte equality.
-     * `src/db/name-collation.test.ts` proves it.
+     * `src/db/platform/name-collation.test.ts` proves it.
      */
     title: text("title").notNull(),
     agency: text("agency").notNull().default("padi"),
@@ -73,7 +73,7 @@ export const courses = pgTable(
     /**
      * The diver-facing page. These fields only ever render — the operational
      * course facts (prices, cert gate, isActive) stay above. Shapes and parsers
-     * live in src/lib/courses.ts.
+     * live in src/lib/training/courses.ts.
      */
     summary: text("summary"),
     overview: text("overview"),
@@ -131,7 +131,7 @@ export const courses = pgTable(
      * usually the shop's own (an affiliate link into the agency's store). That
      * is why it is absent from `COURSE_TEMPLATE_SYNC_FIELDS`. Written through
      * `sanitizeLearningMaterials`, read through `readLearningMaterials`
-     * (src/lib/courses.ts), so a non-https link never reaches a diver.
+     * (src/lib/training/courses.ts), so a non-https link never reaches a diver.
      */
     learningMaterials: jsonb("learning_materials")
       .$type<CourseLearningMaterial[]>()
@@ -141,7 +141,7 @@ export const courses = pgTable(
      * Two additive amounts, not a price and a bundle total: an enrollment
      * invoices as `price_cents` + `e_learning_price_cents` on one bill, so
      * either line can be cleared or refunded on its own (a student who already
-     * did the e-learning). See src/lib/courses.ts.
+     * did the e-learning). See src/lib/training/courses.ts.
      */
     priceCents: integer("price_cents"),
     eLearningPriceCents: integer("e_learning_price_cents"),
@@ -156,7 +156,7 @@ export const courses = pgTable(
     /**
      * **The rung this course leaves its students on**, or null for a course
      * that issues none — a specialty, a refresher, a taster, or a course the
-     * shop built without a template (issue #2059). Agency fact like the gate
+     * shop built without a template. Agency fact like the gate
      * above it: copied from the template when the course is made, carried by
      * a template update (`COURSE_TEMPLATE_SYNC_FIELDS`), and offered to no
      * editor. It replaced a lookup by `source_template_slug`, which kept
@@ -180,7 +180,7 @@ export const courses = pgTable(
      * the title at render time, which would pattern-match English words and
      * silently miss a differently-worded or translated one, and no longer
      * editable on the course page either: it selects the tighter 2:1 in-water
-     * ratio (src/lib/course-ratios.ts), which is not a claim a shop makes
+     * ratio (src/lib/training/course-ratios.ts), which is not a claim a shop makes
      * about itself while editing marketing copy.
      */
     isIntroCourse: boolean("is_intro_course").notNull().default(false),
@@ -192,7 +192,7 @@ export const courses = pgTable(
      * Two gates, both of which must pass before the nitrox box appears on a
      * booking: the shop has to fill nitrox at all (`shopOffersNitrox`, from
      * `shops.rental_items`) and the course has to permit it — see
-     * `nitroxAvailableOn` in src/lib/rentals.ts, which is the one place the
+     * `nitroxAvailableOn` in src/lib/gear/rentals.ts, which is the one place the
      * two are composed. A trip with no course is unaffected.
      *
      * Defaults true, so every ordinary continuing-education course keeps
@@ -200,16 +200,16 @@ export const courses = pgTable(
      * backfills **false** for the two shapes where the box could only ever
      * mislead: a taster, and any course open to uncertified divers. Nobody on
      * those holds a nitrox card — the fill gate needs a verified one
-     * (`authorizesNitroxFill`, src/db/nitrox.ts) — and their training dives are
+     * (`authorizesNitroxFill`, src/db/gear/nitrox.ts) — and their training dives are
      * conducted on air, so offering the tick box would advertise something the
      * course cannot deliver.
      */
     nitroxCompatible: boolean("nitrox_compatible").notNull().default(true),
     /**
-     * **The rental kinds the course fee includes** (fifth-loop ideas, item 16;
-     * issue #2796), in catalog order; empty means none, which is every course
+     * **The rental kinds the course fee includes**, in catalog order; empty means none, which is
+     * every course
      * until its shop says otherwise. Ticking "gear included" in the editor
-     * presets the scuba unit (`SCUBA_UNIT_PRESET`, src/lib/rentals.ts). On a
+     * presets the scuba unit (`SCUBA_UNIT_PRESET`, src/lib/gear/rentals.ts). On a
      * session of a course that includes any, the booking form rents nothing,
      * `/ready` asks sizes for these with no price (the scuba unit and the suit
      * keep the shop's price when the fee leaves them out), and the packing
@@ -233,7 +233,7 @@ export const courses = pgTable(
      * the day-by-day plan — so a second writer does not overwrite one field,
      * they revert every section to whatever it held when their tab opened. Two
      * tabs, no warning, and the first writer's work gone with no record that it
-     * existed (issue #820).
+     * existed.
      *
      * The page carries this number back as a hidden field and the save compares
      * it. A mismatch is **refused, never merged**: resolution is a merge UI and
@@ -253,7 +253,7 @@ export const courses = pgTable(
      * **Every writer that rewrites this row's prose must bump it**, not only
      * the editor — a template pull that leaves the number alone hands the same
      * silent revert back to the editor's next save. See
-     * `src/db/editor-row-versions.postgres.test.ts`, which is where this is
+     * `src/db/sites/editor-row-versions.postgres.test.ts`, which is where this is
      * held to real Postgres rather than to PGlite.
      *
      * A save carrying no version at all is allowed: the migration runs inside
@@ -269,7 +269,7 @@ export const courses = pgTable(
   },
   (table) => [
     uniqueIndex("courses_shop_title_unique").on(table.shopId, table.title),
-    // The three prices reach Stripe line items (`src/lib/courses.ts`) and nothing
+    // The three prices reach Stripe line items (`src/lib/training/courses.ts`) and nothing
     // else stops a negative one; `trips_price_nonnegative` is the same rule.
     check(
       "courses_price_nonnegative",

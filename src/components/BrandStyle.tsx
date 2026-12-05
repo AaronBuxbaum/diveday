@@ -5,7 +5,7 @@ import {
   brandThemeProperties,
   deriveBrandTheme,
   deriveDarkBrandTheme,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **The shop's brand, emitted as tokens** (Harbor — ADR
@@ -25,7 +25,7 @@ import {
  * inside `@media (prefers-color-scheme: dark)`, from `deriveDarkBrandTheme` —
  * because this `<style>` renders after globals.css and a media query adds no
  * specificity, so a single `:root` block wins in *both* schemes and a branded
- * storefront wore its light-mode colour at depth, at ~3:1 (issue #1265). The
+ * storefront wore its light-mode colour at depth, at ~3:1. The
  * media query is the whole mechanism: `data-theme` appears nowhere in
  * globals.css, and the dark palette lives only behind that query. The
  * two skins that redeclare `--primary` on a *class* — boat mode and print

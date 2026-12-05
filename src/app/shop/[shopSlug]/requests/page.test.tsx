@@ -3,10 +3,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **Reading a day is every role's; putting a boat on it is not** (issue #1831).
+ * **Reading a day is every role's; putting a boat on it is not**.
  *
- * Date requests is open to every live staff role (issue #1679, an H-20260724-staff-role-reach
- * amendment). The day group's one act, "Add a departure", lands on the
+ * Date requests is open to every live staff role (an H-20260724-staff-role-reach amendment). The
+ * day group's one act, "Add a departure", lands on the
  * schedule builder, whose add panel is `canConfigureTrips` — owner, manager,
  * instructor. A captain followed it to a board with no form. So the page asks
  * the same live question the board asks, and draws the act only for a reader
@@ -17,11 +17,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * the page and is pinned here rather than on the component.
  */
 
-vi.mock("@/db/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
-vi.mock("@/db/interest-dates", () => ({
+vi.mock("@/db/bookings/interest-dates", () => ({
   countWaitingDateInterests: vi.fn(async () => 0),
   listOpenDateInterests: vi.fn(),
   listClosedDateInterests: vi.fn(async () => []),
@@ -31,9 +31,9 @@ vi.mock("./actions", () => ({ setRequestOutcomeAction: vi.fn(), replyToRequestAc
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
-const { canPersonConfigureTrips } = await import("@/db/authz");
+const { canPersonConfigureTrips } = await import("@/db/accounts/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(
-  "@/db/interest-dates"
+  "@/db/bookings/interest-dates"
 );
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: RequestsPage } = await import("../(inbox-section)/requests/page");
@@ -154,7 +154,7 @@ describe("a day named only as someone's alternate", () => {
 });
 
 /**
- * **A request closes** (third UX review, item 13). A closed interest leaves its
+ * **A request closes**. A closed interest leaves its
  * day, so the day's count is open requests only, and it is listed under Done
  * with how it was closed and a way to reopen it.
  */
@@ -210,7 +210,7 @@ describe("closed requests", () => {
 });
 
 /**
- * **Answering from DiveDay** (issue #2555): a reply form under each open lead
+ * **Answering from DiveDay**: a reply form under each open lead
  * a reply can reach, naming where it goes; the mailto door stays in the menu.
  */
 describe("the reply form", () => {

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ownerLogins } from "@/db/owner-logins";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import { shops } from "@/db/schema";
 import {
   checkBookkeeperConfirmation,
@@ -13,7 +13,7 @@ import {
   isShoreAlertToken,
   resolveShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => {

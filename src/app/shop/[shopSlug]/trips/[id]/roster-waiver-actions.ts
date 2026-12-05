@@ -4,26 +4,26 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { paperWaiverAttestation, paperWaiverRefused } from "@/app/actions/paper-waiver-fields";
-import { canPersonRetireMedicalRefusal } from "@/db/authz";
+import { canPersonRetireMedicalRefusal } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { deliverWaiverBatch } from "@/db/waiver-issue";
-import { recordInPersonWaiver, retireMedicalRefusal } from "@/db/waivers";
+import { deliverWaiverBatch } from "@/db/waivers/waiver-issue";
+import { recordInPersonWaiver, retireMedicalRefusal } from "@/db/waivers/waivers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { PAPER_WAIVER_IDLE, type PaperWaiverFormState } from "@/lib/paper-waiver-form";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { noticeUrl } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { PAPER_WAIVER_IDLE, type PaperWaiverFormState } from "@/lib/waivers/paper-waiver-form";
 import { isRosterBooking, requireRosterBooking, tripPath } from "./roster-booking";
 
 /**
- * **"Send a new waiver" on a seat a physician refused** (Aaron, 2026-10-06).
+ * **"Send a new waiver" on a seat a physician refused**.
  * Retires the refusal from this seat (`retireMedicalRefusal`), when the seat
  * holds it, and emails the diver a fresh release in the same tap. The refusal
  * keeps the seat blocked until that release is signed, so nothing here lets
  * anybody board. A clean new release boards them, with a warning on the row
- * that links back to the refusal (Aaron, 2026-10-07, issue #2158).
+ * that links back to the refusal.
  *
  * Owner or manager, refused on the live roles before anything is written. A
  * diver with no email on file still gets the seat freed for a new release, and
@@ -89,7 +89,7 @@ export async function sendNewWaiverAction(shopSlug: string, tripId: string, form
  * becomes "Signed on paper · <date>", and the blocker above it clears. Same
  * rule the counter queue already states in its own `noticeCopy` table.
  *
- * **A refusal no longer navigates either** (issue #1674). It used to redirect
+ * **A refusal no longer navigates either**. It used to redirect
  * with a `?notice=`, which remounted the form's uncontrolled inputs empty and
  * left the staffer retyping the medical tick, the co-signer's name and the
  * relationship before they could correct the one thing the notice named. It

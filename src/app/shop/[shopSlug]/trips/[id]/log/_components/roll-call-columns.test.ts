@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rollCallCheckpoints } from "@/lib/manifests";
+import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { rollCallCheckpointClass } from "./roll-call-columns";
 
 /**

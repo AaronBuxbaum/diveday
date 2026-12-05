@@ -55,7 +55,7 @@ describe("check-env", () => {
   });
 
   it("fails production when the sealing key is mistyped, naming it", () => {
-    // The app reads a key that does not decode to 32 bytes as none (src/lib/secret-box.ts), so a
+    // The app reads a key that does not decode to 32 bytes as none (src/lib/platform/secret-box.ts), so a
     // truncated paste locks two-factor staff out just as a missing key does.
     const truncated = SEALING_KEY.slice(0, 20);
     const run = checkEnv({

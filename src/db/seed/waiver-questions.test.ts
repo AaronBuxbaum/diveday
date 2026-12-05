@@ -1,9 +1,9 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { waiverRecords } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
-import { isCompletedWaiverCurrent } from "@/lib/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
+import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { seededShopContext } from "@/test/db";
 import { DEMO_SHOP_QUESTIONS } from "./waiver-questions";
 

@@ -276,7 +276,7 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     const time = screen.getByText("7:00 AM");
     const empty = screen.getAllByText("No trips").map((none) => none.parentElement as HTMLElement);
     // Three empty days ahead, and Mon–Wed folded into one row that sits on
-    // the same line (UX review 2026-10-10, item 24).
+    // the same line.
     expect(empty).toHaveLength(4);
     // The weekday and its numeral share one line at every width: stacked
     // from `sm` up, every day was two lines tall and an empty one twice the
@@ -404,7 +404,7 @@ describe("a departure row is one door (K-325, K-530)", () => {
   });
 
   /**
-   * **A rehearsal says so, and asks for no price** (#2395). It is unpriced by
+   * **A rehearsal says so, and asks for no price**. It is unpriced by
    * design (ADR 20261012-rehearsal-departures), so "No price set" was a prompt
    * to do something every money door refuses.
    */
@@ -548,7 +548,7 @@ describe("the crew line and the crew schedule switch", () => {
   });
 
   /**
-   * **Rostered and away, on the board** (fourth review, item 12): said even
+   * **Rostered and away, on the board**: said even
    * when the crew is the week's usual one, which is when no crew line prints.
    */
   it("says who is away on a departure they are rostered on, in warning ink", () => {

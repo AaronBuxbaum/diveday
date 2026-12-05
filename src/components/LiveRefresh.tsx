@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { MINUTE_MS } from "@/lib/clock";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
+import { MINUTE_MS } from "@/lib/time/clock";
 
 /** How often a visible page re-reads itself. */
 export const LIVE_REFRESH_INTERVAL_MS = MINUTE_MS;
@@ -11,7 +11,7 @@ export const LIVE_REFRESH_INTERVAL_MS = MINUTE_MS;
 export const LIVE_REFRESH_MIN_GAP_MS = 30 * 1000;
 /**
  * With no tap or key for this long, the page stops re-reading itself, so an
- * unattended counter tablet's session can lapse (a week; issues #2803, issue 4063).
+ * unattended counter tablet's session can lapse (a week).
  */
 export const LIVE_REFRESH_IDLE_LIMIT_MS = STAFF_IDLE_LIMIT_MS;
 
@@ -24,7 +24,7 @@ export function isTyping(active: Element | null): boolean {
 }
 
 /**
- * **The desk's page keeps itself current** (fifth loop, item 8). Today and
+ * **The desk's page keeps itself current**. Today and
  * the check-in queue are left open on a counter tablet all morning, and a page
  * that only changes when someone pulls it reads as the morning it was opened
  * in. This re-reads the server's render when the tab comes back into view or

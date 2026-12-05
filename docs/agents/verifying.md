@@ -36,7 +36,7 @@ order-dependent failure, which `pnpm test:lib --sequence.shuffle` reproduces.
 ## The guards that live in files you will never edit
 
 A focused `pnpm test <file>` runs the tests you can name. The **coverage guards** are the ones you
-cannot: `src/db/export/index.test.ts`, `src/db/diver-merge.test.ts`, `src/db/delete-path-coverage.test.ts`
+cannot: `src/db/export/index.test.ts`, `src/db/people/diver-merge.test.ts`, `src/db/people/delete-path-coverage.test.ts`
 and `src/features/records/retention/store.test.ts` assert over the schema (`src/db/schema/`) from files whose whole job is to
 notice something you added
 *elsewhere*. Nothing you touch selects them, so they go red on CI instead — four times in one
@@ -435,7 +435,7 @@ edits the catalog leaves nothing behind.
 What the reset does *not* restore is the shop's **configuration**: four shop-scoped tables (backup
 destination and its deliveries, the WhatsApp sender, media-deletion attempts), every `shops` column
 but three, and the shifts and calendar feeds of the permanent staff. The list is `RESET_KEEPS` in
-`src/db/delete-path-coverage.test.ts`.
+`src/db/people/delete-path-coverage.test.ts`.
 
 Write one of those and it lands in whichever spec Playwright's sharding runs next in that worker,
 which is how a shop ended up briefing for zero minutes, sitting in `America/Cancun`, and

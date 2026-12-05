@@ -1,6 +1,6 @@
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { statusRowText } from "./DiverStatusLedger";
 
 /** What a file row wears when the status has a gap for its kind. */

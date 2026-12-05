@@ -5,8 +5,8 @@ import { SectionCard } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { partySeatAnchor } from "@/features/bookings/party-seat-anchor";
 import { diverTranslator } from "@/i18n/messages";
-import { formatPlannedDateTimeTz } from "@/lib/format";
-import { groupSeatSettled } from "@/lib/group-holds";
+import { groupSeatSettled } from "@/lib/bookings/group-holds";
+import { formatPlannedDateTimeTz } from "@/lib/time/format";
 
 /** One party seat as the organizer's surfaces render it. */
 export type PartyClaimSeat = {
@@ -74,8 +74,8 @@ export function PartyClaimPanel({
    */
   signWaiverAction?: (formData: FormData) => Promise<void>;
   /**
-   * Bound to the page's token where the lead may pay for a seat they added
-   * (issue #2474); null draws no pay form. It takes `seatBookingId`.
+   * Bound to the page's token where the lead may pay for a seat they added;
+   * null draws no pay form. It takes `seatBookingId`.
    */
   payAction?: ((formData: FormData) => Promise<void>) | null;
 }) {

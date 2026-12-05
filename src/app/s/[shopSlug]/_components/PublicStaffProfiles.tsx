@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { GroupLabel } from "@/components/ui/group-label";
 import { diverTranslator } from "@/i18n/messages";
-import type { PublicStaffProfile } from "@/lib/public-staff-profile";
+import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 
 /** One introduction, written by the person beside their pictures; no internal keys reach Flight. */
 export function PublicStaffProfiles({

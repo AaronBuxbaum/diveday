@@ -1,15 +1,19 @@
-import type { RentalFitLine, RentalItemKind, StatedSizeKind } from "@/lib/dive-prep";
-import type { DrysuitCardCheck } from "@/lib/drysuit-card";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { type RentableItemKind, type ShopCatalogKind, SIZED_RENTAL_KINDS } from "@/lib/rentals";
+import {
+  type RentableItemKind,
+  type ShopCatalogKind,
+  SIZED_RENTAL_KINDS,
+} from "@/lib/gear/rentals";
+import type { DrysuitCardCheck } from "@/lib/safety/drysuit-card";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import type { RentalFitLine, RentalItemKind, StatedSizeKind } from "@/lib/trips/dive-prep";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
- * `src/lib/dive-prep.ts` and `src/lib/rentals.ts` return item *codes*, never
+ * `src/lib/trips/dive-prep.ts` and `src/lib/gear/rentals.ts` return item *codes*, never
  * rendered words (see the domain-strings-common notes on a domain function
  * rendered on both a staff and a diver page). This is the staff-side lookup
  * for every one of those codes; `RentalFitForm.tsx` (the one diver-facing
- * caller of `src/lib/rentals.ts`'s catalog) keeps its own map against
+ * caller of `src/lib/gear/rentals.ts`'s catalog) keeps its own map against
  * diver.json instead of importing this one, so the two bundles never tangle.
  *
  * Keyed by `RentalItemKind` (dive-prep.ts's packing-list alphabet, which
@@ -118,7 +122,7 @@ export function statedSizesText(
 }
 
 /**
- * The one-line fit `rentalFitLine()` (src/lib/dive-prep.ts) reduces a
+ * The one-line fit `rentalFitLine()` (src/lib/trips/dive-prep.ts) reduces a
  * diver's rental fit to — resolved into a sentence against the staff bundle.
  * Mirrors `readinessBlockerText`'s shape: the lib function hands back a code
  * (+ params), this resolves every param that is itself a label through its
@@ -143,7 +147,7 @@ export function rentalFitLineText(t: StaffTranslator, locale: string, line: Rent
         const label = rentalItemLabel(t, item.kind);
         // A drysuit diver's fin size is the bare-foot size; the pair has to
         // clear a drysuit boot two to three sizes bigger, so the rail reads the job
-        // rather than a number to hand over (src/lib/dive-prep.ts's
+        // rather than a number to hand over (src/lib/trips/dive-prep.ts's
         // `rentedItems`). A sentence, so the words around the size can still
         // wrap.
         //
@@ -169,7 +173,7 @@ export function rentalFitLineText(t: StaffTranslator, locale: string, line: Rent
               : item.size
                 ? sizedPiece(t, label, item.size)
                 : // A piece that comes in sizes, with none on file, says so
-                  // (fourth review, item 17): the packet printed "Weights"
+                  //: the packet printed "Weights"
                   // where the screen said "Size missing", and a bare item
                   // reads as a size nobody needs.
                   SIZED_KINDS.has(item.kind)
@@ -191,7 +195,7 @@ export function rentalFitLineText(t: StaffTranslator, locale: string, line: Rent
 /**
  * The staff-facing sentence for a diver who dives dry, in a rented suit or
  * their own, with no Drysuit card behind it
- * (src/lib/drysuit-card.ts returns the state, this picks the words — AGENTS.md:
+ * (src/lib/safety/drysuit-card.ts returns the state, this picks the words — AGENTS.md:
  * domain returns codes, the UI picks the copy). Both sentences end in an action
  * and say in as many words that nothing is blocked, the same shape the depth
  * advisory uses, because a staffer who reads this as a refusal will start

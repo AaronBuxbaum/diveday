@@ -2,18 +2,18 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
-import type { OpenBoardingObservation } from "@/db/boarding-observations";
-import type { PersonClash } from "@/db/person-clashes";
+import type { OpenBoardingObservation } from "@/db/boarding/boarding-observations";
+import type { PersonClash } from "@/db/people/person-clashes";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   dismissDockObservationAction,
   retryDockObservationsAction,
 } from "./departure-conflict-actions";
 
 /**
- * **What this departure is standing in that a person has to sort out** (issue
- * #4474): a diver the desk saw at the dock whose seat has not come back, and a
+ * **What this departure is standing in that a person has to sort out**: a diver the desk saw at the
+ * dock whose seat has not come back, and a
  * person here who is also on an overlapping departure with a seat on either
  * side. Both are read from committed rows on every render, so a move or a
  * schedule change can never leave this saying "all clear" when it is not.

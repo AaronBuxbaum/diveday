@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { people, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
@@ -55,12 +55,12 @@ describe("import roster match preview", () => {
 
 it("rechecks advisory matches at commit and repeats a manually mapped file without duplicate evidence, notes, or fit profiles", async () => {
   const { db, shop } = ctx;
-  const { prepareContactImport: prepare } = await import("@/lib/import");
+  const { prepareContactImport: prepare } = await import("@/lib/records/import");
   const { commitContactImport } = await import("@/test/words-wiring");
   const { userAccounts, cards, waiverRecords, internalNotes, rentalFitProfiles } = await import(
     "@/db/schema"
   );
-  const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");
+  const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
   const [account] = await db
     .select()
     .from(userAccounts)
@@ -97,10 +97,10 @@ it("rechecks advisory matches at commit and repeats a manually mapped file witho
 it.each(["recognized", "assisted", "manual"] as const)(
   "shows %s name conflicts and revalidates roster changes",
   async (mode) => {
-    const { prepareContactImport: prepare } = await import("@/lib/import");
+    const { prepareContactImport: prepare } = await import("@/lib/records/import");
     const { commitContactImport } = await import("@/test/words-wiring");
     const { userAccounts } = await import("@/db/schema");
-    const { DEV_STAFF_LOGINS } = await import("@/db/dev-credentials");
+    const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
     const [account] = await ctx.db
       .select()
       .from(userAccounts)

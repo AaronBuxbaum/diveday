@@ -7,15 +7,15 @@
  * Not a `"use server"` module: nothing here is callable from the client.
  */
 import { notFound } from "next/navigation";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { getMergedIntoPersonId } from "@/db/people";
+import { getMergedIntoPersonId } from "@/db/people/people";
 import { requireShopSurface } from "@/features/accounts/session";
 import { diverRecordIsClear } from "@/features/people/diver-record";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isStaff } from "@/lib/authz";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { isStaff } from "@/lib/accounts/authz";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Where on the record a form's outcome should put the reader.
@@ -72,7 +72,7 @@ export function backTo(base: string, notice: string, form?: string, card?: strin
  * stranger's typing becomes `verified` — the state readiness,
  * `decideTripAdmission`, every course prerequisite, the depth advisory and the
  * nitrox fill gate all read — and `createCertification` mints that state
- * outright. A revoked account could do both (`security-reviewer`, 2026-08-15).
+ * outright. A revoked account could do both.
  * One helper rather than a copy per action, so the next card action added here
  * cannot quietly ship without it.
  */

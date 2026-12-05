@@ -5,13 +5,13 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
-import type { DateInterestRow } from "@/db/interest-dates";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
-import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { formatMoneyScanned, formatShortDate } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
-import { callPanelHref } from "@/lib/took-a-call";
+import { callPanelHref } from "@/lib/messages/took-a-call";
+import { displayStoredPhone } from "@/lib/people/forgiving-fields";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
+import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import {
   type RequestQuoteField,
   type RequestReplyCopy,
@@ -65,7 +65,7 @@ const ADDRESS_TARGET =
  * it could make — first choice, fallback, and every day a flexible one can
  * travel to — and it used to be printed whole under each of them; five divers
  * each appeared twice on one screen with identical four-line bodies. The full
- * record renders under `homeDate` (`src/lib/date-requests.ts`) and every other
+ * record renders under `homeDate` (`src/lib/bookings/date-requests.ts`) and every other
  * group gets a one-line `RequestReferenceRow` pointing here, which is why this
  * row no longer has a soft state: it is only ever the day the diver named.
  *
@@ -83,7 +83,7 @@ const ADDRESS_TARGET =
  * The name is the door when this interest is linked to a diver on file
  * (`personId`: an exact email match, made at capture time and again on every
  * read, so a diver added after they asked still gets their door —
- * `withRosterLinks` in `src/db/interest-dates.ts`). Most requests are strangers, so
+ * `withRosterLinks` in `src/db/bookings/interest-dates.ts`). Most requests are strangers, so
  * most rows have no door at all: a stretched row link over a list where one row
  * in four is tappable is a promise the surface cannot keep, and the row's own
  * acts — mailing them, seating them — have to stay reachable either way.
@@ -101,7 +101,7 @@ export function RequestLedgerRow({
 }: {
   request: DateInterestRow;
   /**
-   * The reply form (issue #2555), when a reply can go from DiveDay: the request
+   * The reply form, when a reply can go from DiveDay: the request
    * left an email, or a number that reads as a phone. Absent, the row keeps
    * only its `mailto:`/`tel:` link in the menu, which stays either way.
    */
@@ -123,7 +123,7 @@ export function RequestLedgerRow({
   shopSlug: string;
   /** Names the reply's subject line, so the diver knows who is writing. */
   shopName: string;
-  /** Closes the interest (third UX review, item 13); posts `requestId` and `outcome`. */
+  /** Closes the interest; posts `requestId` and `outcome`. */
   markDoneAction: (formData: FormData) => void;
   t: StaffTranslator;
 }) {
@@ -142,7 +142,7 @@ export function RequestLedgerRow({
     ? t(EXPERIENCE_KEYS[request.experienceLevel])
     : null;
   const facts = [
-    // A private charter asks for the boat, not a seat (loop 5, row 11).
+    // A private charter asks for the boat, not a seat.
     request.charter ? { text: t("requests.charter"), whole: true } : null,
     request.charterQuoteCents !== null && request.charterQuoteCurrency
       ? {
@@ -157,7 +157,7 @@ export function RequestLedgerRow({
         }
       : null,
     // A reply that was claimed and never settled: the request reads replied, and
-    // nothing says the diver may not have it (issue #3892).
+    // nothing says the diver may not have it.
     request.replyUnsettled ? { text: t("requests.replyUnsettled"), whole: false } : null,
     request.partySize
       ? { text: t("requests.divers", { count: request.partySize }), whole: true }
@@ -172,7 +172,7 @@ export function RequestLedgerRow({
     },
   ].filter((fact): fact is { text: string; whole: boolean; desktop?: boolean } => fact !== null);
 
-  // **The way back to whoever asked** (third UX review, item 13): an email
+  // **The way back to whoever asked**: an email
   // with the shop named in the subject, or the number they left when there is
   // no address. The inbox composer answers a diver's own message, and an interest
   // has none yet, so the door is the channel the diver gave.

@@ -1,5 +1,5 @@
-import type { CourseInquiryExperience } from "@/lib/course-inquiry";
-import { divemastersNeeded } from "@/lib/divemaster-ratio";
+import { divemastersNeeded } from "@/lib/crew-and-boats/divemaster-ratio";
+import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 
 /**
  * The request planner's deliberately boring input. It is a planning hint, not
@@ -40,7 +40,7 @@ export type RequestAdvice = {
  * 12-seat boat holds twelve people — so it is null rather than empty for a
  * shop that runs no boats, and the planner never names a hull it hasn't got.
  *
- * `diversPerDivemaster` is the shop's own target (`src/lib/divemaster-ratio.ts`)
+ * `diversPerDivemaster` is the shop's own target (`src/lib/crew-and-boats/divemaster-ratio.ts`)
  * and every shop has one, because it is the question that survives having no
  * boat: how many people one divemaster takes into the water. It is what the
  * planner sizes a beach day by, and what it recommends a crew from either way.

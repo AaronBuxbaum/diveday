@@ -1,23 +1,34 @@
-import { type AboardHold, aboardAtSeaBookingIds } from "@/db/aboard-at-sea";
-import { sameNameHeldSeats as findSameNameHeldSeats } from "@/db/bookings";
-import type { AppDb } from "@/db/client";
-import { courseCodeCounts, courseCodesByBooking } from "@/db/course-codes";
-import { spendableDivesForTrip } from "@/db/dive-packages";
-import { listDateInterestsInReach } from "@/db/interest-dates";
+import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
+import {
+  getTripRequirements,
+  getTripSiteRequirement,
+  listTripReadiness,
+} from "@/db/boarding/readiness";
+import { sameNameHeldSeats as findSameNameHeldSeats } from "@/db/bookings/bookings";
+import { listDateInterestsInReach } from "@/db/bookings/interest-dates";
 import {
   listDepartureInterests,
   listOpenAnytimeInterests,
   specialtiesForFit,
-} from "@/db/interests";
-import { listBookingNotes, listDiverNotesForTrip, listTripActivity } from "@/db/operations";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
-import { listTripPrepDivers } from "@/db/rental-fit";
+} from "@/db/bookings/interests";
+import {
+  type CertificationSummary,
+  listCertificationSummaries,
+} from "@/db/certifications/self-declared-cards";
+import type { AppDb } from "@/db/client";
+import { listTripPrepDivers } from "@/db/gear/rental-fit";
+import { spendableDivesForTrip } from "@/db/money/dive-packages";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import {
+  listBookingNotes,
+  listDiverNotesForTrip,
+  listTripActivity,
+} from "@/db/platform/operations";
 import type { DiveSpecialty } from "@/db/schema/index";
-import { type CertificationSummary, listCertificationSummaries } from "@/db/self-declared-cards";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { trainingMarksForRoster } from "@/db/training-marks";
-import { getTripWithBooked } from "@/db/trips";
-import { textableSeats } from "@/db/waiver-issue";
+import { courseCodeCounts, courseCodesByBooking } from "@/db/training/course-codes";
+import { trainingMarksForRoster } from "@/db/training/training-marks";
+import { getTripWithBooked } from "@/db/trips/trips";
+import { textableSeats } from "@/db/waivers/waiver-issue";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
 import { type IssuedCard, issuedCardsForTrip } from "@/features/certifications/agency-processing";
 import {
@@ -43,23 +54,23 @@ import {
 import { courseNextStepsByBooking } from "@/features/training/course-next-step";
 import { courseProgressFor } from "@/features/training/course-progress";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
-import { agencyCheckOffered } from "@/lib/agency-check";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { courseCertifiesStudents, readLearningMaterials } from "@/lib/courses";
-import { departureUnderway } from "@/lib/day-blowout";
-import { nitroxTanksApproved } from "@/lib/dive-prep";
-import { type ElearningQuery, elearningCheckQuery } from "@/lib/elearning-check";
 import {
   type CourseTargetInfo,
   filterEligibleLastMinuteRecipients,
   type LastMinuteDepartureBar,
   lastMinuteEntryMatchesTripDate,
   orderLastMinuteRecipients,
-} from "@/lib/interests";
-import { unionRequirements } from "@/lib/requirement";
-import { isFull } from "@/lib/trips";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+} from "@/lib/bookings/interests";
+import { agencyCheckOffered } from "@/lib/certifications/agency-check";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
+import { courseCertifiesStudents, readLearningMaterials } from "@/lib/training/courses";
+import { type ElearningQuery, elearningCheckQuery } from "@/lib/training/elearning-check";
+import { departureUnderway } from "@/lib/trips/day-blowout";
+import { nitroxTanksApproved } from "@/lib/trips/dive-prep";
+import { isFull } from "@/lib/trips/trips";
+import { unionRequirements } from "@/lib/waivers/requirement";
 import { fixListFacts } from "./fix-list-facts";
 
 /**
@@ -150,12 +161,12 @@ function inviteDatesForCandidates(
   );
 }
 
-/** What `textableSeats` reads of a seat: the rest are offered the counter (issue #4039). */
+/** What `textableSeats` reads of a seat: the rest are offered the counter. */
 function textReachOf(seat: { booking: { id: string }; person: { phone: string | null } }) {
   return { bookingId: seat.booking.id, phone: seat.person.phone };
 }
 
-/** Per held seat, its matched diver's last dive day here, or null (issue #1789). */
+/** Per held seat, its matched diver's last dive day here, or null. */
 function lastDiveDayBySeat(
   heldSeats: readonly { booking: { id: string; personId: string } }[],
   lastDiveDays: ReadonlyMap<string, Date>,
@@ -273,7 +284,7 @@ export async function getTripGuests(
     listTripActivity(db, shop.id, tripId),
     getShopStripeAccount(db, shop.id),
     // What each student on a course session has already been told to do next
-    // (issues #1196, #1205), so the roster's box opens holding it.
+    //, so the roster's box opens holding it.
     courseNextStepsByBooking(db, shop.id, tripId),
     // Who Remove refuses on this roster: seats the boat carried or may be
     // carrying (H-20261015-aboard-diver-removal-at), the rule `cancelBooking` applies under its locks.
@@ -296,7 +307,7 @@ export async function getTripGuests(
   // wants in is read against the seats at read time.
   const seatedPersonIds = seatedPersonIdsOf(roster);
   // A seated diver's interest is hidden. **The wait list's switch hides
-  // nobody** (review 2026-10-23, item 8): a diver already waiting when it went
+  // nobody**: a diver already waiting when it went
   // off, and a reply to a date request (that feature's own row), stay on the
   // panel until someone handles them; only joining is closed.
   const interests = departureInterests.filter(
@@ -314,7 +325,7 @@ export async function getTripGuests(
   const heldSeats = roster.filter(({ booking }) => booking.identityUnconfirmedAt);
   const dealRequirement = unionRequirements(requirement, siteRequirement);
 
-  // **One wave after the roster** (code review 2026-10-11, item 12): each of
+  // **One wave after the roster**: each of
   // these takes only the roster, the trip, the wait list or the last-minute
   // list, all in hand, so none waits on another. They used to be five reads
   // one after another, most of the trip page's serial phases.
@@ -338,7 +349,7 @@ export async function getTripGuests(
     inviteDatesForCandidates(db, shop.id, diverCandidates),
     // What "Different person" on a held seat can offer to move along with it:
     // other held seats under the same name on the same matched diver, on other
-    // departures, named by departure (issue #2081).
+    // departures, named by departure.
     findSameNameHeldSeats(
       db,
       shop.id,
@@ -351,7 +362,6 @@ export async function getTripGuests(
     ),
     // "Another diver on file": the shop's other live people with the seat's
     // name, by name only, for a seat held because two divers share it
-    // (issue #2129).
     otherSameNamePeople(
       db,
       shop.id,
@@ -363,7 +373,7 @@ export async function getTripGuests(
     ),
     // The fact a held seat's "Same person" confirm is weighed against: the
     // matched diver's last dive day at this shop, the same line the name-match
-    // prompt shows staff who seat a diver (issue #1789). A staff-seated hold met
+    // prompt shows staff who seat a diver. A staff-seated hold met
     // it there already; an online hold (a public booking that reused an email
     // under another name, H-20260724-one-person-per-email) met no prompt, so this is the first time any
     // staffer sees it. Not this departure's: the seat on it is the claim, not
@@ -375,7 +385,7 @@ export async function getTripGuests(
       { exceptTripId: tripId },
     ),
     // Unspent package dives this departure could take, per seat, so the payment
-    // control says so before anyone takes a fare (issue #1697, H-20260916-unconfirmed-identity-withhold-cost).
+    // control says so before anyone takes a fare (H-20260916-unconfirmed-identity-withhold-cost).
     spendableDivesForTrip(
       db,
       shop.id,
@@ -407,18 +417,18 @@ export async function getTripGuests(
     // date and card number are not this seat's to send to an agency.
     listAgencyCheckableCards(db, {
       shopId: shop.id,
-      // The nitrox and specialty cards too (issue #2592).
+      // The nitrox and specialty cards too.
       includeListedCards: true,
       personIds: roster
         .filter(({ booking }) => !booking.identityUnconfirmedAt)
         .map(({ person }) => person.id),
     }),
     // The cards this session issued, so each one can carry "Processed with
-    // PADI" (fifth-loop ideas, item 46). Only a course session issues any.
+    // PADI". Only a course session issues any.
     trip.courseId ? issuedCardsForTrip(db, shop.id, tripId) : new Map<string, IssuedCard>(),
     // On a course session, the charter seats each student was sold only on
     // this course, for the warning in its cancel and move confirmations
-    // (issue #2058). Nothing on a charter.
+    //. Nothing on a charter.
     trip.courseId
       ? chartersRelyingOnCourseSeats(
           db,
@@ -431,7 +441,7 @@ export async function getTripGuests(
         )
       : new Map<string, DependentCharter[]>(),
     // On a charter, each seat's training mark and the course seats one may
-    // name (issue #2275). Nothing on a course session.
+    // name. Nothing on a course session.
     trainingMarksForRoster(
       db,
       shop.id,
@@ -533,20 +543,20 @@ export async function getTripGuests(
     sameNameHeldSeats,
     /** Seats the boat carried or may be carrying: Remove refuses them (H-20261015-aboard-diver-removal-at). */
     aboardAtSea,
-    /** Per same-name held seat, the shop's other people with that name (issue #2129). */
+    /** Per same-name held seat, the shop's other people with that name. */
     sameNamePeople,
-    /** Per course seat, the charter seats sold only on it (issue #2058). */
+    /** Per course seat, the charter seats sold only on it. */
     dependentCharters,
-    /** On a charter, the training marks and the course seats one may name (issue #2275). */
+    /** On a charter, the training marks and the course seats one may name. */
     trainingMarks,
     /**
      * Per held seat, the matched diver's last dive day at this shop, or null
-     * when there is none (issue #1789). Only held seats have an entry.
+     * when there is none. Only held seats have an entry.
      */
     heldSeatLastDiveDay,
     /**
      * Per seat, the unspent package dives its diver could put toward this
-     * departure; seats with none are absent (issue #1697).
+     * departure; seats with none are absent.
      */
     packageDivesByBooking,
     /** Per seat, the Paid mark's money and what the seat still owes (`getTripRosterWithPaymentMarks`). */
@@ -555,7 +565,7 @@ export async function getTripGuests(
     fixListFacts: fixListFactsRead,
     /**
      * A split on this departure must take a date of birth: it is a course
-     * with a minimum age, which reads the new record's date (issue #2081). A
+     * with a minimum age, which reads the new record's date. A
      * seat whose same-name seats include such a course asks too
      * (`SameNameHeldSeat.asksDateOfBirth`).
      */
@@ -564,7 +574,7 @@ export async function getTripGuests(
      * Whether this roster may certify at all: a course session, and never an
      * intro one (a DSD, a Try Scuba, a refresher). An intro issues no card, and
      * a tap there would mint a verified one for a diver who has never been
-     * certified; `certifyDiverFromRosterAction` refuses it too (issue #2059).
+     * certified; `certifyDiverFromRosterAction` refuses it too.
      */
     certifies: courseCertifiesStudents(trip.course ?? null),
     /** The rung this course issues (`courses.certifies_level`), where "Certify diver" opens. */
@@ -606,7 +616,7 @@ export async function getTripGuests(
     demand: demandRecommendation({
       capacity: trip.capacity,
       booked: trip.booked,
-      // Seats wanted, not interests: a waiting couple is two (fourth review, item 34).
+      // Seats wanted, not interests: a waiting couple is two.
       waitlisted: waitlist.reduce((seats, { interest }) => seats + (interest.partySize ?? 1), 0),
     }),
     dateInterests,

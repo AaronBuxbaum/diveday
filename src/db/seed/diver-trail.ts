@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { activityEvents, type bookings, people } from "@/db/schema";
-import type { ActivityCode } from "@/lib/activity";
+import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
 /**
@@ -28,9 +28,9 @@ import { at } from "./clock";
  * reason both can be safely last.
  *
  * Rows are stored exactly as `recordTripActivity` stores them — a code from
- * `src/lib/activity.ts` and the names its sentence needs — so the demo's trail
+ * `src/lib/records/activity.ts` and the names its sentence needs — so the demo's trail
  * renders through the same path a real shop's does, in whichever language the
- * reader has chosen (issue #1655). These fourteen are desk work DiveDay does
+ * reader has chosen. These fourteen are desk work DiveDay does
  * not record for itself, so they carry `demo_` codes and nothing in `src/app`
  * writes them.
  */

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
-import type { GearServiceState } from "@/lib/gear";
+import type { GearServiceState } from "@/lib/gear/gear";
 import { PrepAssignments } from "./PrepAssignments";
 import { assignmentRowIsSettled } from "./prep-lines";
 import { prepFor, t, viewOf } from "./prep-test-fixtures";
@@ -11,7 +11,7 @@ import { prepFor, t, viewOf } from "./prep-test-fixtures";
 afterEach(cleanup);
 
 /**
- * **A settled diver folds on a phone** (issue #2435): "All N assigned" for a
+ * **A settled diver folds on a phone**: "All N assigned" for a
  * row with nothing left to do, a full row for anyone who still needs
  * something. The fold is CSS (`lg:` shows the body, the summary row is
  * `lg:hidden`), so these tests read the classes and the disclosure state, not

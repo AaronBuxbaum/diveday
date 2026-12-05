@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -42,11 +42,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/lib/accounts/auth");
 const { headers } = await import("next/headers");
 const { isLiveShopStaff, requireShopSurface, requireStaffSession } = await import("./session");
 
@@ -208,7 +208,7 @@ describe("requireShopSurface", () => {
   it("passes a live gate the staff member's real roles satisfy", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
-    const { canPersonManageShopSettings } = await import("@/db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const surface = await requireShopSurface(context.shop.slug, {
       allow: canPersonManageShopSettings,
       refusal: { notice: "settings-not-authorized" },
@@ -221,7 +221,7 @@ describe("requireShopSurface", () => {
     // A stale or forged JWT claiming owner: the gate re-reads the database, so
     // the roles here are deliberately inflated and deliberately ignored.
     signIn({ personId: captain, roles: ["owner", "manager"] });
-    const { canPersonManageShopSettings } = await import("@/db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
         allow: canPersonManageShopSettings,
@@ -235,7 +235,7 @@ describe("requireShopSurface", () => {
   it("sends a refusal to the landing it was given when Today is the wrong door", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
-    const { canPersonManageShopSettings } = await import("@/db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
         allow: canPersonManageShopSettings,
@@ -254,7 +254,7 @@ describe("requireShopSurface", () => {
   it("builds the refusal inside this shop's namespace whatever the landing says", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
-    const { canPersonManageShopSettings } = await import("@/db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
         allow: canPersonManageShopSettings,

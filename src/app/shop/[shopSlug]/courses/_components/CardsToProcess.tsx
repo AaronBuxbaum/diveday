@@ -3,11 +3,11 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { type CardToProcess, cardIsLate } from "@/features/certifications/agency-processing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { cardName } from "./card-name";
 
 /**
- * **Cards still to process with the agency** (fifth-loop ideas, item 46):
+ * **Cards still to process with the agency**:
  * every card this shop issued (level, Enriched Air or specialty) that nobody
  * has marked sent to the agency, grouped by agency, oldest first. Nothing
  * ages off the list; a card waiting more than 30 days says so. "Mark sent" on

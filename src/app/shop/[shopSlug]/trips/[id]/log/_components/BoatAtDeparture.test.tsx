@@ -2,11 +2,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentBoatSafety } from "@/lib/incident-export";
+import type { IncidentBoatSafety } from "@/lib/safety/incident-export";
 import { BoatAtDeparture } from "./BoatAtDeparture";
 
 /**
- * The departure log's boat section (#2300): the snapshot's facts, and an
+ * The departure log's boat section: the snapshot's facts, and an
  * absence stated in words rather than a missing section.
  */
 

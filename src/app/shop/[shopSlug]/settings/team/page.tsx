@@ -20,11 +20,11 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabelRecord } from "@/i18n/staff-role-labels";
-import { type Role, STAFF_ROLES } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/staff-notices";
+import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { AddCredentialDisclosure } from "./_components/AddCredentialDisclosure";
 import { EmergencyContactForm } from "./_components/EmergencyContactForm";
@@ -50,7 +50,7 @@ import { parseRoles, TEAM_FORMS, teamNoticeForm, teamNoticeOnRoster } from "./no
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR

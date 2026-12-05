@@ -5,7 +5,7 @@
 
 ## Decision or approval needed
 
-**Crew Today shows a staffer their share of the week's tips on departures they crewed, including a divemaster or captain who cannot read Reports. Is that the one piece of shop money below the money gate, and does it stay the only one?** Issue #2470 flagged that the line is the first shop money shown to a role `src/lib/authz.ts` keeps out of Reports, so a later money line could cite it as precedent.
+**Crew Today shows a staffer their share of the week's tips on departures they crewed, including a divemaster or captain who cannot read Reports. Is that the one piece of shop money below the money gate, and does it stay the only one?** Issue #2470 flagged that the line is the first shop money shown to a role `src/lib/accounts/authz.ts` keeps out of Reports, so a later money line could cite it as precedent.
 
 ## Minimum outcome to record
 

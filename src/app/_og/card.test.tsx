@@ -26,7 +26,7 @@ afterEach(cleanup);
  * The third is about the *cost* of a card rather than its pixels: a metadata
  * convention file in the root segment is attached to every page entry in the
  * app, so DiveDay's own card is a route handler and this file refuses a root
- * metadata module that imports a renderer (issue #1709).
+ * metadata module that imports a renderer.
  */
 
 const APP = path.join(process.cwd(), "src/app");
@@ -35,7 +35,7 @@ const APP = path.join(process.cwd(), "src/app");
  * DiveDay's own card is a plain route handler rather than a
  * `src/app/opengraph-image.tsx`, because Next attaches a metadata module to
  * **every page entry** and that import reached the traced closure of every
- * route in the app (issue #1709). It is named by exact path and not by
+ * route in the app. It is named by exact path and not by
  * filename: `route.tsx` is the commonest name under `src/app`, and a walk that
  * collected them all would drag every API handler into these assertions.
  */
@@ -124,7 +124,7 @@ describe("the mark's geometry has one home", () => {
  * in the app. That is how `icon.tsx` and then `opengraph-image.tsx` each put
  * 3.07 MiB of satori, a bundled font, `resvg.wasm` and `yoga.wasm` into the
  * traced closure of `/sign-in` and every staff settings form — routes that
- * render no image at all (issues #1355, #1361, #1709).
+ * render no image at all.
  *
  * Nothing about that failure is visible: the card is correct, the pages are
  * correct, and the only symptom is deploy size and cold-start weight. So it is
@@ -147,7 +147,7 @@ describe("the root segment attaches no image renderer to every page in the app",
       const source = await readFile(path.join(APP, name), "utf8");
       expect(
         source,
-        `src/app/${name} imports a renderer, so every page entry in the app traces @vercel/og. Move it to a route handler and name the URL in src/lib/site-metadata.ts — see issue #1709.`,
+        `src/app/${name} imports a renderer, so every page entry in the app traces @vercel/og. Move it to a route handler and name the URL in src/lib/public-site/site-metadata.ts — see issue #1709.`,
       ).not.toMatch(/from "next\/og"/);
     }
 
@@ -173,8 +173,8 @@ describe("every link-preview card wears the shared chrome", () => {
    * **Whose card is it?** The two shop-scoped cards led with the wordmark at
    * display scale and closed with DiveDay's tagline, on links a dive shop
    * posts to its own audience — and on the departure card the tagline shared a
-   * line with the shop's own "3 seats left", so the two read as one claim
-   * (issue #810). `brand.md` already had the answer: the product may be the
+   * line with the shop's own "3 seats left", so the two read as one claim.
+   * `brand.md` already had the answer: the product may be the
    * actor when it acts on someone's behalf, and otherwise the shop's work
    * stays in the foreground.
    *

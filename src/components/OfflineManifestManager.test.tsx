@@ -2,14 +2,17 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cardSummaryClass, PANEL_INNER_RADIUS } from "@/components/ui/card";
-import { nowMs } from "@/lib/clock";
 import {
   loadOfflineManifest,
   primeOfflineManifestShell,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope, OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type {
+  OfflineManifestEnvelope,
+  OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
+import { nowMs } from "@/lib/time/clock";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
 import { identityResponse } from "./offline-manifest/view-fixtures";
 
@@ -70,7 +73,7 @@ const copy: OfflineManifestManagerCopy = {
 // dependency).
 const mockRouter = { refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   loadOfflineManifest: vi.fn(),
   primeOfflineManifestShell: vi.fn(),
@@ -567,8 +570,8 @@ describe("OfflineManifestManager", () => {
   /**
    * The freshness pill arrives when the mount's save lands, which is whenever
    * the service worker answers. The visual suite shot `manifest-running-late`
-   * with "Online" alone on one run and "Online · Fresh copy" on the next
-   * (#2509), so the card says when that first save has settled, and the
+   * with "Online" alone on one run and "Online · Fresh copy" on the next,
+   * so the card says when that first save has settled, and the
    * capture waits for it.
    */
   it("says the device copy is pending until the mount's save settles, then settled", async () => {

@@ -1,4 +1,4 @@
-import type { listSiteFieldGuides } from "@/db/dive-sites";
+import type { listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { fieldGuideCards, marineLifeCatalogCards } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
 

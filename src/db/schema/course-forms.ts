@@ -45,8 +45,8 @@ export const courseForms = pgTable(
       .references(() => shops.id),
     /**
      * The form is a medical statement (signature only; no answers are screened). Such a form keeps blocking boarding
-     * whatever `COURSE_FORMS_BLOCK_BOARDING` says (ADR 20261008-course-forms,
-     * issue #2337): the dive medical always blocks, so a questionnaire a shop
+     * whatever `COURSE_FORMS_BLOCK_BOARDING` says (ADR 20261008-course-forms): the dive medical
+     * always blocks, so a questionnaire a shop
      * pasted into a course form must not become a warning when the switch is
      * off. Set by an owner or manager on the form; a property of the identity,
      * so changing it asks no student to sign again.
@@ -65,7 +65,7 @@ export const courseForms = pgTable(
  * One version of a form's words. Inserted on every edit that changes the title
  * or the body; never updated. The highest `version` for a form is its current
  * text, and only a signature against the current version satisfies the course
- * (`src/lib/course-forms.ts`): a student who signed different words has not
+ * (`src/lib/training/course-forms.ts`): a student who signed different words has not
  * agreed to these.
  */
 export const courseFormVersions = pgTable(
@@ -112,7 +112,7 @@ export const courseFormRequirements = pgTable(
     position: integer("position").notNull(),
     /**
      * Asked only of a student this age or younger on the session's first day,
-     * in the shop's zone (issue #2265): PADI's Youth Diving acknowledgment
+     * in the shop's zone: PADI's Youth Diving acknowledgment
      * (10615) is for 10- and 11-year-olds. Null asks every student.
      */
     maxAgeYears: integer("max_age_years"),
@@ -144,7 +144,7 @@ export const courseFormRequirements = pgTable(
  * columns, filled once where they are null, never overwritten).
  *
  * `signature_method` is the same vocabulary as `waiver_records`
- * (`src/lib/signatures.ts`): `typed_consent` when the student signed on their
+ * (`src/lib/waivers/signatures.ts`): `typed_consent` when the student signed on their
  * own link, `in_person_attested` when a staffer recorded a paper copy — and
  * then `recorded_by_person_id` names who.
  *
@@ -186,8 +186,8 @@ export const courseFormRecords = pgTable(
       .references(() => trips.id),
     /**
      * **The seat whose link or row the form was signed from**, when it is not
-     * the enrollment's own: a charter seat carrying a training mark (issue
-     * #2275). The record is still the enrollment's (`booking_id`); this keeps
+     * the enrollment's own: a charter seat carrying a training mark. The record is still the
+     * enrollment's (`booking_id`); this keeps
      * which door it came through, for the shop's export and an audit. Null on
      * a signature made on the course seat itself. Outside the integrity seal,
      * whose field set is fixed by version.
@@ -215,12 +215,12 @@ export const courseFormRecords = pgTable(
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
     anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => people.id),
     /**
-     * **The integrity seal over the signed evidence** (issue #2266), the
+     * **The integrity seal over the signed evidence**, the
      * release's own (`waiver_records.integrity_hash`): an HMAC over the words,
      * the form version, the booking, who signed, how and when, and a
      * guardian's co-signature, so an edit made afterwards by anyone with
      * database access reads as `invalid` rather than as what was signed
-     * (`src/lib/course-form-integrity.ts`). Version 1 is the record as signed;
+     * (`src/lib/training/course-form-integrity.ts`). Version 1 is the record as signed;
      * version 2 is the record after erasure, sealed over what survives it plus
      * who erased it and when. Written in the transaction that writes the
      * evidence, and checked on export (`integrity_check` in

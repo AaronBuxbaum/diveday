@@ -11,7 +11,7 @@ import {
   deriveBrandTheme,
   deriveDarkBrandTheme,
   isBrandDisplayFontCode,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **What the shop's brand reads as, before it opens the storefront.**
@@ -45,7 +45,7 @@ export function BrandPreview({
   shopName: string;
   brandColor: string | null;
   brandDisplayFont: string | null;
-  /** The saved welcome note (#4387) and its signer, drawn under the name; blank draws none. */
+  /** The saved welcome note and its signer, drawn under the name; blank draws none. */
   welcomeText?: string | null;
   welcomeSigner?: string | null;
   label: string;

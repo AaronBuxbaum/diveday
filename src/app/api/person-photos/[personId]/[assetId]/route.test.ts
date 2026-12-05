@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/features/accounts/session", () => ({ isLiveShopStaff: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ currentPrivatePersonPhoto: vi.fn() }));
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/platform/storage", () => ({
   mediaStorageConfigFromEnvironment: vi.fn(),
   readS3Object: vi.fn(),
 }));
@@ -12,8 +12,8 @@ vi.mock("@/lib/storage", () => ({
 import { getDb } from "@/db/client";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { currentPrivatePersonPhoto } from "@/features/people/person-photo";
-import { auth } from "@/lib/auth";
-import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/storage";
+import { auth } from "@/lib/accounts/auth";
+import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import { GET } from "./route";
 
 const assetId = "abcdefghijklmnopqrstuv.jpg";

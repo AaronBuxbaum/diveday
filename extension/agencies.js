@@ -1,6 +1,6 @@
 // The lookup pages this extension fills in, one per agency. The addresses are
 // the ones the DiveDay app links to (src/features/certifications/agency-verification.ts), and
-// src/lib/cert-check-extension.test.ts fails if they drift. `fields` lists
+// src/lib/certifications/cert-check-extension.test.ts fails if they drift. `fields` lists
 // what the form is filled with, in the order the agency's form asks for it.
 // `dateFormat` is how a typed (not date-picker) birth-date box wants it.
 // `origins`, on a lookup behind the shop's own sign-in, lists every host the

@@ -14,8 +14,8 @@ half is Sentry, and the *is it up* half is the external uptime check — see
 ## The shape of it
 
 ```
-src/lib/log.ts  ──►  console.log/warn/error          (unchanged, always, first)
-                └─►  src/lib/observability/          (buffer, batch)
+src/lib/platform/log.ts  ──►  console.log/warn/error          (unchanged, always, first)
+                └─►  src/lib/platform/observability/          (buffer, batch)
                        └─► PutLogEvents ─► /diveday/app  (CloudWatch Logs, 30 days)
                                              ├─► metric filters ─► alarms (where configured) ─► SNS ─► alerts@dive.day
                                              ├─► dashboard "DiveDay"
@@ -94,7 +94,7 @@ A retryable send failure goes onto `notification_send_queue` and is retried once
 reminders cron for three days. No staff screen lists what the queue gives up — a password reset, a
 staff invite or an email verification has no booking for the Today panel to hang it on, and a
 staffer could not act on it anyway (issue #1826). This alarm is the only place that loss is
-reported, through two codes in `src/db/notifications.ts`. Neither carries an address or a payload:
+reported, through two codes in `src/db/messages/notifications/`. Neither carries an address or a payload:
 the line names the shop, the notification `kind` where the payload could still be read, and the
 provider's error code.
 
@@ -169,7 +169,7 @@ timed around each statement at the driver (`src/db/client.ts`), so statements se
 count in full and `db_ms` can exceed `ms`. A page whose `ms` moves while its `db_ms` stays flat is
 waiting on something other than the database; one whose `db_ms` moves while its `queries` stays
 flat has a slow query. The line is
-armed by `reportRenderQueries` (`src/lib/observability/query-timing.ts`), which a public or token
+armed by `reportRenderQueries` (`src/lib/platform/observability/query-timing.ts`), which a public or token
 page calls through `await connectionForRoute("<route>")` in place of `await connection()`; a page
 that does not arm its own name is reported under its layout's fallback, `/shop/**` or `/s/**`. A
 route handler has no render pass to count in, so the one that reports, `/calendar/[token]`, opens

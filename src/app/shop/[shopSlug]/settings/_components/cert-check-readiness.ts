@@ -1,4 +1,8 @@
-import type { ExtensionHello, ExtensionPresence, PadiSession } from "@/lib/cert-check-extension";
+import type {
+  ExtensionHello,
+  ExtensionPresence,
+  PadiSession,
+} from "@/lib/certifications/cert-check-extension";
 
 /**
  * **What the Card checks row says the moment Settings loads**:

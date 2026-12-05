@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { getTripManifests } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getTripManifests } from "@/db/manifests";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   offlineManifestSnapshotRevisions,
@@ -11,13 +11,13 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { getShopOfflineErasureEpoch } from "@/db/shops";
-import { liveTrip } from "@/db/trips";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
+import { liveTrip } from "@/db/trips/trips";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 
 /**
  * Validate and lock the tenant-owned trip before touching its snapshot
@@ -113,7 +113,7 @@ async function currentOfflineManifestSnapshotRevision(
  * **Each departure's latest issued revision, for the sync route's answer**
  * (0 before any). A device keeps it on every tap that answer settles, and
  * reads a tap as already in its saved copy once the copy's own revision is two
- * or more past it (`offlineEventInCopy`, `src/lib/offline-manifests.ts`).
+ * or more past it (`offlineEventInCopy`, `src/lib/boarding/offline-manifests.ts`).
  *
  * Why two: this is read after the tap committed. A copy one revision on may
  * have read its rows before that (the page reads its revision, then its rows,
@@ -173,7 +173,7 @@ async function claimOfflineManifestSnapshotRevision(
 }
 
 /**
- * **The manifest page's read** (issue #4391): the departure's manifests, the
+ * **The manifest page's read**: the departure's manifests, the
  * shop's offline erasure epoch and the trip's snapshot revision they were read
  * at, on the pool, writing nothing. The epoch and revision are read first and
  * every manifest statement starts after them:

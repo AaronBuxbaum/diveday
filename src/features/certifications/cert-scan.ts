@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { MAX_CARD_NUMBER_LENGTH, MIN_CARD_NUMBER_LENGTH } from "@/lib/card-number";
-import type { ClaudeRequest } from "@/lib/claude/provider";
-import type { StructuredCall } from "@/lib/claude/structured";
+import type { ClaudeRequest } from "@/lib/ai/claude/provider";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
+import { MAX_CARD_NUMBER_LENGTH, MIN_CARD_NUMBER_LENGTH } from "@/lib/certifications/card-number";
 
 /**
  * **certscan**: a photo of a certification card prefills the agency, the card

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AppDb } from "@/db/client";
-import { recordScheduledBackupMedicalAnswers } from "@/db/operations";
+import { recordScheduledBackupMedicalAnswers } from "@/db/platform/operations";
 import type { BackupDeliveryTrigger } from "@/db/schema";
 import type { FeedLabels } from "@/features/crew-and-boats/calendar-sync";
 import {
@@ -9,7 +9,7 @@ import {
   renewShopBackupDeliveryClaim,
   supersedeShopBackupDelivery,
 } from "@/features/records/shop-backup-delivery-claims";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { buildBackupBundle } from "./bundle";
 import {
   beginBackupDelivery,
@@ -190,7 +190,7 @@ export async function runShopBackup(
   if (!uploaded.ok) return fail(uploaded.errorCode);
   // The answers are in the shop's storage now, and only now: a scheduled run
   // says so on the shop's trail, once for this delivery, and on each diver's
-  // trail the first time (#3871; layer-2 dock review S2). A failed upload, or
+  // trail the first time (layer-2 dock review S2). A failed upload, or
   // a retry before one lands, writes nothing.
   if (input.trigger === "scheduled") {
     await recordScheduledBackupMedicalAnswers(db, {

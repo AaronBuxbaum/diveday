@@ -1,12 +1,12 @@
 import { verifyScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * What the board says after a builder action, keyed by the `outcome.reason`
  * code the mutation returns (see `moveTrip`/`duplicateTrip`/`deleteTrip` in
- * src/db/trips.ts). Every outcome gets a sentence — including the refusals,
+ * src/db/trips/trips.ts). Every outcome gets a sentence — including the refusals,
  * which are the interesting ones: a departure that won't move or won't delete
  * is protecting a roster or a head count, and the staff member needs to know
  * which, not just that nothing happened. The message itself is a lookup into
@@ -22,14 +22,14 @@ export const BUILDER_NOTICE_KEYS: Record<
   copied: { tone: "success", key: "schedule.notices.copied" },
   // Item 53: the departure copied, its crew refused as a whole.
   "copied-no-crew": { tone: "warning", key: "schedule.notices.copiedNoCrew" },
-  // Last year's week, copied onto an empty one (fifth loop, item 30).
+  // Last year's week, copied onto an empty one.
   "week-copied": { tone: "success", key: "schedule.notices.weekCopied" },
   "week-not-empty": { tone: "warning", key: "schedule.notices.weekNotEmpty" },
   "nothing-to-copy": { tone: "warning", key: "schedule.notices.nothingToCopy" },
   removed: { tone: "success", key: "schedule.notices.removed" },
   invalid: { tone: "danger", key: "schedule.notices.invalid" },
   "end-before-start": { tone: "danger", key: "schedule.notices.endBeforeStart" },
-  // A course's named days, out of order or past six weeks (third UX review, item 10).
+  // A course's named days, out of order or past six weeks.
   "days-out-of-order": { tone: "danger", key: "schedule.notices.daysOutOfOrder" },
   "days-span-repeat": { tone: "danger", key: "schedule.notices.daysSpanRepeat" },
   "not-authorized": { tone: "danger", key: "schedule.notices.notAuthorized" },

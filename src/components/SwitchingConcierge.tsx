@@ -3,7 +3,7 @@ import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { LEAD_TITLE_CLASS, MARKETING_EYEBROW_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
+import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
 
 /**
  * The concierge switch offer, shared by every /switching page (the hub, each
@@ -15,8 +15,8 @@ import { callHref, type FunnelSource, setUpHref } from "@/lib/funnel";
  * It is deliberately bidirectional: we help you switch **on** DiveDay (bring
  * your data in) and, if it is ever not right for you, **off** it (take your data
  * out) — the "safe to leave" pillar made a hand, not just an export button.
- * Its door is the Get set up form (2026-10-22; it was a `switch@dive.day` mail
- * link), the one way the site asks for a person, tagged per page by `source`
+ * Its door is the Get set up form (it was a `switch@dive.day` mail link), the one way the site asks
+ * for a person, tagged per page by `source`
  * so a guide's door arrives with that guide's system already answered.
  *
  * Takes `locale` as a plain prop (rather than reading `requestLocale()`

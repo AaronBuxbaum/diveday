@@ -1,7 +1,7 @@
 // HTTP, database and filesystem edges are not necessarily JavaScript imports.
 // Until shadow measurements justify narrower boundaries, uncertainty expands selection.
 const GLOBAL =
-  /^(?:package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|(?:next|playwright|tsconfig)[^/]*\.|drizzle\/|src\/db\/|src\/app\/api\/|src\/lib\/(?:auth|session)[^/]*|src\/(?:middleware|proxy)\.|e2e\/(?:fixtures|global-setup|db)[^/]*\.)/;
+  /^(?:package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|(?:next|playwright|tsconfig)[^/]*\.|drizzle\/|src\/db\/|src\/app\/api\/|src\/lib\/accounts\/(?:auth|session)[^/]*|src\/(?:middleware|proxy)\.|e2e\/(?:fixtures|global-setup|db)[^/]*\.)/;
 const NON_RUNTIME =
   /^(?:docs\/|scripts\/|infra\/|src\/test\/|\.github\/|\.claude\/|\.agents\/)|\.md$|\.test\.(?:ts|tsx|mjs|mts|js)$/;
 const RUNTIME = /^(?:src\/|e2e\/|public\/)/;

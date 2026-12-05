@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
-// The booking confirmation's cache header (issue #2711), apart from
+// The booking confirmation's cache header, apart from
 // `proxy.test.ts`, which is at its file-length baseline. The confirmation
 // carries a confirm token in `?booking=` and shows the diver's readiness link,
 // so no shared cache may keep it. The database is stubbed away at the module

@@ -5,16 +5,14 @@ import { FlashParams } from "@/components/FlashParams";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/authz";
-import { shopHasPricedRecords } from "@/db/shops";
-import { getShopStripeAccount, stripeCurrencyMismatch } from "@/db/stripe-accounts";
+import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
+import { getShopStripeAccount, stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
+import { shopHasPricedRecords } from "@/db/shop-setup/shops";
 import { requireShopSurface } from "@/features/accounts/session";
 import { countBoatsWithoutRadioIdentity } from "@/features/crew-and-boats/boats";
 import { readShopConnections } from "@/features/shop-setup/connections";
 import { requestLocale } from "@/i18n/request";
-import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { isAddressLookupConfigured } from "@/lib/address-lookup";
 import {
   canExportShopData,
   canImportShopData,
@@ -22,14 +20,15 @@ import {
   canManageMessagingSettings,
   canManageStaffAccounts,
   canManageWaiverTemplates,
-} from "@/lib/authz";
-import { configuredValue } from "@/lib/configured";
-import { toShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
-import { CONNECT_CLIENT_ID } from "@/lib/payments/connect";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
-import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/storage/limits";
+} from "@/lib/accounts/authz";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { toShopCurrency } from "@/lib/money/money";
+import { CONNECT_CLIENT_ID } from "@/lib/money/payments/connect";
+import { configuredValue } from "@/lib/platform/configured";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
+import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/platform/storage/limits";
+import { isAddressLookupConfigured } from "@/lib/shop-setup/address-lookup";
 import { BookingsGroup } from "./_components/groups/BookingsGroup";
 import { DataGroup } from "./_components/groups/DataGroup";
 import { FeaturesGroup } from "./_components/groups/FeaturesGroup";
@@ -63,9 +62,6 @@ function noticeMessages(
     "reopens-saved": { tone: "success", text: t("settings.main.notice.reopensSaved") },
     "reopens-invalid": { tone: "danger", text: t("settings.main.notice.reopensInvalid") },
     "timezone-invalid": { tone: "danger", text: t("settings.main.notice.timezoneInvalid") },
-    "package-saved": { tone: "success", text: t("settings.main.notice.packageSaved") },
-    "package-deleted": { tone: "success", text: t("settings.main.notice.packageDeleted") },
-    "package-invalid": { tone: "danger", text: t("settings.main.notice.packageInvalid") },
     "units-saved": { tone: "success", text: t("settings.main.notice.unitsSaved") },
     "junior-buddy-saved": { tone: "success", text: t("settings.main.notice.juniorBuddySaved") },
     "junior-buddy-invalid": { tone: "danger", text: t("settings.main.notice.juniorBuddyInvalid") },
@@ -113,28 +109,6 @@ function noticeMessages(
     refreshed: { tone: "success", text: t("settings.main.notice.refreshed") },
     "demo-stripe": { tone: "warning", text: t("settings.main.notice.demoStripe") },
     "not-authorized": { tone: "danger", text: t("settings.main.notice.notAuthorized") },
-    // Promos' own gate (`shop/[shopSlug]/promos/page.tsx`) bounces a
-    // non-owner/manager here — a distinct code from `not-authorized` above
-    // so it shows the promo-specific explanation rather than the rentals
-    // one (task 82, UX persona 11 "Kai").
-    "promos-not-authorized": { tone: "danger", text: t("promos.notice.notAuthorized") },
-    // Same shape and the same reason: the WhatsApp page's own gate bounces a
-    // non-owner/manager here, and the payment-settings wording above would
-    // explain the wrong surface.
-    "whatsapp-not-authorized": {
-      tone: "danger",
-      text: sayWords(t, ownerOrManagerWords("whatsapp")),
-    },
-    // Team and Import are the last two Settings sub-pages whose gate used to
-    // teleport a refused staffer to Today saying nothing at all. Same rule as
-    // the four above: bounce to the nearest parent surface with a code it
-    // handles (task 82).
-    "team-not-authorized": { tone: "danger", text: t("settings.team.notice.notAuthorized") },
-    "import-not-authorized": { tone: "danger", text: t("settings.import.notice.notAuthorized") },
-    // Backups hold the same bar as the export download — the destination
-    // receives the whole shop, medical evidence included — and the same
-    // bounce-with-an-explanation rule as every gate above.
-    "backup-not-authorized": { tone: "danger", text: sayWords(t, ownerOrManagerWords("backup")) },
     "crew-schedule-saved": { tone: "success", text: t("settings.main.crewSchedule.saved") },
     "crew-schedule-ratio-invalid": {
       tone: "danger",
@@ -181,7 +155,7 @@ export default async function SettingsPage({
   const { shopSlug } = await params;
   const { notice, saved, count, from, sites } = await searchParams;
   // Every row on this page changes the shop rather than the day, so the page
-  // itself is owner/manager work (src/lib/authz.ts — canManageShopSettings),
+  // itself is owner/manager work (src/lib/accounts/authz.ts — canManageShopSettings),
   // checked against live roles. Bounced to Today with an explanatory notice
   // rather than teleporting silently, exactly like the export and import pages
   // below it. The reader's own pages (sign-in, calendar feed, email) are at
@@ -202,7 +176,7 @@ export default async function SettingsPage({
     ? await shopHasPricedRecords(db, session.user.shopId)
     : false;
   // Asks the same resolvers the Connect flow itself asks, never the raw
-  // variables: two of these three are compiled in now (src/lib/configured.ts),
+  // variables: two of these three are compiled in now (src/lib/platform/configured.ts),
   // so reading `process.env` directly would report "not configured" on a
   // deployment where the flow works perfectly. Only the secret key is a real
   // environment secret with nothing to fall back to.
@@ -221,7 +195,7 @@ export default async function SettingsPage({
   const canManageMessaging = canManageMessagingSettings(session.user.roles);
   const canExport = canExportShopData(session.user.roles);
   // The same gates the nav registry hangs Team and the waiver template off
-  // (src/lib/staff-destinations.ts), so a divemaster who has neither is never
+  // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never
   // shown a door that would bounce them (ADR
   // 20260724-role-gated-surfaces-hide-not-explain). Both pages re-check.
   const canManageTeam = canManageStaffAccounts(session.user.roles);
@@ -231,7 +205,7 @@ export default async function SettingsPage({
   // 20261007-subscription-billing). The page re-checks against live roles.
   const canViewBilling = !shop.isDemo && canManageBilling(session.user.roles);
   // The sender's state word, for the pill on its door; read only for the roles
-  // who see the door (issue #3661).
+  // who see the door.
   const whatsappState = canManageMessaging
     ? (await readShopConnections(db, session.user.shopId)).find((c) => c.provider === "whatsapp")
         ?.state

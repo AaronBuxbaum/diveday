@@ -1,9 +1,9 @@
-import type { IncidentKind, IncidentSeverity } from "@/lib/incident-reports";
+import type { IncidentKind, IncidentSeverity } from "@/lib/safety/incident-reports";
 import type { StaffMessageKey } from "./staff-messages";
 
 /**
- * **An incident report's kind and severity, in words** (batch 6, item 7; ADR
- * 20261012-incident-reports, amendment 2026-10-14). Read by the report itself
+ * **An incident report's kind and severity, in words** (ADR 20261012-incident-reports). Read by the
+ * report itself
  * and by the Safety tab's list, so the two never name one code differently.
  */
 export const INCIDENT_KIND_KEYS: Record<IncidentKind, StaffMessageKey> = {

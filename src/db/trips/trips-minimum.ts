@@ -1,0 +1,356 @@
+import { and, asc, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { bookingAddress } from "@/db/bookings/booking-address";
+import type { AppDb } from "@/db/client";
+import { flushUrgentCrewNotices, recordCrewCalledOff } from "@/db/crew-and-boats/crew-notices";
+import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
+import { recordSystemTripActivity } from "@/db/platform/operations";
+import { bookings, people, shops, type Trip, tripScheduleDays, trips } from "@/db/schema";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/trips/minimum-seats";
+import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
+import { liveTrip } from "./trips-live";
+import { firstYardDayOn, seatNotCancelled, tripSellableSeatsSql } from "./trips-queries";
+
+/**
+ * The minimum-head-count sweep: cancel every departure whose decision moment
+ * has passed while it is still short (src/lib/trips/minimum-seats.ts).
+ *
+ * One pass, cross-shop, run as the `minimum-seats` scan of the hourly shop tick
+ * (`src/features/platform/shop-tick`). It is the
+ * half of the feature a shop is actually buying — a minimum nobody enforces is
+ * the sticky note the shop already had — and it is deliberately the *only*
+ * thing that cancels for a minimum. Staff keep their ordinary cancel button,
+ * and reinstating a swept departure is the same ordinary reinstate: nothing
+ * here re-cancels a trip a human has put back, because putting it back clears
+ * the minimum (see `reinstateTripAction`).
+ */
+
+/**
+ * How many departures one pass will cancel. Far above any real day — a shop
+ * running a hundred short departures into one deadline has a scheduling
+ * problem, not a sweep problem — and low enough that a runaway can never turn
+ * one cron tick into an unbounded write. A pass that hits it says so in its
+ * result rather than reporting a clean run (same rule as the series roll's
+ * `deferred`).
+ */
+export const MINIMUM_SEATS_SWEEP_LIMIT = 200;
+
+export type SweptDeparture = {
+  tripId: string;
+  shopId: string;
+  shopName: string;
+  shopSlug: string;
+  shopTimezone: string;
+  shopDefaultLocale: string | null;
+  title: string;
+  startsAt: Date;
+  minimum: number;
+  booked: number;
+};
+
+export type MinimumSeatsSweepResult = {
+  /** Departures the pass considered — short, past their moment, still scheduled. */
+  considered: number;
+  cancelled: SweptDeparture[];
+  /** Left for the next pass because this one hit `MINIMUM_SEATS_SWEEP_LIMIT`. */
+  deferred: number;
+};
+
+/**
+ * Every scheduled departure that names a minimum, has not left, and whose
+ * decision moment is at or behind `now` — with its live booked count.
+ *
+ * The deadline is computed in SQL rather than read from a stored column so
+ * moving a departure moves its deadline with it: the window is "hours before
+ * this trip leaves", and a trip slid two days later has genuinely not reached
+ * its moment yet. `coalesce` supplies the default window, matching
+ * `minimumSeatsDecisionAt` — the two definitions are asserted against each
+ * other in this file's tests rather than merely written to look alike.
+ */
+export async function listDeparturesAwaitingMinimumDecision(
+  db: AppDb,
+  { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},
+): Promise<SweptDeparture[]> {
+  const rows = await db
+    .select({
+      tripId: trips.id,
+      shopId: trips.shopId,
+      shopName: shops.name,
+      shopSlug: shops.slug,
+      shopTimezone: shops.timezone,
+      shopDefaultLocale: shops.defaultLocale,
+      title: trips.title,
+      startsAt: trips.startsAt,
+      capacity: tripSellableSeatsSql(),
+      minimumBookings: trips.minimumBookings,
+      minimumDecisionHours: trips.minimumDecisionHours,
+      booked: count(bookings.id),
+    })
+    .from(trips)
+    .innerJoin(shops, eq(shops.id, trips.shopId))
+    .leftJoin(bookings, and(eq(bookings.tripId, trips.id), seatNotCancelled))
+    .where(
+      and(
+        liveTrip(),
+        eq(trips.status, "scheduled"),
+        isNotNull(trips.minimumBookings),
+        // Not yet departed. A trip that already left is not a decision anybody
+        // can still make, and cancelling one would rewrite a day that happened.
+        sql`${trips.startsAt} > ${now}`,
+        lte(
+          sql`${trips.startsAt} - make_interval(hours => coalesce(${trips.minimumDecisionHours}, ${MINIMUM_SEATS_DECISION_HOURS_DEFAULT}))`,
+          now,
+        ),
+      ),
+    )
+    .groupBy(trips.id, shops.id)
+    // **Short, in SQL.** The below-minimum test has to run before `limit`, not
+    // after it: filtering in TypeScript meant the cap counted departures that
+    // had already filled, so a shop whose first 200 due departures all made
+    // their numbers would have the 201st — a genuinely short one — silently
+    // skipped, and `deferred` would report 0 while doing it. `least(...)` is
+    // `effectiveMinimum`'s clamp said in SQL; the two are asserted against each
+    // other in this file's tests.
+    .having(sql`count(${bookings.id}) < least(${trips.minimumBookings}, ${tripSellableSeatsSql()})`)
+    // Oldest deadline first, so a capped pass always clears the departures
+    // whose divers have been waiting longest for an answer.
+    .orderBy(asc(trips.startsAt))
+    .limit(limit + 1);
+
+  return rows.flatMap((row) => {
+    const minimum = effectiveMinimum(
+      {
+        minimumBookings: row.minimumBookings,
+        minimumDecisionHours: row.minimumDecisionHours,
+      },
+      row.capacity,
+    );
+    // Belt and braces: `having` above has already excluded these, so this is a
+    // type narrowing rather than a second opinion.
+    if (minimum === null || row.booked >= minimum) return [];
+    return [
+      {
+        tripId: row.tripId,
+        shopId: row.shopId,
+        shopName: row.shopName,
+        shopSlug: row.shopSlug,
+        shopTimezone: row.shopTimezone,
+        shopDefaultLocale: row.shopDefaultLocale,
+        title: row.title,
+        startsAt: row.startsAt,
+        minimum,
+        booked: row.booked,
+      },
+    ];
+  });
+}
+
+/**
+ * Cancel them. Returns what was cancelled so the caller can tell the divers —
+ * the notification is the caller's job, not this function's, for the same
+ * reason `bookSpot` does not send the confirmation: a write that also sends
+ * mail cannot be tested, retried, or reasoned about as one thing.
+ *
+ * **The whole rule rides on the `UPDATE` itself.** Every reason not to cancel
+ * — the departure is no longer scheduled, its minimum has been cleared, a seat
+ * sold that saves it — is a `WHERE` clause here rather than a check performed
+ * before the write, so there is no window between deciding and doing. The
+ * three races that closes are all real and all lose a shop something:
+ *
+ *  - **A seat sells.** The subquery counts active bookings inside the same
+ *    statement, so a booking that commits first makes this a no-op rather than
+ *    cancelling a departure that had just made its numbers.
+ *  - **Staff cancel by hand.** `status = 'scheduled'` makes it a no-op.
+ *  - **Staff reinstate.** Reinstating clears the minimum in the same statement
+ *    that sets the status (`reinstateTripAction`), and `minimum_bookings is not
+ *    null` here means a pass already in flight cannot cancel it straight back
+ *    out from under them.
+ *
+ * This is deliberately *not* a `SELECT … FOR UPDATE` around a read-then-write:
+ * that would need the booking path to take the same lock to mean anything, and
+ * putting a new lock on `bookSpot` — the money- and capacity-critical
+ * transaction — to protect a once-an-hour sweep is the wrong trade. One
+ * conditional statement needs no lock at all.
+ */
+export async function cancelDeparturesBelowMinimum(
+  db: AppDb,
+  { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},
+): Promise<MinimumSeatsSweepResult> {
+  const due = await listDeparturesAwaitingMinimumDecision(db, { now, limit });
+  const deferred = Math.max(0, due.length - limit);
+  const considered = due.length - deferred;
+  const cancelled: SweptDeparture[] = [];
+
+  for (const departure of due.slice(0, limit)) {
+    // One transaction per departure: the stamp and the gear release land
+    // together, and the conditional `where` keeps its concurrency guarantee.
+    const row = await db.transaction(async (tx) => {
+      // Serialize this status write with reschedule dispatch before its UPDATE
+      // takes the trip row lock. Each trip has its own transaction, so the
+      // sweep never holds multiple trip fences or acquires them out of order.
+      await lockTripRevisionNotificationFence(
+        tx,
+        departure.shopId,
+        departure.tripId,
+        "revision-write",
+      );
+      const [updated] = await tx
+        .update(trips)
+        // Stamped inline rather than routed through `setTripStatus`: the guard in
+        // the `where` below (still scheduled, still short of its minimum) is what
+        // makes this sweep safe to run concurrently, and a two-step read-then-set
+        // through that seam would lose it. The stamp itself is the same act.
+        .set({
+          status: "cancelled",
+          cancelledAt: now,
+          offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
+        })
+        .where(
+          and(
+            eq(trips.id, departure.tripId),
+            eq(trips.status, "scheduled"),
+            isNotNull(trips.minimumBookings),
+            sql`(
+              select count(*) from ${bookings}
+              where ${bookings.tripId} = ${trips.id} and ${bookings.status} <> 'cancelled'
+            ) < least(${trips.minimumBookings}, ${tripSellableSeatsSql()})`,
+          ),
+        )
+        .returning({ id: trips.id });
+      if (updated) {
+        // The cancelled departure keeps its bookings, so the booking cascade
+        // never frees the gear reserved against it.
+        await releaseUnclaimedGearReservationsForTrips(tx, {
+          shopId: departure.shopId,
+          tripIds: [updated.id],
+        });
+        // Its crew hear it is off (ADR 20261009-crew-hear-about-their-boats).
+        await recordCrewCalledOff(tx, {
+          shopId: departure.shopId,
+          tripIds: [updated.id],
+          actorPersonId: null,
+          now,
+        });
+        // And the staff trail says the system did it, and why.
+        await recordSystemTripActivity(tx, {
+          shopId: departure.shopId,
+          tripId: updated.id,
+          reason: "minimum_not_met",
+        });
+      }
+      return updated;
+    });
+    if (row) {
+      cancelled.push(departure);
+      await flushUrgentCrewNotices(db, { shopId: departure.shopId, tripIds: [row.id], now });
+      await publishManifestEvent(db, departure.shopId, row.id);
+    }
+  }
+
+  return { considered, cancelled, deferred };
+}
+
+/**
+ * Who to tell, for a departure the sweep just cancelled.
+ *
+ * Read *after* the cancellation, deliberately: flipping the trip's status
+ * leaves the bookings alone (a cancelled departure still knows who was on it,
+ * which is what makes reinstating one possible), so the recipient list is the
+ * same either way — and reading it afterwards means a trip that failed to
+ * cancel never gets mail saying it did.
+ */
+export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tripId: string) {
+  return db
+    .select({
+      bookingId: bookings.id,
+      email: bookingAddress,
+      phone: people.phone,
+      fullName: people.fullName,
+      personLocale: people.locale,
+    })
+    .from(bookings)
+    .innerJoin(people, eq(people.id, bookings.personId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.tripId, tripId),
+        seatNotCancelled,
+        isNull(people.deletedAt),
+      ),
+    );
+}
+
+/**
+ * **The one way a called-off departure goes back on the board**: put it back
+ * **and** spend its minimum, in one statement, unless its hull is in the yard
+ * on a day it holds it.
+ *
+ * Reinstating *is* the shop saying "run it anyway", so the promise the minimum
+ * encoded is over — without clearing it the next hourly pass would cancel the
+ * trip again and the shop would be arguing with a cron job.
+ *
+ * The two writes are one `UPDATE` rather than a status flip followed by a
+ * clear, because between those two statements the departure is `scheduled`
+ * with its minimum still set and still short — which is precisely what the
+ * sweep looks for. A pass landing in that gap would cancel the trip a staffer
+ * had just reinstated, and the clear would then arrive to tidy up a departure
+ * that was cancelled again.
+ */
+export async function reinstateTrip(
+  db: AppDb,
+  shopId: string,
+  tripId: string,
+): Promise<ReinstateTripOutcome> {
+  return db.transaction(async (tx) => {
+    await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
+    const [existing] = await tx
+      .select({ trip: trips, timeZone: shops.timezone })
+      .from(trips)
+      .innerJoin(shops, eq(shops.id, trips.shopId))
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .limit(1);
+    if (!existing) return { ok: false, reason: "not_found" };
+    // A second tap, or a stale tab, on a departure already back: nothing to
+    // do, and its minimum stays the one the shop set since.
+    if (existing.trip.status === "scheduled") return { ok: true, trip: existing.trip };
+    // **A hull in the yard sails nothing**: a departure called
+    // off for weather, then a repair window set on its boat, comes back only
+    // once the desk moves it or swaps the hull. Every day it holds the hull,
+    // each meeting day or its own span, read under the window's share lock.
+    const meetingDays = await tx
+      .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
+      .from(tripScheduleDays)
+      .where(eq(tripScheduleDays.tripId, tripId));
+    const yardDay = await firstYardDayOn(
+      tx,
+      shopId,
+      existing.trip.boatId,
+      meetingDays.length > 0 ? meetingDays : [existing.trip],
+      existing.timeZone,
+    );
+    if (yardDay) return { ok: false, reason: "boat_out_of_service", on: yardDay };
+    const [trip] = await tx
+      .update(trips)
+      // The call-off date goes with the call-off: a sailing departure that kept
+      // it would tell the owed-refund queue it was owed since then.
+      .set({
+        status: "scheduled",
+        cancelledAt: null,
+        offlineMeetingGeneration: sql`case when ${trips.status} is distinct from 'scheduled' then ${nextOfflineGeneration(trips.offlineMeetingGeneration)} else ${trips.offlineMeetingGeneration} end`,
+        minimumBookings: null,
+        minimumDecisionHours: null,
+      })
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .returning();
+    return trip ? { ok: true, trip } : { ok: false, reason: "not_found" };
+  });
+}
+
+/** What {@link reinstateTrip} did: the departure is back, or why it is not. */
+export type ReinstateTripOutcome =
+  | { ok: true; trip: Trip }
+  | { ok: false; reason: "not_found" }
+  | { ok: false; reason: "boat_out_of_service"; on: CalendarDate };

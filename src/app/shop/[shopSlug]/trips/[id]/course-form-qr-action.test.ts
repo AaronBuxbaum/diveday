@@ -1,12 +1,12 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import QRCode from "qrcode";
 import { describe, expect, it, vi } from "vitest";
-import { createCourseForm, setCourseFormRequirements } from "@/db/course-forms";
 import { bookings, people, trips } from "@/db/schema";
-import { listStaff } from "@/db/trips";
+import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
+import { listStaff } from "@/db/trips/trips";
 import { issueCounterCourseForms } from "@/features/training/course-counter-qr";
-import { courseFormsLinkPath } from "@/lib/booking-capabilities";
-import { nowDate } from "@/lib/clock";
+import { courseFormsLinkPath } from "@/lib/bookings/booking-capabilities";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { staffSession } from "@/test/staff-session";
 

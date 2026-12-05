@@ -6,7 +6,7 @@ import type {
 import type { MarkNoShowOutcome, UndoNoShowOutcome } from "@/features/boarding/no-show";
 import type { TurnAwayOutcome } from "@/features/boarding/turn-away";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { type FormNotice, type NoticeCodeOf, noticeFromParam } from "@/lib/staff-notices";
+import { type FormNotice, type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
 
 /** Desk URL codes derived from the outcome unions. Offline refusals belong to
  * queued-device reconciliation; no-show and turn-away codes are prefixed to

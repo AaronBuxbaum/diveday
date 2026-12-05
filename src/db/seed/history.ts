@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
+import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   boats,
   bookingPaymentEvents,
@@ -21,12 +22,11 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { recordSeedTips, type SeedTip } from "@/db/tips";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/manifests";
-import { demoEmail } from "@/lib/simulator-email";
-import { utcToWallTime } from "@/lib/zoned";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { rollCallCheckpoints } from "@/lib/boarding/manifests";
+import { demoEmail } from "@/lib/messages/simulator-email";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE, nextCreatedAt, withinDeskHours } from "./clock";
@@ -618,7 +618,7 @@ export async function seedHistory(
     },
   ];
   // A thin year before, so Reports has a last year to compare with
-  // (src/db/seed/last-year.ts, market sheet 2026-10-22, item 4).
+  // (src/db/seed/last-year.ts, market sheet 2026-10-22).
   tripPlan.push(...LAST_YEAR_SAILINGS);
 
   const histTrips = await seedSailedTrips(db, shopId, tripPlan);
@@ -749,7 +749,7 @@ export async function seedHistory(
         // The **collected** total, tax included — a payment row mirrors what
         // the invoice actually took, which is the listed price plus whatever
         // Stripe Tax added on top of it (`tax_behavior: "exclusive"`, see
-        // src/lib/payments/invoicing.ts).
+        // src/lib/money/payments/invoicing.ts).
         amountCents: net + (invoice?.taxCents ?? 0),
         currency: "usd",
         provider: "stripe",
@@ -1009,7 +1009,7 @@ async function equipHistoryBoats(
   // says "Boarded", so a demo history manifest showed a green boarding pill
   // beside a red "Requirements not configured" on the same line. That is the
   // exact pairing the boarding gate exists to prevent (`recordRollCall` refuses
-  // to create it, src/db/manifests/), so the demo was teaching the opposite of
+  // to create it, src/db/boarding/manifests/), so the demo was teaching the opposite of
   // the product. Plain reef-trip gates: a signed release and an Open Water card,
   // both of which every diver in the history cohort holds.
   await db.insert(tripRequirements).values(
@@ -1048,7 +1048,7 @@ async function equipHistoryBoats(
 
 /**
  * **Where a sailed departure went, on what, and what kind of day it was**
- * (market sheet 2026-10-22, item 2). The back-fill sailed with no hull, no
+ * (market sheet 2026-10-22). The back-fill sailed with no hull, no
  * site and no kind, so Reports' "By boat" summed to a fraction of the month,
  * "By kind of trip" put most of it under Other, and a night dive's money sat
  * beside "After dark $0". Read off the title, the way the shop named the day:
@@ -1117,8 +1117,8 @@ async function sailedTripPlaces(
 }
 
 /**
- * **How far ahead a sailed seat was sold** (market sheet 2026-10-22, item 2;
- * glossary "Booking lead time"). Every back-fill seat was booked minutes
+ * **How far ahead a sailed seat was sold** (market sheet 2026-10-22, glossary "Booking lead time").
+ * Every back-fill seat was booked minutes
  * before its boat left, so Reports said "half the seats sold on the day" of
  * every weekday alike. A weekend boat sells weeks out, a Friday boat the week
  * before, and a midweek boat to the people who decide the day before; the
@@ -1204,7 +1204,7 @@ async function insertHistoryCards(
 /**
  * The rail's head counts, and the desk's arrivals before them: everyone who
  * dived came through the desk first, and the arrival trail is the only record
- * of a check-in (issue #2702). A `dived` plan's seat is `booked`. Arrivals are
+ * of a check-in. A `dived` plan's seat is `booked`. Arrivals are
  * aligned on plan index, as `bookingRows` is.
  */
 async function writeHistoryTrails(

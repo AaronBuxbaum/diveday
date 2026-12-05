@@ -1,4 +1,7 @@
 import { getTableName, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
+import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "@/db/demo/private-photo-demo-guard";
 import {
   count,
   type ForeignKey,
@@ -9,18 +12,15 @@ import {
   readTables,
   rows,
   type Table,
-} from "@/db/catalog";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { DemoSightingCleanupBlocked } from "@/db/demo-sighting-guard";
-import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "@/db/private-photo-demo-guard";
+} from "@/db/platform/catalog";
 import {
   clearDemoSchedule,
   deleteDemoShopCascade,
   purgeMintedDemoShops,
   resetDemoSchedule,
 } from "@/db/seed";
-import { nowMs } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * The e2e fleet's demo reset, replayed from a copy instead of re-seeded
@@ -37,7 +37,7 @@ import { log } from "@/lib/log";
  * the capture copies every table, runs the clear half, and the rows that went
  * are the shadow. A table added to the clear half is in the shadow the next
  * time a server starts, and a table the clear half forgets is the same leak it
- * always was (`src/db/delete-path-coverage.test.ts`). Kept rows the re-seed
+ * always was (`src/db/people/delete-path-coverage.test.ts`). Kept rows the re-seed
  * *changes* (a column it writes on the shop row, say) are found the same way,
  * column by column, and written back with an `UPDATE` of just those columns,
  * so everything else on a kept row keeps whatever a test left there, exactly as
@@ -161,8 +161,8 @@ const purgePlans = new WeakMap<object, PurgePlan>();
 /**
  * `purgeMintedDemoShops` for the e2e reset: the same hand-ordered
  * `deleteDemoShopCascade`, run the way {@link clearAndReplay} runs the clear
- * half, with foreign-key triggers off and their work done by set afterwards
- * (#4763). Each reset deletes the demo the previous test minted, ~150 people
+ * half, with foreign-key triggers off and their work done by set afterwards.
+ * Each reset deletes the demo the previous test minted, ~150 people
  * and ~650 bookings, and with the triggers on every deleted row was checked
  * against each of the ~50 tables naming it, mostly through unindexed columns:
  * 1.8s of an idle reset, 3.6s of a CI one.

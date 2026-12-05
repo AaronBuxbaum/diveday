@@ -1,14 +1,14 @@
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/format";
-import { currencyFractionDigits, maxPriceMajor, type ShopCurrency } from "@/lib/money";
-import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trip-days";
+import { currencyFractionDigits, maxPriceMajor, type ShopCurrency } from "@/lib/money/money";
+import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/time/format";
+import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
 import type { BuilderCopy, BuilderMoreOptions, BuilderPriceInput } from "./ScheduleBuilder";
 
 /** Every word the departure builder says, resolved for the reader: a Client Component cannot translate itself. */

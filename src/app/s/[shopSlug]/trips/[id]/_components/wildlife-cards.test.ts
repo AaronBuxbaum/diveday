@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
-import { rankSiteSightings } from "@/lib/sightings";
+import { rankSiteSightings } from "@/lib/sites/sightings";
 import type { DiveBriefing } from "./types";
 import { wildlifeCards } from "./wildlife-cards";
 

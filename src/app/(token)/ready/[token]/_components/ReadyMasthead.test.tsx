@@ -153,7 +153,7 @@ describe("ReadyBookedHeader", () => {
   });
 
   /**
-   * **The time range never splits** (#2504): at 390 the one line broke inside
+   * **The time range never splits**: at 390 the one line broke inside
    * it ("7:00" / "AM to 11:30 AM"). The day and the date are one line, the
    * whole range the next, and the range cannot wrap.
    */
@@ -309,7 +309,7 @@ describe("date-adjacent next actions in both openings", () => {
 });
 
 /**
- * **A course's days, each with its own hours** (#2558): a Wednesday pool night
+ * **A course's days, each with its own hours**: a Wednesday pool night
  * and the Saturday on the water are one departure, and the masthead lists both.
  */
 describe("a departure that meets on several days", () => {

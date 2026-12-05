@@ -1,16 +1,17 @@
 import { and, eq } from "drizzle-orm";
+import { withErasureCoordinatedPersonSend } from "@/db/boarding/erasure-coordinated-send";
 import type { AppDb } from "@/db/client";
-import { withErasureCoordinatedPersonSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { people, shops, waiverRecords } from "@/db/schema/index";
-import { notificationProviderSignal } from "@/lib/notifications/index";
-import { recipientLocale } from "@/lib/notifications/kinds";
-import type { NotificationProvider } from "@/lib/notifications/provider";
+import {
+  type NotificationProvider,
+  notificationProviderSignal,
+  recipientLocale,
+} from "@/lib/messages/notifications";
 
 /**
- * **The copy a co-signing parent gets of the release they just signed** (issue
- * #1453, owner decision 2026-09-10: "send a copy where there is an address, and
- * stop refusing a family that has none").
+ * **The copy a co-signing parent gets of the release they just signed** (owner decision 2026-09-10:
+ * "send a copy where there is an address, and stop refusing a family that has none").
  *
  * The guardian's address was collected on every minor's release and read by
  * nothing but the export bundle and the erasure path. That is the wrong end of

@@ -8,7 +8,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonViewShopReports } from "@/features/safety/safety-report";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { DrillLog } from "../_components/DrillLog";
 import { readDrillLog } from "../_components/drill-log-read";
 import { drillNoticeMessages } from "../_components/drill-notices";

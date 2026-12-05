@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { seatSailed } from "./seat-sailed";
 
 /**
- * **The one rule that decides who the homecoming sentence counts** (issue
- * #1689). Everything else in the evening is arithmetic over it, so this is
+ * **The one rule that decides who the homecoming sentence counts**. Everything else in the evening
+ * is arithmetic over it, so this is
  * where the adversarial cases belong: the two statements a shop can make about
  * one seat, each way round, and the case where it has made neither.
  */
@@ -42,8 +42,8 @@ describe("seatSailed", () => {
   });
 
   /**
-   * **The state a dive-domain-expert review found this function wrong about**
-   * (issue #1704). No dock result, the desk's mark, and an after-dive
+   * **The state a dive-domain-expert review found this function wrong about**.
+   * No dock result, the desk's mark, and an after-dive
    * `not_boarded` — a diver the crew have recorded as not back aboard. The old
    * rule saw only the dock, fell through to `!noShow`, and answered "did not
    * sail", so the evening printed "0 divers out, 0 back" over a one-diver boat

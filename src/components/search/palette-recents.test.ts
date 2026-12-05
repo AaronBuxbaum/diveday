@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { MAX_RECENTS } from "@/lib/recent-refs";
+import { MAX_RECENTS } from "@/lib/platform/recent-refs";
 import {
   forgetAllRecents,
   readRecents,

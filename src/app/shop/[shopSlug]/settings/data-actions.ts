@@ -2,16 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/authz";
+import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { retryMediaDeletion } from "@/db/media-deletions";
+import { retryMediaDeletion } from "@/db/platform/media-deletions";
 import { requireStaffSession } from "@/features/accounts/session";
 import { parseForm, readForm, single, text } from "@/features/platform/form-parse";
 import {
   dischargeProcessorErasure,
   retryProcessorErasure,
 } from "@/features/records/processor-erasure";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
  * Data-compliance queues (the "Data" group)

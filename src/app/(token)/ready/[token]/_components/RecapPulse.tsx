@@ -7,11 +7,11 @@ import {
 } from "@/features/after-the-dive/recap";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { RECAP_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
-import type { RecapPulseCategory } from "@/lib/recap-pulse-category";
-import { noticeFromParam } from "@/lib/staff-notices";
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 
 /**
- * **The other door** — delight report D40 (issue #1200), slice 16i of ADR
+ * **The other door** — delight report D40, slice 16i of ADR
  * 20260904-reef-all-the-way-down.
  *
  * The review above this asks a diver to say something in public. A diver whose

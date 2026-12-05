@@ -6,7 +6,7 @@
  * SVG and then rasterizing it to PNG. It prefers sharp for that step and falls
  * back to its bundled resvg WASM only when `import("sharp")` fails — and sharp
  * resolves here, because the upload pipeline depends on it
- * (`src/lib/storage/process-image.ts`).
+ * (`src/lib/platform/storage/process-image.ts`).
  *
  * Next's image optimizer, on its first use in a process, does this
  * (`next/dist/server/image-optimizer.js`, `getSharp()`):

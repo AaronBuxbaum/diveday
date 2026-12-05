@@ -19,7 +19,7 @@ Stripe-settled order does.
   (`stripe_invoice`, `cash`, `card_machine`), NOT NULL, default `stripe_invoice`. The three Stripe
   ids are nullable, and the check constraint `orders_stripe_ids_match_collection` requires all three
   on a `stripe_invoice` order and none on any other.
-- **`recordCounterOrder`** (`src/db/orders.ts`) writes the order already `paid`:
+- **`recordCounterOrder`** (`src/db/money/orders/counter.ts`) writes the order already `paid`:
   `amount_paid_cents = total_cents = Σ quantity × unit_amount_cents`, `tax_cents = 0` (the figure is
   what was collected, tax included), `finalized_at = paid_at = now`, its line items, package
   entitlements and the `order.paid` integration event, in one transaction. No Stripe call, no email,
@@ -59,7 +59,7 @@ Stripe-settled order does.
 Fourth UX review, items 18 and 19. Two gaps in "money the shop took":
 
 - **Record payment on an open order.** A diver invoiced $340 walks in and pays cash. The order was
-  a Stripe invoice and stayed Open forever. `recordPaymentOnOpenOrder` (`src/db/orders.ts`)
+  a Stripe invoice and stayed Open forever. `recordPaymentOnOpenOrder` (`src/db/money/orders/counter.ts`)
   **claims the row first**: under its lock, an open `stripe_invoice` takes the counter method as
   its `collection` while it stays `open`, and that commits. Then it marks the invoice paid out of
   band at Stripe (`markInvoicePaidOutOfBand`, so Stripe stops asking; a diver who paid online a
@@ -107,7 +107,7 @@ Fourth UX review, items 18 and 19. Two gaps in "money the shop took":
   the system undoing its own race rather than anyone's decision).
 - **Online seat payments on the ledger.** A diver who paid at booking left a `booking_checkouts`
   row and no order, so the Money ledger and "Download orders (CSV)" never showed that money.
-  `src/db/seat-payments.ts` lists one row per seat of a completed checkout, its share of the
+  `src/db/money/seat-payments.ts` lists one row per seat of a completed checkout, its share of the
   settled charge split by what each seat was asked, merged with orders by a `unionAll` in
   `pagedOrdersByDay` and filtered alike. Nothing is written: the seats stay `booking_checkouts`,
   and refunds stay on the checkout. The CSV gains "Paid on" and "Method".
@@ -155,7 +155,7 @@ decision 2) for eight seconds, the row reading "Recording $340.00 cash" with Und
 hold and records nothing; the hold running out on the tapping screen, or the screen leaving inside
 it (a `keepalive` POST to `orders/[id]/leave` on `pagehide`, a hidden tab or a navigation inside
 the app), records it through `recordPaymentOnOpenOrder` (or the demo writer) with the activity line
-naming who tapped it (`src/db/counter-payment-hold.ts`). The hourly sweep is only the fallback for
+naming who tapped it (`src/db/money/counter-payment-hold.ts`). The hourly sweep is only the fallback for
 a screen that could not say it was leaving. Every path stamps `paid_at` with the tap's time, which
 the hold carries, so a 23:55 tap is that day's money. A second tap inside the hold is the same
 hold. No step-up is asked at the tap, for Undo or for an early release (#4063). A hold that

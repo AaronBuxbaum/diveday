@@ -58,7 +58,7 @@ describe("createFirstDay", () => {
     expect(trip?.endsAt.toISOString()).toBe("2026-09-02T15:30:00.000Z");
   });
 
-  // desk-ops-01 (#5068): the departure has no price and no site, so it must not be on sale.
+  // desk-ops-01: the departure has no price and no site, so it must not be on sale.
   it("keeps the departure off the public schedule until the shop prices it", async () => {
     const { db, shop } = ctx;
     const created = await createFirstDay(db, asFirstDayShop(shop), {

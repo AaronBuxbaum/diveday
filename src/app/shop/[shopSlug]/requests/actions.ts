@@ -1,14 +1,14 @@
 "use server";
 
 import { z } from "zod";
-import { setDateInterestOutcome } from "@/db/interests";
+import { setDateInterestOutcome } from "@/db/bookings/interests";
 import { requireShopSurface } from "@/features/accounts/session";
 import { sendInterestReply } from "@/features/bookings/interest-replies";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 const outcomeForm = z.object({
   requestId: single(z.uuid()),
@@ -17,8 +17,8 @@ const outcomeForm = z.object({
 });
 
 /**
- * **Close a request, or reopen it** (third UX review, item 13). Every live
- * staff role reads the Requests page (issue #1679), so every one may tick a
+ * **Close a request, or reopen it**. Every live
+ * staff role reads the Requests page, so every one may tick a
  * lead it has answered. The id is scoped to the session's shop in the writer.
  */
 export async function setRequestOutcomeAction(shopSlug: string, formData: FormData) {
@@ -61,7 +61,7 @@ export type RequestReplyNotice =
   | "reply-send-limit";
 
 /**
- * **Reply to a request from DiveDay** (issue #2555). Every live staff role
+ * **Reply to a request from DiveDay**. Every live staff role
  * reads the Requests page and may answer a lead on it, as with Mark done. The
  * shop comes from the session's surface and the request id is scoped to it in
  * `sendInterestReply`, so an id from another shop is "not found"; the address

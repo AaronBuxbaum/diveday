@@ -130,7 +130,7 @@ describe("SegmentedControl", () => {
   });
 
   /**
-   * The phone-width short form (#1320). jsdom applies no media queries, so
+   * The phone-width short form. jsdom applies no media queries, so
    * both words are in the DOM here and the assertion is on the classes that
    * pick between them — `hidden` is `display: none`, which is what keeps the
    * accessible name to whichever one is actually shown.
@@ -243,7 +243,7 @@ describe("a track too narrow for one line", () => {
   }
 
   /**
-   * **One line is equal widths** (Aaron, 2026-10-03): Money's range tabs sized
+   * **One line is equal widths**: Money's range tabs sized
    * each option to its label, so the targets jumped from tab to tab. `1fr`
    * columns in a content-width track all take the widest option's width.
    */
@@ -303,7 +303,7 @@ describe("a track too narrow for one line", () => {
 });
 
 /**
- * **The pill's box is snapped to the device pixel grid** (issue 1578).
+ * **The pill's box is snapped to the device pixel grid**.
  *
  * `getBoundingClientRect` answers in fractions and the fraction is not stable:
  * measured three times on one commit under the e2e harness, the same option
@@ -405,10 +405,10 @@ describe("the pill's measured box", () => {
   });
 
   /**
-   * **Each edge is snapped, never the width** (issue #2525). The option runs
+   * **Each edge is snapped, never the width**. The option runs
    * from 84.3369 to 158.6738; its edges snap to 84 and 159, so the pill is 75
    * wide. Snapping the width on its own (74.3369 → 74) put the right edge a
-   * pixel inside the option, and let a width measured either side of .5 move
+   * pixel inside the option, and let a width measured either side of.5 move
    * the right edge with nothing else on the page moving:
    * `reports-year-dark-vw-390` flapped by that one column.
    */
@@ -473,7 +473,7 @@ describe("the pill's measured box", () => {
 });
 
 /**
- * **The pill follows its options, not only the track** (issue #2525). An
+ * **The pill follows its options, not only the track**. An
  * option can change width while the track keeps its size (a webfont settling,
  * a label swap), and the track's observer never fires for it: the pill kept
  * the width it measured first, and two runs of one commit drew it a pixel

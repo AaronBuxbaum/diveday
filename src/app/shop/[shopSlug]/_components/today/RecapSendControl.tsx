@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 
 function remainingLabel(remainingMs: number, lessThanMinute: string): string {
   const minutes = Math.ceil(Math.max(0, remainingMs) / MINUTE_MS);

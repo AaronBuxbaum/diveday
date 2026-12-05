@@ -1,19 +1,19 @@
 import { and, eq, gt, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, trips } from "@/db/schema";
-import { getTripCrewAssignments, listStaff } from "@/db/trips";
+import { getTripCrewAssignments, listStaff } from "@/db/trips/trips";
 import { getReadyPageData } from "@/features/boarding/ready";
 import {
   assignHelpRequestHelper,
   getHelpRequestForBooking,
 } from "@/features/messages/help-requests/store";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * **Day-of details, one Save** (third UX review, item 24), against a real
+ * **Day-of details, one Save**, against a real
  * database. Six forms became one, so what has to hold is that every answer
  * lands together, that an answer left alone is not rewritten (a help request
  * the crew acknowledged keeps its status), that "Choose" never blanks, and
@@ -36,9 +36,9 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 

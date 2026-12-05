@@ -7,7 +7,7 @@ import { RepeatingItemCard, repeatingItemRemoveClass } from "@/components/editor
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
 /**
  * One catalog species as the picker needs it, already in the reader's language.
@@ -143,8 +143,7 @@ export function FieldGuideEditor({
       <input type="hidden" name="creatures" value={JSON.stringify(chosen)} />
 
       {/* One `md` row: the box and Add. The box's type is 16px, and Add was
-          `sm`, a 14px word beside it at the same height (`dive-site-edit`,
-          2026-09-25), so Add takes `md` and the box stands at md's 48px.
+          `sm`, a 14px word beside it at the same height (`dive-site-edit`), so Add takes `md` and the box stands at md's 48px.
           The caption is `Field`'s own label, above the box: a hand-built
           label wrapping caption and box stood in the row as one tall block
           of text beside Add. */}

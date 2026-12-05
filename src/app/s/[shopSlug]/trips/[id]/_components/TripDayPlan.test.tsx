@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TripLookFor, TripRoutes, TripSiteNotes } from "@/components/SiteBriefing";
 import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import type { RentableItemKind } from "@/lib/rentals";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 import { courseDayPlan, TripDayPlan } from "./TripDayPlan";
 import type { DiveBriefing } from "./types";
 
@@ -184,7 +184,7 @@ describe("TripDayPlan", () => {
 });
 
 /**
- * **The day's profile, before anybody has booked** (issue #1479).
+ * **The day's profile, before anybody has booked**.
  *
  * Two facts the shop already publishes and the page never said — how long each
  * dive runs, and how long the day sits on the surface between two of them — and
@@ -227,7 +227,7 @@ describe("TripDayPlan's profile", () => {
   });
 
   /**
-   * **The day's two ends, before paying** (fifth-loop ideas, item 19). The same
+   * **The day's two ends, before paying**. The same
    * `dockDayTimeline` `/ready` lays out: a 7:00 AM boat with a 30-minute dock
    * call, due back 11:00 AM by its own published end. The dives stay clockless.
    */
@@ -367,7 +367,7 @@ describe("TripDayPlan's profile", () => {
         profile={profile}
       />,
     );
-    // The depth-against-your-card picker was cut (Aaron, 2026-10-05): the
+    // The depth-against-your-card picker was cut: the
     // depths stay on each dive's row, and the booking form asks the card.
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByText(/your card/)).not.toBeInTheDocument();
@@ -492,8 +492,8 @@ describe("TripDayPlan's profile", () => {
 });
 
 /**
- * **A first-timer's trip page carries her afternoon and her gear** (UX sheet
- * 2026-10-22, item 3): the plan is the course's own day list, read off the
+ * **A first-timer's trip page carries her afternoon and her gear**: the plan is the course's own
+ * day list, read off the
  * course row, never copy of this page's.
  */
 describe("TripDayPlan's course plan", () => {

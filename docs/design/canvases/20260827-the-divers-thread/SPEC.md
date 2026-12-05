@@ -173,7 +173,7 @@ export function MoneyBlock(props: {
 signatures; this is assembly + render.
 
 ```ts
-// src/lib/thread-steps.ts — NEW, framework-free.
+// src/lib/boarding/thread-steps.ts — NEW, framework-free.
 export type ThreadStepId = "sign" | "certification" | "pay" | "gear" | "dayof";
 export type ThreadStepState = "done" | "your_turn" | "with_shop" | "upcoming";
 export type ThreadStep = {
@@ -301,7 +301,7 @@ export function buildThreadSteps(input: {
   that always renders: trip title, date, the visit ordinal, print. The review ask stays the one
   primary in every variant; a sparse keepsake never promotes a door to fill space.
 - **Token authority**: the `/ready` after-state calls `signRecapToken(bookingId)`
-  (`src/lib/recap-links.ts`) server-side and binds the three existing recap actions
+  (`src/lib/after-the-dive/recap-links.ts`) server-side and binds the three existing recap actions
   (`submitReviewAction`, `startTipAction`, `uploadRecapPhotoAction`) to that token, leaving their
   signatures and `verifyRecapToken` untouched. The recap actions are **never** widened to accept
   readiness tokens — capability-token discipline is on the floor above.
@@ -317,7 +317,7 @@ export function buildThreadSteps(input: {
 
 **Delight.**
 
-- **The milestone stamp.** New `src/lib/visit-milestones.ts` (framework-free):
+- **The milestone stamp.** New `src/lib/people/visit-milestones.ts` (framework-free):
   `visitMilestone(count: number): number | null` over the named constant set {1, 10, 25, 50,
   100}. On a milestone visit the keepsake card carries a 56 px drawn SVG roundel — double circle,
   `--primary` stroke, rotated slightly, top-right of the card — whose text is bundle-fed (SVG

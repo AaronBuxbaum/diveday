@@ -39,8 +39,8 @@ type MessageModeProps = SharedProps & {
   message: string;
   /**
    * A fact to weigh before confirming, printed under the question in muted
-   * ink: the matched diver's last dive day on a held seat's "Same person"
-   * (issue #1789). Optional; absent, nothing is drawn.
+   * ink: the matched diver's last dive day on a held seat's "Same person".
+   * Optional; absent, nothing is drawn.
    */
   evidence?: string;
   /**

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 /**
  * The shop home's actions, by the one that used to be an inline closure in
  * `page.tsx` and so could not be imported: "Got it" on the first-week
- * orientation (2026-10-11 review, item 34) — and by the trip id every
+ * orientation — and by the trip id every
  * evening act takes, which is a claim and is shape-checked before any query.
  */
 
@@ -19,12 +19,14 @@ vi.mock("@/features/messages/help-requests/store", () => ({
   completeHelpRequest: vi.fn(),
   undoHelpRequestCompletion: vi.fn(),
 }));
-vi.mock("@/db/user-accounts", () => ({ dismissOrientation: vi.fn() }));
-vi.mock("@/features/after-the-dive/recap/store", () => ({
+vi.mock("@/db/accounts/user-accounts", () => ({ dismissOrientation: vi.fn() }));
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", () => ({
   addCrewRecapPhoto: vi.fn(),
   canAddCrewRecapPhoto: vi.fn(),
   deleteCrewRecapPhoto: vi.fn(),
   deleteRecapPhoto: vi.fn(),
+}));
+vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({
   hasSentTripRecap: vi.fn(),
   pauseTripRecapAutoSend: vi.fn(),
   sendTripRecaps: vi.fn(),
@@ -43,7 +45,7 @@ const { assignHelpRequestHelper, completeHelpRequest, undoHelpRequestCompletion 
   "@/features/messages/help-requests/store"
 );
 const { revalidatePath } = await import("next/cache");
-const { dismissOrientation } = await import("@/db/user-accounts");
+const { dismissOrientation } = await import("@/db/accounts/user-accounts");
 const { revalidateAndRedirect } = await import("@/features/platform/navigation");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const {

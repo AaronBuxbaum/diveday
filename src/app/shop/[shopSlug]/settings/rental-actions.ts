@@ -1,20 +1,20 @@
 "use server";
 
 import { z } from "zod";
-import { getShopById, recordShopRentals } from "@/db/shops";
+import { getShopById, recordShopRentals } from "@/db/shop-setup/shops";
 import { parseRentalTerms } from "@/features/gear/rental-terms";
 import { formValue } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
-import { parseNitroxFillMethod } from "@/lib/nitrox-fill";
+import { parseNitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import {
   RENTABLE_ITEMS,
   type RentalPricing,
   SHOP_CATALOG_ITEMS,
   shopOffersNitrox,
   toRentableKinds,
-} from "@/lib/rentals";
-import { isCustomerRegulatorServiceMonths } from "@/lib/work-orders";
+} from "@/lib/gear/rentals";
+import { isCustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
+import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 /**
@@ -47,10 +47,10 @@ function parsePriceAmount(
 }
 
 /**
- * **The Rentals page's one save** (#2815): what the shop rents, what each piece
- * costs, the terms every rental ticket prints (ADR 20260815-minimal-gear-register,
- * amended 2026-10-08), how often a customer's regulator is serviced (#2272)
- * and how the shop fills nitrox (issue 3004).
+ * **The Rentals page's one save**: what the shop rents, what each piece
+ * costs, the terms every rental ticket prints (ADR 20260815-minimal-gear-register), how often a
+ * customer's regulator is serviced
+ * and how the shop fills nitrox.
  * Two settings pages and four rail rows were one job; this is its one action.
  *
  * It asks both gates the rental catalog always asked, then validates the whole
@@ -107,7 +107,7 @@ export const saveRentalsAction = defineAction({
       return land(page, "regulator-service-invalid");
     }
 
-    // How the shop fills nitrox (issue 3004): the form always posts it; a post
+    // How the shop fills nitrox: the form always posts it; a post
     // without it leaves the stored method, and anything but the two is refused.
     const fillMethod =
       fields.nitroxFillMethod === undefined ? null : parseNitroxFillMethod(fields.nitroxFillMethod);

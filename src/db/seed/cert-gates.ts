@@ -15,7 +15,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
 import { paperRelease, signingNames } from "./paper-release";
 import { reviewedBy } from "./review";
@@ -25,7 +25,7 @@ import { reviewedBy } from "./review";
  *
  * A trip's certification, specialty, and nitrox gates are checked when the seat
  * is *sold* now, not only when the diver boards (ADR
- * 20260803-trip-admission-at-booking, `src/lib/trip-admission.ts`). Until this
+ * 20260803-trip-admission-at-booking, `src/lib/bookings/trip-admission.ts`). Until this
  * scenario the demo shop could not show that at all: every non-course charter
  * stated the shop's default Open Water gate, which every carded diver clears,
  * and the two charters that *do* demand more (the Spiegel Grove and the Duane)
@@ -73,8 +73,8 @@ export async function seedCertGates(
      * leg runs 08:00–16:00 local on the same day as
      * `Two-Tank Reef — French Reef & Molasses`, so rostering the shop's one
      * captain on both put him on two hulls at once — refused by `setTripCrew`,
-     * and reported by the standing-clash marker on the demo board (issue
-     * #1781). The charter keeps its usual crew; the course gets the owner.
+     * and reported by the standing-clash marker on the demo board. The charter keeps its usual
+     * crew; the course gets the owner.
      */
     ownerId: string;
     divemasterId: string | undefined;
@@ -260,7 +260,7 @@ export async function seedCertGates(
         endsAt: def.endsAt,
         capacity: def.capacity,
         plannedDives: def.plannedDives,
-        // Priced like the rest of the demo board (UX audit 2026-10-07, item 4):
+        // Priced like the rest of the demo board:
         // the course session at its catalog price, a charter at a gated boat's.
         priceCents:
           def.courseId && advancedCourse?.id === def.courseId && advancedCourse.priceCents != null

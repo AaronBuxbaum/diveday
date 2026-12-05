@@ -104,7 +104,7 @@ carries in its own file.
   break the code that is live while the build runs", and a dropped index costs latency, not
   correctness.
 - **A git-diff-based scan set with a hard failure on shallow clones** (matching
-  `src/db/migrations.postgres.test.ts` exactly). Rejected: that suite runs in one job that sets
+  `src/db/platform/migrations.postgres.test.ts` exactly). Rejected: that suite runs in one job that sets
   `fetch-depth: 0`; this guard runs in `pnpm check:repo` and on Vercel, neither of which does.
 - **Waiting for HD-19 / a staging environment.** That is the other half of the problem and it is a
   human decision with a cost attached. This half needs no CI spend and no ruling.

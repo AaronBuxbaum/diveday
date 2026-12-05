@@ -3,12 +3,12 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { getDb } from "@/db/client";
-import { listDiveSitesForSitemap } from "@/db/dive-sites";
-import { listShopsForSitemap } from "@/db/shops";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
+import { listDiveSitesForSitemap } from "@/db/sites/dive-sites";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
-import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/feature-pages";
-import { MIGRATION_GUIDE_SLUGS } from "@/lib/migration-guides";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/public-site/feature-pages";
+import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicConditionsPath,
@@ -17,7 +17,7 @@ import {
   publicPackagesPath,
   publicReviewsPath,
   publicSchedulePath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
 
 /**
  * The public marketing surface (the pages in docs/product/marketing.md plus
@@ -49,13 +49,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: Array<{ path: string; priority: number }> = [
     { path: "/", priority: 1 },
     { path: "/product", priority: 0.9 },
-    // One page per job a shop hires DiveDay for (`src/lib/feature-pages.ts`):
+    // One page per job a shop hires DiveDay for (`src/lib/public-site/feature-pages.ts`):
     // the entry a shop owner searching for "dive shop waiver software" lands
     // on, so they sit just under the pages that sell the whole.
     ...FEATURE_PAGE_SLUGS.map((slug) => ({ path: featurePagePath(slug), priority: 0.8 })),
     { path: "/pricing", priority: 0.9 },
     { path: "/about", priority: 0.6 },
-    // The diver's door back to a lost link (fourth review, item 50): what a
+    // The diver's door back to a lost link: what a
     // diver searching "DiveDay booking" should land on.
     { path: FIND_YOUR_BOOKING_PATH, priority: 0.5 },
     { path: "/switching", priority: 0.7 },

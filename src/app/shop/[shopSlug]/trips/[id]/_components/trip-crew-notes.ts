@@ -3,11 +3,11 @@ import { overRatioWarningText } from "@/i18n/crew-gap-labels";
 import { languageNameIn } from "@/i18n/language-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { ratingLapsedDetailText, ratingUnverifiedDetailText } from "@/i18n/today-labels";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -40,7 +40,7 @@ export function tripCrewNotes({
   t: StaffTranslator;
 }) {
   const { crewGap, ratioGap, lapsedCrew, unverifiedCrew } = crew;
-  // Who a lapsed rating took down a rung (issue #1853), in Today's own
+  // Who a lapsed rating took down a rung, in Today's own
   // sentence: one fact, one set of words wherever a staffer meets it.
   const ratingLapsedNote =
     [

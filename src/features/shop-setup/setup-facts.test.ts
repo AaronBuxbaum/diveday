@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { unseededTestDb } from "@/test/db";
 import { createFirstDay } from "./first-day";
 import { readShopSetupFacts } from "./setup-facts";
@@ -57,7 +57,7 @@ describe("readShopSetupFacts", () => {
     });
   });
 
-  // desk-ops-01 (#5068): the boat typed at sign-up is a private departure, not a sale.
+  // desk-ops-01: the boat typed at sign-up is a private departure, not a sale.
   it("reads the sign-up departure as private, so the trip step stays open on it", async () => {
     const db = await unseededTestDb();
     const shop = await signedUpFromEve(db, "setup-facts-boat");

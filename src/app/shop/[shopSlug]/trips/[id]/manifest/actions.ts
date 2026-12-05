@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
+import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   addBuddyTeamMember,
   type BuddyTeamMemberInput,
@@ -13,30 +14,29 @@ import {
   formPartyTeams,
   planPartyTeams,
   removeBuddyTeamMember,
-} from "@/db/buddy-teams";
+} from "@/db/boarding/buddy-teams";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
 import { getDb } from "@/db/client";
-import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/executed-dives";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { addInternalNote } from "@/db/operations";
-import { recordPreDepartureCheck } from "@/db/pre-departure-check";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
-import { markTripCaughtUp } from "@/db/trip-read-marks";
+import { addInternalNote } from "@/db/platform/operations";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { markTripCaughtUp } from "@/db/trips/trip-read-marks";
 import { requireShopSurface } from "@/features/accounts/session";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { deleteTripSighting, recordTripSighting } from "@/features/sites/trip-sightings";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
-import type { RollCallCheckpoint } from "@/lib/manifests";
-import { teamUpRefusal } from "@/lib/party-teams";
-import { PLAN_CHANGE_NOTE_MAX, PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
-import { shopPath } from "@/lib/staff-notices";
-import { TRIP_STAGES } from "@/lib/trip-stages";
-import { UUID_SOURCE } from "@/lib/uuid";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import { teamUpRefusal } from "@/lib/boarding/party-teams";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
+import { trackEvent } from "@/lib/platform/analytics";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { UUID_SOURCE } from "@/lib/platform/uuid";
+import { depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
+import { nowDate } from "@/lib/time/clock";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { PLAN_CHANGE_NOTE_MAX, PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
+import { TRIP_STAGES } from "@/lib/trips/trip-stages";
 import { formShowedSpecies } from "./_components/species-shown";
 import { type BuddySurface, buddyActLandsAt } from "./buddy-landing";
 import { crewRollCallSchema, rollCallSchema } from "./roll-call-causal-fields";
@@ -109,7 +109,7 @@ const executedDiveSchema = z.object({
   current: z.string().trim().max(120).optional(),
   // Bounded here, believed nowhere: `upsertExecutedDive` checks it against the
   // catalog *and* against the site's own field guide, since a constraint that
-  // lives in a `<select>` is a suggestion (issue #1190).
+  // lives in a `<select>` is a suggestion.
   observedSpeciesSlug: z.union([z.literal(""), z.string().trim().max(80)]).optional(),
   observedSpeciesEntries: z
     .array(z.object({ slug: z.string().max(80).nullable(), name: z.string().max(80).nullable() }))
@@ -117,7 +117,7 @@ const executedDiveSchema = z.object({
     .optional(),
   // Bounded here and refused again in the write: a note with no reason above it
   // is `upsertExecutedDive`'s own refusal, because the pairing is a domain rule
-  // and a `<select>` beside a `<textarea>` is a suggestion (issue #1184).
+  // and a `<select>` beside a `<textarea>` is a suggestion.
   planChangeReason: z.union([z.literal(""), z.enum(PLAN_CHANGE_REASONS)]).optional(),
   planChangeNote: z.string().trim().max(PLAN_CHANGE_NOTE_MAX).optional(),
 });
@@ -130,14 +130,14 @@ const executedDiveSchema = z.object({
  * nothing, was told nothing, and watched the form come back holding the last
  * saved row. The likeliest reading of that is "it saved" — and what is written
  * here is what `buildIncidentExport` later seals into a document an
- * investigator or a treating physician reads (issue #1018).
+ * investigator or a treating physician reads.
  */
 export type ExecutedDiveResult =
   | { status: "ok" }
   | { status: "error"; reason: ExecutedDiveRefusal | "invalid" | "invalid_time" | "wrong_dive" };
 
 /**
- * *Got it* — this staffer has read the catch-up strip (issues #1202, #1187).
+ * *Got it* — this staffer has read the catch-up strip.
  *
  * The whole act, and deliberately nothing more: it takes no form data, returns
  * nothing, and redirects nowhere. The strip is above the instrument on a
@@ -336,7 +336,7 @@ const privateNoteSchema = z.object({
  * parallel fields a caller could pair up wrongly.
  *
  * Every rule about a member (same trip, active seat, assigned crew, not
- * already teamed) is re-proved server-side in `src/db/buddy-teams.ts`; this
+ * already teamed) is re-proved server-side in `src/db/boarding/buddy-teams.ts`; this
  * only checks the shape.
  */
 //
@@ -349,7 +349,7 @@ const privateNoteSchema = z.object({
 // name lookup keyed on the caller's spelling missed. The result was an
 // `ok: true` that wrote `[null, null]` into the append-only safety trail and
 // left this departure's incident export throwing forever, from any staff
-// account, by editing a checkbox value in devtools. `src/db/buddy-teams.ts`
+// account, by editing a checkbox value in devtools. `src/db/boarding/buddy-teams.ts`
 // now resolves names off the returned row rather than the caller's string, so
 // this is the outer of two layers, not the only one.
 const memberTokenSchema = z
@@ -522,7 +522,7 @@ const noteSnagSchema = z.object({
 export type SnagResult = { ok: true } | { ok: false; reason: "error" | "note_invalid" } | null;
 
 /**
- * **Note a problem** against one checklist line (fifth-loop ideas, item 1):
+ * **Note a problem** against one checklist line:
  * written on this departure's boat for its next crew to read. Informs, never
  * gates, like the tap beside it.
  */
@@ -729,14 +729,14 @@ export async function formBuddyTeamAction(ctx: ManifestActionContext, formData: 
 }
 
 /**
- * **"Team up each party"** (fifth-loop ideas, item 50): one team per party of
+ * **"Team up each party"**: one team per party of
  * two or three divers not yet on a team, each through `formBuddyTeam`, and a
  * party nobody has said is adult only when its box was ticked. The panel comes
  * back open with the teams on it to check.
  */
 export async function teamUpPartiesAction(ctx: ManifestActionContext, formData: FormData) {
   const staff = await manifestStaff(ctx);
-  // Each ticked "18 or over" box names one party's exact seats (issue 2808);
+  // Each ticked "18 or over" box names one party's exact seats;
   // `formPartyTeams` matches them against its own plan, so a key naming
   // anything else teams nothing.
   const confirmedAdultParties = formData

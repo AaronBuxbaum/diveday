@@ -11,9 +11,9 @@ import {
   lt,
   notInArray,
 } from "drizzle-orm";
-import { levelCardLevel } from "@/db/card-columns";
+import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, courses, people, trips } from "@/db/schema/index";
 import {
   liveBookingJoin,
@@ -23,17 +23,19 @@ import {
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import {
   physicianReferrals,
   recentlyInvitedPeople,
 } from "@/features/crew-and-boats/invite-suggestions";
 import { listCatalogInProgressionOrder } from "@/features/training/courses";
-
-import { sellableSeats } from "@/lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { type CertificationLevel, certificationRank } from "@/lib/certification-levels";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import {
+  type CertificationLevel,
+  certificationRank,
+} from "@/lib/certifications/certification-levels";
+import { sellableSeats } from "@/lib/safety/boat-safety";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";
 
 /** One person who finished a course here and has not booked its next step. */
@@ -67,7 +69,7 @@ export type LadderStep = {
 };
 
 /**
- * **The course ladder for the Courses page** (fifth-loop ideas, item 45): for
+ * **The course ladder for the Courses page**: for
  * each course with a next step and anyone in the last twelve months, how many
  * finished it here and how many went on, the names of those who did not, and
  * the next session to ask them to.
@@ -362,7 +364,7 @@ export type DiverNextCourse = {
 };
 
 /**
- * **The next rung for one diver** (issue #4328): the course that follows the
+ * **The next rung for one diver**: the course that follows the
  * highest level card this diver holds here (any agency, any state), or the
  * entry certification for a diver with none, read off the shop's catalog by
  * the same rule as the ladder (`nextCourseFor`). Null when the shop has no

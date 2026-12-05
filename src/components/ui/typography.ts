@@ -58,13 +58,13 @@
  * `h-11` matches.
  *
  * Landed in `ShopPageHeader.tsx` with #1286 and moved here on the merge: this
- * module exists so a rung has one name in one place (#1229), and the header
+ * module exists so a rung has one name in one place, and the header
  * that owns the rung is not that place — `ShopfrontHero` reaches for it too.
  * `EYEBROW_CLASS` stays over there on purpose; an eyebrow is not a title.
  *
  * `min(…, 12vw)`: 40px at every ordinary size (12vw is 47px at 390), but
  * enlarged text no longer doubles the title past a phone's width, where 200%
- * broke "Regístrate" and "Register" mid-word (phone polish, 2026-11-20).
+ * broke "Regístrate" and "Register" mid-word (phone polish).
  */
 export const PAGE_TITLE_CLASS =
   "text-[min(2.5rem,12vw)] leading-[1.1] font-bold tracking-[-0.02em] text-balance";
@@ -155,8 +155,8 @@ export const FIGURE_INLINE_CLASS = "text-lg font-semibold tabular-nums";
 
 /**
  * **The number inside a dial** — the roll call's head count and the day
- * spine's seat count, the two places Reef draws a figure over standing water
- * (#1286). Bold rather than semibold, because the glass and the fill are
+ * spine's seat count, the two places Reef draws a figure over standing water.
+ * Bold rather than semibold, because the glass and the fill are
  * competing with it, and `leading-none` because it is centred in a circle
  * rather than sitting on a line.
  *

@@ -8,7 +8,7 @@
 export type LanguageBriefing = { language: string; divers: string[]; crew: string[] };
 
 /**
- * **Name the divers, and who can brief them** (fifth-loop ideas, item 48):
+ * **Name the divers, and who can brief them**:
  * "Ines Costa and Diego Alvarez booked in Spanish. No one on this crew has
  * recorded Spanish." or "Yusra Idrissi can brief Ines Costa and Diego Alvarez
  * in Spanish." Informs only, never a gate. Diver languages come only from a

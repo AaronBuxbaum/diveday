@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
-import { DAY_MS, HOUR_MS } from "@/lib/clock";
+import { createTrip } from "@/db/trips/trips";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   comparableDepartures,
@@ -12,7 +12,7 @@ import {
 } from "./store";
 
 /**
- * The db half of the open-seats debrief (issue #1207, D47); the rules are
+ * The db half of the open-seats debrief; the rules are
  * `src/features/bookings/open-seats/rules.test.ts`'s. This file pins which departure counts as
  * the comparable one, and that every read stays inside one shop.
  */

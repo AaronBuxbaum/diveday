@@ -22,8 +22,8 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
  * H-20260822-may-shop-explicitly-declare asks for two explicit choices, so the choice is now the input: a radio
  * pair the form cannot be submitted without, whose material option states its
  * own cost in standing signatures, and one **Publish** beneath. The count is
- * in front of the staffer before the tap either way — it always was (issue
- * #720) — but now it sits on the option they have to select rather than in a
+ * in front of the staffer before the tap either way — it always was — but now it sits on the option
+ * they have to select rather than in a
  * message that appears after they have already decided.
  *
  * Three things this component owns, and `PublishRelease.test.tsx` pins each:

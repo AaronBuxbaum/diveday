@@ -1,7 +1,7 @@
-import type { CertificationLevel } from "@/lib/certification-levels";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
-import { certificationRank } from "@/lib/readiness";
-import { isCompletedWaiverCurrent, type WaiverStateFields } from "@/lib/waivers";
+import { certificationRank } from "@/lib/boarding/readiness";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { isCompletedWaiverCurrent, type WaiverStateFields } from "@/lib/waivers/waivers";
 
 /**
  * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3).
@@ -22,7 +22,7 @@ export const HANDOFF_TTL_MS = 10 * MINUTE_MS;
  * The query key the booking page reads the handoff off. Its own word, not
  * `from`: that one is the marketing attribution tag on the same routes, and
  * this one is a bearer credential — it sits on the telemetry redaction list
- * (`src/lib/capability-urls.ts`), which `from` could not.
+ * (`src/lib/platform/capability-urls.ts`), which `from` could not.
  */
 export const HANDOFF_QUERY_PARAM = "handoff";
 /** One cold-email link per diver per hour (H-20260906-diveday-fill-already-knows b), keyed on the delivery row. */

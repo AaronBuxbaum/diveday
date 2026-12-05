@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { knownDiverFactLines, knownDiverPanelFor } from "./known-diver-lines";
 
 const t = diverTranslator("en-US");

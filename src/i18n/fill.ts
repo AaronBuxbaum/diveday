@@ -16,7 +16,7 @@
  * the call site that a template is what was wanted.
  */
 
-import { cachedPluralRules } from "@/lib/intl-cache";
+import { cachedPluralRules } from "@/lib/time/intl-cache";
 export function fill(
   template: string,
   values: Record<string, string | number | undefined>,

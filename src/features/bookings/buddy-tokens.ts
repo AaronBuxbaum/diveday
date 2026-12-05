@@ -1,7 +1,7 @@
 import { isBuddyReferralIdShape } from "@/features/bookings/buddy-links";
-import { authSecret } from "@/lib/auth-secret";
-import { deriveLabelKey, signPayload, tagMatches } from "@/lib/signed-token";
-import { isUuid } from "@/lib/uuid";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
+import { isUuid } from "@/lib/platform/uuid";
 
 /**
  * **The signing half of the buddy seat** (ADR 20260908-one-hand, decision 6,
@@ -20,7 +20,7 @@ import { isUuid } from "@/lib/uuid";
  * table whose only job is to map a short string to a row it already knows.
  *
  * **The booking id is packed into it beside the tag, and that is a deliberate
- * trade** (security review of this slice, finding 6). A forwarded recap link
+ * trade** (security review of this slice). A forwarded recap link
  * therefore makes one booking id public. Nothing public accepts a bare booking
  * id — every capability page takes a token that has to verify, and no read
  * anywhere is keyed on an id a caller supplies — so what a reader learns is

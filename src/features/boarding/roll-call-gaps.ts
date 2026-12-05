@@ -4,17 +4,20 @@
  * the close-out, the schedule board, the stale-count alert
  * (`src/features/boarding/roll-call-alerts/store.ts`) and the post-trip recap (`src/features/after-the-dive/recap/store.ts`)
  * ask the same question and cannot disagree. The words are
- * `src/i18n/today-labels.ts`'s; the codes are `src/lib/roll-call-gaps.ts`.
+ * `src/i18n/today-labels.ts`'s; the codes are `src/lib/boarding/roll-call-gaps.ts`.
  *
  * It sits below Today (`src/features/day/today`) because those substrate callers
  * need it, and nothing in `src/db` may import a feature.
  */
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+  recountApplies,
+  recountKey,
+  rollCallProjectionForDb,
+} from "@/db/boarding/roll-call-causal-store";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { standingNotMadeDivesOf } from "@/db/dive-not-made";
-import { recountApplies, recountKey, rollCallProjectionForDb } from "@/db/roll-call-causal-store";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   courses,
@@ -23,16 +26,24 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { isTurnedAwayOffBoat, isTurnedAwaySeat, rollCallCheckpoints } from "@/lib/manifests";
-import { type DayMark, seenAfter, standingByDay } from "@/lib/roll-call-days";
-import type { RollCallGapReason } from "@/lib/roll-call-gaps";
-import { inAfterDivePopulation, isAccountedForAfterDive } from "@/lib/roll-call-population";
-import { meetingDayWindows, rollCallDayStarts } from "@/lib/trip-days";
-import { hasReturned } from "@/lib/trips";
+import { standingNotMadeDivesOf } from "@/db/trips/dive-not-made";
+import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  isTurnedAwayOffBoat,
+  isTurnedAwaySeat,
+  rollCallCheckpoints,
+} from "@/lib/boarding/manifests";
+import { type DayMark, seenAfter, standingByDay } from "@/lib/boarding/roll-call-days";
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import {
+  inAfterDivePopulation,
+  isAccountedForAfterDive,
+} from "@/lib/boarding/roll-call-population";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
+import { meetingDayWindows, rollCallDayStarts } from "@/lib/trips/trip-days";
+import { hasReturned } from "@/lib/trips/trips";
 
 /**
  * How long an unclosed head count is still *dock work* (DOM-H3). Two days: long
@@ -104,7 +115,7 @@ export type OpenRollCall = {
    */
   rosterSize: number;
   /**
-   * Which meeting day of the departure this count is about (#2557), from 1;
+   * Which meeting day of the departure this count is about, from 1;
    * `startsAt`/`endsAt` are that day's window. A one-day trip is always 1.
    */
   dayNumber?: number;
@@ -133,13 +144,13 @@ export type OpenRollCall = {
   /**
    * When the newest standing result at `latestMarkedDive` was taken, diver or
    * crew, or null when there is none. The close-out softens an open count only
-   * while this is recent (issue #2925). Optional for the same reason.
+   * while this is recent. Optional for the same reason.
    */
   latestMarkAt?: Date | null;
   /**
    * Each person with no result at an after-dive checkpoint somebody started
-   * (diver or crew counted there), mapped to the first such dive number (issue
-   * #3895): by booking on a diver row, by person on a crew row. Not anyone
+   * (diver or crew counted there), mapped to the first such dive number: by booking on a diver row,
+   * by person on a crew row. Not anyone
    * recorded not back aboard: they are named as missing. The departure record
    * names these apart from Sailed, and Home stores how many there were.
    */
@@ -158,8 +169,8 @@ export type OpenRollCall = {
  *   is saying "not back yet, check again", and the checkpoint must open, not
  *   close.
  *
- * So this module does not ask `carryForwardNotBoarded` (src/lib/roll-call.ts,
- * re-exported from src/lib/manifests.ts) what a diver's effective state is —
+ * So this module does not ask `carryForwardNotBoarded` (src/lib/boarding/roll-call.ts,
+ * re-exported from src/lib/boarding/manifests.ts) what a diver's effective state is —
  * that helper carries *any* `not_boarded` forward as an accounted-for record,
  * which closes every later checkpoint too. The rule here is the boring one
  * instead: **at an after-dive checkpoint a diver is accounted for only if their
@@ -168,7 +179,7 @@ export type OpenRollCall = {
  * population below.
  *
  * **A second reader now mirrors this pair, so keep them saying one thing.** The
- * counter's no-show refusal asks `onTheWaterByRollCall` (src/db/manifests/)
+ * counter's no-show refusal asks `onTheWaterByRollCall` (src/db/boarding/manifests/)
  * whether the crew's roll call puts a diver on the water, and it is this
  * asymmetry read the other way round: the population counted at risk here is
  * the population the desk may not call absent. Widen who is at risk and that
@@ -179,7 +190,7 @@ export type OpenRollCall = {
  * Crews tap "Boarded" for the people standing in front of them and never touch
  * the two who didn't show; there is no bulk action, and the one act that does
  * write a walk-away down — the counter's no-show mark (`markBookingNoShow`,
- * src/features/boarding/no-show.ts, issue #1209) — writes `bookings.status` and an activity
+ * src/features/boarding/no-show.ts) — writes `bookings.status` and an activity
  * line, never a `roll_call_events` row. So a walk-away reaches this count the
  * same way whether or not the desk released their seat: no result at any
  * checkpoint. Counting walk-aways as uncounted after every dive raised a
@@ -194,7 +205,7 @@ export type OpenRollCall = {
  * all is a *departure*-count problem and gets its own, quieter row.
  *
  * Both rules are `isAccountedForAfterDive` and `inAfterDivePopulation` in
- * `src/lib/roll-call-population.ts`, imported here rather than copied, so the
+ * `src/lib/boarding/roll-call-population.ts`, imported here rather than copied, so the
  * Today queue and every other head count read one predicate.
  */
 
@@ -232,7 +243,7 @@ export type OpenRollCall = {
  * - the roster is the manifest's roster — every booking that is not cancelled;
  * - a diver's result at a checkpoint is their *latest* event there, and a
  *   latest `cleared` is an undo that returns them to awaiting
- *   (`listLatestRollCallsByCheckpoint`, src/db/manifests/);
+ *   (`listLatestRollCallsByCheckpoint`, src/db/boarding/manifests/);
  * - a trip still underway raises only a checkpoint that was **started and
  *   abandoned** (at least one result and at least one diver still awaiting).
  *   A four-hour two-tank runs dive one's count about ninety minutes in; if the
@@ -241,7 +252,7 @@ export type OpenRollCall = {
  *   hours. Zero events while underway stays quiet — that checkpoint has not
  *   happened yet.
  *
- * **A departure with several meeting days is counted day by day** (#2557, ADR
+ * **A departure with several meeting days is counted day by day** (ADR
  * 20261104-roll-call-by-meeting-day). A checkpoint is keyed per booking, not
  * per day, so each result belongs to the meeting day it was taken on
  * (`rollCallDayOf`), and each day that has begun is a head count of its own:
@@ -250,22 +261,22 @@ export type OpenRollCall = {
  * two's count, and between a course's two Saturdays nobody is on the water.
  * A person recorded on a later day (any `boarded`) is not missing from an
  * earlier one. The trip still gets at most one diver row, one crew row and
- * one dock row **per begun meeting day** (#2557 review M1), newest day first,
+ * one dock row **per begun meeting day**, newest day first,
  * so an old "not back" never hides a later day's open count; `oneRowPerHalf`
  * folds them for a reader drawn per departure. A later day's `cleared` that
  * names an earlier day's "not back" takes it back (`standingByDay`). A one-day trip is one day
  * over its whole record, exactly as before.
  *
- * **`historical`: the record of named boats, not Today's queue** (issue
- * #2662; review dom-w4-dock B1). The thirty-day residue and the 48-hour dock
+ * **`historical`: the record of named boats, not Today's queue** (review dom-w4-dock B1). The
+ * thirty-day residue and the 48-hour dock
  * chase are about what *Today* should still raise; a past day's page asks
  * whether its boats' counts were ever closed, and must never read "All home"
  * because a gap aged out of the queue. In this mode both windows are off,
  * `home` is each trip's own `endsAt` against `now`, and `onlyTripIds` is
  * required, so the scan stays bounded by the boats asked about.
  *
- * **A dive the crew recorded not made** (issue #4809, the contract in
- * `src/db/dive-not-made.ts`) closes that dive's after-dive count, diver and
+ * **A dive the crew recorded not made** (the contract in `src/db/trips/dive-not-made.ts`) closes
+ * that dive's after-dive count, diver and
  * crew, on the meeting day it was recorded for, the way it closes the dive's
  * item on Wrapped up. Only while nobody has a result at that checkpoint that
  * day (or one whose day is unknown) and nobody logged the dive: a count or a
@@ -347,14 +358,14 @@ export async function listRollCallGaps(
       plannedDives: trips.plannedDives,
       alertedAt: trips.rollCallAlertedAt,
       shoreAlertedAt: trips.rollCallShoreAlertedAt,
-      // The run's meeting days in the same statement (#2557): the shop home
+      // The run's meeting days in the same statement: the shop home
       // asks this reader twice and pays nothing extra for the days.
       meetingDays: sql<{ startsAt: string; endsAt: string }[] | null>`(
         select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at))
         from ${tripScheduleDays} d
         where d.trip_id = ${trips.id}
       )`,
-      // The dives the crew recorded not made, in the same statement (#4809).
+      // The dives the crew recorded not made, in the same statement.
       notMade: standingNotMadeDivesOf(trips),
     })
     .from(trips)
@@ -402,7 +413,7 @@ export async function listRollCallGaps(
           inArray(rollCallEvents.tripId, tripIds),
         ),
       )
-      // `seq` is the final key for the same reason `src/db/manifests/` gives:
+      // `seq` is the final key for the same reason `src/db/boarding/manifests/` gives:
       // `created_at` is transaction time, so a batched write inside one
       // transaction leaves the order arbitrary — and Today's missing-diver row
       // and the manifest must never disagree about who is still in the water.
@@ -443,7 +454,7 @@ export async function listRollCallGaps(
   const crewEvents = crewProjection.rows.map(gapCrewEvent);
 
   // Seats the desk turned away: off the boat at any checkpoint nobody at the
-  // boat has recorded them at (`isTurnedAwayOffBoat`, issue #2907).
+  // boat has recorded them at (`isTurnedAwayOffBoat`).
   const turnedAwayIds = new Set(
     roster.filter((row) => isTurnedAwaySeat(row)).map((row) => row.bookingId),
   );
@@ -454,7 +465,7 @@ export async function listRollCallGaps(
     rosterByTrip.set(row.tripId, list);
   }
 
-  // Which meeting day each result belongs to (#2557): checkpoints are keyed
+  // Which meeting day each result belongs to: checkpoints are keyed
   // per booking, not per day, so a course's day one would otherwise answer for
   // its day two. A trip with one day reads exactly as before.
   const daysByTrip = new Map(
@@ -478,7 +489,7 @@ export async function listRollCallGaps(
   const tripOfBooking = new Map(roster.map((row) => [row.bookingId, row.tripId] as const));
 
   // Each trip's results filed by meeting day, oldest first, folded by the one
-  // rule every roll-call reader shares (`standingByDay`, src/lib/roll-call-days.ts):
+  // rule every roll-call reader shares (`standingByDay`, src/lib/boarding/roll-call-days.ts):
   // the newest word per person, checkpoint and day stands, and a later day's
   // `cleared` that names an earlier day's "not back" takes it back.
   type DiverMark = (typeof events)[number] & DayMark;
@@ -551,7 +562,7 @@ export async function listRollCallGaps(
     // two) carries on the earlier days' numbering: the checkpoints below it
     // read the earlier days' results, not an empty count. A day whose results
     // start at the dock, or that has none yet, counts every checkpoint afresh.
-    // An undo is not a count (#4018): a `cleared`, even one that takes back an
+    // An undo is not a count: a `cleared`, even one that takes back an
     // earlier day's carried mark, never says where the day's count began.
     const firstCheckpointOf = (day: number) => {
       if (day === 0) return 0;
@@ -599,7 +610,7 @@ export async function listRollCallGaps(
           (historical || window.endsAt.getTime() >= now.getTime() - ROLL_CALL_RESIDUE_MS),
       )
       .reverse();
-    // **One head count per meeting day** (#2557 review M1): each begun day
+    // **One head count per meeting day**: each begun day
     // puts out its own rows, newest day first, so a first-Saturday "not back"
     // never takes the place of the second Saturday's open count on Today, the
     // board or the stale alert. A one-day trip has one day, as before.
@@ -661,7 +672,7 @@ export async function listRollCallGaps(
           crewStanding.get(-1)?.get(`${id}\u0000${checkpoint}`)?.status === "not_boarded",
         // Somebody counted on a later meeting day at the dock, or at this
         // checkpoint or a later one, is not lost from an earlier day: they
-        // stood on the dock since (`seenAfter`, #4056).
+        // stood on the dock since (`seenAfter`).
         diverSeenLater: (bookingId, checkpoint) =>
           seenAfter(diverStanding, bookingId, day, checkpoint),
         crewSeenLater: (personId, checkpoint) => seenAfter(crewStanding, personId, day, checkpoint),
@@ -683,7 +694,7 @@ export async function listRollCallGaps(
 }
 
 /**
- * **Whether a dive's not-made record stands for a head count** (issue #4809):
+ * **Whether a dive's not-made record stands for a head count**:
  * recorded for that meeting day, and nobody has any result at that dive's
  * checkpoint that day or on an unknown day. A count begun there outranks it.
  */
@@ -762,7 +773,7 @@ function dayGaps(input: {
   bookingIds: readonly string[];
   crewIds: readonly string[];
   turnedAwayIds: ReadonlySet<string>;
-  /** That dive stands recorded not made, with no count or log since (issue #4809). */
+  /** That dive stands recorded not made, with no count or log since. */
   notMade?: (dive: number) => boolean;
   diverStates: (bookingId: string) => ("boarded" | "not_boarded" | undefined)[];
   crewStates: (personId: string) => ("boarded" | "not_boarded" | undefined)[];
@@ -819,7 +830,7 @@ function dayGaps(input: {
       const seenLater =
         !protectedMissing && input.diverSeenLater(bookingId, checkpoints[dive] as string);
       if (isAccountedForAfterDive(state) || seenLater) continue;
-      // The latest checkpoint speaks (issue #2404): "not back" after dive 1
+      // The latest checkpoint speaks: "not back" after dive 1
       // is settled by "back aboard" after a later dive, the rule
       // `listUnaccountedForByTrip` and `homewardCheckpointGap` keep.
       if (
@@ -864,7 +875,7 @@ function dayGaps(input: {
       if (isAccountedForAfterDive(state) || seenLater) continue;
       // The latest checkpoint speaks for crew as it does for divers above: a
       // divemaster "not back" after dive 1 and counted aboard after dive 2
-      // is back (dock review S2 of #3884).
+      // is back.
       if (
         !protectedMissing &&
         state === "not_boarded" &&
@@ -873,7 +884,7 @@ function dayGaps(input: {
         continue;
       crewUnaccounted[dive] = (crewUnaccounted[dive] ?? 0) + 1;
       if (state === "not_boarded") crewNotBackAboard[dive] = (crewNotBackAboard[dive] ?? 0) + 1;
-      // Named on the record as a diver is (dock review S1 of #3896).
+      // Named on the record as a diver is.
       else if (!missingCrew && (protectedMissing || !states.slice(dive + 1).includes("boarded"))) {
         crewAwaitingAt.set(personId, [...(crewAwaitingAt.get(personId) ?? []), dive]);
       }
@@ -890,7 +901,7 @@ function dayGaps(input: {
     latestMarkedDive > 0 ? input.latestEventAt(checkpoints[latestMarkedDive] as string) : null;
 
   // An owners' alert is only due once a day ends: one sent before this day
-  // ended was about an earlier day (#2557 review).
+  // ended was about an earlier day.
   const sinceDay = (at: Date | null) => (at && at >= window.endsAt ? at : null);
   const base = {
     tripId: trip.id,
@@ -910,7 +921,7 @@ function dayGaps(input: {
   };
   const found: { diver?: OpenRollCall; crew?: OpenRollCall; dock?: OpenRollCall } = {};
 
-  // The first started checkpoint each awaiting seat has no result at (#3895).
+  // The first started checkpoint each awaiting seat has no result at.
   const firstStarted = (awaiting: ReadonlyMap<string, number[]>) => {
     const firsts = new Map<string, number>();
     for (const [id, dives] of awaiting) {
@@ -937,7 +948,7 @@ function dayGaps(input: {
       (unaccounted[dive] ?? 0) > 0 &&
       // Underway: only a checkpoint someone started and abandoned.
       (home || (recorded[dive] ?? 0) > 0) &&
-      // A dive recorded not made has no count to finish (issue #4809).
+      // A dive recorded not made has no count to finish.
       !input.notMade?.(dive),
   );
   if (missingDive >= 1) {

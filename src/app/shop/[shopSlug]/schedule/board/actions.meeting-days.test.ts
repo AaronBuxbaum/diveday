@@ -2,9 +2,9 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { tripScheduleDays, trips } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { addCalendarDays, utcToWallTime } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -17,9 +17,9 @@ const ctx = fileScopedShopContext();
 
 /**
  * **A departure's days, named one by one.** Day one is the departure's date and
- * each later day is its own date and, when it says so, its own hours (#2558):
+ * each later day is its own date and, when it says so, its own hours:
  * one departure, one roster, one certify. Today and the roll call read the
- * meeting days (#2557), so a course may skip days. Days must run forward, and a
+ * meeting days, so a course may skip days. Days must run forward, and a
  * repeating departure must end before its next one begins.
  */
 
@@ -34,7 +34,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");

@@ -2,13 +2,13 @@
   "//": "Breakage-drill score floor (percent of drilled breaks a test caught) per file, run weekly by .github/workflows/mutation.yml. A floor may only rise: `node scripts/mutation/run.mjs --file <path> --write` banks a rise and refuses a fall; `--absorb \"<why>\"` records a fall with its reason. See scripts/mutation/floors.mjs.",
   "src/features/money/owed-cancellation-refunds.ts": 100,
   "src/features/safety/nitrox-mod.ts": 93,
-  "src/lib/booking-gates.ts": 92,
-  "src/lib/money.ts": 79,
-  "src/lib/nitrox-fill.ts": 100,
-  "src/lib/pass-through-fee.ts": 100,
-  "src/lib/payment-transition.ts": 100,
-  "src/lib/promo-codes.ts": 100,
-  "src/lib/readiness.ts": 100,
-  "src/lib/roll-call-days.ts": 100,
-  "src/lib/trip-admission.ts": 100
+  "src/lib/bookings/booking-gates.ts": 92,
+  "src/lib/money/money.ts": 79,
+  "src/lib/gear/nitrox-fill.ts": 100,
+  "src/lib/money/pass-through-fee.ts": 100,
+  "src/lib/money/payment-transition.ts": 100,
+  "src/lib/money/promo-codes.ts": 100,
+  "src/lib/boarding/readiness.ts": 100,
+  "src/lib/boarding/roll-call-days.ts": 100,
+  "src/lib/bookings/trip-admission.ts": 100
 }

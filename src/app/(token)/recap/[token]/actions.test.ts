@@ -31,55 +31,62 @@ vi.mock("@/features/after-the-dive/recap/recap-pulses.store", async (importOrigi
     await importOriginal<typeof import("@/features/after-the-dive/recap/recap-pulses.store")>();
   return { ...actual, submitRecapPulse: vi.fn() };
 });
-vi.mock("@/db/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
+vi.mock("@/db/people/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
+  return { ...actual, isRecapOpen: vi.fn(async () => true) };
+});
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/after-the-dive/recap/recap-photos.store")>();
   return {
     ...actual,
     retireRejectedRecapPhoto,
-    isRecapOpen: vi.fn(async () => true),
     canAddRecapPhoto: vi.fn(async () => ({ ok: true })),
     addRecapPhoto: vi.fn(async () => ({ ok: true, photo: { id: "photo" } })),
     unshareRecapPhoto: vi.fn(async () => ({ ok: true })),
   };
 });
 vi.mock("@/features/after-the-dive/reviews/store", () => ({ submitTripReview: vi.fn() }));
-vi.mock("@/lib/storage", () => ({ storeRecapImage: vi.fn(), deleteStoredImage: vi.fn() }));
-vi.mock("@/db/tips", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/tips")>();
+vi.mock("@/lib/platform/storage", () => ({ storeRecapImage: vi.fn(), deleteStoredImage: vi.fn() }));
+vi.mock("@/db/money/tips", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/tips")>();
   return {
     ...actual,
     getTipCurrencyForBooking: vi.fn(async () => "usd"),
     startTipCheckout: vi.fn(async () => ({ ok: true, checkoutUrl: "https://checkout.test/tip" })),
   };
 });
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: vi.fn(() => "https://diveday.test") }));
+vi.mock("@/lib/messages/notifications", () => ({
+  publicAppUrl: vi.fn(() => "https://diveday.test"),
+}));
 vi.mock("@/i18n/request", () => ({
   requestFirstHandLocale: vi.fn(async () => "en-US"),
   requestLocale: vi.fn(async () => "en-US"),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/db/recap-links", () => ({ openRecapLink: vi.fn(async () => null) }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapLink: vi.fn(async () => null) }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
 const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap-pulses.store");
-const { openRecapLink } = await import("@/db/recap-links");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { startTipCheckout } = await import("@/db/tips");
-const { addRecapPhoto, canAddRecapPhoto, isRecapOpen, unshareRecapPhoto } = await import(
-  "@/features/after-the-dive/recap/store"
+const { openRecapLink } = await import("@/db/after-the-dive/recap-links");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { startTipCheckout } = await import("@/db/money/tips");
+const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");
+const { addRecapPhoto, canAddRecapPhoto, unshareRecapPhoto } = await import(
+  "@/features/after-the-dive/recap/recap-photos.store"
 );
-const { recordDiverOwnLocaleForBooking } = await import("@/db/people");
+const { recordDiverOwnLocaleForBooking } = await import("@/db/people/people");
 const { submitTripReview } = await import("@/features/after-the-dive/reviews/store");
-const { storeRecapImage } = await import("@/lib/storage");
+const { storeRecapImage } = await import("@/lib/platform/storage");
 const {
   startTipAction,
   submitRecapPulseAction,
@@ -244,8 +251,8 @@ describe("startTipAction", () => {
 });
 
 /**
- * **Nothing writes through a recap the page would not show** (security review
- * of #2123). A recap that waits on a missing diver, a held seat, a diver left
+ * **Nothing writes through a recap the page would not show**. A recap that waits on a missing
+ * diver, a held seat, a diver left
  * at the dock: the page renders a card with no forms, and a form loaded before
  * the hold, or a crafted post, must not reach any of the four writers.
  */
@@ -349,10 +356,10 @@ describe("uploadRecapPhotoAction and the share tick", () => {
 });
 
 /**
- * **The sharer takes a photo back** (issue #2806). The booking comes from the
+ * **The sharer takes a photo back**. The booking comes from the
  * signed token and only the photo id from the form, so a crafted post can name
  * any photo and still clears only one this booking uploaded (the writer's own
- * `booking_id` match, pinned in `src/db/recap-shared-photos.test.ts`).
+ * `booking_id` match, pinned in `src/db/trips/recap-shared-photos.test.ts`).
  */
 describe("unshareRecapPhotoAction", () => {
   const PHOTO_ID = "5b1d7e2a-aaaa-4bbb-8ccc-dddddddddddd";

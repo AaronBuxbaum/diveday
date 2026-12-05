@@ -12,7 +12,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import type { ConservationResult } from "@/features/sites/conservation";
-import { CONSERVATION_KINDS, type ConservationKind } from "@/lib/conservation";
+import { CONSERVATION_KINDS, type ConservationKind } from "@/lib/sites/conservation";
 import { useConservationActions } from "./ConservationActions";
 
 export type ConservationCopy = {

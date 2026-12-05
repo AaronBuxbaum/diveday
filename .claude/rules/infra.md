@@ -17,7 +17,7 @@ rule, with its incidents: [docs/agents/repo-checks/rules-infra.md](../../docs/ag
   `harness` / `override` / `platform`), where it goes, and what its absence costs; each group
   names its `seam` (the vendor behind it, or null). Every key `src/` reads has a row. Add a variable there and nowhere else (ADR
   20260812-env-provenance-registry). **A value this repository already knows is not
-  configuration**: it is compiled in behind `src/lib/configured.ts`, its variable only an `override` row that goes
+  configuration**: it is compiled in behind `src/lib/platform/configured.ts`, its variable only an `override` row that goes
   to no target (deploying it once corrupted it, issue #517). `.env.example` is generated
   (`node scripts/render-env-example.mjs --write`); `.env.manual` is the only file a human edits
   (`pnpm env:manual`), and a stack-produced key in it is refused. `pnpm check:env` reports unset
@@ -29,7 +29,7 @@ rule, with its incidents: [docs/agents/repo-checks/rules-infra.md](../../docs/ag
   registry, never to a runbook; regenerate with `pnpm test infra -u`
   ([infrastructure-runbook.md](../../docs/engineering/infrastructure-runbook.md)).
 - **Logs, metrics, alarms, dashboards**: one registry, `infra/lib/observability.ts` (§13); add a
-  signal there, never a graph at a call site. An `$.event` code (`src/lib/log.ts`) and a vital's
+  signal there, never a graph at a call site. An `$.event` code (`src/lib/platform/log.ts`) and a vital's
   `field` are contracts a test reads out of `src/`. All browser telemetry mounts through
   `src/app/observability-client.tsx`, so the capability-URL redaction cannot be bypassed
   ([cloudwatch-observability-runbook.md](../../docs/engineering/cloudwatch-observability-runbook.md)).

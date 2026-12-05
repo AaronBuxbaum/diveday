@@ -4,10 +4,10 @@ import { SectionCard } from "@/components/ui/card";
 import { FormStatus } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 
 /**
- * **The two calls only an owner makes about a report** (issue #2391): deleting
+ * **The two calls only an owner makes about a report**: deleting
  * a draft that should never have been started, and holding a filed report past
  * its seven years. Drawn only for an owner; the writes check it again.
  */

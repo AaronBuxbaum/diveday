@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
-import { upsertTripRequirements } from "@/db/readiness";
+import { upsertTripRequirements } from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
 import { trips } from "@/db/schema/index";
-import { createTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { createTrip } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { availabilityDocument } from "./rules";
 import { publicAvailabilityTrips } from "./store";

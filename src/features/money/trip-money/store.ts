@@ -8,9 +8,9 @@
  * every table.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,7 +19,7 @@ import {
   orderLineItems,
   orders,
 } from "@/db/schema/index";
-import { seatNotCancelled } from "@/db/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { netOfRefund, type TripMoney, tallyTripMoney } from "./rules";
 
@@ -63,7 +63,7 @@ export async function getTripMoney(
             eq(bookingCheckouts.shopId, shopId),
             eq(bookingCheckouts.tripId, tripId),
             eq(bookingCheckouts.status, "completed"),
-            // A seat's own checkout, never a post-trip tip (issue #2718).
+            // A seat's own checkout, never a post-trip tip.
             fareCheckout(),
           ),
         )

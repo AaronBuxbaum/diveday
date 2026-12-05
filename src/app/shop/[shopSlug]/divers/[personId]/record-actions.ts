@@ -1,17 +1,25 @@
 "use server";
 import { z } from "zod";
-import { canPersonDeleteDiver, canPersonErasePersonalData, canPersonMergeDiver } from "@/db/authz";
-import { DIVER_MERGE_FIELDS, type DiverMergeChoices, mergeDiverRecords } from "@/db/diver-merge";
-import { getMergedIntoPersonId } from "@/db/people";
-import { countCrewDeparturesNotHome } from "@/db/trips";
+import {
+  canPersonDeleteDiver,
+  canPersonErasePersonalData,
+  canPersonMergeDiver,
+} from "@/db/accounts/authz";
+import {
+  DIVER_MERGE_FIELDS,
+  type DiverMergeChoices,
+  mergeDiverRecords,
+} from "@/db/people/diver-merge";
+import { getMergedIntoPersonId } from "@/db/people/people";
+import { countCrewDeparturesNotHome } from "@/db/trips/trips";
 import { deleteDiver, getDiverProfile } from "@/features/people/divers";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { undoParams } from "@/features/platform/undo";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { eraseGuardianEmail } from "@/features/records/guardian-erasure";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 /**
@@ -79,7 +87,7 @@ export async function mergeDiverAction(shopSlug: string, personId: string, formD
       noticeUrl(preview, `merge-${result.reason}`, {
         form: "merge",
         // The departure the conflict is on, by id only: the page reads its
-        // title and time from the shop's own trips (issue #2333).
+        // title and time from the shop's own trips.
         trip: result.conflictTripId,
       }),
     );
@@ -223,8 +231,8 @@ export async function erasePersonAction(shopSlug: string, personId: string, form
 }
 
 /**
- * **Erase a co-signing guardian's email address, and nothing else** (H-20261007-guardian-email-erasure,
- * issue #1673).
+ * **Erase a co-signing guardian's email address, and nothing else**
+ * (H-20261007-guardian-email-erasure).
  *
  * The same owner-only gate as the diver's erasure, re-read here and again
  * inside `eraseGuardianEmail`, because a server action is reachable without the

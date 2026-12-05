@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
-import { createBooking } from "@/db/bookings";
-import { createPerson } from "@/db/people";
+import { createBooking } from "@/db/bookings/bookings";
+import { createPerson } from "@/db/people/people";
 import {
   bookings,
   disruptionRecoveryEvents,
@@ -12,9 +11,10 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
+import { createTrip } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

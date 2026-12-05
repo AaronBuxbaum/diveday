@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => {
@@ -99,8 +99,8 @@ describe("/api/test/clock — moving the frozen clock", () => {
 });
 
 /**
- * **A clock moved past the boat at sea brings her home** (visual triage of
- * PR #2918, item 1a). The one-day simulation steps the clock through the
+ * **A clock moved past the boat at sea brings her home** (item 1a). The one-day simulation steps
+ * the clock through the
  * afternoon; the seed's boat at sea, due back at 10:00 with dive 2's count
  * open, would otherwise read "back with dive 2 uncounted" from then on.
  */

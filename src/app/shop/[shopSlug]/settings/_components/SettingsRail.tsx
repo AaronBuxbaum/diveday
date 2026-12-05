@@ -100,7 +100,7 @@ export function SettingsRail({
     // box's place a function of the layout alone: Chromium's full-page screenshot
     // resets the box mid-shot and fires a resize, and the reveal answering it
     // then lands exactly where the box already was, instead of a row away
-    // (`settings-dive-site-import` and `settings-export-file-grid`, #4703).
+    // (`settings-dive-site-import` and `settings-export-file-grid`).
     const reveal = () => {
       if (currentId && scrollerRef.current)
         revealCurrentRow(scrollerRef.current, { recentre: !touchedRef.current });

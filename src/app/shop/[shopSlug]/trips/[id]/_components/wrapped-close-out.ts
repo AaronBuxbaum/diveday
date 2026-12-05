@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 import type { TripSentence } from "./trip-sentence";
 import { waterSentence } from "./water-copy";
 import { type WaterStanding, wasLogged } from "./water-standing";
@@ -14,7 +14,7 @@ import { type WaterStanding, wasLogged } from "./water-standing";
  * incident report left in draft. Each from a record, never from the clock: a
  * dive with no count is not said to have happened, and it is never read as
  * everyone back either (glossary, "Unaccounted for"). A planned dive the crew
- * recorded not made closes its own roll-call item only (issue #4681).
+ * recorded not made closes its own roll-call item only.
  */
 export type CloseOutItem =
   | { kind: "rollCall"; names: string[]; dive: number }
@@ -98,7 +98,7 @@ function rollCallItems(standing: WaterStanding, cancelled: boolean): CloseOutIte
   if (latest.dive === 0 && !latest.complete) return [{ kind: "rollCall", names, dive: 0 }];
   if (latest.aboard === 0) return [];
   // A dive the crew recorded not made, with no count begun, has nobody to
-  // count back (issue #4681): it closes that dive's item and no other.
+  // count back: it closes that dive's item and no other.
   const open = standing.timeline.find(
     (stop) =>
       stop.kind === "dive" &&
@@ -114,7 +114,7 @@ function rollCallItems(standing: WaterStanding, cancelled: boolean): CloseOutIte
 }
 
 /**
- * **Where "Not made" is offered** (issue #4681): the dive a close-out
+ * **Where "Not made" is offered**: the dive a close-out
  * roll-call row is about, when that dive is planned, no count of it has begun,
  * and nobody is outstanding: no open missing-diver alert and nobody not
  * recorded back, whose row is never closed this way. Null otherwise. The dock

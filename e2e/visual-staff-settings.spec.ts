@@ -1,5 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { MIN_EXTENSION_VERSION } from "../src/lib/cert-check-extension";
+import { MIN_EXTENSION_VERSION } from "../src/lib/certifications/cert-check-extension";
 /**
  * Visual captures: settings, orders, data export and import, and the team.
  *

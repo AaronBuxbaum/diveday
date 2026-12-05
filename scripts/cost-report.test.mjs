@@ -221,7 +221,7 @@ describe("cost-report", () => {
     expect(read(SOURCE_TOPOLOGY.manifestRoute)).toContain(
       `const STREAM_TTL_MS = ${SOURCE_TOPOLOGY.manifestRetirementSeconds}_000`,
     );
-    expect(read("src/db/manifest-events.ts")).toContain(
+    expect(read("src/db/boarding/manifest-events.ts")).toContain(
       `LISTEN_IDLE_CLOSE_MS = ${SOURCE_TOPOLOGY.listenerIdleSeconds}_000`,
     );
     expect(read("infra/lib/global-stack.ts")).toContain("new route53.CfnHealthCheck");

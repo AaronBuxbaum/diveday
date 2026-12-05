@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   count,
   type ForeignKey,
@@ -9,17 +10,16 @@ import {
   readTables,
   rows,
   type Table,
-} from "@/db/catalog";
-import type { AppDb, DbExecutor } from "@/db/client";
+} from "@/db/platform/catalog";
 import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/seed";
-import { nowDate } from "@/lib/clock";
-import { generateDemoShopIdentity } from "@/lib/demo-identity";
-import { log } from "@/lib/log";
-import { shopDayOf } from "@/lib/shop-day";
+import { shopDayOf } from "@/lib/day/shop-day";
+import { generateDemoShopIdentity } from "@/lib/demo/demo-identity";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A visitor's demo shop, minted by copying a shop this process already built
- * instead of building another (issue #4763, ADR 20261120-demo-mint-replays-a-template).
+ * instead of building another (ADR 20261120-demo-mint-replays-a-template).
  *
  * `createDemoShop` is ~1,400 statements (the cast, a quarter of history, the
  * day's boats), 2.7 to 3.2 s on an idle box and twice that under load, and

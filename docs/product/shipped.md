@@ -96,7 +96,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   ([ADR](../architecture/decisions/20260721-manual-certification.md))
 - <a id="participants-who-are-not-divers-delivered-2026-10-07"></a> **Participants who are not divers** (delivered 2026-10-07): A booking now has a **participant
   type**: diver, snorkeler or rider (`bookings.participant_type`, codes and every rule in
-  `src/lib/participant-types.ts`). ([ADR](../architecture/decisions/20261007-participant-types.md))
+  `src/lib/bookings/participant-types.ts`). ([ADR](../architecture/decisions/20261007-participant-types.md))
 - **A page for every feature** (delivered 2026-10-05): Twelve feature pages under
   `/product/<feature>` (online booking, the shop's website, waivers and medical forms, certification
   checks, messages, check-in, the boat manifest and roll call, dive sites, rental gear, the schedule
@@ -426,7 +426,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   audit](archive/specialist-optimization-audit-20260731.md))
 - **List pagination and query bounding** (delivered 2026-07-30): **Cursor pagination reaches the
   waiver integrity audit and the staff reviews queue** — both now page with the same opaque keyset
-  cursor (`src/db/cursor.ts`) that the diver roster and schedule board already used, showing a "Show
+  cursor (`src/db/platform/cursor.ts`) that the diver roster and schedule board already used, showing a "Show
   more" link instead of either an …
 - **Calendar subscriptions, feature modules, and the copy ratchet** (delivered 2026-07-30): **Staff
   calendar subscriptions** — a captain or instructor subscribes to their DiveDay departures from
@@ -492,7 +492,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   ([ADR](../architecture/decisions/20260723-owner-reporting.md))
 - <a id="staff-role-authorization-delivered-2026-07-24"></a> **Staff role authorization** (delivered 2026-07-24): **Real role boundaries on payment settings,
   refunds, waiver templates, diver deletion, and trip configuration** — five predicates in
-  `src/lib/authz.ts` (`canManagePaymentSettings`, `canRefund`, `canManageWaiverTemplates`,
+  `src/lib/accounts/authz.ts` (`canManagePaymentSettings`, `canRefund`, `canManageWaiverTemplates`,
   `canDeleteDiver` → owner/manager …
   ([ADR](../architecture/decisions/20260724-role-authorization.md))
 - **Account lifecycle emails** (delivered 2026-07-26): **Welcome, verify-email, and password reset**

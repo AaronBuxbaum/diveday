@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { bookings, reviewModerationEvents, trips as tripsTable } from "@/db/schema/index";
-import { setShopFeature } from "@/db/shops.test-support";
-import { createTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { setShopFeature } from "@/db/shop-setup/shops.test-support";
+import { createTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/reviews";
+import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/after-the-dive/reviews";
 import { fileScopedShopContext } from "@/test/db";
 import {
   countStaffReviewGroups,
@@ -212,7 +212,7 @@ describe("public review reads", () => {
     ]);
     // The bare rating is not an archive row any more — a stars+name+date row
     // with nothing to read restated the aggregate one rating at a time
-    // (2026-08-28 diver-views review, finding 14). It stays fully accounted
+    //. It stays fully accounted
     // for in the per-star distribution the archive renders instead, and the
     // page count matches the rows the pager will actually serve.
     const archive = await listPublishedShopReviewsPage(db, shop.id);
@@ -875,7 +875,7 @@ describe("review moderation is recorded", () => {
    * real writer rather than a hand-built aggregate: hiding reviews writes the
    * trail, the trail feeds `suppressedCount`, and that decides whether DiveDay
    * is still publishing the shop's rating
-   * (ADR 20260813-review-moderation-has-a-floor, amended 2026-08-14).
+   * (ADR 20260813-review-moderation-has-a-floor).
    */
   it("crosses the suppression line as a shop hides its record, and comes back when told to", async () => {
     const { db, shop, ownerId } = await reviewContext();

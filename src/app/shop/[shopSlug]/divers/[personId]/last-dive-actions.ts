@@ -2,7 +2,7 @@
 
 import { recordLastDive } from "@/features/people/last-dive";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 /**

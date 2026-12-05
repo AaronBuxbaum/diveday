@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { resendOrderInvoice } from "@/db/orders";
+import { resendOrderInvoice } from "@/db/money/orders";
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseForm } from "@/features/platform/form-parse";
-import { trackEvent } from "@/lib/analytics";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import { trackEvent } from "@/lib/platform/analytics";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import type { InvoiceResendState } from "./invoice-resend-types";
 
 const resendForm = z.object({ orderId: z.string().default("") });

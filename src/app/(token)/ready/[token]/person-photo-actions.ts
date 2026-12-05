@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { changePrivatePersonPhoto } from "@/features/people/person-photo";
-import { MAX_IMAGE_BYTES } from "@/lib/storage";
+import { MAX_IMAGE_BYTES } from "@/lib/platform/storage";
 import { contextFor } from "./action-helpers";
 
 export type OwnPhotoState = { outcome: "saved" | "invalid" | "failed" | "rate_limited" | null };

@@ -49,7 +49,7 @@ const BRANCHING_TYPES = new Set(["plural", "selectordinal", "select"]);
  * `{count, plural, =0 {None} one {# package} other {# packages}}` reported
  * `None, count`, its Spanish twin reported `Ninguno, count`, and the
  * cross-locale test below failed on two perfectly correct messages with a
- * message confident enough to read like a real translation bug (issue #813).
+ * message confident enough to read like a real translation bug.
  *
  * Every `=0` branch in these bundles happened to be more than one word, which
  * is the only reason it never fired.
@@ -126,7 +126,7 @@ function valuesFor(message: string, count: number): Record<string, unknown> {
  *
  * The bundles are a corpus that happens to avoid the bug — every `=0` branch in
  * them is more than one word — so a green suite proved nothing about the case
- * that actually failed (issue #813).
+ * that actually failed.
  */
 describe("the argument scanner", () => {
   const args = (message: string) => [...argsIn(message)].sort();

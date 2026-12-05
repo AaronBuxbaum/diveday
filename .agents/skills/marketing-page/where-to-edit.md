@@ -6,11 +6,11 @@ Part of the **marketing-page** skill ([SKILL.md](SKILL.md)). Read it before chan
 
 | Change | File |
 | --- | --- |
-| A shipped capability line | `src/lib/marketing.ts` → `productCapabilityIndex`, under the group of the feature page a shop would look for it on |
-| The list of feature pages on `/` and `/product` | `FeatureDirectory` in `src/components/MarketingSections.tsx`, which reads the registry `src/lib/feature-pages.ts`; never a page-by-page list |
-| Price / plan / included list | `src/lib/marketing.ts` → `earlyAccessPrice` — the ONLY place the number exists |
+| A shipped capability line | `src/lib/public-site/marketing.ts` → `productCapabilityIndex`, under the group of the feature page a shop would look for it on |
+| The list of feature pages on `/` and `/product` | `FeatureDirectory` in `src/components/MarketingSections.tsx`, which reads the registry `src/lib/public-site/feature-pages.ts`; never a page-by-page list |
+| Price / plan / included list | `src/lib/public-site/marketing.ts` → `earlyAccessPrice` — the ONLY place the number exists |
 | Page narrative copy | `src/app/(marketing)/page.tsx`, `src/app/(marketing)/product/page.tsx`, `src/app/(marketing)/pricing/page.tsx`, `src/app/onboard/page.tsx` |
-| A feature page (`/product/<feature>`) | the registry `src/lib/feature-pages.ts`, the one template `src/app/(marketing)/product/_components/FeaturePageBody.tsx`, words in `marketing.featurePages.<page>`; its checklist is that page's group of `productCapabilityIndex` |
+| A feature page (`/product/<feature>`) | the registry `src/lib/public-site/feature-pages.ts`, the one template `src/app/(marketing)/product/_components/FeaturePageBody.tsx`, words in `marketing.featurePages.<page>`; its checklist is that page's group of `productCapabilityIndex` |
 | Generated editorial scenes | `docs/design/marketing-art.md` for references and prompt; `public/marketing/` delivery assets and `src/components/MarketingIllustration.tsx` |
 | Illustrated mockup copy | `src/components/MarketingScreenFallbacks.tsx`; a feature page's screen in `src/components/MarketingFeatureScreens.tsx` |
 | Nav / footer | `src/components/MarketingNavView.tsx`, `src/components/MarketingFooter.tsx` |

@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { noticeRole } from "@/components/ui/tone";
 import type { Shop } from "@/db/schema";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { emailFreshReadinessLinkAction } from "../booking-actions";
 
 /**
@@ -40,7 +40,7 @@ const RESCUE_TONE: Record<"success" | "danger" | "neutral", string> = {
  *
  * #801 gave this card the shop's name and contact details; the button is the
  * other half of that issue, split out because it changes what the page can *do*
- * rather than what it says (issue #850). The rescue hands the caller nothing:
+ * rather than what it says. The rescue hands the caller nothing:
  * the fresh link goes to the address already on the booking, and only a code
  * comes back here.
  */
@@ -56,7 +56,7 @@ export function ExpiredLink({
   sent?: string;
 }) {
   // `noticeFromParam`, not `RESCUE_NOTICES[sent]` — `sent` is attacker-supplied
-  // and a bare lookup walks the prototype (src/lib/staff-notices.ts).
+  // and a bare lookup walks the prototype (src/lib/platform/staff-notices.ts).
   const notice = noticeFromParam(sent, RESCUE_NOTICES);
   return (
     <DeadLink t={t} next={t("ready.expiredBody")} shop={shop}>
@@ -88,10 +88,10 @@ export function ExpiredLink({
 /**
  * The card for a readiness link that resolves nothing at all: no shop can be
  * named without weakening the guarantee that a bearer token reveals only its
- * own record, so it offers DiveDay's own door (UX review 2026-10-10, item 11).
+ * own record, so it offers DiveDay's own door.
  *
  * Every dead link now says the same next step, "Ask the shop for a fresh
- * link." (`DeadLink`, visual review 2026-10-24, B29).
+ * link." (`DeadLink`).
  */
 export function UnavailableReadyLink({ t }: { t: DiverTranslator }) {
   return <DeadLink t={t} />;

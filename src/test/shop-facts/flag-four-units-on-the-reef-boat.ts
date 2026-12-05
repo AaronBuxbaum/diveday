@@ -1,5 +1,5 @@
 import { and, eq, gte, inArray, isNull, not } from "drizzle-orm";
-import { seatCheckedIn } from "@/db/arrival-provenance";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -9,14 +9,14 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS } from "@/lib/clock";
-import { tripReservationWindow } from "@/lib/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
 
 /**
- * **Every reason the Gear tab gives for an assigned unit needing a look**
- * (issue #2221, PR #2209), one unit each, assigned to four divers on today's
+ * **Every reason the Gear tab gives for an assigned unit needing a look**,
+ * one unit each, assigned to four divers on today's
  * reef boat: "Needs service" with the staffer's note, a service clock run
  * out, a return flagged as a concern nobody has answered, and a clock coming
  * due inside `GEAR_SERVICE_DUE_SOON_DAYS`.
@@ -60,7 +60,7 @@ export async function flagFourUnitsOnTheReefBoat(
     .select({ id: bookings.id })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    // Seats still to come at the desk, as before arrival left the seat word (#2702).
+    // Seats still to come at the desk, as before arrival left the seat word.
     .where(and(eq(bookings.tripId, reef.id), eq(bookings.status, "booked"), not(seatCheckedIn)))
     .orderBy(people.fullName)
     .limit(4);

@@ -1,13 +1,12 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 
 /**
  * **The shift catch-up strip** — what the desk did while this crew member was
- * not looking, in one paragraph, above the instrument (issues #1202 and #1187,
- * delight report D42 with D27 folded in; ADR 20260904-reef-all-the-way-down,
- * slice 16d, "the manifest keeps every rule it has and gains two strips at its
- * top").
+ * not looking, in one paragraph, above the instrument (delight report D42 with D27 folded in, ADR
+ * 20260904-reef-all-the-way-down, slice 16d, "the manifest keeps every rule it has and gains two
+ * strips at its top").
  *
  * **The three bans this keeps, because it lives on a manifest** (Budget rule 8
  * of that ADR): *no drawing* — there is no `<svg>` in this file and none may be

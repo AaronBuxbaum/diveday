@@ -1,8 +1,8 @@
+import { isOrientationDismissed } from "@/db/accounts/user-accounts";
 import { type AppDb, getDb } from "@/db/client";
-import { shopRenderFacts } from "@/db/shop-render-facts";
-import { shopByIdCached } from "@/db/shops";
-import { shopStripeAccountForRender } from "@/db/stripe-accounts";
-import { isOrientationDismissed } from "@/db/user-accounts";
+import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
+import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
+import { shopByIdCached } from "@/db/shop-setup/shops";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { readArrivalLookup } from "@/features/boarding/check-in";
 import { shopFirstBooking } from "@/features/bookings/first-booking";
@@ -13,16 +13,17 @@ import { canPersonViewShopReports } from "@/features/reports/reporting";
 import { seasonScale } from "@/features/reports/season-scale";
 import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/authz";
-import { seasonStartInstant } from "@/lib/season";
-import { shopDayBounds } from "@/lib/zoned";
+import type { Role } from "@/lib/accounts/authz";
+import { seasonStartInstant } from "@/lib/reports/season";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleEveningClose, type DayCloseoutState, tomorrowNoon } from "./closeout";
 import { getDayCloseout, listHeadCountCloses, shopHasSailedBefore } from "./closeout-reader";
 import { readDayMoney } from "./day-money";
 import { roleLensFor } from "./today";
-import { getShopDayDepartures, getTodayWork } from "./today-reader";
+import { getShopDayDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
-export { canAcceptPayments } from "@/db/stripe-accounts";
+export { canAcceptPayments } from "@/db/money/stripe-accounts";
 export { daySummaryBlocked } from "@/features/boarding/blockers";
 
 /** The day's closeout plus the demo's separate previous dusk station. */
@@ -79,7 +80,7 @@ async function readTodayFirstWave({
     // the same rows inside the close-out, and the day's takings below. All three read
     // `canPersonViewShopReports` now; two of them read `canViewShopReports(session.user.roles)`
     // until this change, and that is the **JWT's** roles — snapshotted once at sign-in and never
-    // re-derived (`src/lib/auth.ts`, `input: false`). A manager demoted to captain this morning
+    // re-derived (`src/lib/accounts/auth.ts`, `input: false`). A manager demoted to captain this morning
     // still passes `requireStaffSession` as staff, so the stale claim kept handing them owed-refund
     // rows naming a diver and an amount for the life of the session. The live read closes that
     // window, the way export and import already close theirs.
@@ -224,7 +225,7 @@ export async function getHomeShop(shopId: string) {
 }
 
 /**
- * **The shop home's whole question in one call** (issue #2757): the first wave
+ * **The shop home's whole question in one call**: the first wave
  * (needs only the shop, the reader and the clock), the second wave (needs its
  * answers), with the setup checklist's reads riding the first. What
  * the page draws in between — the role lens, the evening close and the shop's

@@ -6,8 +6,8 @@ import { DeadLink } from "@/components/DeadLink";
 import { ExpiredLinkCard } from "@/components/ExpiredLinkCard";
 import { RecapWaitingCard } from "@/components/RecapWaitingCard";
 import { buttonClass } from "@/components/ui/button";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import type { RecapSite } from "@/features/after-the-dive/recap";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
 import {
@@ -18,10 +18,10 @@ import { connectionForRoute } from "@/features/platform/render-connection";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestTranslator } from "@/i18n/request";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite } from "@/lib/site-metadata";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   startTipAction,
   submitRecapPulseAction,
@@ -37,7 +37,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const t = diverTranslator(await requestLocale());
-  // The link's epoch is read from the booking (issue #3982), so this is a
+  // The link's epoch is read from the booking, so this is a
   // request-time read.
   await connection();
   const bookingId = await openRecapLink(await getDb(), token);

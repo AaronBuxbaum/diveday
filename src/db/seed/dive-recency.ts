@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips-queries";
-import { demoEmail } from "@/lib/simulator-email";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { demoEmail } from "@/lib/messages/simulator-email";
 
 /**
  * **Two divers who said how long it has been** — the answers a crew member

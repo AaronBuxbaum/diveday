@@ -7,8 +7,8 @@ import { useEffect } from "react";
 import { LogoMark } from "@/components/Logo";
 import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { isStaleDeployError } from "@/lib/stale-deploy-error";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { isStaleDeployError } from "@/lib/platform/stale-deploy-error";
 import { fontVariables } from "./_fonts/fonts";
 import "./globals.css";
 

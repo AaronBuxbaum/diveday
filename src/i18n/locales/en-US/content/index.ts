@@ -1,5 +1,5 @@
 // DiveDay's own content for en-US, one section per file: the marketing site and the
-// switching guides (issue #2773). It is not the diver's chrome, so it does not
+// switching guides. It is not the diver's chrome, so it does not
 // live in ../diver.json; src/i18n/messages.ts composes it back under the same
 // top-level keys, so `t("marketing.…")` and `t("switching.…")` read as before.
 //

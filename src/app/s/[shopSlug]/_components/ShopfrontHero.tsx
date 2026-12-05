@@ -2,9 +2,9 @@ import { StarRating } from "@/components/StarRating";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { PAGE_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { BrandBadgeCode } from "@/lib/brand";
-import { cachedFormatter } from "@/lib/intl-cache";
-import type { ReviewAggregate } from "@/lib/reviews";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
+import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 
 /**
@@ -32,7 +32,7 @@ export function ShopfrontHero({
   headingLevel?: "h1" | "h2";
   /**
    * A plain title for the section in place of the name, for the story below a
-   * welcome that already says it (#4933).
+   * welcome that already says it.
    */
   sectionTitle?: string | null;
   /**

@@ -9,8 +9,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The setup facts only the first-run checklist asks** (desk-ops-01 and -03): whether a departure

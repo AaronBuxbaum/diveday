@@ -1,8 +1,8 @@
-import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**
- * A dive site's difficulty is a code (`src/lib/dive-site-difficulty.ts`) — this
+ * A dive site's difficulty is a code (`src/lib/sites/dive-site-difficulty.ts`) — this
  * map is where it becomes a word in the diver's own language.
  *
  * The same shape `DiveSiteLandmarks` uses for a landmark's `kind`, and for the

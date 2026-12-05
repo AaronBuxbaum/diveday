@@ -2,14 +2,14 @@ import { redirect } from "next/navigation";
 import {
   verifyBookingCapability,
   verifyStrandedBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocale } from "@/db/people";
+import { recordDiverOwnLocale } from "@/db/people/people";
 import { getReadyPageData, type ReadyPageData } from "@/features/boarding/ready";
 import { requestFirstHandLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * The transactional half of the diver's readiness page, shared. Every action is
@@ -28,7 +28,7 @@ import { clientIp } from "@/lib/request-ip";
 
 export const base = (token: string) => `/ready/${token}`;
 
-/** Where a party lead signs a child's release, on the lead's own link (issue #2743). */
+/** Where a party lead signs a child's release, on the lead's own link. */
 export const partySeatWaiverPath = (token: string, seatBookingId: string) =>
   `${base(token)}/party/${seatBookingId}/waiver`;
 
@@ -38,7 +38,7 @@ export function bounceTarget(token: string, reason: "rate_limited" | "invalid"):
 }
 
 /**
- * Refuse a write onto the diver record while the seat is held (#2082). The page
+ * Refuse a write onto the diver record while the seat is held. The page
  * draws none of these forms for a held seat; this is the server's half, for a
  * hand-made post. Staff confirm who it is, and the forms come back.
  */
@@ -101,7 +101,7 @@ export async function contextFor(token: string): Promise<ReadyContextResult> {
   // reached from a staff surface, whose header belongs to staff.
   const ownLocale = await requestFirstHandLocale();
   // Not on a held seat: the request's language is the link holder's, who may
-  // not be the diver record the seat was matched to (#2082).
+  // not be the diver record the seat was matched to.
   if (!data.identityHeld) {
     await recordDiverOwnLocale(db, {
       shopId: data.shop.id,
@@ -120,8 +120,8 @@ export async function contextFor(token: string): Promise<ReadyContextResult> {
 }
 
 /**
- * **The one context a called-off departure's link opens** (UX sheet
- * 2026-10-22, item 5). `contextFor` refuses such a link, and every action
+ * **The one context a called-off departure's link opens**. `contextFor` refuses such a link, and
+ * every action
  * above stays refused with it; only the cancelled card's "Ask to move to …"
  * comes through here. Throttled on the same per-IP bucket as `contextFor`,
  * and resolved by `verifyStrandedBookingCapability`, which accepts nothing

@@ -5,7 +5,7 @@ import {
   submitReviewAction,
   unshareRecapPhotoAction,
 } from "@/app/(token)/recap/[token]/actions";
-import { recapTokenFor } from "@/db/recap-links";
+import { recapTokenFor } from "@/db/after-the-dive/recap-links";
 import {
   type AfterStateProps,
   buildAfterStateProps,
@@ -15,7 +15,7 @@ import {
  * **The after-state's doors on `/ready`, bound.** All but one verify a recap
  * token, never this page's own: `/ready`'s token can cancel the booking and
  * move its refund, and the two are domain-separated on purpose
- * (`src/lib/recap-links.ts`). The photo upload is the one exception, and the
+ * (`src/lib/after-the-dive/recap-links.ts`). The photo upload is the one exception, and the
  * one door that may share a photo with the boat: it verifies this page's own
  * readiness token (security review r5-4, F3).
  */
@@ -42,7 +42,7 @@ export async function readyAfterStateProps(
   },
 ): Promise<AfterStateProps> {
   const { token, ...rest } = input;
-  // At the booking's current recap epoch (issue #3982), so the doors open.
+  // At the booking's current recap epoch, so the doors open.
   const recapToken = await recapTokenFor(input.db, input.bookingId);
   if (!recapToken) throw new Error("readyAfterStateProps: the booking has no recap link");
   return buildAfterStateProps({

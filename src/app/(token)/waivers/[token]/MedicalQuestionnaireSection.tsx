@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import type { MedicalQuestionnaire } from "@/lib/medical";
+import type { MedicalQuestionnaire } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 import { QuestionnaireProgress } from "./QuestionnaireProgress";
 import { SectionHeading } from "./SectionHeading";
@@ -35,7 +35,7 @@ export function MedicalQuestionnaireSection({
               asterisk and then apply the rule to their own answers, which is
               work the page can do for them — `MedicalQuestionnaireFields`
               now states the outcome underneath the questions at the moment
-              it becomes true (2026-08-06 review). The wording itself is
+              it becomes true. The wording itself is
               unchanged and still on file in `RSTC_QUESTIONNAIRE.intro`; only
               where the diver meets it has moved. */}
         <MedicalQuestionnaireFields

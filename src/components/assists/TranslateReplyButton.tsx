@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { fill } from "@/i18n/fill";
-import { fillField } from "./AssistDraftButton";
+import { fillField, noteDraft } from "./AssistDraftButton";
 
 /**
  * **Translate the reply before it goes** (ADR 20261018-claude-assists; the
@@ -46,6 +46,7 @@ export function TranslateReplyButton({
       if (!translation?.trim()) return;
       setOriginal(text);
       fillField(fieldId, translation);
+      noteDraft(fieldId, translation, true);
     });
   }
 

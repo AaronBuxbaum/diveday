@@ -4,28 +4,28 @@ const verifyBookingCapability = vi.fn();
 const getReadyPageData = vi.fn();
 
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyBookingCapability: (...args: unknown[]) => verifyBookingCapability(...args),
 }));
 vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: (...args: unknown[]) => getReadyPageData(...args),
 }));
 const checkRateLimit = vi.fn();
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/platform/rate-limit", () => ({
   checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
   rateLimitKey: (...parts: string[]) => parts.join(":"),
   RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({ packingList: ["Reef-safe sunscreen"], briefingMinutes: 15 }),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   listTripDives: async () => [{ diveSite: { name: "Palancar Reef" } }],
 }));
-vi.mock("@/db/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
-vi.mock("@/db/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
-vi.mock("@/lib/readiness-summary", () => ({
+vi.mock("@/db/trips/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
+vi.mock("@/db/safety/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
+vi.mock("@/lib/boarding/readiness-summary", () => ({
   buildDiverChecklist: () => [
     { state: "done", detailCode: "waiver_done" },
     { state: "action", detailCode: "certification_missing" },

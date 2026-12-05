@@ -1,19 +1,19 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   startBookingCheckout,
-} from "@/db/checkouts";
-import { getBookingPayment } from "@/db/payments";
-import { recordStripeChargeRefund } from "@/db/refunds";
+} from "@/db/money/checkouts";
+import { getBookingPayment } from "@/db/money/payments";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { activityEvents, bookingCheckouts, paymentOperationIntents } from "@/db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { editTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -23,8 +23,8 @@ import {
 } from "./checkouts-paid-after-close";
 
 /**
- * A diver's card charged on a session DiveDay had already closed (issue
- * #2335). The money is captured; nothing marks any seat paid from it; it waits
+ * A diver's card charged on a session DiveDay had already closed. The money is captured; nothing
+ * marks any seat paid from it; it waits
  * on the Orders index until it is refunded, from there or from Stripe.
  */
 

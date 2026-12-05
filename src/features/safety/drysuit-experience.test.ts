@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   activityEvents,
   cards,
@@ -11,8 +11,8 @@ import {
 } from "@/db/schema/index";
 import { createDiver, getDiverProfile } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/clock";
-import { checkDrysuitCard } from "@/lib/drysuit-card";
+import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { clearDrysuitExperienceSeen, recordDrysuitExperienceSeen } from "./drysuit-experience";
 

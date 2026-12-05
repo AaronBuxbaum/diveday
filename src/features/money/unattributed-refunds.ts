@@ -1,9 +1,10 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
-import { lockSeatsInOrder } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
-import { heldUnattributedRefund } from "@/db/payment-operations";
-import { setBookingPayment } from "@/db/payments";
+import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { lockSeatsInOrder } from "@/db/money/checkouts";
+import { heldUnattributedRefund } from "@/db/money/payment-operations";
+import { setBookingPayment } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -13,19 +14,18 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { recordShopActivityWithin } from "@/db/shop-activity";
-import { nowDate } from "@/lib/clock";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
-import { isUuid } from "@/lib/uuid";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A dashboard refund on a party checkout, waiting for staff to name the
- * seat** (issue #2293).
+ * seat**.
  *
  * A refund made in the Stripe dashboard names an amount, never a seat. On a
  * checkout that paid for one seat the webhook writes it onto that seat; on a
  * party's checkout it counts the money on the checkout and parks the rest here
- * (`parkStripeReversal`, `src/db/refunds.ts`), and no automatic refund of that
+ * (`parkStripeReversal`, `src/db/money/refunds/cancellation.ts`), and no automatic refund of that
  * checkout's seats runs until it is matched (`checkoutHasUnreconciledReversal`).
  * Aaron, 2026-10-13: staff pick the seat from the Orders index; there is no
  * proportional split and no oldest-first rule.

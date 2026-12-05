@@ -9,20 +9,20 @@ import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { staleBookingCapabilityForToken } from "@/db/booking-capabilities";
+import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   courseFormDisplayDigest,
   getCourseFormsForBooking,
   verifyCourseFormsLink,
-} from "@/db/course-forms";
-import { getShopById } from "@/db/shops";
+} from "@/db/training/course-forms";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
-import { isYouthForm } from "@/lib/course-forms";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { nowDate } from "@/lib/time/clock";
+import { isYouthForm } from "@/lib/training/course-forms";
 import { signCourseFormFromReady } from "../paperwork-actions";
 
 export async function generateMetadata(): Promise<Metadata> {

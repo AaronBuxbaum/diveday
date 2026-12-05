@@ -35,20 +35,20 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *      named function in `src/db`, the twin the name pairs already model.
  *    - `src/db` → the translators (`@/i18n/messages`, `@/i18n/staff-messages`,
  *      value imports): `src/db` returns codes and data and the caller words them.
- *      An outbound message is worded by its renderer in `src/lib/notifications/`
+ *      An outbound message is worded by its renderer in `src/lib/messages/notifications/`
  *      (`reminder-text.ts`, `staff-push.ts`, `reply-keyword-text.ts`, …), which
  *      the db sender calls with a locale and the facts. Today's queue still
  *      words its rows and is banked until the Today move (issue #2756).
- *    - Anything outside `src/db` → `@/db/trips-*`. The trips modules are
- *      reached through the `@/db/trips` barrel (AGENTS.md route map), so a
+ *    - Anything outside `src/db` → `@/db/trips/trips-*`. The trips modules are
+ *      reached through the `@/db/trips/trips` barrel (AGENTS.md route map), so a
  *      sibling can be split or merged without a repo-wide edit. A trip page's
  *      surface reader (`trip-overview.ts`, …) is not a trips sibling and is
- *      imported by name. They stay flat beside the rest of `src/db` because
- *      about a hundred db modules read `trips-live` and `trips-queries` by file,
- *      which a folder's door (rule 5) would refuse. The seed scenarios are a
+ *      imported by name. The trips area folder has no index because about a
+ *      hundred db modules read `trips-live` and `trips-queries` by file, which a
+ *      folder's door (rule 5) would refuse. The seed scenarios are a
  *      folder, `src/db/seed/`, and rule 5 keeps them behind its index.
  *    - `src/lib` and `src/db` → `src/i18n` *value* imports (issue #2772). Words are chosen
- *      in a renderer: the page, the message (`src/lib/notifications/**`) and the file.
+ *      in a renderer: the page, the message (`src/lib/messages/notifications/**`) and the file.
  *      The rest returns codes and keys. A type is a shape and passes.
  *    Test code is exempt from all of these (test files, `src/test/`, and the e2e
  *    fixture routes under `src/app/api/test/`): a test builds and inspects its
@@ -65,9 +65,9 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    internal: a file can be split, renamed, or merged without a repo-wide edit, and the
  *    concept's surface is reviewable in one file rather than inferred from every call site.
  *
- * 5. **An index is a door** (issue #2754). A directory directly under `src/lib`
- *    or `src/db` that contains an `index.ts` is a module, and from outside it
- *    only the index is importable: a file beside it is the module's own, free
+ * 5. **An index is a door.** A directory under `src/lib` or `src/db`, or a
+ *    concept folder inside one of their area folders, that contains an
+ *    `index.ts` is a module, and from outside it only the index is importable: a file beside it is the module's own, free
  *    to be split or merged without a repo-wide edit, and adding a function to
  *    a sibling does not publish it. (`src/features` concepts say the same in
  *    rule 3.) Tests are exempt, like every seam.
@@ -96,6 +96,15 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    `"use server"` module (a Server Action file): a client file gets a call stub for it, and
  *    nothing it imports reaches the browser (issue #3635).
  *
+ * 9. **Leaving a concept folder names the target by `@/`.** Inside `src/features` a
+ *    relative `../` import that lands outside the importer's own concept is refused,
+ *    tests included: `../../lib/x` breaks the day either file moves, and a grep for
+ *    `@/db/messages/notifications` should find every caller. Siblings keep `./`.
+ *
+ * 10. **A test reset stays in tests.** A module whose state outlives a test exports one
+ *    `__resetForTests`, and only test code (tests, `*.test-support.*`, `src/test/`) may
+ *    import it: a production caller that forgot a cache would forget it for every user.
+ *
  * 8. **Substrate leaves own a concept** (issue #2753, ADR 20261121-feature-areas).
  *    A production file with no other production substrate importer belongs in a feature
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
@@ -123,6 +132,8 @@ const STAFF_PAGES_ROOT = "src/app/shop";
 /** Rule 7: an exported `src/db` function named for a vague write. */
 const VAGUE_WRITER = /export\s+(?:async\s+)?function\s+((?:update|save)[A-Z]\w*)/g;
 const FEATURES_DIR = "src/features";
+const TEST_RESET_IMPORT =
+  /import\s*(?:type\s*)?\{[^}]*\b__resetForTests\b[^}]*\}\s*from\s*["']([^"']+)["']/g;
 const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 
 /**
@@ -182,7 +193,7 @@ export const seams = [
       // The third renderer is the file: the export writes a document in the shop's language.
       // The fourth is the palette answer: a sentence written for the asker, in the asker's language.
       return (
-        normal.startsWith("src/lib/notifications/") ||
+        normal.startsWith("src/lib/messages/notifications/") ||
         normal === "src/db/export/index.ts" ||
         normal === "src/lib/palette-answer.ts"
       );
@@ -223,12 +234,12 @@ export const seams = [
     roots: ["src/app", "src/components", "src/features", "src/lib", "src/worker", "src/i18n"],
     refuses: (target) =>
       target !== null &&
-      path.dirname(target) === "src/db" &&
+      path.dirname(target) === "src/db/trips" &&
       !/\.test-support$/.test(target) &&
       /^trips-/.test(path.basename(target)),
     typeOnlyAllowed: false,
     message: (file, specifier) =>
-      `${file}: imports ${specifier} — reach the trips modules through the "@/db/trips" barrel`,
+      `${file}: imports ${specifier} — reach the trips modules through the "@/db/trips/trips" barrel`,
   },
 ];
 
@@ -236,10 +247,10 @@ export const seams = [
 export const SERVER_ONLY_MODULES = [
   "src/features/after-the-dive/logbook-connections/index.ts",
   // CSV setup shares header grammar; the complete vendor decoders stay on the server.
-  "src/lib/computer-import/index.ts",
+  "src/lib/after-the-dive/computer-import/index.ts",
   "src/features/messages/phone-line-type.ts",
-  "src/lib/payments/stripe-keys.ts",
-  "src/lib/payments/stripe-client.ts",
+  "src/lib/money/payments/stripe-keys.ts",
+  "src/lib/money/payments/stripe-client.ts",
   "src/features/money/payments/webhook.ts",
 ];
 const SERVER_ONLY_PACKAGE = /^libphonenumber-js(?:\/|$)/;
@@ -258,16 +269,29 @@ async function moduleDirectories(root) {
     }
     for (const entry of entries.filter((item) => item.isDirectory())) {
       const directory = `${moduleRoot}/${entry.name}`;
-      for (const index of ["index.ts", "index.tsx"]) {
-        try {
-          await stat(path.join(root, directory, index));
-          modules.push(directory);
-          break;
-        } catch {}
+      if (await hasIndex(root, directory)) {
+        modules.push(directory);
+        continue;
+      }
+      // An area folder has no door; each concept folder inside it with an index is one.
+      const concepts = await readdir(path.join(root, directory), { withFileTypes: true });
+      for (const concept of concepts.filter((item) => item.isDirectory())) {
+        const conceptDirectory = `${directory}/${concept.name}`;
+        if (await hasIndex(root, conceptDirectory)) modules.push(conceptDirectory);
       }
     }
   }
   return modules;
+}
+
+async function hasIndex(root, directory) {
+  for (const index of ["index.ts", "index.tsx"]) {
+    try {
+      await stat(path.join(root, directory, index));
+      return true;
+    } catch {}
+  }
+  return false;
 }
 
 /** The repo file a specifier names, or null for a package or a file not on disk. */
@@ -654,6 +678,33 @@ export async function collectViolations(root = ROOT) {
           );
         }
       }
+    }
+  }
+
+  // 10. A test reset stays in tests.
+  for (const file of await walk(root, "src")) {
+    if (isTestFile(file) || /\.test-support\.[cm]?[jt]sx?$/.test(file)) continue;
+    const contents = await readFile(path.join(root, file), "utf8");
+    for (const match of contents.matchAll(TEST_RESET_IMPORT)) {
+      record(
+        file,
+        `${file.replaceAll(path.sep, "/")}: imports __resetForTests from ${match[1]} — a test reset is for test code only`,
+      );
+    }
+  }
+
+  // 9. Leaving a concept folder names the target by @/.
+  for (const file of await walk(root, FEATURES_DIR)) {
+    const importerConcept = conceptOf(path.normalize(file));
+    const contents = await readFile(path.join(root, file), "utf8");
+    for (const { specifier } of importsOf(contents)) {
+      if (!specifier.startsWith("../")) continue;
+      const target = resolveSpecifier(file, specifier);
+      if (importerConcept && conceptOf(target) === importerConcept) continue;
+      record(
+        file,
+        `${file.replaceAll(path.sep, "/")}: imports ${specifier} — a relative path that leaves its concept folder; name it "@/${target.replaceAll(path.sep, "/").slice(4)}"`,
+      );
     }
   }
 

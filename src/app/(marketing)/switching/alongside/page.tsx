@@ -8,8 +8,8 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 import {
   ClosingCta,
   DividedList,

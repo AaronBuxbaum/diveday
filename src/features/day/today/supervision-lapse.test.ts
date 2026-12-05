@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, tripCourseCrewCounts } from "@/db/bookings";
+import { createBooking, tripCourseCrewCounts } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
 import {
   bookings,
   courses,
@@ -11,15 +10,16 @@ import {
   staffCredentials,
   tripAssignments,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
+import { createTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS, nowMs } from "@/lib/clock";
-import { lastDayOfDeparture } from "@/lib/crew-roles";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./index";
 

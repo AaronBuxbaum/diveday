@@ -1,19 +1,19 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   startBookingCheckout,
-} from "@/db/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
-import { recordStripeChargeRefund } from "@/db/refunds";
+} from "@/db/money/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { activityEvents, paymentOperationIntents } from "@/db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { editTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { listUnfinished } from "@/db/unfinished";
-import { nowDate } from "@/lib/clock";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -22,7 +22,7 @@ import { attributeUnattributedRefund, listUnattributedRefunds } from "./unattrib
 
 /**
  * A refund made in the Stripe dashboard on a party checkout names an amount,
- * never a seat. Aaron, 2026-10-13 (issue #2293): hold it as an unattributed
+ * never a seat. Aaron, 2026-10-13: hold it as an unattributed
  * amount and raise it on the Orders index so staff pick the seat; never a
  * silent proportional split.
  */

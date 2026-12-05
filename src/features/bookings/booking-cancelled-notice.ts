@@ -1,24 +1,25 @@
 import { and, eq } from "drizzle-orm";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
-import { bookingRecipient } from "@/db/booking-address";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/notifications";
-import { getBookingPayment } from "@/db/payments";
-import type { CancellationRefundOutcome } from "@/db/refunds";
+import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/messages/notifications";
+import { getBookingPayment } from "@/db/money/payments";
+import type { CancellationRefundOutcome } from "@/db/money/refunds";
 import type { Booking } from "@/db/schema/index";
 import { bookings, people, shops, trips } from "@/db/schema/index";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { hasArrived } from "@/lib/boarding/presence";
 import {
+  type Notification,
   type NotificationProvider,
   notificationProviderSignal,
   publicAppUrl,
-} from "@/lib/notifications/index";
-import { type Notification, recipientLocale } from "@/lib/notifications/kinds";
-import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/payment-source";
-import { hasArrived } from "@/lib/presence";
-import { publicSchedulePath } from "@/lib/public-routes";
+  recipientLocale,
+} from "@/lib/messages/notifications";
+import { isCapturedPaymentStatus, type PaymentStatusValue } from "@/lib/money/payment-source";
+import { log } from "@/lib/platform/log";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
 
 type CancellationMoney = Extract<Notification, { kind: "booking_cancelled" }>["money"];
 
@@ -110,7 +111,7 @@ type BookingCancelledNoticeInput = {
    * `previousStatus`). Only `booked` is a diver who expected to come: a
    * no-show row taken off the roster, or one already canceled, is roster
    * tidying the diver is not told about, and so is a checked-in one, which the
-   * arrival trail says rather than this status (issue #2702).
+   * arrival trail says rather than this status.
    */
   from: Booking["status"];
   refund: CancellationRefundSeen;
@@ -142,7 +143,7 @@ async function sendNotice(
   if (!observed) return "not_sent";
   // A seat the desk had checked in is roster tidying too, as it was when the
   // seat word said so: the cancel leaves the sighting standing, so the trail
-  // still answers (issue #2702).
+  // still answers.
   if (
     hasArrived(
       await standingArrivalStatus(db, input.shopId, observed.booking.tripId, input.bookingId),

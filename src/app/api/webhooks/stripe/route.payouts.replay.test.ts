@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -43,7 +43,7 @@ const { getDb } = await import("@/db/client");
 const { stripePayouts } = await import("@/db/schema");
 const { latestShopPayouts } = await import("@/features/money/payouts/store");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
 const { POST } = await import("./route");
 

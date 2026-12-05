@@ -70,7 +70,7 @@ customer emails.
   one-off dashboard invoice, or one for another subscription, never counts.
 
 **The status a person sees is derived, not stored.** `billingStanding` in
-`src/lib/billing/standing.ts` is pure, and maps the trial window, the free term and Stripe's status
+`src/lib/money/billing/standing.ts` is pure, and maps the trial window, the free term and Stripe's status
 onto six words:
 
 | Word | Meaning |

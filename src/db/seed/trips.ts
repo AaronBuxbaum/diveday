@@ -14,8 +14,8 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters } from "@/lib/depth-units";
+import { depthToMeters } from "@/lib/sites/depth-units";
+import { nowDate } from "@/lib/time/clock";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_TODAY_DEPARTURE_MS, demoTodayDepartureStart } from "./clock";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";
@@ -77,7 +77,7 @@ async function seedMeetingDays(db: DbExecutor, tripRows: (typeof trips.$inferSel
 /**
  * The Open Water class, the session the course page's "See dates" lands on.
  * It dives a shallow, ungated reef, so the page's date row names where the
- * class goes beside who leads it (visual review 2026-10-24, B42).
+ * class goes beside who leads it.
  */
 function openWaterSession(session: {
   shopId: string;
@@ -461,7 +461,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
   // "All levels, OW required", "Night specialty required", "AOW + Deep + nitrox
   // required" — which made the demo shop model the duplication as normal
   // practice. The public schedule card composes and renders this gate now
-  // (issue #695), so the sentences are gone; do not put them back.
+  //, so the sentences are gone; do not put them back.
   await db.insert(tripRequirements).values(
     tripRows.map((trip) => {
       // The night dive has no site of its own, so its Night gate is trip-level;
@@ -507,7 +507,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
   // The second pair of eyes in the water. Six divers per supervisor is the
   // shop's default target, and the demo boats carry eight or nine, so with the
   // divemaster alone every charter opened Today and the Crew view on "Under
-  // target" (UX audit 2026-10-07, item 4).
+  // target".
   const assistantId = crewByRole.get("assistant_instructor");
   /**
    * The job each person is doing on this sailing, not just who is aboard
@@ -643,7 +643,7 @@ async function seedCrewConditions(
 ): Promise<void> {
   // Typed the way a crew types them, in the shop's own unit: a round 60 ft is
   // stored as its metres, so it reads back as 60 ft, not as 18 m's odd 59 ft
-  // (fourth review, item 54). Today's boat sails at whatever hour keeps it on
+  //. Today's boat sails at whatever hour keeps it on
   // the board, so its sentence names no time of day.
   const [shopUnits] = await db
     .select({ depthUnit: shops.depthUnit })

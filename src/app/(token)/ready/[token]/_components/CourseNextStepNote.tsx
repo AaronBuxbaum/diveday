@@ -3,8 +3,8 @@ import { courseNextStepForBooking } from "@/features/training/course-next-step";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * **The instructor's next step, while the course is still running** (third UX
- * review, item 15). The recap prints the same quote once the boat is home; a
+ * **The instructor's next step, while the course is still running**. The recap prints the same
+ * quote once the boat is home; a
  * note written after day one ("Practice mask clearing before Sunday") is for
  * before day two, so the live thread shows it under the spine's "Next".
  *

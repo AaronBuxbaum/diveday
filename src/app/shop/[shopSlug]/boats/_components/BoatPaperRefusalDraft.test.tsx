@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { KeepTypedOnRefusal, keptTypedKey } from "@/components/KeepTypedOnRefusal";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { BoatPaperFields } from "./BoatPaperFields";
 
 const SCOPE = "blue-mantis.p-desk";

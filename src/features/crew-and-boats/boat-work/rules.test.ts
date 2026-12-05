@@ -41,7 +41,7 @@ describe("boatWorkItems", () => {
 
   it("reads ungated nitrox as a warning on every boat, near or far, and nothing else", () => {
     // A diver who planned for nitrox and breathes air has shorter
-    // no-decompression limits than planned (issue #2549), matching Today's
+    // no-decompression limits than planned, matching Today's
     // nitrox_gate chip.
     for (const startsAt of [tonight, nextWeek]) {
       const items = boatWorkItems(

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, settleStaffHydration, signedInAsOwner, test } from "./fixtures";
 import {

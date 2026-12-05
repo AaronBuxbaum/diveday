@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
-import { setBookingPayment } from "@/db/payments";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
+import { setBookingPayment } from "@/db/money/payments";
 import { notificationDeliveries, people } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
-import { notificationIdempotencyKey } from "@/lib/notifications/kind-policy";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { notificationIdempotencyKey } from "@/lib/messages/notifications/kind-policy";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { cancellationMoney, sendBookingCancelledNotice } from "./booking-cancelled-notice";
@@ -199,7 +199,7 @@ describe("sendBookingCancelledNotice", () => {
       email: "aboard@example.com",
     });
     if (!booking.ok) throw new Error(booking.reason);
-    // Checked in is the arrival trail, not a seat status (issue #2702): the
+    // Checked in is the arrival trail, not a seat status: the
     // seat stays `booked`, so the notice has to read the standing arrival.
     await markArrived(db, booking.bookingId);
     const cancelled = await cancelBooking(db, shop.id, booking.bookingId);

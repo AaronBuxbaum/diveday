@@ -1,28 +1,31 @@
 import { z } from "zod";
-import { loadActiveStaffRoles } from "@/db/authz";
-import { getDb } from "@/db/client";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   recordCrewRollCall,
   recordRollCall,
   withheldOfflineRollCallNoteDisposition,
-} from "@/db/manifests";
-import { recordPreDepartureCheck } from "@/db/pre-departure-check";
-import { getShopById } from "@/db/shops";
-import { offlineSyncTripsBelongToShop } from "@/db/trips";
+} from "@/db/boarding/manifests";
+import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
+import { getDb } from "@/db/client";
+import { getShopById } from "@/db/shop-setup/shops";
+import { offlineSyncTripsBelongToShop } from "@/db/trips/trips";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in";
 import {
   buildOfflineManifestCopies,
   latestOfflineManifestSnapshotRevisions,
   offlineSyncInstants,
 } from "@/features/boarding/offline-manifest-snapshots";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
-import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/manifests";
-import type { OfflineManifestUpcomingResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_EVENT_STATUSES } from "@/lib/roll-call";
-import { clientRollCallEvidenceId, rollCallEvidenceIdPattern } from "@/lib/roll-call-causality";
-import { speaksRollCallProtocol } from "@/lib/roll-call-protocol";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
+import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/boarding/manifests";
+import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
+import {
+  clientRollCallEvidenceId,
+  rollCallEvidenceIdPattern,
+} from "@/lib/boarding/roll-call-causality";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
+import { log } from "@/lib/platform/log";
 
 /**
  * One event carries **exactly one** subject: a `bookingId` (a diver's paid
@@ -77,8 +80,8 @@ const eventSchema = z
      * staff of this shop.
      *
      * Optional for retained queues. Without captured causal context or a named
-     * target, an after-dive retraction is refused as `retraction_superseded`
-     * (issue #3951). An opaque departure retraction proves no relation either:
+     * target, an after-dive retraction is refused as `retraction_superseded`.
+     * An opaque departure retraction proves no relation either:
      * the causal projection cannot invent its target or remove another
      * statement. Updated ordinary undo names a standing target; deliberate
      * reconciliation is a separate explicit intent.
@@ -235,7 +238,7 @@ export async function POST(request: Request) {
   const db = await getDb();
 
   // The gate that decides: live roles, re-read on every request. The session
-  // sets no `expiresIn` (src/lib/auth.ts), so Better Auth's seven-day default
+  // sets no `expiresIn` (src/lib/accounts/auth.ts), so Better Auth's seven-day default
   // applies, renewed while it is in use — a staffer removed from this shop this
   // morning can still carry `captain` in their session for days, and `/api/**`
   // is outside the edge gate (src/proxy.ts), so this handler is the only wall.

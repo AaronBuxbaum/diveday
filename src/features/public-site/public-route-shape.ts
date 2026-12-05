@@ -8,12 +8,12 @@
  * coverage test must learn every dynamic public route.
  */
 
-import { parseDiveSiteSlug } from "@/lib/dive-site-slug";
-import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/embed-routes";
-import { getFeaturePage } from "@/lib/feature-pages";
-import { getMigrationGuide } from "@/lib/migration-guides";
-import { PUBLIC_SHOP_PREFIX } from "@/lib/public-routes";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
+import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/public-site/embed-routes";
+import { getFeaturePage } from "@/lib/public-site/feature-pages";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { PUBLIC_SHOP_PREFIX } from "@/lib/public-site/public-routes";
+import { parseDiveSiteSlug } from "@/lib/sites/dive-site-slug";
 
 export type PublicRouteShape =
   | { kind: "shop"; shopSlug: string }
@@ -45,7 +45,7 @@ const SHOP_ONLY_CHILDREN = new Set([
 /** Trip child routes that resolve through the departure row. */
 const TRIP_CHILDREN = new Set(["calendar", "arrival-card"]);
 
-/** Course child routes that resolve through the course row (issue #4329). */
+/** Course child routes that resolve through the course row. */
 const COURSE_CHILDREN = new Set(["medical-questions"]);
 
 export function publicRouteShape(pathname: string): PublicRouteShape | null {

@@ -5,9 +5,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/bookings", () => ({ expireGroupHolds: vi.fn() }));
+vi.mock("@/db/bookings/bookings", () => ({ expireGroupHolds: vi.fn() }));
 vi.mock("@/db/seed/boat-at-sea", () => ({ bringDemoBoatsAtSeaHome: vi.fn() }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   cancelDeparturesBelowMinimum: vi.fn(),
   listMinimumNotMetRecipients: vi.fn(),
 }));
@@ -15,21 +15,21 @@ vi.mock("@/features/messages/reminders", () => ({ sendDueReminders: vi.fn() }));
 vi.mock("@/features/money/checkout-recovery/store", () => ({
   sendDueCheckoutRecoveries: vi.fn(),
 }));
-vi.mock("@/db/notifications", () => ({ drainNotificationRetries: vi.fn() }));
+vi.mock("@/db/messages/notifications", () => ({ drainNotificationRetries: vi.fn() }));
 vi.mock("@/features/gear/work-order-follow-up/store", () => ({
   sendDueServiceReminders: vi.fn(),
 }));
-vi.mock("@/features/after-the-dive/recap/store", () => ({ sendDueRecaps: vi.fn() }));
+vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({ sendDueRecaps: vi.fn() }));
 vi.mock("@/features/day/how-it-went/email", () => ({ sendDueHowItWentEmails: vi.fn() }));
-vi.mock("@/db/crew-notices", () => ({ sendDueCrewNotices: vi.fn() }));
+vi.mock("@/db/crew-and-boats/crew-notices", () => ({ sendDueCrewNotices: vi.fn() }));
 vi.mock("@/features/boarding/roll-call-alerts/store", () => ({
   sendStaleRollCallAlerts: vi.fn(),
 }));
-vi.mock("@/db/missing-diver-alerts", () => ({ sendMissingDiverAlerts: vi.fn() }));
+vi.mock("@/db/boarding/missing-diver-alerts", () => ({ sendMissingDiverAlerts: vi.fn() }));
 vi.mock("@/features/messages/desk-pings", () => ({ sendTrailingDeskPings: vi.fn() }));
 vi.mock("@/features/bookings/seat-sold-alerts", () => ({ sendSeatSoldAlerts: vi.fn() }));
-vi.mock("@/db/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
-vi.mock("@/db/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
+vi.mock("@/db/boarding/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
+vi.mock("@/db/money/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
 vi.mock("@/features/money/trip-credit", () => ({ grantBuddyCredits: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
@@ -40,27 +40,27 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
 }));
 
-const { expireGroupHolds } = await import("@/db/bookings");
+const { expireGroupHolds } = await import("@/db/bookings/bookings");
 const { getDb } = await import("@/db/client");
 const { bringDemoBoatsAtSeaHome } = await import("@/db/seed/boat-at-sea");
-const { cancelDeparturesBelowMinimum } = await import("@/db/trips");
+const { cancelDeparturesBelowMinimum } = await import("@/db/trips/trips");
 const { sendDueReminders } = await import("@/features/messages/reminders");
 const { sendDueCheckoutRecoveries } = await import("@/features/money/checkout-recovery/store");
-const { drainNotificationRetries } = await import("@/db/notifications");
+const { drainNotificationRetries } = await import("@/db/messages/notifications");
 const { sendDueServiceReminders } = await import("@/features/gear/work-order-follow-up/store");
-const { sendDueRecaps } = await import("@/features/after-the-dive/recap/store");
+const { sendDueRecaps } = await import("@/features/after-the-dive/recap/recap-send.store");
 const { sendDueHowItWentEmails } = await import("@/features/day/how-it-went/email");
-const { sendDueCrewNotices } = await import("@/db/crew-notices");
+const { sendDueCrewNotices } = await import("@/db/crew-and-boats/crew-notices");
 const { sendStaleRollCallAlerts } = await import("@/features/boarding/roll-call-alerts/store");
-const { sendMissingDiverAlerts } = await import("@/db/missing-diver-alerts");
+const { sendMissingDiverAlerts } = await import("@/db/boarding/missing-diver-alerts");
 const { sendTrailingDeskPings } = await import("@/features/messages/desk-pings");
 const { sendSeatSoldAlerts } = await import("@/features/bookings/seat-sold-alerts");
-const { settleOpenBoardingObservations } = await import("@/db/boarding-observations");
-const { sendDuePackageGifts } = await import("@/db/package-gifts");
+const { settleOpenBoardingObservations } = await import("@/db/boarding/boarding-observations");
+const { sendDuePackageGifts } = await import("@/db/money/package-gifts");
 const { grantBuddyCredits } = await import("@/features/money/trip-credit");
 const Sentry = await import("@sentry/nextjs");
-const { SHOP_TICK_CRONTAB } = await import("@/lib/cron-schedule");
-const { nowDate } = await import("@/lib/clock");
+const { SHOP_TICK_CRONTAB } = await import("@/lib/time/cron-schedule");
+const { nowDate } = await import("@/lib/time/clock");
 const { GET } = await import("./route");
 
 const secret = "cron-test-secret";

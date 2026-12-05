@@ -14,8 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DiveSiteLandmark } from "@/lib/dive-site-landmarks";
-import type { DiveSiteTemplateUndo } from "@/lib/dive-site-template-sync";
+import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
+import type { DiveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
 import { appNowTimestamp } from "./columns";
 import { type certificationLevel, type diveSpecialty, people, shops } from "./core";
 import { requirementColumns } from "./requirement";
@@ -37,7 +37,7 @@ export const diveSiteFitTone = pgEnum("dive_site_fit_tone", ["welcoming", "deman
  * When a site dives best, in the shop's own reading of its water: at the
  * turn, on the rising tide, on the falling one, or `any` — the default, and
  * the honest answer for a sheltered reef. Mirrors `TIDE_PREFERENCES` in
- * `src/lib/tides.ts`; the tide window informs and gates nothing (ADR
+ * `src/lib/sites/tides.ts`; the tide window informs and gates nothing (ADR
  * 20260907-noaa-tide-predictions).
  */
 export const diveSiteTidePreference = pgEnum("dive_site_tide_preference", [
@@ -91,7 +91,7 @@ export const diveSites = pgTable(
      * edit: the dive-site library and every site picker puts "Ángel" beside "Ana"
      * rather than after "Zoe", on PGlite and on a real server alike.
      * Deterministic, so the per-shop unique index stays byte equality.
-     * `src/db/name-collation.test.ts` proves it.
+     * `src/db/platform/name-collation.test.ts` proves it.
      */
     name: text("name").notNull(),
     /**
@@ -101,7 +101,7 @@ export const diveSites = pgTable(
      * "Molasses reef" to "Molasses Reef" must not 404 the link a diver shared
      * yesterday or the result a search engine already indexed. Same contract,
      * and the same grammar, as `trip_lenses.slug`
-     * (`src/lib/dive-site-slug.ts`).
+     * (`src/lib/sites/dive-site-slug.ts`).
      */
     slug: text("slug").notNull(),
     description: text("description"),
@@ -136,7 +136,7 @@ export const diveSites = pgTable(
      *
      * **It is about one pairing, not about the site.** Every writer that can
      * change `tide_station_id` clears it in the same statement
-     * (`src/db/dive-sites.ts`), so a shop that acknowledges Galveston and
+     * (`src/db/sites/dive-sites.ts`), so a shop that acknowledges Galveston and
      * later mistypes a different id gets the prompt back. It suppresses one
      * advisory sentence on one form and is read nowhere else — not by
      * readiness, not by admission, not by any tide prediction.
@@ -153,7 +153,7 @@ export const diveSites = pgTable(
     /** How demanding the site is; the briefing prints a translated label for it. */
     difficultyLevel: diveSiteDifficulty("difficulty_level"),
     /**
-     * **Whether a snorkeler gets anything out of this site** (issue #2214): a
+     * **Whether a snorkeler gets anything out of this site**: a
      * shallow reef garden yes, a 30 m wall in a current no. Null is "the shop
      * has not said", which is most sites and is never read as no. It only ever
      * raises a warning on a departure that opens snorkeler seats; it never
@@ -210,7 +210,7 @@ export const diveSites = pgTable(
     /**
      * Which fit reading the briefing shows above the facts table — "Welcoming
      * dive" or "Best with recent experience". Null means *derive it* from
-     * `difficulty_level`/`max_depth_meters`/`depth_range`/`current_note` (`siteFit`, src/lib/diver-planning.ts),
+     * `difficulty_level`/`max_depth_meters`/`depth_range`/`current_note` (`siteFit`, src/lib/sites/diver-planning.ts),
      * which is what every site did before this column existed and is still the
      * ordinary case.
      *
@@ -236,7 +236,7 @@ export const diveSites = pgTable(
     fieldGuideTipsHeading: text("field_guide_tips_heading"),
     /**
      * Named things the crew points at, each with the shop's own note on it —
-     * `{ name, kind, note }` (src/lib/dive-site-landmarks.ts). Plain strings
+     * `{ name, kind, note }` (src/lib/sites/dive-site-landmarks.ts). Plain strings
      * are still read (that is all this column held until landmarks carried
      * their own words, and what the CSV import posts), as a name with nothing
      * said about it.
@@ -254,7 +254,7 @@ export const diveSites = pgTable(
      * `forecast_longitude` at `route_zoom`, which is why the editor never lets
      * the map be panned: a route saved against a view the viewer cannot
      * reproduce is a line drawn over the wrong water. See
-     * `src/lib/dive-site-route.ts`.
+     * `src/lib/sites/dive-site-route.ts`.
      */
     routePoints: jsonb("route_points").$type<{ x: number; y: number }[]>().notNull().default([]),
     /** What the route is called on the briefing ("Reef garden loop"). */
@@ -274,7 +274,7 @@ export const diveSites = pgTable(
      * the field guide, the drawn route — so a second writer does not overwrite
      * one field, they revert every section to whatever it held when their tab
      * opened. Two tabs, no warning, and the first writer's afternoon gone with
-     * no record that it existed (issue #820).
+     * no record that it existed.
      *
      * The page carries this number back as a hidden field and the save compares
      * it. A mismatch is **refused, never merged**: resolution is a merge UI and
@@ -294,7 +294,7 @@ export const diveSites = pgTable(
      * **Every writer that rewrites this row's prose must bump it**, not only
      * the editor — a template pull that leaves the number alone hands the same
      * silent revert back to the editor's next save. See
-     * `src/db/editor-row-versions.postgres.test.ts`, which is where this is
+     * `src/db/sites/editor-row-versions.postgres.test.ts`, which is where this is
      * held to real Postgres rather than to PGlite.
      *
      * A save carrying no version at all is allowed: the migration runs inside
@@ -307,14 +307,14 @@ export const diveSites = pgTable(
      */
     rowVersion: integer("row_version").notNull().default(0),
     /**
-     * **What the shop wants to remember about running this site** (issue
-     * #1204) — the silted-up entry, the mooring ball somebody moved, the
+     * **What the shop wants to remember about running this site** — the silted-up entry, the
+     * mooring ball somebody moved, the
      * ranger who wants a call first.
      *
      * Staff-only, and the one column on this row that is: every other piece of
      * prose here is written for a diver to read. It is deliberately absent
      * from `getTripDiveSitesPeek`'s projection and from every reader under
-     * `src/app/s/**`, which `src/db/dive-sites.test.ts` asserts on the
+     * `src/app/s/**`, which `src/db/sites/dive-sites.test.ts` asserts on the
      * returned keys rather than trusting a reviewer to notice.
      *
      * Stamped with who noted it and when. The stamp only moves when the words
@@ -327,7 +327,7 @@ export const diveSites = pgTable(
     planningNoteAt: timestamp("planning_note_at", { withTimezone: true }),
     planningNoteByPersonId: uuid("planning_note_by_person_id").references(() => people.id),
     /**
-     * **A site closed for a while** (loop 5, row 5; glossary "Site closure"):
+     * **A site closed for a while** (glossary "Site closure"):
      * a shop-local calendar window, both ends inclusive, and the shop's one-line
      * reason ("Mooring buoys out"). While it covers the shop's today the public
      * site page is gone and no public page links to it; the board warns about a
@@ -387,7 +387,7 @@ export const diveSites = pgTable(
     // Backs the command-palette leading-wildcard ILIKE search (src/features/platform/search.ts, CR-018).
     index("dive_sites_name_trgm_idx").using("gin", sql`${table.name} gin_trgm_ops`),
     // The site library's own search box matches a place as well as a name
-    // ("Key Largo") — `listDiveSitesPage` in src/db/dive-sites.ts ors the two,
+    // ("Key Largo") — `listDiveSitesPage` in src/db/sites/dive-sites.ts ors the two,
     // and only the name half was indexed (DATA-L6).
     index("dive_sites_location_trgm_idx").using("gin", sql`${table.locationName} gin_trgm_ops`),
   ],
@@ -467,7 +467,7 @@ export const globalDiveSiteVersions = pgTable(
 /**
  * Which species a dive site's field guide shows, and in what order — the site's
  * own selection from DiveDay's catalog, chosen on the dive-site form
- * (`src/lib/dive-site-field-guide.ts`).
+ * (`src/lib/sites/dive-site-field-guide.ts`).
  *
  * A row is a slug and a position. Every word a person reads off it comes from
  * `marineLife.*` in *their* language, resolved at render by

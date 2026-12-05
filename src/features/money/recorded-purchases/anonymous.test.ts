@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { count, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
-import { countShopOrders, getOrder, listShopOrders, pagedOrdersByDay } from "@/db/orders";
+import { countShopOrders, getOrder, listShopOrders, pagedOrdersByDay } from "@/db/money/orders";
 import {
   bookings,
   collectionEntries,

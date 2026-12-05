@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, max, ne } from "drizzle-orm";
+import { listDepartureRollCallByTrip, readAfterDiveRollCallByTrip } from "@/db/boarding/manifests";
+import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
+import { newestMarkFirst, oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo-account-guard";
-import { listDepartureRollCallByTrip, readAfterDiveRollCallByTrip } from "@/db/manifests";
-import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
-import { newestMarkFirst, oldestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/roll-call-subject";
+import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import {
   bookings,
   diveSites,
@@ -17,8 +17,8 @@ import {
   trips,
 } from "@/db/schema";
 import { AT_SEA_DUSK_TITLE, DEMO_SHOP_TIMEZONE, demoFinishedDuskDeparture } from "@/db/seed";
-import { meetingWindowsByTrip, rollCallDayIndex } from "@/db/trip-meeting-windows";
-import { listShopDayDepartures, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { meetingWindowsByTrip, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { listShopDayDepartures, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import {
   listCrewRecapPhotosForTrips,
   listRecapPhotosForTrips,
@@ -28,12 +28,16 @@ import { seatSailed } from "@/features/bookings/seat-sailed";
 import { settleWithLimit } from "@/features/platform/settle-with-limit";
 import { getTripPrep, type TripPrepShop } from "@/features/trips/trip-prep";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { DayLoadOut } from "@/lib/closeout-kinds";
-import { type CrewRollCallSubject, isRecordedAshore } from "@/lib/manifests";
-import { carryForwardNotBoarded, compareMarkOrder, rollCallCheckpoints } from "@/lib/roll-call";
-import { shopDayBounds, shopDaysBounds } from "@/lib/zoned";
+import { type CrewRollCallSubject, isRecordedAshore } from "@/lib/boarding/manifests";
+import {
+  carryForwardNotBoarded,
+  compareMarkOrder,
+  rollCallCheckpoints,
+} from "@/lib/boarding/roll-call";
+import type { DayLoadOut } from "@/lib/day/closeout-kinds";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds, shopDaysBounds } from "@/lib/time/zoned";
 import {
   assembleDayCloseout,
   assembleEveningClose,
@@ -61,7 +65,7 @@ import { closeoutRoleOverlap } from "./closeout-role-overlap";
  *
  * Carry-forward is the reason this is a function rather than a lookup: a crew
  * member marked ashore at the dock with nothing after it is *accounted for* at
- * every later checkpoint (`carryForwardNotBoarded`, src/lib/roll-call.ts), and
+ * every later checkpoint (`carryForwardNotBoarded`, src/lib/boarding/roll-call.ts), and
  * reading only the last checkpoint's own row would call them awaiting and hold
  * the evening open over somebody who never left the dock. The same walk the
  * manifest makes, on the same function.
@@ -82,7 +86,7 @@ function crewSubjectsAtClose(
 }
 
 /**
- * One shop day's departures — today's, or a past day's (issue #2662) —
+ * One shop day's departures — today's, or a past day's —
  * backwards-looking on purpose, like `listRollCallGaps`: the boats this
  * surface reconciles have mostly already fallen out of every forward-looking
  * reader.
@@ -137,7 +141,7 @@ async function dayTrips(
     meetingWindows,
   ] = await Promise.all([
     // **Two counts off one roster, because the evening and the shelf ask
-    // different questions** (issue #1689). `booked` is the seats this
+    // different questions**. `booked` is the seats this
     // departure sold — what the open-seats debrief subtracts from capacity, since
     // a released seat never came back to the shelf. `sailed` is the divers the
     // day actually carried, and the homecoming line counted a diver left
@@ -167,7 +171,7 @@ async function dayTrips(
     // supersession every reader of that trail applies (newest event per
     // booking wins, a newest `cleared` drops out) and the cancelled-booking
     // guard, and a second copy of those rules beside the head count is the
-    // drift `src/db/manifests/` keeps warning about.
+    // drift `src/db/boarding/manifests/` keeps warning about.
     //
     // Pinned to `departure` is the whole of why this is safe: `not_boarded`
     // there means "never left the dock", and the same word at an after-dive
@@ -175,7 +179,7 @@ async function dayTrips(
     listDepartureRollCallByTrip(db, shopId, tripIds),
     // The other half of the crew's evidence: a seat spoken for at sea. Read
     // beside the dock rather than instead of it, because the two words mean
-    // opposite things at the two checkpoints ({@link seatSailed}, issue #1704).
+    // opposite things at the two checkpoints ({@link seatSailed}).
     readAfterDiveRollCallByTrip(db, shopId, tripIds),
     listRecapPhotosForTrips(
       db,
@@ -212,7 +216,7 @@ async function dayTrips(
           ),
         ),
       ),
-    // **The assigned crew** (issue #1346). Tenancy through `trips`:
+    // **The assigned crew**. Tenancy through `trips`:
     // `trip_assignments` carries no `shop_id` of its own (CR-007), so a trip id
     // alone must never reach a roster.
     db
@@ -300,7 +304,7 @@ async function dayTrips(
     latestTripStagesByTrip(db, shopId, tripIds),
     meetingWindowsByTrip(db, rows),
   ]);
-  // **The roster, and the subset of it the boat carried** (issue #1689). One
+  // **The roster, and the subset of it the boat carried**. One
   // walk, one rule per seat, so the two numbers can never be derived by
   // different readings of the same rows.
   const countsAsSailed = closeoutSailedReader(dockResults, afterDiveReads);
@@ -464,12 +468,12 @@ export async function getDayCloseout(
   timeZone: string,
   now: Date = nowDate(),
   /**
-   * The shop whose tomorrow to add up once every boat today has settled
-   * (fifth-loop ideas, item 2). Absent, tomorrow is never read.
+   * The shop whose tomorrow to add up once every boat today has settled.
+   * Absent, tomorrow is never read.
    */
   loadOutShop?: TripPrepShop,
   /**
-   * **A past shop day instead of today** (issue #2662), `YYYY-MM-DD` in the
+   * **A past shop day instead of today**, `YYYY-MM-DD` in the
    * shop's zone: how that day's boats closed, read now. Never a load-out: a
    * past day has no tomorrow to fill tanks for.
    */
@@ -548,7 +552,7 @@ async function demoDuskCarryover(
 }
 
 /**
- * **A past day, closed as it stands now** (issue #2662). The same assembly as
+ * **A past day, closed as it stands now**. The same assembly as
  * today's, over that day's departures, and the same head-count reader: every
  * roll-call mark ever written on those boats, so a count corrected on Monday
  * reads corrected on Saturday's page.
@@ -600,21 +604,21 @@ async function pastDayCloseout(
  * the count closed: these rows are append-only and a count is closed by its
  * last mark. A mark on an earlier checkpoint (a dock mis-tap corrected from the
  * shop at 4:10) and a `cleared` retraction anywhere close nothing, so neither
- * moves the time or the name (#2536). So this asks for the newest such mark per
+ * moves the time or the name. So this asks for the newest such mark per
  * trip and nothing else — it decides no state,
  * raises no gap and disagrees with nobody. Whether a count is closed at all
  * stays `listRollCallGaps`'s answer alone (an absent gap), which is why this
  * can be a plain read.
  *
- * **Both halves of the count, once both are closed** (issue #2331): the
+ * **Both halves of the count, once both are closed**: the
  * newest diver mark and the newest crew mark per trip, and the later of the two
  * supplies the time *and* the name. Reading diver marks alone named whoever
  * made the last diver mark when a crew member's own back-aboard mark closed the
  * count. But a trip whose crew are not all accounted for (`crewClosed` false)
  * keeps the diver-only sentence, "8 of 8 back by {time}", and a crew mark is
  * no part of that claim: the divers were back when the last diver was, so the
- * diver half alone answers both the time and the name there (dive-domain review
- * of #2331). A trip with no roll call at all is simply absent from the map,
+ * diver half alone answers both the time and the name there. A trip with no roll call at all is
+ * simply absent from the map,
  * and the station drops the clause rather than guessing at one.
  *
  * Each half is ordered by the trio every roll-call read in this repo orders by
@@ -781,8 +785,8 @@ export async function shopHasSailedBefore(
 const LOAD_OUTS_IN_FLIGHT = 3;
 
 /**
- * **One shop day's tanks and rental pieces, added together** (fifth-loop
- * ideas, item 2): every scheduled departure of the day `at` falls in, each
+ * **One shop day's tanks and rental pieces, added together**: every scheduled departure of the day
+ * `at` falls in, each
  * read through its own Gear tab's reader (`getTripPrep`), so the evening's
  * sum and each boat's tiles cannot disagree. Null for a day with no departure.
  *
@@ -811,7 +815,7 @@ export async function readDayLoadOut(
 }
 
 /**
- * **A past day, read later** (issue #2757): the day's closeout as the evening
+ * **A past day, read later**: the day's closeout as the evening
  * left it, its stations, who closed each head count, whether this staffer may
  * open a departure's log, and who was never marked back after a dive. Both
  * per-trip readers answer an empty map for no trips, so an empty day reads

@@ -8,7 +8,7 @@ import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_DESTINATIONS,
   type StaffDestinationId,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import { DiveDayIcon } from "./DiveDayIcon";
 import { StaffDestinationIcon } from "./StaffDestinationIcon";
 

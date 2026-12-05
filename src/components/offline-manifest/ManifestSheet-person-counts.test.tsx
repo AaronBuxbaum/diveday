@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { OfflineManifestSheet } from "./ManifestSheet";
 import { controls, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
 afterEach(cleanup);

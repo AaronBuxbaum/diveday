@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VECTOR_LABEL_HOSTS } from "@/lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { VECTOR_LABEL_HOSTS } from "@/lib/sites/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 import {
   CSP_REPORT_PATH,
   enforcedPolicy,
@@ -121,7 +121,7 @@ describe("the policy", () => {
     expect(withKey).toEqual(expect.arrayContaining([...VECTOR_LABEL_HOSTS]));
     const withoutKey = directives(enforcedPolicy(base)).get("connect-src") ?? [];
     for (const host of VECTOR_LABEL_HOSTS) expect(withoutKey).not.toContain(host);
-    // The style's sprites (Aaron, 2026-10-23).
+    // The style's sprites.
     expect(withKey).toContain("https://cdn.arcgis.com");
   });
 
@@ -233,14 +233,14 @@ describe("the policy", () => {
     // Media image hosts: AWS S3 and CloudFront. The regional bucket form is a
     // function of `mediaRegion` rather than a second wildcard — this assertion
     // pinned `https://*.s3.*.amazonaws.com` until 2026-09-02, which is a source
-    // expression every browser drops (issue #1263).
+    // expression every browser drops.
     expect(imgSrc).toContain("https://*.s3.amazonaws.com");
     expect(imgSrc).toContain("https://*.cloudfront.net");
-    // The route maps' reachability read (UX review 2026-10-10, item 20).
+    // The route maps' reachability read.
     expect(MAP_REACHABILITY_PROBES.map((probe) => new URL(probe).origin)).toEqual([
       "https://server.arcgisonline.com",
     ]);
-    // The shared basemap's tiles (src/lib/basemap.ts).
+    // The shared basemap's tiles (src/lib/sites/basemap.ts).
     expect(imgSrc).toContain("https://server.arcgisonline.com");
     expect(imgSrc).not.toContain("https://*.basemaps.cartocdn.com");
     expect(imgSrc).not.toContain("https://*.tile.openstreetmap.org");
@@ -261,7 +261,7 @@ describe("the policy", () => {
  * until 2026-09-02, so every regional bucket URL — the shape
  * `managedStorageOrigins` produces whenever `MEDIA_AWS_REGION` is set — was
  * admitted by nothing, while the legacy global-endpoint form kept matching the
- * neighbouring entry and hid it (issue #1263). `rumConnectHosts` had the rule
+ * neighbouring entry and hid it. `rumConnectHosts` had the rule
  * written down two hundred lines below the entry that broke it, which is
  * exactly why this is now a test rather than a comment.
  */

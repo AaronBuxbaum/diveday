@@ -2,11 +2,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { people, processorErasureObligations, shopStripeAccounts, shops } from "@/db/schema/index";
-import { upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { listUnfinished } from "@/db/unfinished";
-import { setLogSink } from "@/lib/log";
-import type { CustomerProvider, DeleteCustomerResult } from "@/lib/payments/customers";
+import type { CustomerProvider, DeleteCustomerResult } from "@/lib/money/payments/customers";
+import { setLogSink } from "@/lib/platform/log";
 import { fileScopedShopContext } from "@/test/db";
 import {
   attemptProcessorErasure,
@@ -442,7 +442,7 @@ describe("attempting the Stripe customer delete", () => {
     expect(await rowById(db, obligation.id)).toMatchObject({ status: "owed", attempts: 0 });
   });
 
-  // A tip's or a booking checkout's Checkout Session (issue #1621). Stripe can
+  // A tip's or a booking checkout's Checkout Session. Stripe can
   // expire a session but exposes no delete, and expiring rewrites neither
   // `customer_email` nor `customer_details` — so a call here could only be a
   // call that cannot do the job.

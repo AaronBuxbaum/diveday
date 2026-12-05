@@ -1,11 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { consumeAccountToken } from "@/db/account-tokens";
+import { consumeAccountToken } from "@/db/accounts/account-tokens";
+import { markEmailVerified } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { markEmailVerified } from "@/db/user-accounts";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /**
  * The one mutating step: atomically claims the token and marks the account

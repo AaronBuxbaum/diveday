@@ -1,15 +1,15 @@
 "use server";
 
 import { headers } from "next/headers";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/authz";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,
   recordMedicalAlertTrailLine,
-} from "@/db/medical-alerts";
+} from "@/db/safety/medical-alerts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export type ShowSeatMedicalAlertResult =
   | { ok: true; text: string }
@@ -17,8 +17,8 @@ export type ShowSeatMedicalAlertResult =
   | { ok: false; reason?: "not_yet" | "closed" };
 
 /**
- * **Opening a diver's medical alert on the manifest or roll call** (issue
- * #2960). The chip on the row says one exists to every staffer; the words
+ * **Opening a diver's medical alert on the manifest or roll call**. The chip on the row says one
+ * exists to every staffer; the words
  * leave the server only here, for the owner, a manager, or a staffer on this
  * departure's crew right now (`canPersonReadMedicalAlertOnTrip`, re-read on
  * every tap), and only for a seat booked on this departure.
@@ -55,7 +55,7 @@ export async function showSeatMedicalAlertAction(
 }
 
 /**
- * **"Emergency: show the alert"**, confirmed (issue #2990, H-20261023-medical-alert-for-the amendment of
+ * **"Emergency: show the alert"**, confirmed (H-20261023-medical-alert-for-the amendment of
  * 2026-10-24). Offered in the reveal sheet to a staffer the crew rule refuses,
  * while the trip's days have not ended; this re-checks everything on the
  * server (`emergencyReadMedicalAlert`): an active staffer of this shop, the

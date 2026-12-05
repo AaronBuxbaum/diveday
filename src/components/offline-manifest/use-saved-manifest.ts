@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   acknowledgeDiscardedOfflineRecords,
   type DiscardedOfflineRecord,
@@ -19,14 +19,14 @@ import {
   loadOfflineManifest,
   readDiscardedOfflineRecords,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineChecklistEvent, OfflineRollCallEvent } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineChecklistEvent, OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import {
   type OfflineManifestEnvelope,
   offlineArrivalEvents,
   pendingOfflineEventCount,
   rejectedOfflineEventCount,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { offlineReviewControls, useCopyCaveat, useFreshnessTick } from "./review-controls";
 import { savedCopyReducer } from "./saved-copy";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
@@ -510,7 +510,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   //    branch is chosen by an ordinary client render instead of by error
   //    recovery.
   const [storeRead, setStoreRead] = useState(false);
-  // True when that read threw (#2637): a copy may exist and simply failed to
+  // True when that read threw: a copy may exist and simply failed to
   // open, which the screen must never word as "nothing saved".
   const [storeReadFailed, setStoreReadFailed] = useState(false);
   /**
@@ -774,7 +774,6 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
       setList(saved);
       // Nothing saved says nothing here: the empty page's heading already
       // says it, and the status line under it repeated it word for word
-      // (UX review 2026-10-10, item 33).
       setMessage(initialMessageForList(saved));
     };
 

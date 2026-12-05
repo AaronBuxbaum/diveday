@@ -4,8 +4,8 @@ import { useState } from "react";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { DateField, Field } from "@/components/ui/form";
 import type { ExecutedDive } from "@/db/schema";
-import { shiftCalendarDate } from "@/lib/calendar-date";
-import { utcToWallTime } from "@/lib/zoned";
+import { shiftCalendarDate } from "@/lib/time/calendar-date";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { INLINE_SUMMARY } from "../../_components/trip-ink";
 import type { ExecutedDiveLabels } from "./ExecutedDiveLog";
 

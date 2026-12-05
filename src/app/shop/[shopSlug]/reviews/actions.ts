@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonReadPrivateRecapPulse, canPersonReplyToReviews } from "@/db/authz";
+import { canPersonReadPrivateRecapPulse, canPersonReplyToReviews } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { ruleCrewThanks } from "@/features/after-the-dive/crew-thanks";
@@ -18,11 +18,11 @@ import {
 } from "@/features/after-the-dive/reviews";
 import { parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { publicReviewsPath, publicSchedulePath } from "@/lib/public-routes";
-import { CREW_THANKS_RULINGS } from "@/lib/reviews";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { isUuid } from "@/lib/uuid";
+import { CREW_THANKS_RULINGS } from "@/lib/after-the-dive/reviews";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { isUuid } from "@/lib/platform/uuid";
+import { publicReviewsPath, publicSchedulePath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
 
 /* -------------------------------------------------------------------------- *
  * The moderation queue's mutations, answered **in place**.
@@ -45,7 +45,7 @@ import { isUuid } from "@/lib/uuid";
 
 /**
  * One review's controls, as posted. Every field but the id is optional, and a
- * reason or note the form did not send reads as absent (issue #2233).
+ * reason or note the form did not send reads as absent.
  */
 const reviewRowForm = z.object({
   reviewId: z.string().default(""),
@@ -114,7 +114,7 @@ export async function reviewRowAction(
   const session = await requireStaffSession();
   // `shopPath`, not a template: the slug rides in on the session but is still
   // an ordinary string being spliced into a path, and every segment it builds
-  // is escaped (src/lib/staff-notices.ts).
+  // is escaped (src/lib/platform/staff-notices.ts).
   const reviews = shopPath(session.user.shopSlug, "reviews");
   const parsed = parseForm(reviewRowForm, formData);
   if (!parsed.ok) return { ok: false, reviewId: "", reason: "error" };
@@ -132,7 +132,7 @@ export async function reviewRowAction(
 
   if (form.intent === "crew-thanks") {
     // Pass the thanks a diver left a crew member on to them, or keep it back
-    // (loop 5, row 6; issue #4261). Nothing reaches the crew until passed.
+    //. Nothing reaches the crew until passed.
     // Owner or manager only, matching who may reply to reviews and read the thanks.
     if (
       !(await canPersonReplyToReviews(await getDb(), session.user.shopId, session.user.personId))
@@ -232,7 +232,7 @@ export async function publishReviewsAction(
 }
 
 /**
- * **A staffer says one private pulse is dealt with** (D40, issue #1200).
+ * **A staffer says one private pulse is dealt with**.
  *
  * The one act on this page that still redirects, and deliberately. Every other
  * control here settles in place because it moves a row between three long
@@ -245,11 +245,11 @@ export async function publishReviewsAction(
  * Shop comes from the session and is re-checked inside `markRecapPulseAddressed`,
  * so a form replayed against another shop's pulse id changes nothing (CR-007).
  *
- * **Owner/manager only** (issue #1410). A pulse is private diver-authored
+ * **Owner/manager only**. A pulse is private diver-authored
  * content; acting on one is part of reading it, so it takes the same gate the
  * panel does — `canReadPrivateRecapPulse`, whose own doc says why it is the
  * pulse's predicate and not the reports gate this used to borrow
- * (src/lib/authz.ts).
+ * (src/lib/accounts/authz.ts).
  *
  * Checked here and not only on the page: a hidden control is not a gate, and a
  * hand-made POST reaches this action all the same (ADR-0006).
@@ -273,7 +273,7 @@ export async function markPulseAddressedAction(formData: FormData) {
     session.user.personId,
   );
   // `noticeUrl`, never a hand-built string: it escapes the value and normalises
-  // the code to kebab (src/lib/staff-notices.ts).
+  // the code to kebab (src/lib/platform/staff-notices.ts).
   if (!marked) redirect(noticeUrl(reviews, "error"));
   revalidateAndRedirect(reviews, noticeUrl(reviews, "pulse-addressed"));
 }

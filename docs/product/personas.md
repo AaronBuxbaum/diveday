@@ -190,9 +190,9 @@ explicitly.
 On a competitor today; burned by lock-in before; evaluates on a laptop at night, off-season.
 
 **Hold the line on:** the competitor/switching-guide list is generated from
-`src/lib/migration-guides.ts`, never hand-copied, so a new guide can't be silently omitted; claims
+`src/lib/public-site/migration-guides.ts`, never hand-copied, so a new guide can't be silently omitted; claims
 made in the pricing FAQ and the switching guides never contradict each other or the actual import
-behavior in `src/lib/import.ts`; "trial" language states plainly what it means today, never
+behavior in `src/lib/records/import/`; "trial" language states plainly what it means today, never
 implying a mechanism that doesn't exist; a new real shop's first Today view is a guided checklist,
 never an empty work queue.
 

@@ -1,16 +1,17 @@
 import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
-import {
-  markCheckoutExpiredBySessionId,
-  markCheckoutPaidBySessionId,
-  recordCheckoutStripeCustomer,
-} from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
   issuePersonCourtesyEmailUnsubscribeToken,
-} from "@/db/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+} from "@/db/messages/courtesy-email";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import {
+  markCheckoutExpiredBySessionId,
+  markCheckoutPaidBySessionId,
+  recordCheckoutStripeCustomer,
+} from "@/db/money/checkouts";
+import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,19 +20,17 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
-import { liveTrip, seatHeld } from "@/db/trips";
+import { liveTrip, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
-
-import { HOUR_MS, nowDate } from "@/lib/clock";
 import {
   type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
-import { type CheckoutProvider, sessionIsSettled } from "@/lib/payments/checkout";
-import { DEFAULT_SEND_WINDOW } from "@/lib/send-window";
+} from "@/lib/messages/notifications/index";
+import { DEFAULT_SEND_WINDOW } from "@/lib/messages/send-window";
+import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
 
 /** One cron tick's worth of work — keeps a growing backlog from starving the other jobs on the same daily run. */
@@ -162,7 +161,7 @@ export async function sendDueCheckoutRecoveries(
       and(
         eq(bookingCheckouts.status, "pending"),
         // A seat's abandoned checkout, never a tip the diver chose not to
-        // finish: nobody is chased for a tip (issue #2718).
+        // finish: nobody is chased for a tip.
         fareCheckout(),
         isNull(bookingCheckouts.abandonedRecoverySentAt),
         lte(bookingCheckouts.createdAt, staleBefore),
@@ -272,7 +271,7 @@ export async function sendDueCheckoutRecoveries(
     }
 
     // A commercial nudge waits for the shop's waking hours like every other
-    // automated send (`src/lib/send-window.ts`). Before the Stripe lookup, so a
+    // automated send (`src/lib/messages/send-window.ts`). Before the Stripe lookup, so a
     // shop asleep costs no API calls; this scan runs on the hourly shop tick.
     if (!shopClock(shop, now).maySend("checkout_recovery")) {
       summary.deferred += 1;
@@ -297,7 +296,7 @@ export async function sendDueCheckoutRecoveries(
     // The third path that ever reads a session back from Stripe, so the third
     // that has to record the Customer it reports — a scan that reconciles a
     // checkout no webhook closed is otherwise the one place the id is seen and
-    // dropped (issue #1621).
+    // dropped.
     if (lookup.session.stripeCustomerId) {
       await recordCheckoutStripeCustomer(db, {
         stripeSessionId: checkout.stripeSessionId,

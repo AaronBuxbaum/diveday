@@ -1,9 +1,9 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { dockCallAt } from "@/lib/dock-call";
-import { formatTimeTz } from "@/lib/format";
-import { meetingPointOf } from "@/lib/meeting-point";
-import type { ShopAddressParts } from "@/lib/shop-address";
-import { trimmedOrNull } from "@/lib/text";
+import { dockCallAt } from "@/lib/boarding/dock-call";
+import { trimmedOrNull } from "@/lib/platform/text";
+import type { ShopAddressParts } from "@/lib/shop-setup/shop-address";
+import { formatTimeTz } from "@/lib/time/format";
+import { meetingPointOf } from "@/lib/trips/meeting-point";
 
 export type ArrivalCardShop = {
   name: string;
@@ -67,7 +67,7 @@ export function arrivalCardShopOf(shop: {
 /** The arrival projection shared by the booked Ready view and saved card. */
 export function arrivalCardFacts(shop: ArrivalCardShop, trip: ArrivalCardTrip) {
   // One reading of "where to go", shared with the mail and the printed pass
-  // (`src/lib/meeting-point.ts`), so the page and what the diver carries agree.
+  // (`src/lib/trips/meeting-point.ts`), so the page and what the diver carries agree.
   const point = meetingPointOf({
     shopName: shop.name,
     shopAddress: shop.address,

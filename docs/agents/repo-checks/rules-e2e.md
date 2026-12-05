@@ -7,7 +7,7 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   bare form ([docs/agents/verifying.md](../verifying.md)).
 - **Every worker owns a server and a database**, and `/api/test/reset` restores the shared
   `blue-mantis` fixture's **schedule** before each test — but not the shop's **configuration**
-  (the `RESET_KEEPS` list in `src/db/delete-path-coverage.test.ts`). **A test that writes shop-wide
+  (the `RESET_KEEPS` list in `src/db/people/delete-path-coverage.test.ts`). **A test that writes shop-wide
   settings takes a shop of its own**: the lazy `privateShop` fixture in `e2e/fixtures.ts` (ADR
   20260815-per-test-private-shops). Never a `finally` that puts the setting back — nothing enforces
   it and it does not survive the failure it is there for. Each invocation derives a per-worktree

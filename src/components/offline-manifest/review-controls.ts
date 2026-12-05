@@ -1,5 +1,8 @@
 import { type Dispatch, type MutableRefObject, useEffect, useMemo, useState } from "react";
-import { type OfflineManifestEnvelope, offlineFallbackReason } from "@/lib/offline-manifests";
+import {
+  type OfflineManifestEnvelope,
+  offlineFallbackReason,
+} from "@/lib/boarding/offline-manifests";
 import type { CopyCaveat } from "./controls";
 import type { SavedCopyAction } from "./saved-copy";
 import { useDeviceOnline } from "./use-device-online";

@@ -17,11 +17,11 @@ export type MissingReportAction = (
 
 /**
  * **"Start a missing diver report"** in a person sheet whose row is marked not
- * back aboard (safety sheet 2026-10-15, item 2): a diver's seat or a crew
+ * back aboard: a diver's seat or a crew
  * member, posted as the hidden field the action parses.
  *
- * Three things the plain form it replaces did not do (domain review
- * 2026-10-16): every refusal is a sentence under the button rather than the
+ * Three things the plain form it replaces did not do: every refusal is a sentence under the button
+ * rather than the
  * manifest swapped for an error page; a press made under a palm or spray does
  * not submit (`roll-call-touch-guard`, the same rule as every roll-call
  * control on this page); and the report it opens carries the way back to this
@@ -46,10 +46,10 @@ export function MissingReportButton({
   label: string;
   pendingLabel: string;
   ariaLabel: string;
-  /** `danger` for "Missing diver, alert owners now", the louder of the two (issue #2694). */
+  /** `danger` for "Missing diver, alert owners now", the louder of the two. */
   variant?: "secondary" | "danger";
   /**
-   * For the owners' alert (review 2026-10-17): the line shown while this
+   * For the owners' alert: the line shown while this
    * device has no signal, and the sentence for a request that never reached
    * the server, so a dead connection reads as "call them", never as silence.
    */

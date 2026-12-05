@@ -1,4 +1,4 @@
-import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/search-results";
+import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/platform/search-results";
 
 export type {
   CourseHit,
@@ -8,12 +8,12 @@ export type {
   OrderHit,
   SearchResults,
   TripHit,
-} from "@/lib/search-results";
+} from "@/lib/platform/search-results";
 
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { gearUnitSearchMatch } from "@/db/gear";
-import { personNameMatch, personSearchMatch } from "@/db/person-search";
+import { gearUnitSearchMatch } from "@/db/gear/gear";
+import { personNameMatch, personSearchMatch } from "@/db/people/person-search";
 import type { GearItemStatus } from "@/db/schema";
 import {
   courses,
@@ -24,13 +24,13 @@ import {
   trips,
   workOrders,
 } from "@/db/schema/index";
-import { tripPrimarySiteId } from "@/db/trip-primary-site";
-import { liveTrip } from "@/db/trips";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
+import { liveTrip } from "@/db/trips/trips";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/format";
-import { containsPattern } from "@/lib/like-pattern";
-import type { RecentRef } from "@/lib/recent-refs";
+import { containsPattern } from "@/lib/platform/like-pattern";
+import type { RecentRef } from "@/lib/platform/recent-refs";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
 const PER_GROUP = 8;
 /** One character matches everything; wait for a real query. */
@@ -39,7 +39,7 @@ const MIN_QUERY = 2;
 /**
  * Every group, empty. Exported because the route hands it back for a session
  * whose shop no longer resolves, and a second hand-written copy there silently
- * lost a group the day one was added (issue #719).
+ * lost a group the day one was added.
  */
 export const EMPTY_RESULTS: SearchResults = {
   divers: [],
@@ -79,7 +79,7 @@ export async function searchShop(
   // default nearly everywhere else `trips` is read, because those surfaces page
   // a stream forward from now — but `trips` is forward-looking, so in a *search*
   // that idiom spends all eight slots on the furthest-future matches and
-  // truncates today's boat out of the results entirely (issue #772). A staffer
+  // truncates today's boat out of the results entirely. A staffer
   // typing a trip name wants the boat they are working on now, and is as likely
   // to want yesterday's manifest as next week's departure, so the sort key is
   // distance from `now` and past departures stay eligible. It has to be the
@@ -105,7 +105,7 @@ export async function searchShop(
             eq(people.shopId, shopId),
             isNull(people.deletedAt),
             // Name, email and phone through the one shared predicate
-            // (`src/db/person-search.ts`), which is where the digits-to-digits
+            // (`src/db/people/person-search.ts`), which is where the digits-to-digits
             // phone comparison and its index coupling are argued.
             personSearchMatch(query),
           ),

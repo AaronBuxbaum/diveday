@@ -154,8 +154,8 @@ describe("SiteFormShell", () => {
   });
 
   /**
-   * A refusal about a section closed behind its disclosure opens it (visual
-   * review 2026-10-24, A11): the coordinates to fix are not left behind a
+   * A refusal about a section closed behind its disclosure opens it: the coordinates to fix are not
+   * left behind a
    * shut summary beside the sentence that names them.
    */
   it("opens the closed section a refusal is about", async () => {

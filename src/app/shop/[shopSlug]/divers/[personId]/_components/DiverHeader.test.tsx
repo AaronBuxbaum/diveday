@@ -52,11 +52,11 @@ function renderHeader({
 }
 
 /**
- * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/person-phone.ts),
+ * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/people/person-phone.ts),
  * so this line read `+13055550142` — right, and eleven digits in a row for the
  * staffer reading it aloud while the diver stands at the counter. The grouping
  * is display only: the `tel:` the same anchor carries is still the stored value,
- * which is what a tap dials (#1712).
+ * which is what a tap dials.
  */
 describe("the diver's phone number", () => {
   it("groups the stored number and still dials the stored one", () => {
@@ -131,7 +131,7 @@ describe("DiverHeader actions", () => {
   });
 });
 
-/** "Package: 7 of 10 dives left" (fourth UX review, item 20). */
+/** "Package: 7 of 10 dives left". */
 describe("the package line", () => {
   it("says how many of the package's dives are left", () => {
     const { getByText } = render(
@@ -153,7 +153,7 @@ describe("the package line", () => {
 });
 
 /**
- * **Who this person is to the shop, in one line** (fifth-loop ideas, item 36).
+ * **Who this person is to the shop, in one line**.
  * Each fact stands alone and says nothing when there is nothing to say.
  */
 describe("the standing line", () => {

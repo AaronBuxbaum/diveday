@@ -1,15 +1,15 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { listUnaccountedForByTrip } from "@/db/manifests";
 import { boats, shops, trips } from "@/db/schema";
-import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windows";
-import { liveTrip } from "@/db/trips";
+import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
+import { liveTrip } from "@/db/trips/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
-import { isStaff } from "@/lib/authz";
-import { AT_SEA_STAGES, boatStageOf } from "@/lib/trip-phase";
-import { shopDayBounds } from "@/lib/zoned";
+import { isStaff } from "@/lib/accounts/authz";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { AT_SEA_STAGES, boatStageOf } from "@/lib/trips/trip-phase";
 import { pickBoatDeparture } from "./rules";
 
 /** What a tapped tag leads to, for one signed-in person. */

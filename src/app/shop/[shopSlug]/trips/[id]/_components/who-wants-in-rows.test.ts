@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { DateInterestInReach } from "@/db/interest-dates";
-import type { AnytimeRecipient } from "@/db/interests";
-import type { CertificationSummary } from "@/db/self-declared-cards";
+import type { DateInterestInReach } from "@/db/bookings/interest-dates";
+import type { AnytimeRecipient } from "@/db/bookings/interests";
+import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel, CertRequirementSource } from "@/lib/readiness";
+import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
 import type { Waitlist } from "./types";
 import {
   anytimeInterestRows,
@@ -249,7 +249,7 @@ function anytime(recipients: AnytimeRecipient[], bar: CertRequirementSource | nu
 
 describe("anytimeInterestRows", () => {
   // The group's heading ("Around these dates") says why they are listed; the
-  // window is not repeated on every row (Filling redesign, 2026-11-24).
+  // window is not repeated on every row (Filling redesign).
   it("does not repeat the window on the row, whatever it is", () => {
     const [row] = anytime([recipient("a", "Fay Ng", openWater)], null).shown;
     expect(row?.facts).toBe("");

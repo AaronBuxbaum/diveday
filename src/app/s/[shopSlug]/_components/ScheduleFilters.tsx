@@ -103,7 +103,7 @@ export function ScheduleFilters({
   /**
    * The level the reader has stated, or null for unsaid. A **stated
    * preference**, never a gate: it dims and counts, and nothing downstream of it
-   * touches admission or readiness (issue #696).
+   * touches admission or readiness.
    */
   canDiveFilter: string | null;
   hideAboveFilter: boolean;
@@ -143,7 +143,7 @@ export function ScheduleFilters({
     <QueryForm ref={formRef} className="mb-6">
       {month ? <input type="hidden" name="month" value={month} /> : null}
       {lens ? <input type="hidden" name="lens" value={lens} /> : null}
-      {/* **One filter row** (visual review 2026-10-24, B18): the shop's
+      {/* **One filter row**: the shop's
           chips, then one "More filters" disclosure holding the rest of the
           controls, then the month link at the row's end. The form is the row,
           so the list still follows it directly (`form + ul`). The disclosure

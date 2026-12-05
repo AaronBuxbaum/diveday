@@ -1,13 +1,13 @@
 "use server";
 
-import { canPersonMergeDiver } from "@/db/authz";
+import { canPersonMergeDiver } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 import { runAssist } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";
 import { SAME_PERSON_FEATURE, samePersonCall, samePersonRead } from "@/features/people/same-person";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **dupes**: Claude's read of a pair the duplicate check matched on the name

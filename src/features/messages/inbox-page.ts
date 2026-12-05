@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { pagedInboxMessages } from "@/db/inbound-messages";
+import { pagedInboxMessages } from "@/db/messages/inbound-messages";
 import { assistsAvailable } from "@/features/ai/assists";
 import { inboxSeats } from "@/features/messages/inbox-seats";
 

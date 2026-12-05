@@ -32,8 +32,8 @@ import {
   previewPath,
 } from "@/features/demo/demo-preview";
 import { ingestImageUrl } from "@/features/platform/storage";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { storeShopLogoImage } from "@/lib/storage";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { storeShopLogoImage } from "@/lib/platform/storage";
 import { readShopSite, type SiteFacts, schedulePageLinks } from "./preview-site";
 
 const USAGE = `Usage:

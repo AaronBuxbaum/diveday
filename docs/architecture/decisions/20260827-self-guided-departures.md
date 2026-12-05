@@ -49,7 +49,7 @@ returns `{ code: "none" }` before any arithmetic, so the Today queue, the trip O
 whatever reads it next all get it at once and none of them can forget.
 
 **It reaches the shop's own target and nothing else.** Agency training ratios
-(`src/lib/course-ratios.ts`) are published safety caps that really do refuse a seat in
+(`src/lib/training/course-ratios.ts`) are published safety caps that really do refuse a seat in
 `createBookingRecord`, and no shop may switch one off by ticking a box on a departure: a course
 session short of its instructor still raises `instructor_missing` with `self_guided` set, and
 `courseCrewGap` takes no such parameter and must never grow one. Readiness, trip admission and

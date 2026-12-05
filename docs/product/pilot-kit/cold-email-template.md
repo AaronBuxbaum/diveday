@@ -170,7 +170,7 @@ paragraph, not a stronger adjective.
 
 The offer is small and true: try DiveDay on one Saturday trip, keep the tool you book with, and send the passenger list. A shop that takes payment elsewhere pays nothing (Aaron, 2026-11-24). Whether the first email says so in one sentence or leaves it for the reply is part of Aaron's draft pick.
 
-Whatever the email says, the terms are the live [pricing page](https://www.dive.day/pricing)'s, in its words. If a shop asks what it costs, the answer is a link to that page and one sentence from it. The figure is never typed from paper: it has one source (`src/lib/marketing.ts` and the pricing configuration), and a number copied into a note goes stale the day pricing changes. The six-free-months term this kit used to describe is gone from it.
+Whatever the email says, the terms are the live [pricing page](https://www.dive.day/pricing)'s, in its words. If a shop asks what it costs, the answer is a link to that page and one sentence from it. The figure is never typed from paper: it has one source (`src/lib/public-site/marketing.ts` and the pricing configuration), and a number copied into a note goes stale the day pricing changes. The six-free-months term this kit used to describe is gone from it.
 
 A discount, a longer free term, or a term the page does not state is still off limits, for the reasons in [the improvise trap](#if-they-write-back--the-improvise-a-commitment-trap).
 
@@ -244,7 +244,7 @@ each is an existing rule rather than a new one:
 - **A discount, a free term, or terms different from the pricing page's.** The page is the whole
   commercial position. Anything beyond it gets written down and taken away, never agreed to live.
 - **The price as a number in prose.** Send the pricing page; the figure has one source
-  (`src/lib/marketing.ts` and the pricing configuration).
+  (`src/lib/public-site/marketing.ts` and the pricing configuration).
 - **Roll call "proven" without signal, on the boat, or with no bars.** Divers and rostered crew can both be counted on a device copy with no signal (H-20260814-where-diveday-sit-between), but V-02 has not run, so it has never been on a real boat and that is the only offline claim the email makes. Do not describe it as proven.
 - **A field test that stands in for the shop's own paper.** V-02 rides *alongside* the printed
   manifest and whatever the crew already does, never in place of either; a missing, expired, or

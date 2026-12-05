@@ -4,12 +4,12 @@
 // re-exports it, plus the colocated `<name>.test.*` and `<name>.*.test.*` siblings. Direct
 // importers only, never transitive: a readiness change would otherwise run most of the suite.
 //
-// A hub is a module more test files name than a run can finish (`src/db/bookings.ts`: 239, of
+// A hub is a module more test files name than a run can finish (`src/db/bookings/bookings.ts`: 239, of
 // which 231 open a database). Its unbroken baseline alone outran its five minutes on CI, and a
 // break run against all of them would hit the per-break ceiling and be counted as caught without
 // one assertion failing. Past `HUB_TEST_LIMIT` importers, the tests named after the module
 // (`bookings.test.ts`, `bookings-capacity.test.ts`) are the whole selection, when it has any.
-// `src/lib/readiness.ts` sits nearest the limit (about 40 importers, about 15 named tests); the
+// `src/lib/boarding/readiness.ts` sits nearest the limit (about 40 importers, about 15 named tests); the
 // run prints a line whenever a module is narrowed, so the day it crosses is seen.
 //
 // Never selected: `*.postgres.test.*` (they need a server), the source-text `guards` project
@@ -130,8 +130,8 @@ export function buildTestIndex(root) {
     const importers = entries.filter((entry) => entry.reached.has(target) || sibling(entry.file));
     // The tests named after the module (`readiness.test.ts`, `readiness-edges.test.ts`) are the
     // likeliest to catch a break, so the runner tries them first.
-    // A folder module (`src/db/bookings/`) is also named by the tests beside the folder
-    // (`src/db/bookings.test.ts`, `src/db/bookings-capacity.test.ts`).
+    // A folder module (`src/db/bookings/bookings/`) is also named by the tests beside the folder
+    // (`src/db/bookings/bookings.test.ts`, `src/db/bookings/bookings-capacity.test.ts`).
     const folder = path.posix.basename(dir);
     const named = (file, stem, where) =>
       path.posix.dirname(file) === where &&

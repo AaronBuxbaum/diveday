@@ -15,7 +15,7 @@ cadence rules and the missing scheduling mechanism.
 ## Decision
 
 - **The cadence rule is a framework-free function.** `dueReminder({ startsAt, now, sentKinds })`
-  (`src/lib/reminders.ts`) returns the single reminder due for a booking now, or null. Cadences
+  (`src/lib/messages/reminders.ts`) returns the single reminder due for a booking now, or null. Cadences
   partition the run-up to departure into half-open buckets — a 7-day reminder due from T-168h until
   T-24h, a 24-hour reminder from T-24h until departure — so `now` lands in at most one bucket. A
   booking made late (already inside 24h) gets only the accurate 24-hour text, never a stale "you sail

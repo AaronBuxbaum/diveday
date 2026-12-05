@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StaffingWarning } from "@/lib/staffing-warnings";
+import type { StaffingWarning } from "@/lib/crew-and-boats/staffing-warnings";
 import { staffTranslator } from "./staff-messages";
 import { staffingWarningText } from "./staffing-warning-labels";
 

@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { bookingCapabilities } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 const state = vi.hoisted(() => ({ fail: false }));
 
-vi.mock("@/db/notifications", async (importActual) => {
-  const actual = await importActual<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importActual) => {
+  const actual = await importActual<typeof import("@/db/messages/notifications")>();
   return {
     ...actual,
     sendNotification: (...args: Parameters<typeof actual.sendNotification>) => {
@@ -23,7 +23,7 @@ vi.mock("@/db/notifications", async (importActual) => {
 const ctx = fileScopedShopContext();
 
 /**
- * **A pass that throws part-way takes no link back** (issue #2711). The link
+ * **A pass that throws part-way takes no link back**. The link
  * is the booking's one live delivered link, which an earlier email may carry;
  * revoking it because this pass died would strand the diver.
  */

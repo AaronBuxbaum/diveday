@@ -25,11 +25,11 @@ import {
   ungatedNitroxGroupDetailText,
   ungatedNitroxNamedDetailText,
 } from "@/i18n/today-labels";
-import { PREP_SECTION_ID } from "@/lib/element-id";
-import { lastMinuteEntryMatchesTripDate } from "@/lib/interests";
-import { publicTripPath } from "@/lib/public-routes";
-import { shopPath } from "@/lib/staff-notices";
-import { whoWantsInHref } from "@/lib/trip-clock";
+import { lastMinuteEntryMatchesTripDate } from "@/lib/bookings/interests";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import {
   blockedDiverActions,
   collapseEmailDeliveries,
@@ -98,10 +98,10 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
       ...blockedDiverActions(blockedDivers, shopSlug, now, t),
     );
 
-    // **The boat's work** (third review, item 4): sizes, nitrox, contacts and
+    // **The boat's work**: sizes, nitrox, contacts and
     // open orders, decided by `boatWorkItems` from the one reader the trip's
     // own band reads, in the same words. Each diver's gap is a row about that
-    // person, named (UX delight sheet 2026-10-22, item 4), which
+    // person, named, which
     // `oneRowPerDiver` folds with the rest of their gaps on this boat; orders
     // cannot name a person and stay one row about the boat.
     const work = boatWorkFor(boatWork, trip.id);
@@ -132,7 +132,7 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
         });
         continue;
       }
-      // **One line per boat for the same gap** (Aaron 2026-10-23, 2026-11-13):
+      // **One line per boat for the same gap**:
       // two or more divers nobody has asked about kit, with no size, whose
       // nitrox card is unverified or with no emergency contact share one row
       // naming them, because the fix is the same walk down one list. One diver
@@ -173,7 +173,7 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
 
     pushCrewGapRows(actions, ctx, { trip, when, departure, tripHref });
 
-    // Against the seats on sale, as the booking transaction counts (#2388).
+    // Against the seats on sale, as the booking transaction counts.
     const openSeats = Math.max(0, trip.sellableCapacity - trip.booked);
     const front = seatWanted.get(trip.id);
     // **One item for everyone who wants in** (ADR 20261017-one-interest-with-a-scope):

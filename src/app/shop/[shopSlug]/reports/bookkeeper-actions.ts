@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { canPersonExportShopData } from "@/db/export";
-import { sendNotification } from "@/db/notifications";
-import { recordShopActivity } from "@/db/shop-activity";
+import { sendNotification } from "@/db/messages/notifications";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireShopSurface } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
@@ -18,10 +18,10 @@ import {
 } from "@/features/money/bookkeeper";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /** What the form says after a save; the words are the component's. */
 export type BookkeeperFormState = {
@@ -39,8 +39,8 @@ export type BookkeeperFormState = {
 type SurfaceShop = Awaited<ReturnType<typeof requireShopSurface>>["shop"];
 
 /**
- * **The bookkeeper's address** (fifth loop, item 35; ADR
- * 20261016-bookkeeper-month-end-email). Setting it schedules a month of diver
+ * **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). Setting it schedules a
+ * month of diver
  * names, crew names and money to leave the shop every month, so it takes the
  * month-end download's own gate: an owner or manager (`canPersonExportShopData`,
  * re-read from live roles) and the export step-up. The shop is the session's;

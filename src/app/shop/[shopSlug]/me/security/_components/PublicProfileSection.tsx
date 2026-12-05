@@ -12,9 +12,9 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { CREW_PUBLIC_NAME_MAX, defaultCrewPublicName } from "@/lib/crew-public-name";
-import type { PublicStaffProfile } from "@/lib/public-staff-profile";
-import { MAX_IMAGE_MB } from "@/lib/storage";
+import { CREW_PUBLIC_NAME_MAX, defaultCrewPublicName } from "@/lib/crew-and-boats/crew-public-name";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage";
+import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { saveCrewPublicConsentAction } from "../profile-actions";
 import { saveStaffProfileAction } from "../staff-profile-actions";
 export function PublicProfileSection({

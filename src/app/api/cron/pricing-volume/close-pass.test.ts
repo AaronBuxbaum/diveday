@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
+import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import {
   bookingCheckouts,
   collectionEntries,
@@ -15,7 +15,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { latestPricingStatement } from "@/features/money/pricing-volume";
-import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { unseededTestDb } from "@/test/db";
 import { closePercentMonths, lastClosedMonth } from "./close-pass";
 

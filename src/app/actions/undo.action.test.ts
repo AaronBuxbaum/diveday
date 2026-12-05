@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification } from "@/db/nitrox";
-import { addDiverNote, listDiverRecordNotes } from "@/db/operations";
-import { createCertification, createSpecialtyCertification } from "@/db/readiness";
+import { createNitroxCertification } from "@/db/gear/nitrox";
+import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
 import { activityEvents, cards, internalNotes, people } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -17,7 +17,7 @@ import {
 } from "@/test/staff-session";
 
 /**
- * **One Undo, three removals** (issue #2764). Each removal on the diver record
+ * **One Undo, three removals**. Each removal on the diver record
  * lands with an offer; the page posts that offer, unchanged, to the one
  * `undoAction`. These tests take the offer from the real landing URL (never a
  * hand-built one), post it, and read the row back: an Undo is only worth
@@ -44,7 +44,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
@@ -399,7 +399,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 });
 
 /**
- * Issue #3701 (Aaron, 2026-11-03): a card's Undo puts back only a card a
+ * Issue #3701: a card's Undo puts back only a card a
  * staffer deleted by hand in the last 15 minutes. Anything older, and any card
  * the system archived (an agency check taken back, a self-declared claim a
  * sighted card replaced), is re-entered and sighted instead, because a typed

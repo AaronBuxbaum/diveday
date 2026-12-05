@@ -6,14 +6,14 @@ const checkRateLimit = vi.fn();
 vi.mock("@/features/after-the-dive/recap/recap-cached.store", () => ({
   recapPageStateCached: (...args: unknown[]) => recapPageStateCached(...args),
 }));
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/platform/rate-limit", () => ({
   checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
   rateLimitKey: (...parts: string[]) => parts.join(":"),
   RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/recap-links", () => ({
+vi.mock("@/db/after-the-dive/recap-links", () => ({
   openRecapLink: async (_db: unknown, token: string) => (token === "good" ? "booking-1" : null),
 }));
 

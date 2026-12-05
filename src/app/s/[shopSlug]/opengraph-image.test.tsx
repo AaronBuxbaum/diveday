@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
-vi.mock("@/db/shops", () => ({ getShopBySlug: mocks.getShopBySlug }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: mocks.getShopBySlug }));
 vi.mock("@/features/public-site/og-rasterizer", () => ({
   allowSvgRasterization: mocks.allowSvgRasterization,
 }));
@@ -27,7 +27,7 @@ type Card = { options: { headers?: Record<string, string> } };
 
 describe("shop Open Graph image", () => {
   // Every crawler fetch read the shop, fetched its logo and rasterized, under
-  // Next's default `max-age=0` (code review 2026-10-13b, item 27). The card
+  // Next's default `max-age=0`. The card
   // carries the shop's name and logo, which change rarely: an hour at the CDN,
   // a day stale while it refreshes.
   it("lets the CDN hold the shop's card for an hour", async () => {

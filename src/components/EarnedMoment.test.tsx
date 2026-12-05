@@ -7,7 +7,7 @@ import { sectionCardClass } from "./ui/card";
 afterEach(cleanup);
 
 /**
- * The compact shape (issue 761) — pinned so a future call site cannot drift
+ * The compact shape — pinned so a future call site cannot drift
  * back into rebuilding the coral line by hand the way Today, the departure
  * board and the gear register each once did.
  */
@@ -38,7 +38,7 @@ describe("EarnedMomentLine", () => {
   });
 
   /**
-   * **A line that must not read as a warning** (issue #2400). The coral wash
+   * **A line that must not read as a warning**. The coral wash
    * read as the amber of a warning on a phone in the sun, so Today's good-news
    * lines wear coral as ink on a neutral surface: the ADR's coral stays, the
    * large amber-looking fill goes.

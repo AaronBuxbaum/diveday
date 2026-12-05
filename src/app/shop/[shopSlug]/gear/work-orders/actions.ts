@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   addCustomerGearItem,
@@ -20,24 +20,24 @@ import {
 } from "@/features/gear/work-orders";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { ADD_ONE, addPanelHref } from "@/lib/add-panel";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   GEAR_KIND_ORDER,
   GEAR_SERVICE_KINDS,
   type GearItemKind,
   type GearServiceKind,
-} from "@/lib/gear";
-import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+} from "@/lib/gear/gear";
 import {
   isWorkOrderOutcome,
   isWorkOrderStatus,
   parseWorkOrderQuantity,
   WORK_ORDER_TEXT_LIMITS,
   type WorkOrderStatus,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money/money";
+import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { announceReady } from "./_lib/announce-ready";
 
 /**
@@ -50,7 +50,7 @@ import { announceReady } from "./_lib/announce-ready";
  */
 
 // Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear
-// kind with no position a compile error (issue #1799); zod wants a mutable
+// kind with no position a compile error; zod wants a mutable
 // tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
@@ -152,7 +152,6 @@ export async function createWorkOrderAction(formData: FormData) {
   if (!parsed.success) {
     // Named for its box where one is to blame, and back on the same subject,
     // so the refusal lands beside the field with the paragraph still typed
-    // (fifth loop, item 14).
     const field = parsed.error.issues[0]?.path[0];
     const code =
       field === "promisedOn"

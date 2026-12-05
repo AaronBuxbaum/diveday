@@ -40,9 +40,9 @@
 - **Identity match key** — self-service paths (booking, wait-list, CSV import) treat a shop's
   active people as unique by `(shop_id, lower(email))` and **reuse** the matching person on any
   submission with that email, so a re-typed regular collapses onto their own cert/waiver/rental-fit
-  history (`findOrCreatePerson`, `src/db/people.ts`, CR-008). **Name-mismatch safeguard (H-20260724-one-person-per-email):** the
+  history (`findOrCreatePerson`, `src/db/people/people.ts`, CR-008). **Name-mismatch safeguard (H-20260724-one-person-per-email):** the
   reuse is never silent — `findOrCreatePerson` compares the submitted name to the stored one
-  (`personNamesMatch`, `src/lib/person-name.ts`; case/accent/order/middle-initial tolerant), and a
+  (`personNamesMatch`, `src/lib/people/person-name.ts`; case/accent/order/middle-initial tolerant), and a
   booking or seat claim on a known email under a genuinely different name is **another diver on a
   shared inbox** (a spouse, or a minor booked under a parent's email; see **Junior certification**):
   it gets a record of its own under the typed name, holding no email, since the address stays with
@@ -71,7 +71,7 @@
   the departure log show the seat's own state (its name as booked, readiness, payment, roll-call
   marks) and withhold the matched person's particulars (contact, emergency contact, age, sizes,
   nitrox, medical answers), saying only that other holds may apply (`withholdHeldSeatParticulars`,
-  `src/lib/held-seat.ts`; issue #1690). In the withheld contact's place stands the **held seat's own
+  `src/lib/bookings/held-seat.ts`; issue #1690). In the withheld contact's place stands the **held seat's own
   emergency contact**, which the desk records on the roster for the person in front of them
   (`bookings.held_emergency_contact_*`, issue #2145): written on the booking, never on the matched
   record, shown on the manifest, its sheet and the crew phone's copy from a field of its own
@@ -94,14 +94,14 @@
   **spends** the prepaid dives that cover it: `settleConfirmedPackageCoverage` settles the fare
   against the diver's package in the same transaction, which is money leaving a balance rather
   than a permission being granted. **There is no undo.** `confirmBookingIdentity`
-  (`src/db/bookings/`) is the only writer, reached from the trip roster's guest row, which is also the desk
+  (`src/db/bookings/bookings/`) is the only writer, reached from the trip roster's guest row, which is also the desk
   inside the arrivals window, and writes a trail line on the departure and on the *matched
   person's* record naming the staffer (`identity_confirmed`). The counter's own door
   (issue #1696) and its trail line went with the Check-in tab on 2026-10-05: a window
   that opens 36 hours ahead is no evidence the person was at the desk. **Open to every live staff role on
   purpose**: the flag is raised at the counter, and a staffer who cannot clear one they just
   raised strands a walk-in until a manager walks past — what carries the weight is the trail, not
-  the role list (`src/lib/authz.ts`). **When the answer is no**, staff use the other answer on the
+  the role list (`src/lib/accounts/authz.ts`). **When the answer is no**, staff use the other answer on the
   same row, **Split off a held seat** below. Nothing else may be attested onto a held seat in the meantime —
   recording a paper release on one is refused at the writer (`recordInPersonWaiver`), because a
   staff-attested signature with a medical tick would land on the very record the flag says the
@@ -111,7 +111,7 @@
   bookings (a medical hold signed there still does), and no readiness reminder or recap is sent
   until the flag clears. See H-20260724-one-person-per-email in [human-decisions/](../human-decisions/README.md).
 - **Split off a held seat** ("Different person") — the other answer to a held seat: this booking is
-  *not* the diver it was attached to. `splitBookingIdentity` (`src/db/bookings/`) creates a new
+  *not* the diver it was attached to. `splitBookingIdentity` (`src/db/bookings/bookings/`) creates a new
   diver record, named by the staffer and prefilled with the name the seat was booked under
   (`bookings.identity_booked_as`), and moves onto it what was about the seat: the booking and the
   gear held for it. Staff notes stay with the matched person, since they were written while the
@@ -160,19 +160,19 @@
   on the departure (`identity_repointed`) and on both records (`identity_repointed_off`,
   `identity_repointed_onto`).
 - **Origin (of a person)** — how a person record came to be, as a code written once at birth by
-  `createPerson` (`src/db/people.ts`) and never changed: `public_booking`, `waitlist`,
+  `createPerson` (`src/db/people/people.ts`) and never changed: `public_booking`, `waitlist`,
   `last_minute`, `self_registration`, `counter`, `import`, `invite`, `onboard`, `public_order`,
   `identity_split`. A matched returning person keeps the origin they were born with, so a record
   the shop typed in never becomes the diver's own (issue #2726). `seed` is the column default and
   means no door wrote the row. It replaced `self_registered_at`, whose fact is `origin =
   self_registration` with `created_at`.
 - **Merge (two diver records)** — the shop saying two records are one diver, and the record kept
-  taking everything the other held (`mergeDiverRecords`, `src/db/diver-merge.ts`; issue #1240).
+  taking everything the other held (`mergeDiverRecords`, `src/db/people/diver-merge.ts`; issue #1240).
   Owner or manager only. A **likely duplicate** is offered on the record and flagged on the roster
   when two live records share one mailbox (a `+tag`, or Gmail's dots, folded away), one phone, or
   one name and one date of birth; a name with a date missing on one side is offered only when an
   email or phone agrees too, and two records under one name with *different* dates are two people
-  and are never offered on the name (`src/lib/diver-duplicates.ts`). Every merge
+  and are never offered on the name (`src/lib/people/diver-duplicates.ts`). Every merge
   goes through a side-by-side **merge preview** (`divers/[personId]/merge/[survivorId]`): both
   records' particulars, what each holds, and a choice wherever they disagree (name, date of birth,
   email, phone, emergency contact as one pair, rental sizes as one profile), the kept record's value
@@ -193,13 +193,13 @@
   into it (`diver_merged`).
 - **Seat left behind** — a **cancelled** seat that stays on the record **merged away**, because the
   record kept holds its own seat on the same departure and `bookings` allows one seat per diver per
-  departure (`assessMerge`, `src/db/diver-merge.ts`; issue #2177). Only the booking row stays: its
+  departure (`assessMerge`, `src/db/people/diver-merge.ts`; issue #2177). Only the booking row stays: its
   pointer and the departure log are untouched, while the release, order and notes tied to it move to
   the kept record with the rest of the diver's file (their `booking_id` still names the seat). Only
   the seat's own `cancelled` status qualifies; a live seat is never left behind, on a deleted
   departure or anywhere else. Where a seat left behind is shown — the departure log and the buddy
   teams panel — it reads under the kept record's name, followed through any later merge
-  (`survivingPersonNames`, `src/db/people.ts`; issue #2333), and the row itself is not rewritten.
+  (`survivingPersonNames`, `src/db/people/people.ts`; issue #2333), and the row itself is not rewritten.
 - **Remove vs. erase (a diver)** — two different operations, deliberately not the same button.
   **Removing** a diver is the reversible archive action every entity has
   ([20260719-crud-archive-semantics](../../architecture/decisions/20260719-crud-archive-semantics.md)):

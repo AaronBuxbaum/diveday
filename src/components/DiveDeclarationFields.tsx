@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { controlClass, Field } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
-import { NO_CERTIFICATION_ANSWER } from "@/lib/certification-options";
+import { NO_CERTIFICATION_ANSWER } from "@/lib/certifications/certification-options";
 
 /** The optional certification-level question used by the public deal list. */
 export function DiveCertificationField() {

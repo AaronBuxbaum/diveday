@@ -34,8 +34,8 @@ import { DoorChevron } from "@/components/ui/ledger";
  * rows that share their hairlines: each group draws the rule under itself and
  * the first draws the one above it too (`first:border-t`). They used to sit
  * 40px apart on the record's `space-y-10`, each with a rule above and below,
- * which read as six floating strips with doubled lines (Divers cleanup,
- * 2026-10-03). The rule bleeds into the ledger's 8px room (`-mx-2 px-2`, as
+ * which read as six floating strips with doubled lines (Divers cleanup). The rule bleeds into the
+ * ledger's 8px room (`-mx-2 px-2`, as
  * `LedgerRow` does) so it ends where the story's rules end above it.
  */
 export function DiverFileGroupDisclosure({
@@ -79,7 +79,7 @@ export function DiverFileGroupDisclosure({
   /** Put a long summary on its own, label-aligned line below `sm`. */
   stacked?: boolean;
   /**
-   * **A plain row that is a door to a page** (UX review 2026-10-10, item 27):
+   * **A plain row that is a door to a page**:
    * a signed waiver has nothing to open onto, but it has its own record. With
    * no `children`, the row becomes a link there and ends in the door's
    * chevron, so it is not the one row in the file with no arrow.

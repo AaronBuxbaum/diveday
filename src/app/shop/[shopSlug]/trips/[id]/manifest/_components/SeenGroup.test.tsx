@@ -172,7 +172,7 @@ describe("SeenGroup", () => {
   });
 
   /**
-   * **Offline, said before the tap** (issue #1625).
+   * **Offline, said before the tap**.
    *
    * The surface interval between two tanks is the only moment a crew will ever
    * tap these chips, and it is also the moment a boat has no bars. The refusal

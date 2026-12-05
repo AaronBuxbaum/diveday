@@ -9,10 +9,10 @@ import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import { CERTIFICATION_LEVEL_KEYS, STAFF_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
-import { certificationRank } from "@/lib/certification-levels";
-import { rentalFitLine } from "@/lib/dive-prep";
-import { formatDateTimeTz } from "@/lib/format";
-import { isDiver } from "@/lib/participant-types";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { certificationRank } from "@/lib/certifications/certification-levels";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { GuestFact } from "./GuestFact";
 import { GuestRequirements } from "./GuestRequirements";
 import {
@@ -165,8 +165,8 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
 }
 
 /**
- * **A guest opened in place** (ADR 20261117-trip-page-clock; owner,
- * 2026-11-25, "one list, one menu"): what fixes them first, then one list of
+ * **A guest opened in place** (ADR 20261117-trip-page-clock, "one list, one menu"): what fixes them
+ * first, then one list of
  * facts (`GuestFact`: card, waiver, gear, last dive, who to call, pickup,
  * lunch, coming as, notes), each changed from the word at its row's end. The
  * rare acts are one More menu beside Close: the profile, Create order, Move to

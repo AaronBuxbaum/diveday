@@ -1058,9 +1058,6 @@
     },
     "comingFrom": "Coming from <eve>EVE</eve>, <diveshop360>DiveShop360</diveshop360>, or <spreadsheet>a spreadsheet</spreadsheet>? See the matching guide, then come back here to bring it in.",
     "comingFromGuide": "Coming from {system}? <guide>Read the {system} guide</guide>, then bring your file in here.",
-    "notice": {
-      "notAuthorized": "Importing writes divers’ personal and medical records, so it’s limited to owners and managers."
-    },
     "comesAcross": {
       "heading": "What comes across"
     },

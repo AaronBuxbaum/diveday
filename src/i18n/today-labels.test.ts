@@ -163,8 +163,8 @@ describe("a crew clash, said once per other departure", () => {
 });
 
 /**
- * **The missing-person row says the recaps are held** (domain review of
- * #2123). The recap waits while the word stands, and the staffer who sees the
+ * **The missing-person row says the recaps are held**. The recap waits while the word stands, and
+ * the staffer who sees the
  * row is the one who has to know that is why no "welcome back" went out.
  */
 describe("a missing-person row", () => {

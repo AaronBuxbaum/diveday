@@ -275,7 +275,7 @@ The rollout plan is concrete, and the recruiting kit that turns it into phone ca
 ## 2. Architecture & code quality
 
 **Strengths.** Layering enforced and green; exceptional type discipline (no `as any`/`@ts-ignore`
-anywhere); reason codes not sentences; `src/db/bookings/` carries its reasoning inline to an
+anywhere); reason codes not sentences; `src/db/bookings/bookings/` carries its reasoning inline to an
 unusual standard; 130+ ADRs with honest supersession records, including one deliberately left at
 **Proposed** because a human gate has not cleared.
 
@@ -314,7 +314,7 @@ columns — `claimed_at` (nullable, the claim) and `occurred_at` (the evidence) 
 deleted. Neither pass left an open residual; DATA-H1 survives only as a human gate.
 
 **Defense-in-depth notes.** SEC-D1: rate limiting per-instance and fail-open without Upstash, and
-the fail-open `catch` in `src/lib/rate-limit.ts:242` still swallows store errors with zero signal.
+the fail-open `catch` in `src/lib/platform/rate-limit.ts:242` still swallows store errors with zero signal.
 SEC-D2: `x-forwarded-for` trust is Vercel-assumption-load-bearing. SEC-D3 **closed 2026-08-06**: the offline manifest store's
 cross-shop purge ran only from the online autosave path, which mounts in the staff shop layout, so a
 captain who lived on the offline shell never ran one; the shell now purges on load and on every
@@ -378,12 +378,12 @@ optimism; minors' ages purged from crew phones.
   agency matcher was a **substring** test, so with `gue` in the list an "Agency" column holding a
   booking source ("Guest", "Direct Guest") or a European federation name ("Ligue Francophone", a
   *CMAS* body) resolved to a GUE card — silently, because `agency_unrecognized` is only raised when
-  nothing matched. It now matches whole tokens (`src/lib/import.ts`), with the adversarial cells as
+  nothing matched. It now matches whole tokens (`src/lib/records/import/`), with the adversarial cells as
   tests. And the same branch added the new agencies to `AGENCY_FULL_NAME_KEYS` in
   `CourseSections.tsx`, which is keyed on the **free-text `courses.agency`**, not on the enum — so
   the product renders a polished full-name expansion on the **public course hero** for a RAID or GUE
   course, presenting a competence it does not have, while every non-intro entry-level session under
-  those agencies carries **no in-water ratio cap at all** (`src/lib/course-ratios.ts:167`, PADI-only
+  those agencies carries **no in-water ratio cap at all** (`src/lib/training/course-ratios.ts:167`, PADI-only
   by deliberate choice). That map was left at its current eight and its docblock now says it is not
   a mirror of the enum; BSAC was deliberately **not** added to it. The PADI-only ratio scope is
   itself unchanged and still recorded — widening the enum widens who that applies to without
@@ -477,12 +477,12 @@ both-halves clock freeze, external HTTP blocked); `retries: 0` with root-caused 
   offline reload completed only via React hydration-error recovery), which is a plausible cause —
   but the flake itself was never reproduced. A recurrence is unexplained, not new.
 - **TEST-M1 (Medium). Root-caused further 2026-08-06; `retries: 0` deliberately kept.** The `Intl`
-  memoization credited with the earlier 6/18 → ~1/18 improvement had stopped at `src/lib/format.ts`'s
-  file boundary: sixteen other modules still constructed their own formatters, `src/lib/zoned.ts`
+  memoization credited with the earlier 6/18 → ~1/18 improvement had stopped at `src/lib/time/format.ts`'s
+  file boundary: sixteen other modules still constructed their own formatters, `src/lib/time/zoned.ts`
   worst of all at *three* `Intl.DateTimeFormat`s per wall-clock conversion on a module 26 others
   import, and several surfaces built an `Intl.ListFormat` inside a `.map()`. Measured on a CI-class
   box: 12.3x for construct-vs-reuse on `DateTimeFormat`, 8.6x on `ListFormat`. All now share
-  `src/lib/intl-cache.ts`. What this does **not** fix, and `ci.yml` now says so: two workers each
+  `src/lib/time/intl-cache.ts`. What this does **not** fix, and `ci.yml` now says so: two workers each
   running a browser *and* a `next start` server is four heavy processes on a four-core runner —
   deliberate oversubscription bought for half the runner minutes, removable only by paying for it.
 - **TEST-M2 (Medium). Closed 2026-08-06.** Contract fixtures for every Stripe object and event the
@@ -557,7 +557,7 @@ complete.
   behavior only (`src/i18n/locales/en-US/diver.json`'s `marketing.guides.shared.cutover.*`); no
   install-base language remains in any locale.
 - **MKT-F10 (High).** `marketing.features.diveDay.item5` (`src/i18n/locales/*/diver.json`, resolved
-  through `src/lib/marketing.ts`'s key registry) still publishes "Save the manifest to a phone and
+  through `src/lib/public-site/marketing.ts`'s key registry) still publishes "Save the manifest to a phone and
   roll call keeps working with no signal" while [rollout.md](../rollout.md) line 102 states "Until
   V-02 passes, no marketing claim about offline roll call". Either the embargo is stale or the claim
   shipped early; the repo currently contradicts itself in public — and the 2026-08-03 crew work
@@ -592,7 +592,7 @@ migrations, and incident response; fail-closed cron auth.
   hosting-plan question — and the arithmetic stopped lying about it. The 30s–1h ladder is gone; a
   retry lands on the next daily pass, the budget is three passes stated in days rather than eight
   attempts stated as a count (which silently meant eight *days*), and a provider `Retry-After`
-  longer than a pass is still obeyed. `src/lib/cron-schedule.ts` is the single home for the cadence
+  longer than a pass is still obeyed. `src/lib/time/cron-schedule.ts` is the single home for the cadence
   and its test reads `vercel.json`, so the dead-man's switch and the retry window can no longer
   drift apart.
 - **OPS-7 (Medium). Engineering half closed 2026-08-06.** The fail-open catch stays fail-open and
@@ -615,7 +615,7 @@ migrations, and incident response; fail-closed cron auth.
 - **OPS-9 (Medium). Closed 2026-08-06.** One correction to the finding: **Resend is not used** —
   SES has been the sole email provider since 20260803-ses-sole-email-provider, and SES spend is
   already inside the AWS budget. The real gap was Vercel and Neon, and both now have a ceiling
-  registry (`src/lib/cost-guardrails.ts`) polled by a daily cron that mails the founder alert inbox
+  registry (`src/lib/platform/cost-guardrails.ts`) polled by a daily cron that mails the founder alert inbox
   once per ceiling per period. Alert-only, mirroring the AWS posture — nothing auto-disables. A
   probe with no credentials reports `not_configured`, never `ok`, because a monitor that reports
   healthy because it could not measure is worse than none

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, trips } from "@/db/schema/index";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
   COURSE_MATERIALS_WINDOW_DAYS,
@@ -173,7 +173,7 @@ describe("a course run as two departures", () => {
   /**
    * A pool weekend and an open-water weekend a month later are one
    * enrollment: ticked on the first, the student is done on the second, and
-   * taking it back clears both (dive-domain-expert review of PR #2260).
+   * taking it back clears both.
    */
   async function twoDepartures() {
     const base = await courseContext();

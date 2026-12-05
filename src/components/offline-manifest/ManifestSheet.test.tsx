@@ -1,26 +1,26 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { OfflineManifestSheet, SHEET_EXPIRY_CHECK_MS } from "./ManifestSheet";
 import { controls, diver, savedCopy } from "./section-fixtures";
 import { OfflineTripScreen } from "./TripScreen";
 import { offlineTripView } from "./trip-view";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
 
 /** The clock every reader here asks, moved by a test to make a copy expire under an open sheet. */
 const clock = vi.hoisted(() => ({ now: new Date("2026-08-01T12:30:00.000Z") }));
-vi.mock("@/lib/clock", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/clock")>()),
+vi.mock("@/lib/time/clock", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/time/clock")>()),
   nowDate: () => new Date(clock.now),
   nowMs: () => clock.now.getTime(),
 }));
 
 /**
- * **The saved copy's paper** (issue #2745). The sheet a crew boards from when
+ * **The saved copy's paper**. The sheet a crew boards from when
  * a phone is the only copy, so every case asks what reaches paper: every
  * person aboard, how old the list is, nothing a pen could mistake for a box,
  * and never the words a medical alert or a held seat keeps off a printed page.

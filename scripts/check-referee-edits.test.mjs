@@ -77,8 +77,8 @@ describe("reading tests", () => {
 
   it("finds an expected answer changed in place, and a check made weaker", () => {
     const patch = [
-      "--- a/src/db/refunds.test.ts",
-      "+++ b/src/db/refunds.test.ts",
+      "--- a/src/db/money/refunds.test.ts",
+      "+++ b/src/db/money/refunds.test.ts",
       "@@ -10,2 +10,2 @@",
       "-  expect(refundCents).toBe(100);",
       "-  expect(result).toEqual({ ok: true });",
@@ -92,14 +92,14 @@ describe("reading tests", () => {
     ].join("\n");
     expect(changedExpectations(parseHunks(patch))).toEqual([
       {
-        file: "src/db/refunds.test.ts",
+        file: "src/db/money/refunds.test.ts",
         kind: "answer",
         subject: "refundCents",
         was: "100",
         became: "90",
       },
       {
-        file: "src/db/refunds.test.ts",
+        file: "src/db/money/refunds.test.ts",
         kind: "weaker",
         subject: "result",
         was: "toEqual",
@@ -192,7 +192,7 @@ describe("the referee's report", () => {
 
   it("needs eyes for a deleted money test and none when the code was deleted with it", () => {
     const alone = report({
-      changes: [change("src/db/refunds.test.ts", "D", 0, 50)],
+      changes: [change("src/db/money/refunds.test.ts", "D", 0, 50)],
       before: () => suite(3),
     });
     expect(alone.needsEyes).toHaveLength(1);
@@ -200,8 +200,8 @@ describe("the referee's report", () => {
     expect(alone.needsEyes[0].ask).toContain("No reason was given");
     const together = report({
       changes: [
-        change("src/db/refunds.test.ts", "D", 0, 50),
-        change("src/db/refunds.ts", "D", 0, 80),
+        change("src/db/money/refunds.test.ts", "D", 0, 50),
+        change("src/db/money/refunds.ts", "D", 0, 80),
       ],
       before: () => suite(3),
     });
@@ -226,7 +226,7 @@ describe("the referee's report", () => {
     expect(many.watch[0]).toContain("src/components/Foo.test.tsx");
     expect(many.needsEyes).toHaveLength(0);
     const money = report({
-      changes: [change("src/db/refunds.test.ts")],
+      changes: [change("src/db/money/refunds.test.ts")],
       before: () => suite(3),
       after: () => suite(2),
     });
@@ -236,14 +236,14 @@ describe("the referee's report", () => {
   it("raises a changed money answer to Aaron and quotes the author's reason", () => {
     const hunks = parseHunks(
       [
-        "+++ b/src/db/refunds.test.ts",
+        "+++ b/src/db/money/refunds.test.ts",
         "@@ -1 +1 @@",
         "-  expect(refundCents).toBe(100);",
         "+  expect(refundCents).toBe(90);",
       ].join("\n"),
     );
     const result = report({
-      changes: [change("src/db/refunds.test.ts")],
+      changes: [change("src/db/money/refunds.test.ts")],
       before: () => suite(1),
       after: () => suite(1),
       hunks,
@@ -255,7 +255,7 @@ describe("the referee's report", () => {
 
   it("raises a lowered coverage floor and lists a recorded fall", () => {
     const floors = (value, absorbed = []) =>
-      JSON.stringify({ "//absorbed": absorbed, "src/lib/readiness.ts": value });
+      JSON.stringify({ "//absorbed": absorbed, "src/lib/boarding/readiness.ts": value });
     const result = report({
       changes: [change("scripts/coverage-floors.json")],
       before: () => floors(99),
@@ -266,7 +266,8 @@ describe("the referee's report", () => {
   });
 
   it("raises a lowered breakage-drill floor and a rise in what the sweep cannot check", () => {
-    const drillFloors = (value) => JSON.stringify({ "//": "x", "src/lib/readiness.ts": value });
+    const drillFloors = (value) =>
+      JSON.stringify({ "//": "x", "src/lib/boarding/readiness.ts": value });
     const lowered = report({
       changes: [change("scripts/mutation/floors.json")],
       before: () => drillFloors(93),

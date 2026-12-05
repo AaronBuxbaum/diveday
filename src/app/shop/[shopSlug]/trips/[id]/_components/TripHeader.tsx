@@ -5,9 +5,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTimeTz } from "@/lib/format";
-import { tripPacketPath } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
+import { tripPacketPath } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 import { startIncidentReportAction } from "../incidents/actions";
 import { TripPageHeader } from "./TripPageHeader";
 

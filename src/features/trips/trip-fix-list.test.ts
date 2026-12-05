@@ -224,7 +224,7 @@ describe("at Check-in", () => {
 });
 
 /**
- * **What Filling may say quietly** (dock-operator review, 2026-11-24): the
+ * **What Filling may say quietly** (dock-operator review): the
  * day's routine only. A medical, identity or waiver signal keeps the warning
  * color days ahead, and so does every readiness blocker.
  */

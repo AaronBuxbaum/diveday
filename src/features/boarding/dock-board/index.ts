@@ -1,6 +1,6 @@
 /** dock-board public contract: the lobby screen of today's departures, and its link. */
 
-export { canPersonManageShopSettings } from "@/db/authz";
+export { canPersonManageShopSettings } from "@/db/accounts/authz";
 export {
   type BoardMark,
   type BoardPerson,

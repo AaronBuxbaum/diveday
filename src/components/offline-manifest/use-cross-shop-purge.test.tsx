@@ -5,12 +5,12 @@ import {
   listOfflineManifests,
   loadOfflineManifest,
   purgeOfflineManifestsExceptShop,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifest-store";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { useCrossShopPurge } from "./use-cross-shop-purge";
 import { envelope } from "./view-fixtures";
 
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   listOfflineManifests: vi.fn(),
   loadOfflineManifest: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),

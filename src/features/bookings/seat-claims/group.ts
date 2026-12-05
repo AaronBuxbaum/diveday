@@ -1,9 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { issuePartySeatClaims } from "./store";
 
 async function groupContext(db: AppDb, shopId: string, leadBookingId: string, now: Date) {

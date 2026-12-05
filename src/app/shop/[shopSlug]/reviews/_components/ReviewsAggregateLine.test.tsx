@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { ReviewAggregate } from "@/lib/reviews";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 import { ReviewsAggregateLine } from "./ReviewsAggregateLine";
 
 afterEach(cleanup);

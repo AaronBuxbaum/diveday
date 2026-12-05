@@ -3,13 +3,13 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
-import type { GearItemDetail } from "@/db/gear";
+import type { GearItemDetail } from "@/db/gear/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatShortDate } from "@/lib/format";
-import { GEAR_KIND_ORDER } from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatShortDate } from "@/lib/time/format";
 import { restoreGearItemAction } from "../../actions";
 import { updateGearItemAction } from "../actions";
 import type { GearUnitHull } from "./AboardBoatField";
@@ -17,7 +17,7 @@ import { KindFacts } from "./KindFacts";
 import { StatusControls, UnitStatusLine } from "./UnitStatus";
 
 /**
- * **One summary panel** (visual review 2026-10-24, A19): the status line, the
+ * **One summary panel**: the status line, the
  * record's facts as a list, and the acts that change the unit's standing.
  * Status and Details were two cards, and Details held nothing but its own
  * Edit door. "Edit details" is the page header's door now; the form opens

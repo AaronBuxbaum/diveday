@@ -1,10 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
-import { RETRACTION_SUPERSEDED } from "@/lib/roll-call";
+import { RETRACTION_SUPERSEDED } from "@/lib/boarding/roll-call";
 
 /**
- * The stored event a roll-call undo takes back (#3995): the row id the
+ * The stored event a roll-call undo takes back: the row id the
  * manifest rendered. The write applies the undo only while that event is still
  * the mark shown, so a double tap or a stale screen cannot take back another.
  */

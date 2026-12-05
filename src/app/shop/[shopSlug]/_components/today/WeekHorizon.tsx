@@ -3,7 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * The week's door: a disclosure like Tomorrow's. No board link inside it: the
- * side panel's Board is the same door (Aaron 2026-10-23).
+ * side panel's Board is the same door.
  */
 export function WeekHorizon({
   panelClass,
@@ -15,7 +15,7 @@ export function WeekHorizon({
   /** The spine's tideline panel classes, shared with Tomorrow. */
   panelClass: string;
   jobs: number;
-  /** The week's rostered crew who are away (`weekCrewAway`), named on the line (#2671). */
+  /** The week's rostered crew who are away (`weekCrewAway`), named on the line. */
   crewAway: number;
   t: StaffTranslator;
   /** The week's job rows, drawn by the spine's own row renderer. */

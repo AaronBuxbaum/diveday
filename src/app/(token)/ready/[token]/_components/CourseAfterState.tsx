@@ -1,10 +1,9 @@
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
-import type { CertificationLevel } from "@/lib/certification-levels";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 
 /**
- * **What a course session leaves the student holding** (issues #1196 and
- * #1205, delight reports D36 and D45).
+ * **What a course session leaves the student holding** (delight reports D36 and D45).
  *
  * Two sentences at most, and the first one is the whole point: a student
  * reading their recap after a course day learns either that the shop recorded

@@ -1,11 +1,11 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
+import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
 import { bookings, trips } from "@/db/schema/index";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**
- * **A departure the Move panel refuses outright** (issue #1786) — the
+ * **A departure the Move panel refuses outright** — the
  * `already_sailed` half of `MovePreflight["blocked"]`, which is the one state
  * of that preview with no baseline.
  *

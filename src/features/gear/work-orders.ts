@@ -1,8 +1,8 @@
 import { and, asc, count, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordGearService, setGearItemStatus } from "@/db/gear";
-import { personSearchMatch } from "@/db/person-search";
+import { recordGearService, setGearItemStatus } from "@/db/gear/gear";
+import { personSearchMatch } from "@/db/people/person-search";
 import {
   type CustomerGearItem,
   customerGearItems,
@@ -22,11 +22,8 @@ import {
   workOrderStatus,
   workOrders,
 } from "@/db/schema/index";
-import { STAFF_ROLES } from "@/lib/authz";
-import { type CalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { GearItemKind, GearItemStatus, GearServiceKind } from "@/lib/gear";
-import { trimmedOrNull } from "@/lib/text";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { GearItemKind, GearItemStatus, GearServiceKind } from "@/lib/gear/gear";
 import {
   canMoveWorkOrder,
   customerDueField,
@@ -40,7 +37,10 @@ import {
   workOrderOutcomeNeedsNote,
   workOrderReturnsUnitToService,
   workOrderTotalCents,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
+import { trimmedOrNull } from "@/lib/platform/text";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Reads and writes for service work orders (ADR 20261008-gear-work-orders).

@@ -3,12 +3,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * **`ui/` is the primitive set, by rule** (issue #2767). The component tree has
+ * **`ui/` is the primitive set, by rule**. The component tree has
  * three tiers: `ui/` takes words as props and knows no domain, `components/`
  * is the composition shared across routes, and `_components/` is one route's
  * own. This test holds `ui/` to that. `components/` is not held to "two or
  * more routes": a component whose last second user goes away stays put, not
- * moved for the sake of a count (Aaron, 2026-11-17).
+ * moved for the sake of a count.
  *
  * Two rules, each with today's violations banked below as a ratchet: a
  * listed file may be fixed (and must then be deleted from its list, so the
@@ -58,7 +58,7 @@ const uiModules = readdirSync(path.join(ROOT, UI))
   .filter((name) => /\.tsx?$/.test(name) && !isTest(name))
   .map((name) => `${UI}/${name}`);
 
-const ALLOWED_LIB = new Set(["@/lib/motion"]);
+const ALLOWED_LIB = new Set(["@/lib/platform/motion"]);
 
 function importsDomain(file: string): boolean {
   return specifiers(readFileSync(path.join(ROOT, file), "utf8")).some(

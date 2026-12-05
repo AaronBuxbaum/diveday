@@ -28,7 +28,7 @@ function trip(overrides: Partial<CloseoutTripInput> & { tripId: string }): Close
   };
 }
 
-/** Tomorrow from tonight (fifth-loop ideas, item 2): a day's boats added together. */
+/** Tomorrow from tonight: a day's boats added together. */
 describe("dayLoadOut", () => {
   it("adds every boat's tanks and the pieces the shop still offers", () => {
     expect(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { monthSightings } from "@/features/sites/month-sightings";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext({ history: true });

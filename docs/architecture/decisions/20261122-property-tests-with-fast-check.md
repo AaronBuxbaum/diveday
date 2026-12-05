@@ -25,7 +25,7 @@ deliberately broken copy of its rule before it landed.
 ## Alternatives considered
 
 - Keep extending hand-rolled generators like the xorshift fuzz in
-  `src/lib/agency-check.fuzz.test.ts`. It has no shrinking, so a failure is a large random case
+  `src/lib/certifications/agency-check.fuzz.test.ts`. It has no shrinking, so a failure is a large random case
   someone must minimize by hand, and no standard replay: each such file would grow its own seed
   plumbing. That file is left as it is; it is not migrated.
 - More example tests. They cannot catch the case nobody thought of, and the author of a break can

@@ -3,9 +3,9 @@ import { BookingRequestContext } from "@/components/seat-diver/BookingRequestCar
 import type { AppDb } from "@/db/client";
 import { getBookableDiver } from "@/features/people/divers";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { BookableDiver } from "@/lib/diver-choice-types";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import type { BookableDiver } from "@/lib/people/diver-choice-types";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { readSeatRequest, type SeatRequest } from "../_lib/seat-request";
 import type { SeatRequestContext } from "./AddDiverSection";
 
@@ -108,7 +108,7 @@ export async function addBandFor(
 }
 
 /**
- * **The person a rebook link names, picked by id** (issue #3742). The no-show
+ * **The person a rebook link names, picked by id**. The no-show
  * and sailed rebook links carry `?person=<id>`, never a name to search, so two
  * divers who share a name are never left for the desk to choose between. The
  * name stays as the search text. What the staffer typed wins, and an id that

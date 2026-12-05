@@ -9,8 +9,8 @@ import {
   resolveBookkeeperStopToken,
   setBookkeeper,
 } from "@/features/money/bookkeeper/store";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
-import { messageFor } from "@/lib/notifications/render";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
+import { messageFor } from "@/lib/messages/notifications/render";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";
@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 /**
- * The month-end pass (fifth loop, item 35): one email per shop per month, with
+ * The month-end pass: one email per shop per month, with
  * the three files, only to an address its inbox confirmed (security review
  * B1), only while whoever set it can still export the shop's data (F1), with
  * a line to every owner on each send; a failed send gives the month back.
@@ -194,7 +194,7 @@ describe("sendDueMonthEndEmails", () => {
   });
 
   /**
-   * **A send that never went out leaves no link of its own** (issue #3947).
+   * **A send that never went out leaves no link of its own**.
    * The claim mints a stop link; when nothing can have been delivered the
    * pass withdraws that one, and only that one: the earlier month's email is
    * still in the bookkeeper's inbox. **A send that may have arrived keeps

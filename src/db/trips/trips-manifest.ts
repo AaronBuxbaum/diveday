@@ -1,0 +1,150 @@
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { bookingAddress } from "@/db/bookings/booking-address";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { bookings, people } from "@/db/schema";
+import { seatNotCancelled } from "./trips-queries";
+
+/**
+ * Who is *on* a departure: booked divers and the contact addresses for the
+ * seats currently held. Who *wants* in is `src/db/bookings/interests.ts`.
+ *
+ * `bookings` carries its own `shop_id` (CR-007), so every read here filters on
+ * it directly rather than joining through `trips` — none of these can be called
+ * safely with only a trip UUID for the wrong shop.
+ */
+
+/** Email recipients holding active seats on one tenant-scoped trip, one row per seat. */
+export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: string) {
+  return db
+    .select({
+      bookingId: bookings.id,
+      fullName: people.fullName,
+      email: bookingAddress,
+      phone: people.phone,
+      locale: people.locale,
+    })
+    .from(bookings)
+    .innerJoin(people, eq(people.id, bookings.personId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.tripId, tripId),
+        seatNotCancelled,
+        isNull(people.deletedAt),
+      ),
+    );
+}
+
+/**
+ * Divers on a trip: non-cancelled bookings with their people, oldest first.
+ * `bookings` carries its own `shop_id` (CR-007) — filtered directly rather
+ * than joined through `trips`, so this can never be called safely with only
+ * a trip UUID for the wrong shop.
+ *
+ * **Ordered by seat time, then by the diver's name, and neither key is
+ * decoration.** `created_at` alone was never a total order. `createBooking`
+ * stamps the application clock, and that clock is frozen for the unit fleet
+ * and for e2e, so **every booking the app writes during a test run carries one
+ * instant** — two divers seated in a spec, or a party booked in a single
+ * `createBookingParty` transaction, tie *by construction* rather than by bad
+ * luck. (Most seeded bookings do not: `nextCreatedAt` in `seed/clock.ts`
+ * exists to give them distinct stamps, and the seeds use it.) A roster is read at the
+ * rail; it does not get to be nondeterministic.
+ *
+ * The tie-break used to be `asc(bookings.id)`, and that was the wrong half of
+ * the promise. A `defaultRandom()` uuid makes one database
+ * answer the same way every time — and it was immune to a name edit, which
+ * this key is not: correcting a walk-up's name re-orders that diver inside
+ * their own tie group, so a sheet printed at 06:40 and the screen at 06:55 can
+ * put a different body at 05.
+ * The old uuid is arbitrary, it is
+ * different in every freshly seeded database, and it is unexplainable to the
+ * person reading the list. The index of this array **is** the rail numbering:
+ * `DiverRowTrigger.tsx` and the departure log both render
+ * `String(index + 1).padStart(2, "0")` straight off it. "01" deciding itself
+ * by coin flip per seed is how six unchanged visual captures came to need a
+ * hand review on every pull request (reproduced on #1739), and it
+ * is the same defect `arrival-provenance.ts` was reviewed for on 2026-09-11.
+ *
+ * **That re-numbering is the accepted cost, by ruling — do not re-raise it.**
+ * The product owner decided it on 2026-09-16 (H-20260916-tiebreaker-user-visible-list,
+ * `docs/product/human-decisions/H-20260916-tiebreaker-user-visible-list.md`): keep the name, add no
+ * `bookings.seq`. A name-ordered rail is the
+ * one a second caller can check in a single pass down the list; a monotonic
+ * column would buy immunity to a rename at the price of a number no human can
+ * predict or explain. The cost is bounded to one party-sized block, and the
+ * number was **already** a position rather than an identity — a cancellation
+ * or a resold released seat re-numbers everything below it, so a sequence that
+ * closed only the rename case would make the number look like an identity it
+ * is not. What the order is stable against is a re-read and a fresh seed of the
+ * same data; `trips-manifest.test.ts` pins the rename case as the behavior, so a
+ * change to it is a change to the ruling. See the glossary's *Roll-call order*.
+ *
+ * ADR 20260815-roll-call-order-is-a-property-of-the-data already says of the
+ * key that was here: "**Order by `id`** — `defaultRandom()`, so arbitrary,
+ * merely arbitrary consistently." That ADR is cited for *that* sentence and
+ * nothing more — it is about ordering the append-only roll-call trail by a
+ * monotonic `seq`, it never mentions `bookings` or this query, and `bookings`
+ * is a mutable row rather than a trail, so its prescription does not transfer
+ * here by category. A monotonic column on `bookings` would have worked too;
+ * this change deliberately does not add one.
+ *
+ * `people.full_name` is the replacement because it is a property of the data,
+ * reproducible anywhere the same divers are on the same boat, and — the real
+ * argument — because the second of the two people calling the roll can find a
+ * called name in one pass down a name-ordered list and can *see* a skip. On an
+ * arbitrarily-ordered list they must scan every row for every name, which is
+ * how the second check quietly stops happening. It is **not** the order a
+ * person would have written the list in themselves: `full_name` is one free
+ * text box whose entry convention is not a fact (`src/db/schema/` records
+ * that rows arrive as "Tanaka Keiko" and as "Smith, John"), so this sorts on
+ * whichever token happens to be first. Never call the manifest alphabetical in
+ * staff copy — a crew would search it that way and conclude a diver is
+ * missing. The column carries `COLLATE "und-x-icu"`
+ * (the baseline migration's collation block), so this inherits an
+ * ordering sensible in any language without the query saying so — `Ángel`
+ * beside `Ana`, not after `Zoe`.
+ *
+ * Seat time stays *above* the name: the roster is still oldest-seat-first, and
+ * a diver added at the counter this morning does not jump the queue by being
+ * called Adler. `asc(bookings.id)` stays *below* it, as the last resort that
+ * keeps this a total order for two identically-named divers seated in one
+ * instant — the one case where no meaningful key is left.
+ *
+ * `export/index.ts`, `seat-claims.ts`, `season-scale.ts`, `first-booking.ts` and
+ * `waivers.ts` still break this tie on `bookings.id`; #1720 left them where
+ * they were rather than reordering a CSV and five surfaces in a change about
+ * the manifest.
+ *
+ * `checkedIn` is the desk's sighting read from the arrival trail
+ * (`seatCheckedIn`); the seat's own status has no arrival word.
+ */
+export async function getTripRoster(db: DbExecutor, shopId: string, tripId: string) {
+  return db
+    .select({ booking: bookings, person: people, checkedIn: seatCheckedIn })
+    .from(bookings)
+    .innerJoin(people, eq(people.id, bookings.personId))
+    .where(tripRosterWhere(shopId, tripId))
+    .orderBy(...tripRosterOrder);
+}
+
+/**
+ * Which seats a roster holds, for a reader that widens `getTripRoster`'s one
+ * statement rather than sending a second (`getTripRosterWithPaymentMarks`).
+ * Joins `people` on the booking's person, as the roster does.
+ */
+export function tripRosterWhere(shopId: string, tripId: string) {
+  return and(
+    eq(bookings.tripId, tripId),
+    eq(bookings.shopId, shopId),
+    // The person's own shop too, not only the booking's: a held seat
+    // prints the matched person's email and phone, so a booking whose
+    // person_id ever pointed across tenants must not carry them here.
+    eq(people.shopId, shopId),
+    seatNotCancelled,
+  );
+}
+
+/** The roster's order, stated in full above `getTripRoster`. */
+export const tripRosterOrder = [asc(bookings.createdAt), asc(people.fullName), asc(bookings.id)];

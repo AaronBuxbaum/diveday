@@ -6,15 +6,15 @@ import {
   unpaidBookingCount,
 } from "@/features/people/diver-profile";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { identityReasonMessage } from "@/lib/identity-match";
 import {
   BLOCKER_CATEGORY,
   type ReadinessBlocker,
   type ReadinessBlockerCode,
   type ReadinessResult,
-} from "@/lib/readiness";
-import { hasSailed } from "@/lib/trips";
+} from "@/lib/boarding/readiness";
+import { identityReasonMessage } from "@/lib/people/identity-match";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **What is still open about this diver, and the one fix for each** — the
@@ -30,7 +30,7 @@ import { hasSailed } from "@/lib/trips";
  *
  * **No second detector.** Everything trip-bound comes from the readiness
  * engine the Today queue and the manifest already read
- * (`calculateReadiness` via `src/db/readiness.ts`), handed in by the caller;
+ * (`calculateReadiness` via `src/db/boarding/readiness.ts`), handed in by the caller;
  * this module only decides which of those blockers surface here, in what
  * order, and what the fix beside each one is. The record-level facts — a card
  * nobody has looked at, a release never signed, money outstanding, no
@@ -79,7 +79,7 @@ export type DiverStatusRow = {
     | { key: StaffMessageKey; values?: Record<string, string | number> };
   /**
    * The rest of the same family's blockers on the measured departure, said
-   * after the sentence (issue #2073): a trip needing Deep *and* Advanced
+   * after the sentence: a trip needing Deep *and* Advanced
    * showed only the level, and the specialty surfaced once the level was
    * fixed. The fix stays the first blocker's.
    */
@@ -98,7 +98,7 @@ export type DiverStatusRow = {
   tripContext?: { tripId: string; bookingId: string; startsAt: Date };
   /** The order a `collect` fix opens, when one has been raised. */
   orderId?: string;
-  /** The ended course session an `open_course_roster` fix opens (issue #2058). */
+  /** The ended course session an `open_course_roster` fix opens. */
   courseTripId?: string;
   /**
    * Which card a `verify` fix is about, when the row is about one kind. The
@@ -122,7 +122,7 @@ export type DiverFileKind = Exclude<DiverStatusKind, "payment" | "identity">;
  * "Emergency contact · No emergency contact on file · Add one" over a Contact
  * details row reading "No emergency contact", whose door the "Add one" link
  * only scrolled down to and opened. A row about a line below it is that line
- * said twice (Aaron, 2026-10-05).
+ * said twice.
  *
  * So a row whose fix is a control inside the file belongs to the file row for
  * its kind, which carries the tone, the departure and the door. The ledger
@@ -209,7 +209,7 @@ function missingEmergencyContact(diver: DiverProfile): boolean {
  * - Booked on the course that gets them there: no fix. The card is the
  *   instructor's to issue when the course ends.
  * - A course that should have got them there and has ended without a card
- *   (`endedCourseTripId`, issue #2058): **Open the course’s divers**, where the
+ *   (`endedCourseTripId`): **Open the course’s divers**, where the
  *   instructor issues the card, or the conversation with a student who did
  *   not finish starts. Applied over the table below in `certificationFix`.
  */
@@ -375,7 +375,7 @@ export function buildDiverStatus(
       kind: "waiver",
       tone: "warning",
       sentence: {
-        // Its own word for a minor's solo signature (issue #3775): it stands,
+        // Its own word for a minor's solo signature: it stands,
         // and it is not enough, so "No signed release on file" would be untrue.
         key:
           diver.waiver.state === "lapsed"
@@ -387,7 +387,7 @@ export function buildDiverStatus(
       action: { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
     });
   } else if (diver.waiver.medical?.overriddenRefusal) {
-    // A current release signed after a physician's "no" (issue #2158). Allowed
+    // A current release signed after a physician's "no". Allowed
     // without a second physician, so a warning, with the refused record linked
     // from the waiver group.
     rows.push({
@@ -397,7 +397,7 @@ export function buildDiverStatus(
     });
   } else if (diver.waiver.medical?.overriddenReferralAt) {
     // A current release that *ended* a physician referral rather than
-    // answering it (issue #1282). Sign-once is symmetric, so a diver who was
+    // answering it. Sign-once is symmetric, so a diver who was
     // referred can be sent a fresh link and answer "no" to everything; nothing
     // is blocked, which is why this is a warning and not danger, and there is
     // no act because the fix is a conversation and then a recorded clearance.
@@ -420,7 +420,7 @@ export function buildDiverStatus(
       kind: "certification",
       // Still a blocker, but a planned one: the course finishes first. Only
       // when that is every reason: finishing an Advanced course earns no Deep
-      // card (dive-domain review, 2026-10-23).
+      // card.
       tone: [certBlocker, ...moreCertBlockers].every(
         (blocker) => blocker.code === "certification_in_training",
       )
@@ -458,14 +458,14 @@ export function buildDiverStatus(
   // nothing beyond being staff — so it is a real page for every reader. With no
   // order, the act is `#the-story`, and the *only* act in that section is the
   // "New invoice" link, which `canRaiseInvoiceFor` removes for a reader without
-  // `canPersonManageOrders` (#1920) or at a shop whose payments are not
+  // `canPersonManageOrders` or at a shop whose payments are not
   // connected — the second half true for everyone, and true long before #1920.
   //
   // So on the record, "Collect" could scroll a staffer to a section offering
   // them nothing and call it a fix. The **row stays**: that money is owed is
   // crew-relevant, and this ledger is a reading of the diver's standing rather
   // than a list of the viewer's permissions. It is the act that goes, exactly
-  // as a held medical drops "Send the waiver" above (issue #1926).
+  // as a held medical drops "Send the waiver" above.
   //
   // A surface whose `collect` *navigates* — the diver sheet over the day, where
   // `fixHref` resolves against the record's own path — keeps the act whatever
@@ -495,7 +495,7 @@ export function buildDiverStatus(
     });
   }
 
-  // --- A seat held over who this diver is (H-20260724-one-person-per-email; issue #2073). Read off the
+  // --- A seat held over who this diver is (H-20260724-one-person-per-email). Read off the
   // bookings themselves rather than the next departure's readiness, because
   // the held seat can be any boat ahead and the readiness engine raises the
   // blocker from this same flag. The answer is on that departure, so the fix
@@ -513,7 +513,7 @@ export function buildDiverStatus(
     });
   }
 
-  // --- Too young for the measured departure (issue #2073). The fix is the
+  // --- Too young for the measured departure. The fix is the
   // date of birth, which lives on the Contact details row; a correct date that
   // is still under the minimum is a conversation about the seat, and the row
   // still says which boat it is.

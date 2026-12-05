@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 
 /**
- * **Move a crew member to another boat that day** (issue #4474): one form, one
+ * **Move a crew member to another boat that day**: one form, one
  * write (`moveTripCrewAction`), so they are never on neither boat or on both.
  * Presentation only; the action refuses a clash or a roll-call history.
  */

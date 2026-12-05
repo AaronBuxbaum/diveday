@@ -1,9 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createBooking } from "@/db/bookings";
-import { askForDeparture } from "@/db/interests";
-import { shopSenderFor } from "@/db/notifications";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBooking } from "@/db/bookings/bookings";
+import { askForDeparture } from "@/db/bookings/interests";
+import { shopSenderFor } from "@/db/messages/notifications";
+import {
+  createShopPromoCode,
+  getShopPromoByCode,
+  listShopPromoCodes,
+  setShopPromoEnabled,
+} from "@/db/money/shop-promos";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   accountSessions,
   activityEvents,
@@ -24,24 +31,17 @@ import {
   todayReadMarks,
   userAccounts,
 } from "@/db/schema";
-import {
-  createShopPromoCode,
-  getShopPromoByCode,
-  listShopPromoCodes,
-  setShopPromoEnabled,
-} from "@/db/shop-promos";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers/waivers";
 import { inviteStaffMember } from "@/features/accounts/staff-accounts";
 import {
   issueShoreAlertConfirmation,
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reservedTestRecipientDelivery } from "@/lib/notifications/provider";
-import { DEMO_MAIL_DOMAIN } from "@/lib/simulator-email";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { reservedTestRecipientDelivery } from "@/lib/messages/notifications/provider";
+import { DEMO_MAIL_DOMAIN } from "@/lib/messages/simulator-email";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
 import { insertTip, tipsOf } from "@/test/tips";
@@ -735,7 +735,7 @@ describe("seeded addresses", () => {
       .filter((email): email is string => Boolean(email));
 
     for (const email of [...divers.map((person) => person.email as string), ...shopDesks]) {
-      // What staff read (UX audit 2026-10-07, item 4); never deliverable.
+      // What staff read; never deliverable.
       expect(email.endsWith(`@${DEMO_MAIL_DOMAIN}`), email).toBe(true);
       expect(reservedTestRecipientDelivery(email), email).not.toBeNull();
     }

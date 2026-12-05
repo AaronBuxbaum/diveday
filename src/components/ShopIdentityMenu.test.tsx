@@ -83,7 +83,7 @@ describe("ShopIdentityMenu", () => {
   });
 
   /**
-   * **No calendar door here** (Aaron, 2026-10-03). The reader's calendar
+   * **No calendar door here**. The reader's calendar
    * subscription is a row in Settings' Account group and in ⌘K; a third door
    * in this menu was one too many. The menu opens on the language.
    */

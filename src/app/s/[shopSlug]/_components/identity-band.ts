@@ -12,7 +12,7 @@ import type { DiverTranslator } from "@/i18n/messages";
  * **Beside only when the shop's side has a body.** A photograph or a
  * description stands as tall as the next-boat card; a name and a rating alone
  * left a 20rem card beside a 300px-tall empty column, the first screen's most
- * valuable room (Aaron, 2026-10-23). Without one, the band stacks under the
+ * valuable room. Without one, the band stacks under the
  * name and a lone next boat lies flat as one strip.
  */
 export function identityBand(

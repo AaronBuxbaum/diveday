@@ -1,7 +1,7 @@
 /** One physical person keeps passenger and crew evidence on screen and paper. */
 import { staffSoulsOnBoardLine } from "../src/i18n/participant-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { crewRowId } from "../src/lib/element-id";
+import { crewRowId } from "../src/lib/trips/element-id";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {

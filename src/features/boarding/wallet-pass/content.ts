@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { boats, bookings, people, shops, trips } from "@/db/schema";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
-import { listTripDives, tripPublicCrew } from "@/db/trips";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
+import { listTripDives, tripPublicCrew } from "@/db/trips/trips";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { diverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
-import { meetingPointOf, shopAddressPartsOf } from "@/lib/meeting-point";
-import { liveStageOf } from "@/lib/trip-stages";
+import { nowDate } from "@/lib/time/clock";
+import { meetingPointOf, shopAddressPartsOf } from "@/lib/trips/meeting-point";
+import { liveStageOf } from "@/lib/trips/trip-stages";
 import { buildPassContent, type PassLabels } from "./rules";
 
 /** The stored locale is the renderer's locale; a cron never negotiates a new one. */

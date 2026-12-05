@@ -90,13 +90,13 @@ describe("parseSesInboundNotification", () => {
       },
     });
     expect(parseSesInboundNotification(spam, NOW).kind).toBe("received");
-    // Kept, but said: the desk's after-hours ping never fires on it (#2311).
+    // Kept, but said: the desk's after-hours ping never fires on it.
     expect(parseSesInboundNotification(spam, NOW)).toMatchObject({ spamFlagged: true });
   });
 
   /**
-   * **Only a verdict SES actually passed is clean** (security review of
-   * #2311). GRAY, PROCESSING_FAILED, an unknown word or no verdict at all is a
+   * **Only a verdict SES actually passed is clean**. GRAY, PROCESSING_FAILED, an unknown word or no
+   * verdict at all is a
    * message nobody vouched for as not-spam: still filed, never a page.
    */
   it("flags every spam verdict but PASS, and a missing one", () => {

@@ -1,11 +1,11 @@
 import { InsetGroup } from "@/components/ui/ledger";
 import type { SentMessage } from "@/features/messages/person-sent-messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 
 /**
- * **What the shop sent this diver** (issue #3660): the confirmation, the
+ * **What the shop sent this diver**: the confirmation, the
  * reminders, the recap and the rest, one line each, with how it landed. The
  * thread above holds what they wrote and what staff typed back; this is the
  * rest of the conversation, so "did we tell them?" is answered on the record.

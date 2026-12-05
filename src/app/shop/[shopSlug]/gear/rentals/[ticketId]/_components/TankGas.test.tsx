@@ -37,7 +37,7 @@ describe("TankGas", () => {
       screen.getByText(t("counterRentals.ticket.fillRecordedBy", { name: "Dana Desk" })),
     ).toBeTruthy();
     expect(screen.getByText(t("counterRentals.ticket.fillNotAnalyzed"))).toBeTruthy();
-    // It sits on the slip's sheet (issue #2745): the correction is the screen's.
+    // It sits on the slip's sheet: the correction is the screen's.
     expect(container.querySelector("form, button, select")).toBeNull();
   });
 

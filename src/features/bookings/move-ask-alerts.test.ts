@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, ne, not } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seatCheckedIn } from "@/db/arrival-provenance";
-import { markInboundAnswered, recordMoveAsk } from "@/db/inbound-messages";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { markInboundAnswered, recordMoveAsk } from "@/db/messages/inbound-messages";
 import {
   bookings,
   inboundMessages,
@@ -11,15 +11,15 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips-live";
-import { HOUR_MS } from "@/lib/clock";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { alertStaffToMoveAsk } from "./move-ask-alerts";
 
 /**
- * **An "Ask to move" close to its boat emails owners and managers** (issue
- * #2667): within a day of the departure, one email to each active owner or
+ * **An "Ask to move" close to its boat emails owners and managers**: within a day of the departure,
+ * one email to each active owner or
  * manager login and to nobody else; farther out, from a demo shop, or once
  * the ask was answered, none. The mail never carries who asked or what they
  * wrote.
@@ -69,7 +69,7 @@ async function anAsk(index: number) {
       and(
         eq(bookings.shopId, shop.id),
         eq(bookings.status, "booked"),
-        // `recordMoveAsk` refuses a seat the desk has seen (#2702).
+        // `recordMoveAsk` refuses a seat the desk has seen.
         not(seatCheckedIn),
         isNull(bookings.identityUnconfirmedAt),
         ne(trips.status, "cancelled"),

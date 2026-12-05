@@ -260,8 +260,8 @@ export function EntryDone({
 }: {
   /**
    * Show the DiveDay mark above the drawn one — for a dead link that resolves
-   * no shop, where it is the only answer to "whose page is this?" (UX audit
-   * #28). Never alongside a shop's name: that page is the shop's.
+   * no shop, where it is the only answer to "whose page is this?". Never alongside a shop's name:
+   * that page is the shop's.
    */
   wordmark?: boolean;
   homeLink?: boolean;
@@ -450,7 +450,7 @@ function PendingEntryShell({
 
 /**
  * The door — or, with `pending`, the same door drawn as bars for a route's
- * `loading.tsx`, on the shell's own column and panel classes (#2769). It was a
+ * `loading.tsx`, on the shell's own column and panel classes. It was a
  * second component, `EntryShellSkeleton`, until the pending face moved in
  * beside the shell it measures itself off.
  */

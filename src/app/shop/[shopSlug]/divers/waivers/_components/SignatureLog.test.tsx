@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
-import type { SignedWaiverEntry } from "@/db/waivers";
+import type { SignedWaiverEntry } from "@/db/waivers/waivers";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SignatureLog, signatureRowId } from "./SignatureLog";
 
@@ -155,8 +155,8 @@ describe("the ?record= pin", () => {
  * summary says where the hold stands, and the prompts a reviewer must read
  * are one deliberate gesture away, inside the row rather than on the page.
  *
- * **The badge is the status, never the answers** (dive-domain-expert review of
- * #2579). A paper or status-only hold stores no questionnaire and still
+ * **The badge is the status, never the answers**. A paper or status-only hold stores no
+ * questionnaire and still
  * refuses boarding; a cleared referral keeps `medical_review` and must not
  * read as an open one.
  */
@@ -226,7 +226,7 @@ describe("a medical hold", () => {
 
 describe("a row's box", () => {
   it("draws its rules on a ledger row's box and its square fill across the whole box, 8px clear of the name", () => {
-    // The pixel probe (2026-09-25, staff-waivers-record): the summary is the
+    // The pixel probe (staff-waivers-record): the summary is the
     // row's hover fill, and with no room of its own the fill's edge ran
     // straight into the diver's name (0px). The ledger's geometry, not a
     // rounded chip hanging past square rules: the row takes a `LedgerRow`'s
@@ -316,7 +316,7 @@ function summaryOf(container: HTMLElement, id: string) {
 
 /**
  * **A signature row is a ledger row's height** (docs/design/pixel-craft.md,
- * class 12). The pixel probe (staff-waivers, 2026-09-25) measured the rows 49px
+ * class 12). The pixel probe (staff-waivers) measured the rows 49px
  * apart against every other hairline ledger's 52: the summary kept the
  * ledger's old `min-h-12` under the row's 1px rule. A `LedgerRow` is
  * `min-h-13` on the element that carries its rule, so the summary under this

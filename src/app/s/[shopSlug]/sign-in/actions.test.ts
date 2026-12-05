@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/server", () => ({ after: edge.after }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
-vi.mock("@/lib/rate-limit", async (original) => ({
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
+vi.mock("@/lib/platform/rate-limit", async (original) => ({
   ...(await original<object>()),
   checkRateLimit: edge.limit,
 }));

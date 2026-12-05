@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, walletPasses, walletPassRegistrations } from "@/db/schema";
-import { hashBearerToken } from "@/lib/bearer-tokens";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
-import type { PassContent, WalletPlatform } from "@/lib/wallet-passes";
+import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import type { PassContent, WalletPlatform } from "@/lib/boarding/wallet-passes";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 import { pushAppleDevice } from "./apns";
 import { applePassBytes } from "./apple";
 import { configuredWalletPlatforms, googleCredentials } from "./config";
@@ -301,7 +301,7 @@ export async function voidWalletPassesForPerson(
   const now = nowDate();
   // One statement for every pass, and one for the registrations of the owned
   // ones: each pass carries its own rewritten content and hash, so they travel
-  // as a recordset the update joins to (issue #4600).
+  // as a recordset the update joins to.
   const rewritten = rows.map((row) => {
     const owned = ownedBookings.has(row.bookingId);
     const content: PassContent = {

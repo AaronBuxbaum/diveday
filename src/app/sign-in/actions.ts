@@ -6,12 +6,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { parseForm } from "@/features/platform/form-parse";
-import { getAuth } from "@/lib/auth";
-import { isOfflineManifestReturn } from "@/lib/offline-manifests";
-import { safeShopReturnPath, shopPath } from "@/lib/staff-notices";
+import { getAuth } from "@/lib/accounts/auth";
+import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
+import { safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
 
 // Rate limiting lives in the custom credentials plugin's endpoint handler
-// (src/lib/auth.ts), not here — it runs for every credentials attempt
+// (src/lib/accounts/auth.ts), not here — it runs for every credentials attempt
 // regardless of entry path (this page's action, or a direct POST to
 // /api/auth/sign-in/diveday-credentials, if a route ever mounts the handler),
 // so it is the one chokepoint that can't be bypassed. A check here too would

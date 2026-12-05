@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { type CardKind, cards, people } from "@/db/schema/index";
 
 /**
- * **What an Undo may put back** (issue #2764). An undo offer arrives as URL
+ * **What an Undo may put back**. An undo offer arrives as URL
  * params a stranger can type, so its inverse asks these before it restores:
  * whether the person it names was erased, and whose card the offer names.
  */

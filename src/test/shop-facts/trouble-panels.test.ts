@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { people, processorErasureObligations } from "@/db/schema/index";
 import { resetDemoSchedule } from "@/db/seed";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { oweStripeTwoErasures } from "./trouble-panels";
 

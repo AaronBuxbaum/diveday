@@ -13,7 +13,7 @@ hole 6).
 
 ## Decision
 
-`src/db/cross-shop.sweep.test.ts` builds two shops in one PGlite: A is the seeded demo shop with its
+`src/db/platform/cross-shop.sweep.test.ts` builds two shops in one PGlite: A is the seeded demo shop with its
 history, B is minted by `createDemoShop`. The fixture (`src/test/cross-shop/fixture.ts`) writes a
 `LEAK-A-<n>` marker into A's names, notes and medical text and collects every uuid primary key of
 A's rows (a `shop_id` of A's, or a foreign key reaching one). Discovery parses `src/db/*.ts` with

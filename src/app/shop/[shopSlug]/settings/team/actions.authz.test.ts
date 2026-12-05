@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, personRoles, userAccounts } from "@/db/schema";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
-import type { Role } from "@/lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -196,7 +196,7 @@ describe("editing the team's roles", () => {
   // subset, so without a baseline the second of two people with this page open
   // silently reverts the first — on the one surface where what gets reverted is
   // who may reach every other gated surface in the shop. Refused, not merged:
-  // the same answer `ConflictGuardedForm` gives the course editor (issue #820).
+  // the same answer `ConflictGuardedForm` gives the course editor.
   it("refuses a close whose baseline is no longer the row's roles, writing nothing", async () => {
     const { db, shop, captain, owner } = await context();
     signIn(shop, owner);

@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
-import type { DeskPayment } from "@/lib/desk-payment";
-import { formatMoneyScanned, formatShortDate } from "@/lib/format";
-import type { ShopCurrency } from "@/lib/money";
-import type { NonDiverParticipantType } from "@/lib/participant-types";
+import type { NonDiverParticipantType } from "@/lib/bookings/participant-types";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import type { ShopCurrency } from "@/lib/money/money";
+import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 
 /**
  * Seats in the party that are not a diver's (ADR 20261007-participant-types):
@@ -35,7 +35,7 @@ export type MoneyBlockSeatLine = {
  * supporting line at `text-sm`.
  *
  * It computes nothing the checkout does not: the caller hands it per-diver
- * amounts already resolved by `src/lib/courses.ts` and `src/lib/deposits.ts`,
+ * amounts already resolved by `src/lib/training/courses.ts` and `src/lib/money/deposits.ts`,
  * and this file only multiplies by the party and lays the rows out. That is
  * deliberate — a second implementation of the fare arithmetic living in a
  * render is exactly how a quoted total and a charged one drift apart.
@@ -89,8 +89,8 @@ export type MoneyBlockContext = {
   taxLine: "checkout" | "none";
   dueNow: MoneyBlockDueNow;
   /**
-   * How the shop takes money at the desk, said under "Due at the shop"
-   * (fifth-loop ideas, item 21). Read only in `"at_shop"` mode; null or
+   * How the shop takes money at the desk, said under "Due at the shop".
+   * Read only in `"at_shop"` mode; null or
    * absent says nothing.
    */
   deskPayment?: DeskPayment | null;
@@ -165,7 +165,7 @@ export function MoneyBlock({
   const courseLines = courseFeeCents !== null || eLearningFeeCents !== null;
   // One diver and nothing else to add: the line would say the pay line's
   // figure twice ("$95 × 1 diver $95", then "Due at the shop $95"). The pay
-  // line states it once (visual review 2026-10-24, B20).
+  // line states it once.
   const onlyAddend =
     partySize <= 1 &&
     seats.length === 0 &&
@@ -222,7 +222,7 @@ export function MoneyBlock({
         <Line label={t("money.tax")} value={t("money.taxAtCheckout")} />
       ) : null}
       {/* The one figure this block exists to state, in the hero's formatter
-          and its addends' (visual review 2026-10-24, B20): the page wore
+          and its addends': the page wore
           "$95" and "$95.00" for one price. `formatMoneyScanned` drops the
           minor units only when there are none, so a $62.50 line still reads
           exactly and the column still sums by eye.

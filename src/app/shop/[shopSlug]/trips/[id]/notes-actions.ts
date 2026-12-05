@@ -5,11 +5,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/operations";
+import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/platform/operations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking, tripPath } from "./roster-booking";
 
 const addNoteForm = z.object({ bookingId: text(), note: text() });
@@ -55,7 +55,7 @@ export async function addInternalNoteAction(shopSlug: string, tripId: string, fo
  * this lands immediately instead of holding for a blocking confirm. The delete
  * is soft, and only the note's id rides along in the redirect so the toast on
  * the next render can offer a one-tap restore: never its words, which a typed
- * URL could otherwise choose (issue #3701).
+ * URL could otherwise choose.
  */
 export async function deleteInternalNoteAction(
   shopSlug: string,

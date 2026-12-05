@@ -1,26 +1,26 @@
 "use server";
 
 import type { HeldTicket } from "@/components/SendHold";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { holdCounterPayment, pendingCounterPayment } from "@/db/counter-payment-hold";
+import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
+import { holdCounterPayment, pendingCounterPayment } from "@/db/money/counter-payment-hold";
 import {
   getOrder,
   type RecordPaymentOnOrderOutcome,
   recordPaymentOnOpenOrder,
   voidCounterOrder,
-} from "@/db/orders";
-import { counterPaymentActivity, recordShopActivity } from "@/db/shop-activity";
-import { getShopById } from "@/db/shops";
+} from "@/db/money/orders";
+import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { isStaff } from "@/lib/authz";
-import { nowMs } from "@/lib/clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { isStaff } from "@/lib/accounts/authz";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowMs } from "@/lib/time/clock";
 import { recordPaymentNotice } from "./order-detail-keys";
 import { postedCollection, postedOrderId, postedRoom } from "./order-form";
 
@@ -56,16 +56,16 @@ export async function voidCounterAction(formData: FormData) {
 }
 
 /**
- * **Record payment: cash / card machine** (issue #3030, decided 2026-10-25:
- * one tap with an eight-second Undo hold, H-20260906-diveday-fill-already-knows). The tap holds the payment;
+ * **Record payment: cash / card machine** (decided 2026-10-25: one tap with an eight-second Undo
+ * hold, H-20260906-diveday-fill-already-knows). The tap holds the payment;
  * nothing is recorded until the hold runs out (`releaseHeldSendAction`, or the
  * hourly sweep for a screen that went elsewhere), and Undo leaves the order
  * as it was. Any active staff member, as any counter money is, with no
- * step-up: money coming in is not money going out (#4063). A second tap on the same
+ * step-up: money coming in is not money going out. A second tap on the same
  * order inside the hold is the same hold (`holdCounterPayment`).
  *
- * On a demo shop the release records locally (market sheet 2026-10-22, item
- * 6); on a real shop it tells Stripe so the diver is not asked again. Which
+ * On a demo shop the release records locally (market sheet 2026-10-22); on a real shop it tells
+ * Stripe so the diver is not asked again. Which
  * path runs is the shop row's call at record time, never the form's.
  */
 export type HoldCounterPaymentResult =
@@ -126,7 +126,7 @@ export async function settledCounterPaymentHrefAction(
 }
 
 /**
- * **Charge to room** (fifth-loop ideas, item 57): asks which room, so it is a
+ * **Charge to room**: asks which room, so it is a
  * form with a confirm rather than a tap, and records at once. A demo shop has
  * no rooms to charge (its invoices are made up), so it is refused there, as
  * Refresh and Void are (`actions.ts`).

@@ -74,8 +74,8 @@ function door() {
 }
 
 /**
- * **"Not certified for this trip", and the reasons one tap in** (Aaron,
- * 2026-10-23). Three run-on sentences under one row collapse to one fact; the
+ * **"Not certified for this trip", and the reasons one tap in**. Three run-on sentences under one
+ * row collapse to one fact; the
  * row keeps its danger ink and its departure, so the block is never quieter,
  * and each requirement is one line behind the door. A level the diver is below
  * is said on the status ledger (its fix is another seat), the rest on the

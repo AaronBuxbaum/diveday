@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { trips } from "@/db/schema";
-import { createTrip, moveTrip, setTripStatus } from "@/db/trips";
+import { createTrip, moveTrip, setTripStatus } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./today-reader";
 
@@ -13,8 +13,8 @@ const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;
 
 /**
- * **A boat clash on the surface a shop starts its morning on** (H-20260916-may-one-hull-carry, issue
- * #2135). Two live departures on one hull at overlapping hours; Today says it
+ * **A boat clash on the surface a shop starts its morning on** (H-20260916-may-one-hull-carry). Two
+ * live departures on one hull at overlapping hours; Today says it
  * once, as a warning, on the earlier departure, naming the hull and the other
  * departure. Information only: nothing here gates a booking or a move.
  */

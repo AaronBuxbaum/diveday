@@ -1,21 +1,21 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/authz";
+import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordOrderCollection } from "@/db/collection-ledger";
-import { enqueueOrderIntegrationEvent } from "@/db/integration-events";
-import { boundLockWaits, isLockWaitRefusal } from "@/db/lock-bounds";
-import type { NewOrderLineItem } from "@/db/orders";
+import { recordOrderCollection } from "@/db/money/collection-ledger";
+import type { NewOrderLineItem } from "@/db/money/orders";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
-import { getShopCurrency } from "@/db/stripe-accounts";
-import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { isStaff } from "@/lib/accounts/authz";
 import {
   ancillaryFingerprint,
   ancillaryTotals,
   RECEIPT_METHODS,
   type ReceiptMethod,
-} from "@/lib/purchase-lines";
-import { isUuid } from "@/lib/uuid";
+} from "@/lib/money/purchase-lines";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 const invalid = { ok: false, reason: "invalid" } as const;
 class AttemptConflict extends Error {}

@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
 import { people, trips } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
-import { listStaff } from "@/db/trips";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { listStaff } from "@/db/trips/trips";
 import { seededShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => ({

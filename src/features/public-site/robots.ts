@@ -1,4 +1,4 @@
-import { LLMS_TXT_PATH } from "@/lib/public-routes";
+import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
 
 /**
  * Site-level crawl policy, rendered by `src/app/robots.txt/route.ts`.
@@ -7,7 +7,7 @@ import { LLMS_TXT_PATH } from "@/lib/public-routes";
  * text renderer on 2026-09-07 for one line: `robots.txt` is the first thing
  * an agent fetches from a host it has never seen, and the convention's typed
  * shape (`rules`, `sitemap`, `host`) has no slot for a comment pointing it at
- * `/llms.txt` (issue #1427). The format below is byte-for-byte what the
+ * `/llms.txt`. The format below is byte-for-byte what the
  * convention emitted, plus that one trailing comment; `e2e/seo.spec.ts` reads
  * the same `Disallow:` and `Sitemap:` lines it always did.
  *

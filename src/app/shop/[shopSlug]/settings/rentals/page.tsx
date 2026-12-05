@@ -6,7 +6,7 @@ import {
 } from "@/features/gear/rental-settings-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { RentalsForm } from "../_components/editors/RentalsForm";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { rentalsNoticeMessages } from "../sub-page-notices";
@@ -18,10 +18,10 @@ export const instant = true;
 export const metadata: Metadata = { title: "Rentals — DiveDay" };
 
 /**
- * **Rentals** (#2815): what the shop rents, what it charges, the terms a rental
+ * **Rentals**: what the shop rents, what it charges, the terms a rental
  * ticket prints and how often a customer's regulator is serviced, in one table
  * and one save. Unticked kinds drop off the kit form; a diver whose fit still
- * asks for one is counted under the table (issue #1792), never cleared.
+ * asks for one is counted under the table, never cleared.
  */
 export default async function RentalItemsSettingsPage({
   params,

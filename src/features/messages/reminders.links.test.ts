@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import { bookingCapabilities, bookings, people, trips } from "@/db/schema/index";
-import { recordSmsKeyword } from "@/db/sms-opt-outs";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
@@ -80,7 +80,7 @@ describe("the trip-prep link on a reminder that does not go", () => {
       appOrigin: ORIGIN,
     });
     // One live delivered row: the booking's link, which an earlier mail may
-    // already have carried (issue #2711). Nothing is taken back.
+    // already have carried. Nothing is taken back.
     const kept = (await capabilitiesFor(bounced.db, bounced.bookingId)).filter(
       (row) => row.revokedAt === null,
     );

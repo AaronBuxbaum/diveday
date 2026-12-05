@@ -5,7 +5,7 @@ import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/readiness";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { AGENCY_KEYS } from "./shared";
 
 /**
@@ -137,7 +137,7 @@ export function CardSightingForm({
           // the phone or the wet tablet this form is actually used on, and the
           // two fields above it already state their rules in the open — so the
           // one field with a shape a submit can be refused for was the only one
-          // keeping its rule hidden (`dive-domain-expert`, 2026-08-15).
+          // keeping its rule hidden.
           description={t("divers.certifications.cardNumberShapeHint")}
           error={numberError}
         >

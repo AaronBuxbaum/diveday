@@ -1,7 +1,7 @@
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { signRecapToken } from "../src/lib/recap-links";
+import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, openIfClosed, tripPathByTitle } from "./helpers";
 import { seedFacts } from "./shop-facts";

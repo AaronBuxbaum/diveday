@@ -1,13 +1,13 @@
 import type { AssistDarkReason } from "@/features/ai/claude";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-features";
+import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-setup/shop-features";
 
 /**
- * **The Features page's one list** (issue #2814, Aaron 2026-10-17): every
+ * **The Features page's one list**: every
  * on/off switch a shop owns, once. Nine switches were drawn in seven places
  * (six optional features in four groups, the crew schedule, Stripe Tax, and
  * which kinds of diving the shop runs); they are rows of one page now, under
- * five small group headings since the list grew past a screen (2026-10-23).
+ * five small group headings since the list grew past a screen.
  *
  * A row is **only the switch**. Value settings (the divemaster target, the
  * pass-through fee) stay where they were; a row that has one links to it once
@@ -124,8 +124,8 @@ export function isOptionalFeature(id: FeatureRowId): id is ShopFeature {
 }
 
 /**
- * Why the AI suggestions stay hidden with their switch on (Aaron, 2026-10-23:
- * the switch read on while every page said they were off). `shop_off` needs no
+ * Why the AI suggestions stay hidden with their switch on (2026-10-23: the switch read on while
+ * every page said they were off). `shop_off` needs no
  * line, the switch itself says it.
  */
 const DARK_WHILE_ON: Record<Exclude<AssistDarkReason, "shop_off">, StaffMessageKey> = {

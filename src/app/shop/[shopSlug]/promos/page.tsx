@@ -19,12 +19,12 @@ import {
 } from "@/features/money/promos-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/add-panel";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, promoLedgerGroup } from "@/lib/promo-codes";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { toShopCurrency } from "@/lib/money/money";
+import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, promoLedgerGroup } from "@/lib/money/promo-codes";
+import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/platform/add-panel";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { DivePackagesSection, TripDealsSection } from "./_components/DealsAndPackages";
 import { NewCodeForm } from "./_components/NewCodeForm";
@@ -146,7 +146,7 @@ export default async function PromosPage({
   // action row, or the page. Nothing lands in more than one.
   // `noticeFromParam`, not `NOTICE_FIELD[notice]`: `?notice=` is
   // attacker-supplied and a bare index walks off `Object.prototype`
-  // (src/lib/staff-notices.ts).
+  // (src/lib/platform/staff-notices.ts).
   const noticeField = noticeFromParam(notice, NOTICE_FIELD);
   const createStatus = notice && CREATE_FORM_NOTICES.has(notice) ? banner : undefined;
   const pageBanner = noticeField || createStatus ? undefined : banner;

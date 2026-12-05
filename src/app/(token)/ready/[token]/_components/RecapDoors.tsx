@@ -9,10 +9,10 @@ import type { RecapPageData } from "@/features/after-the-dive/recap";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import type { fieldGuideCards } from "@/i18n/marine-life-labels";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { cachedFormatter } from "@/lib/intl-cache";
-import { capturePhoto } from "@/lib/marine-life-tiles";
-import { currencySymbol, minorToMajor, type ShopCurrency } from "@/lib/money";
-import { MAX_IMAGE_MB } from "@/lib/storage/limits";
+import { currencySymbol, minorToMajor, type ShopCurrency } from "@/lib/money/money";
+import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+import { capturePhoto } from "@/lib/sites/marine-life-tiles";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { ShareWithBoatTick } from "./ShareWithBoatTick";
 import { TipAmountPicker } from "./TipAmountPicker";
 
@@ -172,7 +172,7 @@ export function PhotoDoor({
   canShareWithBoat: boolean;
   notice: { tone: "success" | "danger"; key: DiverMessageKey } | undefined;
   action: (formData: FormData) => void | Promise<void>;
-  /** "Stop sharing" on the diver's own shared photo (#2806). */
+  /** "Stop sharing" on the diver's own shared photo. */
   unshareAction: (formData: FormData) => void | Promise<void>;
 }) {
   // Another diver's shared photos sit under their own words (H-20261014-share-photo-with-boat): the
@@ -274,7 +274,7 @@ function ownCount(photos: AfterStateProps["photos"]): number {
 /**
  * One grid of recap photos, with a caption line and, on a shared one, who
  * shared it. The diver's own shared photo carries "Stop sharing" when the grid
- * is given the action (#2806); a photo another diver shared never does.
+ * is given the action; a photo another diver shared never does.
  */
 function PhotoGrid({
   photos,
@@ -362,7 +362,7 @@ export function FieldGuideDoor({
               {site.cards.map((card) => (
                 <li key={card.id} className="flex min-w-0 gap-3">
                   <StoredPhoto
-                    // Capture-only rewrite; `src/lib/marine-life-tiles.ts`.
+                    // Capture-only rewrite; `src/lib/sites/marine-life-tiles.ts`.
                     src={capturePhoto(card.imageUrl, 48)}
                     alt=""
                     className="size-12 shrink-0 rounded-inset"

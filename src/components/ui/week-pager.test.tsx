@@ -30,7 +30,7 @@ describe("WeekPager", () => {
 
   it("draws the way back at the arrows' height and type, one size per row", () => {
     // The arrows are `icon` (48px, 16px type); the link was `sm` (44px, 14px)
-    // beside them (#1982). It is `md` now, which only fits at 390 because the
+    // beside them. It is `md` now, which only fits at 390 because the
     // row above wraps as whole units.
     render(
       <WeekPager

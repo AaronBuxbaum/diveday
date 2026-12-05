@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addReturningGuest,
@@ -34,16 +35,8 @@ const ADDED = "Added";
  * one-tap confirm are the real ones.
  */
 async function installFakeExtension(page: Page) {
+  await installExtensionStandIn(page);
   await page.addInitScript(() => {
-    const announce = () => {
-      document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
-      window.dispatchEvent(new Event("diveday-cert-check-ready"));
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", announce);
-    } else {
-      announce();
-    }
     window.addEventListener("message", (event) => {
       const data = event.data;
       if (data?.source !== "diveday-page" || data.type !== "agency-check") return;

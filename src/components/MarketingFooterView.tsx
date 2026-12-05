@@ -3,8 +3,8 @@ import { Wordmark } from "@/components/Logo";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { staffShopRoot } from "@/lib/staff-destinations";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { staffShopRoot } from "@/lib/platform/staff-destinations";
 
 /**
  * Every footer link is a 44px target with the control radius, so its focus
@@ -51,7 +51,7 @@ export function MarketingFooterView({
           {/* The status page shipped on 2026-09-07 with nothing pointing at
               it, and it is `noindex` by design (src/app/(marketing)/status/page.tsx), so
               the only way in was already knowing the URL — which the shop whose
-              bookings just broke does not (issue #1475). Beside About, and not
+              bookings just broke does not. Beside About, and not
               in the staff chrome: `staff-destinations.ts` is places inside a
               shop. */}
           <Link href="/status" className={`${footerLinkClass}`}>

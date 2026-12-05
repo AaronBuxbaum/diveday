@@ -14,26 +14,30 @@ const ROOT = path.join(import.meta.dirname, "..", "..");
 describe("classifyScope", () => {
   it("names money files", () => {
     for (const file of [
-      "src/lib/payments/settlement.ts",
-      "src/lib/billing/standing.ts",
+      "src/lib/money/payments/settlement.ts",
+      "src/lib/money/billing/standing.ts",
       "src/features/money/owed.ts",
-      "src/db/refunds.ts",
-      "src/db/trip-credit-ledger.ts",
-      "src/lib/pass-through-fee.ts",
-      "src/lib/promo-codes.ts",
+      "src/db/money/refunds.ts",
+      "src/db/money/trip-credit-ledger.ts",
+      "src/lib/money/pass-through-fee.ts",
+      "src/lib/money/promo-codes.ts",
       "src/features/money/trip-credit/store.ts",
     ])
       expect(classifyScope(file), file).toBe("money");
   });
   it("names safety files from the coverage list", () => {
-    for (const file of ["src/lib/readiness.ts", "src/lib/trip-admission.ts", "src/lib/authz.ts"])
+    for (const file of [
+      "src/lib/boarding/readiness.ts",
+      "src/lib/bookings/trip-admission.ts",
+      "src/lib/accounts/authz.ts",
+    ])
       expect(classifyScope(file), file).toBe("safety");
   });
   it("leaves tests, seed data, other areas and look-alike names alone", () => {
     for (const file of [
-      "src/lib/readiness.test.ts",
+      "src/lib/boarding/readiness.test.ts",
       "src/db/seed/payments.ts",
-      "src/lib/recurrence.ts",
+      "src/lib/trips/recurrence.ts",
       "src/features/crew-and-boats/calendar-sync/feed-store.ts",
       "src/app/shop/[shopSlug]/orders/[id]/refund-activity.ts",
       "src/test/shop-facts/seed-failed-refund.ts",
@@ -42,10 +46,9 @@ describe("classifyScope", () => {
       expect(classifyScope(file), file).toBeNull();
   });
   it("filters a changed-path list", () => {
-    expect(scopeFiles(["docs/x.md", "src/lib/readiness.ts", "src/lib/money.ts"])).toEqual([
-      "src/lib/money.ts",
-      "src/lib/readiness.ts",
-    ]);
+    expect(
+      scopeFiles(["docs/x.md", "src/lib/boarding/readiness.ts", "src/lib/money/money.ts"]),
+    ).toEqual(["src/lib/boarding/readiness.ts", "src/lib/money/money.ts"]);
   });
 });
 
@@ -56,41 +59,41 @@ describe("test selection", () => {
     expect(runtimeSpecifiers(source)).toEqual(["@/lib/b", "./c", "../d", "./e"]);
   });
   it("resolves the alias and relative paths with or without an extension", () => {
-    expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "@/lib/readiness")).toBe(
-      "src/lib/readiness.ts",
+    expect(resolveSpecifier(ROOT, "src/lib/boarding/x.test.ts", "@/lib/boarding/readiness")).toBe(
+      "src/lib/boarding/readiness.ts",
     );
-    expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "./readiness.ts")).toBe(
-      "src/lib/readiness.ts",
+    expect(resolveSpecifier(ROOT, "src/lib/boarding/x.test.ts", "./readiness.ts")).toBe(
+      "src/lib/boarding/readiness.ts",
     );
     expect(resolveSpecifier(ROOT, "src/lib/x.test.ts", "vitest")).toBeNull();
   });
   it("selects importers and colocated siblings, never postgres or guard files", () => {
     const select = buildTestIndex(ROOT);
-    const { files } = select("src/lib/trip-admission.ts");
-    expect(files).toContain("src/lib/trip-admission.test.ts");
-    expect(files).toContain("src/lib/trip-admission-gate.test.ts");
+    const { files } = select("src/lib/bookings/trip-admission.ts");
+    expect(files).toContain("src/lib/bookings/trip-admission.test.ts");
+    expect(files).toContain("src/lib/bookings/trip-admission-gate.test.ts");
     expect(files.some((file) => file.includes(".postgres.test."))).toBe(false);
     expect(select("scripts/mutation/fixtures/pinned/adult.ts").files).toEqual([
       "scripts/mutation/fixtures/pinned/adult.test.ts",
     ]);
   });
-  // src/db/bookings/ is named by more test files than a run can finish: its baseline outran
+  // src/db/bookings/bookings/ is named by more test files than a run can finish: its baseline outran
   // five minutes on CI (#4904), so it is drilled against the tests named after it.
   it("drills a hub against the tests named after it, and leaves an ordinary module alone", () => {
     const select = buildTestIndex(ROOT);
-    const narrowed = select("src/db/bookings/create.ts");
+    const narrowed = select("src/db/bookings/bookings/create.ts");
     const hub = narrowed.files;
     expect(narrowed.narrowedFrom).toBeGreaterThan(HUB_TEST_LIMIT);
-    expect(select("src/lib/trip-admission.ts").narrowedFrom).toBeUndefined();
+    expect(select("src/lib/bookings/trip-admission.ts").narrowedFrom).toBeUndefined();
     expect(hub.length).toBeGreaterThan(0);
     expect(hub.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
-    expect(hub).toContain("src/db/bookings.test.ts");
-    expect(hub).toContain("src/db/bookings-capacity.test.ts");
-    expect(hub.every((file) => /^src\/db\/bookings[.-]/.test(file))).toBe(true);
+    expect(hub).toContain("src/db/bookings/bookings.test.ts");
+    expect(hub).toContain("src/db/bookings/bookings-capacity.test.ts");
+    expect(hub.every((file) => /^src\/db\/bookings\/bookings[.-]/.test(file))).toBe(true);
     // Under the limit nothing is narrowed: an importer in another folder still runs.
-    const ordinary = select("src/lib/trip-admission.ts").files;
+    const ordinary = select("src/lib/bookings/trip-admission.ts").files;
     expect(ordinary.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
-    expect(ordinary.some((file) => !file.startsWith("src/lib/trip-admission"))).toBe(true);
+    expect(ordinary.some((file) => !file.startsWith("src/lib/bookings/trip-admission"))).toBe(true);
   });
 });
 

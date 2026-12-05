@@ -1,8 +1,8 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { liveTrip } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 
 /** The longest a next step may be — one thing to do, not a lesson plan. */
 export const MAX_COURSE_NEXT_STEP_LENGTH = 280;
@@ -12,8 +12,8 @@ export type CourseNextStepOutcome =
   | { ok: false; reason: "not_found" | "not_a_course_session" | "too_long" };
 
 /**
- * **What the instructor tells this student to do next** (issues #1196 and
- * #1205, delight reports D36 and D45), written from the course session's own
+ * **What the instructor tells this student to do next** (delight reports D36 and D45), written from
+ * the course session's own
  * roster and read by the student on their recap.
  *
  * **The LMS boundary is this function's first refusal, not a comment.** A
@@ -92,8 +92,8 @@ export async function courseNextStepsByBooking(
 }
 
 /**
- * **The note one student reads while the session is still running** (third
- * UX review, item 15). The recap prints the same words once the boat is home;
+ * **The note one student reads while the session is still running**. The recap prints the same
+ * words once the boat is home;
  * this is the read `/ready` makes before then, so "Practice mask clearing
  * before Sunday" written after day one reaches the student before Sunday.
  *

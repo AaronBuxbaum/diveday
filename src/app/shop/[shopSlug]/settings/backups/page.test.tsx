@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { Children, isValidElement, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { shopBackupDeliveries } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
-import type { DiveDaySession } from "@/lib/auth";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -13,10 +13,10 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/lib/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const Page = (await import("./page")).default;

@@ -35,7 +35,7 @@ const WITHHELD = [
   pin(ROLL_CALL_EVENTS_CSV, "note"),
   pin(RENTAL_FIT_CSV, "note"),
   // The medical answers and the crew's medical alert ship in the diver's file
-  // too (Aaron, 2026-11-05); the shop's own handling columns do not.
+  // too; the shop's own handling columns do not.
   pin(WAIVER_RECORDS_CSV, "medical_cleared_by_person_id"),
   // The automated reading of a message, not the diver's words.
   pin(INBOUND_MESSAGES_CSV, "spam_flagged"),

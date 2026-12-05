@@ -191,8 +191,8 @@ describe("the dead-link law has two tiers", () => {
    * claim itself — told a party member holding a forwarded URL to ask a shop
    * the page would not name.
    *
-   * `/recap` is the fourth, and was the last one outside the rule (issue
-   * #1119). Its token is *signed* rather than stored, so there is no
+   * `/recap` is the fourth, and was the last one outside the rule. Its token is *signed* rather
+   * than stored, so there is no
    * `booking_capabilities` row and no revocation, and it collapsed every dead
    * cause into the bare door on the strength of that. What the collapse was
    * protecting against is a forged token, and `openRecapLink` rejects one
@@ -210,7 +210,7 @@ describe("the dead-link law has two tiers", () => {
 
   it.each(ACCOUNT_TIER)("%s renders the bare door, never the shop's hand", (page) => {
     const source = read(page);
-    // `DeadLink` (visual review 2026-10-24, B29) with no `shop`: the card
+    // `DeadLink` with no `shop`: the card
     // names nobody.
     expect(source).toContain("<DeadLink");
     expect(source).not.toContain("ExpiredLinkCard");

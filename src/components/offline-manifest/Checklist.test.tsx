@@ -2,7 +2,10 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CLEAR_CONFIRM_MIN_GAP_MS, CLEAR_CONFIRM_TIMEOUT_MS } from "@/lib/pre-departure-check";
+import {
+  CLEAR_CONFIRM_MIN_GAP_MS,
+  CLEAR_CONFIRM_TIMEOUT_MS,
+} from "@/lib/boarding/pre-departure-check";
 import { OfflineChecklist, OfflineSnags } from "./Checklist";
 import { controls, savedCopy, view } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
@@ -126,7 +129,7 @@ describe("OfflineChecklist", () => {
 });
 
 /**
- * **Checking is one tap; clearing is two** (#2567), the same rule the live
+ * **Checking is one tap; clearing is two**, the same rule the live
  * checklist keeps since #2481: on the boat, a wet hand brushing the phone must
  * not quietly undo "Emergency oxygen kit aboard".
  */

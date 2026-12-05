@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callStructured } from "@/lib/claude/structured";
+import { callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { certScanCall, certScanFields, parseCardImage, scanCard } from "./cert-scan";
 

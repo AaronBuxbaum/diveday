@@ -1,4 +1,4 @@
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { OrdersSearch } from "./orders-search";
 
 /** Open/close only this panel; preserve the ledger's current filters and page. */

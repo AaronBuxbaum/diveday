@@ -2,13 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createNitroxCertification } from "@/db/nitrox";
-import { createCertification, createSpecialtyCertification } from "@/db/readiness";
+import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
+import { createNitroxCertification } from "@/db/gear/nitrox";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { isDiver } from "@/lib/participant-types";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { nowDate } from "@/lib/time/clock";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
 
 /**
@@ -160,7 +160,7 @@ export async function saveNitroxCertificationFromReady(token: string, formData: 
  * **"I'm not certified yet"**, said on the diver's own link (third UX review,
  * item 23).
  *
- * The sale never asks (Aaron, 2026-08-27), so this step is the first place a
+ * The sale never asks, so this step is the first place a
  * first-timer meets "Training agency / Level / Number" with nothing to pick.
  * This gives them an honest answer instead of a form they cannot fill.
  *

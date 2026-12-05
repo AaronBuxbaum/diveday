@@ -5,7 +5,7 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, FormStatus } from "@/components/ui/form";
-import type { AgencyCheckableCard } from "@/lib/agency-check-queue";
+import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { agencyListedOffers, useAgencyCheckHost } from "./AgencyCheckHost";
 import { AgencyListedOffer } from "./AgencyListedOffer";
 import {

@@ -6,9 +6,9 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rentalItemLabel } from "@/i18n/rental-labels";
-import { type PrepGrouping, prepLineKey } from "@/lib/dive-prep";
-import { scopedId } from "@/lib/element-id";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { type PrepGrouping, prepLineKey } from "@/lib/trips/dive-prep";
+import { scopedId } from "@/lib/trips/element-id";
 import { foldFitAtCheckIn } from "./fit-at-check-in";
 import {
   diveRecencyLine,
@@ -88,7 +88,7 @@ export function PrepKitList({
           />
         ) : null}
       </div>
-      {/* The boat's own vests, one per snorkeler seat (issue #2213):
+      {/* The boat's own vests, one per snorkeler seat:
                   not a rental, so it waits on no fit and is said even when
                   nothing else is pulled. */}
       {checklist.snorkelVests > 0 ? (
@@ -127,8 +127,7 @@ export function PrepKitList({
         />
       ) : grouping === "item" ? (
         <>
-          {/* **Phone: one dense row per line, in one card** (UX review
-                    2026-10-10, item 13). Each line was a card of its own with
+          {/* **Phone: one dense row per line, in one card**. Each line was a card of its own with
                     a Size row and a For row, 23 of them and about 3,000px on a
                     seeded boat; the same three facts now share one row: the
                     piece and its size, who it is for, and how many. Four

@@ -1,9 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { tripRequirementSummaries } from "@/db/readiness";
 import { courses, diveSites, tripDives, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips";
-import { parseRequirement } from "@/lib/requirement";
+import { liveTrip } from "@/db/trips/trips";
+import { parseRequirement } from "@/lib/waivers/requirement";
 
 /**
  * The record words the copywriter drafts from (`content-assist-actions.ts`):

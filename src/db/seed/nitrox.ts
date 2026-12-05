@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, cards, importedPaymentHistory, priorVisits } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import type { Cast } from "./cast";
 import { dateAt } from "./clock";
 import { reviewedBy } from "./review";
@@ -74,7 +74,7 @@ export async function seedNitrox(
         status,
         // The review is a pair — the date and the staffer who made it. This row
         // carried only the date, so the departure log fell to "Certified —
-        // reviewer not recorded" (issue #625).
+        // reviewer not recorded".
         ...(status === "verified" ? reviewedBy(reviewerId) : { reviewedAt: null }),
       };
     })

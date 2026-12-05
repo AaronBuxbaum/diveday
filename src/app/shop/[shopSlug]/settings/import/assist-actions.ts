@@ -4,7 +4,7 @@ import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { importAssistFor } from "@/features/ai/file-assists";
 import { canPersonImportShopData } from "@/features/records/import";
-import { type ImportAssist, MAX_IMPORT_BYTES } from "@/lib/import";
+import { type ImportAssist, MAX_IMPORT_BYTES } from "@/lib/records/import";
 
 /**
  * **Map the columns the importer could not** (ADR 20261018-claude-assists; the

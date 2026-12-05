@@ -25,9 +25,10 @@ import {
   COURSE_PREVIEW_PARAM,
   coursePreviewIsValid,
 } from "@/features/training/course-preview-gate";
-import { isStaff, type Role } from "@/lib/authz";
-import { arcgisApiKey } from "@/lib/basemap";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { isStaff, type Role } from "@/lib/accounts/authz";
+import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
+import { log } from "@/lib/platform/log";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import {
   EMBED_BRAND_HEADER,
   EMBED_FONT_HEADER,
@@ -39,24 +40,23 @@ import {
   parseEmbedFontParam,
   REFUSED_SHOP_SLUG_HEADER,
   REQUEST_PATH_HEADER,
-} from "@/lib/embed-routes";
-import { log } from "@/lib/log";
-import { shopSlugFromPublicPath } from "@/lib/public-routes";
+} from "@/lib/public-site/embed-routes";
+import { shopSlugFromPublicPath } from "@/lib/public-site/public-routes";
 import {
   encodeReferralCookie,
   partnerFromSearchParams,
   REFERRAL_COOKIE,
   REFERRAL_COOKIE_MAX_AGE,
   REFERRAL_COOKIE_PATH,
-} from "@/lib/referrals";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { readSessionCookieCache } from "@/lib/session-cookie-cache";
+} from "@/lib/public-site/referrals";
+import { arcgisApiKey } from "@/lib/sites/basemap";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 const STAFF_PREFIX = "/shop";
 
 /**
  * `/shop/<slug>/offline-manifest` — the staff-shaped address of a page that is
- * not under the staff shell (#2433). The saved manifests live at
+ * not under the staff shell. The saved manifests live at
  * `/offline-manifest`, with no shop and no session, because they have to open
  * with no network; a staffer who types the shape every other staff page has
  * is sent there rather than to a staff 404.
@@ -65,7 +65,7 @@ const STAFF_SHAPED_OFFLINE_MANIFEST_PATH = /^\/shop\/[^/]+\/offline-manifest\/?$
 
 /**
  * `/shop/<slug>/settings/{security,calendar,email}` — where the reader's own
- * pages lived before they moved to `/me` (issue #2739). The weekly digest and
+ * pages lived before they moved to `/me`. The weekly digest and
  * desk emails already sitting in inboxes link to `/settings/email`, so those
  * three paths (and the email preview under it) 308 to their new home; the slug
  * is not read, so the hop says nothing about which shops exist.
@@ -86,19 +86,7 @@ type CachedSessionSnapshot = {
  * say so explicitly about `getSessionCookie`/`getCookieCache`: cookie-only
  * checks are for redirect convenience, not the security decision.
  *
- * `getSessionCookie` is the cheap, reliable signal — a plain cookie-presence
- * check with nothing to decode, so "no cookie" means "definitely not signed
- * in" with no false negatives. `getCookieCache` additionally decrypts the
- * cached session snapshot (personId/shopId/shopSlug/roles, mirroring what
- * next-auth's JWT used to carry) for the nice-to-have redirects below, but
- * that cache expires well before the underlying session does — a signed-in
- * staffer idle past the cache's `maxAge` will have a session cookie but no
- * readable cache. When that happens this function does **not** treat it as
- * "signed out": it lets the request through unmodified and leaves the call
- * to `requireStaffSession()` server-side, which always re-derives a fresh
- * session (and warms the cache back up for next time). Denying at the edge
- * is reserved for the one case that's actually unambiguous — no session
- * cookie at all.
+ * Why, at length: `docs/engineering/code-notes/proxy.md`, "authGateResponse".
  */
 async function authGateResponse(req: NextRequest): Promise<Response | undefined> {
   const { pathname } = req.nextUrl;
@@ -120,7 +108,7 @@ async function authGateResponse(req: NextRequest): Promise<Response | undefined>
   }
   const hasSession = getSessionCookie(req) !== null;
   // The same reader the server-side session read asks whether the cache is
-  // warm (`src/lib/session-cookie-cache.ts`), so the two cannot disagree.
+  // warm (`src/lib/accounts/session-cookie-cache.ts`), so the two cannot disagree.
   const cache = hasSession ? await readSessionCookieCache(req) : null;
   const session = cache?.session as unknown as CachedSessionSnapshot | undefined;
   const roles = session?.roles;
@@ -138,7 +126,7 @@ async function authGateResponse(req: NextRequest): Promise<Response | undefined>
   // `/shop/<slug>` unconditionally would send that request straight into
   // `requireStaffSession()` again, which would bounce it right back here —
   // an infinite redirect loop between the one layer that knows the account
-  // is stale and the one that doesn't (issue #701).
+  // is stale and the one that doesn't.
   if (
     pathname === "/sign-in" &&
     roles &&
@@ -183,8 +171,7 @@ const WHATSAPP_SETTINGS_PATH = /^\/shop\/[^/]+\/settings\/whatsapp(\/|$)/;
  * the database reads inside the diver's own reach. The edge sees the partner
  * link itself, which is the only place the fact exists.
  *
- * Three properties, each from a way this was found to be wrong (security review
- * of issue #1285):
+ * Three properties, each from a way this was found to be wrong:
  *
  * **Only on a real top-level navigation.** `SameSite` governs whether a stored
  * cookie is *attached to outgoing requests*; it places no restriction at all on
@@ -275,7 +262,7 @@ function rememberPartnerReferral(req: NextRequest, res: Response): void {
 }
 
 /**
- * **A booking confirmation is never a shared cache's** (issue #2711). The
+ * **A booking confirmation is never a shared cache's**. The
  * embed's `?booking=<confirm token>` page renders the booking's live browser
  * readiness link into its HTML, so the response carries a bearer credential:
  * `private, no-store` on every `/s/` response that names one, the way the
@@ -319,51 +306,9 @@ const refusedQueries = new Map<string, { lastReportedAt: number; swallowed: numb
 
 /**
  * The refused-statement line, bounded — the damper shape `reportStoreFailure`
- * in `src/lib/rate-limit.ts` already uses.
+ * in `src/lib/platform/rate-limit.ts` already uses.
  *
- * **Why this branch and not its neighbour.** A stranger reaches this one at
- * will: the slugs below go to Postgres unfiltered and length-unbounded on
- * purpose, so `/s/%00` is a statement the server refuses, once per request,
- * for as long as it is sent. An anonymous GET should not be able to make the
- * app write without limit. The `error` branch is deliberately left undamped:
- * `DatabaseUnavailable` alarms at one datapoint in five minutes
- * (`infra/lib/observability.ts`), and delaying it would blunt the one line
- * here worth waking somebody for — which is the whole reason
- * `classifyDatabaseFailure` splits the two. That does leave the *error* branch
- * unbounded by request rate: pool exhaustion under a flood throws without a
- * `code`, classifies as alarming, and writes a line per request. That is a
- * genuine incident and should page somebody, so it is not damped here; the
- * fleet-wide answer to the flood itself is a platform rate rule.
- *
- * **Bucketed per `shape:code`, not globally.** A single bucket would let
- * whoever is sending `/s/%00` hold it open and fold every *other* failure that
- * reaches this branch into `swallowed`, unreported — a stranger choosing what
- * an operator can see. Issue #1750 narrowed this branch to SQLSTATE class 22
- * alone, so the codes that used to make that urgent — `28P01` (our credentials
- * rejected), `42501` (a revoked grant), `42P01` (a table missing mid-deploy) —
- * now take the undamped `error` branch below and are never held behind a flood
- * at all. The bucketing stays because the narrower version of the same thing is
- * still true: `22021` and `22P05` are different failures, and a flood of one
- * must not swallow the first sighting of the other. The key is built from two
- * closed vocabularies and the map is capped regardless, so the bucket count is
- * bounded whatever arrives.
- *
- * **The bound is per instance, not fleet-wide.** Serverless instances are many
- * and short-lived, so a flood spread across them still writes a line each.
- * This damps one instance's chatter; it is not a rate limit, and the
- * fleet-wide answer to a flood is a platform rule
- * (docs/engineering/rate-limiting-runbook.md).
- *
- * **Priced once, here, so nobody re-derives it.** The line is about 126 bytes,
- * roughly 152 with CloudWatch's per-event overhead, so on the order of 35M
- * such requests a month still sit inside the 5 GB always-free allowance. Each
- * of those requests already costs a Vercel invocation and a Neon read, and the
- * `vercel_spend` and `neon_compute` ceilings in `src/lib/cost-guardrails.ts`
- * meet that long first. The bound exists because an unbounded
- * attacker-triggered write is the wrong shape, not because the bill was large.
- *
- * `swallowed` keeps the real rate visible through the damping, the same as
- * `rate_limit.store_failed`.
+ * Why, at length: `docs/engineering/code-notes/proxy.md`, "reportRefusedQuery".
  */
 function reportRefusedQuery(shape: PublicRouteShape["kind"], code: string, now: number): void {
   try {
@@ -399,62 +344,7 @@ function reportRefusedQuery(shape: PublicRouteShape["kind"], code: string, now: 
  * **A public URL that names nothing is refused here, above the streaming
  * boundary** (ADR 20260912-the-public-namespace-refuses-at-the-edge).
  *
- * Under `cacheComponents` every public page streams a static
- * shell first, so the `notFound()` in its body arrives long after a 200 went
- * out on the wire: a dead booking link, a course a shop deleted, a mistyped
- * shop slug all answered 200 with a not-found page in the body, and a crawler
- * read that as a page worth keeping. `generateMetadata` cannot fix it either —
- * metadata that reads `params` defers to request time and streams in with the
- * rest. The only layer left is this one, and the embed catalogue above has been
- * proving it works for one route since before this one generalised it.
- *
- * **Every dynamic public route, not one namespace.** This shipped for `/s/**`
- * alone, and the dynamic route outside it — `/switching/<incumbent>`, a surface
- * DiveDay wants indexed — went on answering 200 (issue #1734). Nothing failed
- * while it did,
- * because a pathname `publicRouteShape` has no opinion about is passed through
- * untouched, which is silence by construction. That is now the one thing a new
- * route cannot do quietly: `src/app/edge-refusal-coverage.test.ts` walks the
- * route tree and fails on a dynamic public route the shape module does not
- * recognise.
- *
- * **What it costs.** One indexed read on `shops.slug` for a shop-level URL or
- * an unmintable segment under one, two for a URL that names a course, a dive
- * site or a departure inside a shop — paid on the request path by every diver on every public page, which is
- * exactly the latency ADR 20260804-instant-navigation set out to avoid. It is
- * the same read the page itself is about to do a few milliseconds later, so
- * the *work* is duplicated rather than new; the TTFB is not. If that proves to
- * matter, the fix is a process-local cache of **positive** shop-slug results
- * with a short TTL and never a negative one — a shop created a second ago must
- * not 404 — and it should be measured before it is written.
- *
- * A switching guide or a feature page costs nothing at all: both are closed
- * lists this repository holds, so `publicRouteShape` settles them and this
- * function never opens a database for one.
- *
- * **What happens when the read fails or hangs.** A throw is not a refusal:
- * `catch` returns `null` and the request continues exactly as it does today,
- * because a 404 fired by a database outage would take every live shop off the
- * internet to fix a soft 404 on dead links. There is deliberately no timeout
- * racing this read — the page's own render issues the same query immediately
- * afterwards, so a slow database is slow either way and a race would only buy
- * a 200 whose body then hangs.
- *
- * GET and HEAD only. A Server Action posts to the route it sits on, and a
- * booking that lands on a refusal instead of the page is a lost sale.
- *
- * **`null` is "serve the page"; an object is "refuse it".** The object carries
- * the one thing `/_not-found` cannot work out for itself — whether the shop
- * the URL named is really there — because issue #765 says a diver whose link
- * died is owed that shop's own refusal and *not* a button to a schedule that
- * would 404 in its turn. It costs no read of its own: the lookup opens by
- * resolving the shop slug either way, so it hands both answers back together.
- * This used to ask a second time, which made a dead URL the most expensive
- * request in the public namespace — three reads, unauthenticated, for a path
- * nobody legitimate requests.
- *
- * `pathname` is the public page being judged: the request's own, or, for an
- * internal segment a framed page renders from, the page it stands for.
+ * Why, at length: `docs/engineering/code-notes/proxy.md`, "refusedPublicRoute".
  */
 async function refusedPublicRoute(
   req: NextRequest,
@@ -468,20 +358,18 @@ async function refusedPublicRoute(
   // opens one: `getDb()` below is a connection a crawler probing
   // `/switching/nope` would otherwise be able to ask a cold instance for. No
   // shop frames it either;
-  // these are DiveDay's own pages, and issue #765's rule is about a diver stranded on a
+  // these are DiveDay's own pages, and the shop-framed 404 is for a diver stranded on a
   // storefront. `PublicRouteQuery` is what makes this branch mandatory rather
   // than remembered — the lookup below does not accept an `absent` shape.
   if (shape.kind === "absent") return { liveShopSlug: null };
   // **The `try` holds the database read and nothing else.** Its `catch` below
   // fails *open* — "serve the page" — and that is a decision made about
   // Postgres: a 404 fired by a database outage would take every live shop off
-  // the internet to fix a soft 404 on dead links. Nothing else inherits it. A
-  // security review of the course branch below found the cost of the wider
-  // shape: a throw from the capability check, which is not a database failure
-  // at all, landed in that `catch` and served a hidden course 200 to anybody
-  // who sent a parameter that made the verifier raise. So the read is fenced
+  // the internet to fix a soft 404 on dead links. Nothing else inherits it: a throw from the
+  // course capability check, which is not a database failure, would land in that `catch` and serve
+  // a hidden course 200 to anybody who made the verifier raise. So the read is fenced
   // here and every judgement about what it returned is made after it, where a
-  // throw is a 500 rather than a silent admission (issue #1735).
+  // throw is a 500 rather than a silent admission.
   let lookup: Awaited<ReturnType<typeof rememberedPublicRouteLookup>>;
   try {
     // Remembered per instance for a minute when the answer is a plain yes, and
@@ -498,7 +386,7 @@ async function refusedPublicRoute(
     // else. Leaving that entirely to the page put a draft on 200 and a slug
     // that never existed on 404, and course slugs come from a shared template
     // catalogue, so a dozen guesses read a shop's unpublished drafts off the
-    // status line (issue #1735).
+    // status line.
     //
     // The previewer is told apart by what they carry, never by a guess at who
     // they are: the editor mints the parameter where it already knows the
@@ -522,7 +410,7 @@ async function refusedPublicRoute(
     // pathname. That parse decoded nothing and held the segment to a charset
     // narrower than what sign-up mints, so a live `blue--mantis` and a live
     // shop reached as `/s/blue%2Dmantis` were framed as DiveDay's sales 404
-    // instead of their own (issue #765). `malformed` carries its shop for this
+    // instead of their own. `malformed` carries its shop for this
     // reason: a well-formed shop with a segment no shop could have minted is
     // exactly the case that should still be framed as that shop's. A refused
     // `shop` shape *is* the missing shop, and `shopExists` is false there
@@ -571,10 +459,9 @@ function databaseUnavailable(error: unknown, shape: PublicRouteQuery): null {
 }
 
 export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response | undefined> {
-  // The public path the request names. Nothing in this function rewrites a
-  // page onto another segment any more (a frame is its own path, issue
-  // #2744), so this is the path the shell is told and the one every lookup
-  // below judges.
+  // The public path the request names. Nothing in this function rewrites a page onto another
+  // segment (a frame is its own path), so this is the path the shell is told and the one every
+  // lookup below judges.
   const publicPath = req.nextUrl.pathname;
   // An embed path naming no widget is a 404 here, not in the page: the
   // static shell would already have answered 200 (see isUnknownEmbedWidgetRoute).
@@ -593,8 +480,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // rather than the word "Not found": the rewrite renders a real route, and
   // this function's remaining work — the request-header overrides that route
   // reads (REQUEST_PATH_HEADER still carries the ORIGINAL pathname, and
-  // REFUSED_SHOP_SLUG_HEADER names the shop to frame the refusal as, issue
-  // #765), `X-Frame-Options`, the CSP headers, the referral cookies — happens
+  // REFUSED_SHOP_SLUG_HEADER names the shop to frame the refusal as), `X-Frame-Options`, the CSP headers, the referral cookies — happens
   // to the refusal exactly as it happens to a live page. The
   // auth gate is the one thing it stands in front of, and that costs nothing:
   // every route this can refuse is in the public namespace, where the gate has
@@ -615,37 +501,21 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // headers reach the browser, the second's winning where they collide. A
   // server started on `localhost` routes the rewrite internally and runs this
   // function once. Measured on a minimal app under `next build` + `next start`
-  // of Next 16.3.6, both ways, for a rewrite to `/_not-found` (2026-09-26).
+  // of Next 16.3.6, both ways, for a rewrite to `/_not-found`.
   //
   // So on a refusal the second pass, where there is one, is the one the page
   // sees: `/_not-found` is its pathname, and every header the first pass
   // stamped would be recomputed from a URL that names nothing. Left alone it
   // blanks them both: `REQUEST_PATH_HEADER` came back as the literal string
   // `/_not-found`, and the refused shop came back empty, which is a
-  // shop-framed 404 silently reverting to DiveDay's sales-page one (issue
-  // #765). The facts belong to the pass that did the lookups, so this pass
+  // shop-framed 404 silently reverting to DiveDay's sales-page one. The facts belong to the pass that did the lookups, so this pass
   // carries them rather than re-deriving them from a path they are not in.
   //
-  // Carrying a value off the incoming request is the one place this file does
-  // not overwrite a client-supplied header, so what forging one buys is worth
-  // stating exactly. A *browser* cannot send one: no top-level navigation
-  // carries a custom request header, and no cross-origin `fetch` sets an
-  // `x-diveday-*` one without a preflight this app never grants. Every other
-  // HTTP client can — `/_not-found` is inside the matcher at the bottom of
-  // this file, so `curl` reaches this line directly with both headers set.
-  // This comment used to say only same-origin script could forge one, which is
-  // true of browsers and of nothing else. Blanking the pair on a direct hit is
-  // not the fix: the rewrite pass above *is* a direct hit and indistinguishable
-  // from one, so blanking there is issue #765 all over again.
-  //
-  // What it buys is a page the forger is the only reader of. The response goes
-  // back to the client that sent the headers; the one route to a third party
-  // was a shared cache keeping the refusal, and the `no-store` below closes
-  // that. Both readers hold the value to the slug charset
-  // (`shopSlugFromPublicPath`), so the most a forged one can name is a shop of
-  // this app. Why that residual is left standing rather than closed by a
-  // lookup is weighed where the lookup would have to go: the note on
-  // `refusedShopSlug` in `src/app/not-found.tsx`.
+  // Carrying a value off the incoming request is the one place this file does not overwrite a
+  // client-supplied header. A browser cannot forge one; any other HTTP client can, and what it buys
+  // is a page only the forger reads, naming at most a shop of this app (both readers hold the value
+  // to the slug charset). Blanking the pair on a direct hit is not the fix: the rewrite pass *is* a
+  // direct hit. The long form: `docs/engineering/code-notes/proxy.md`, "Refusal headers".
   const isRefusalRender = req.nextUrl.pathname === NOT_FOUND_ROUTE;
   const refused = isRefusalRender ? null : await refusedPublicRoute(req, publicPath);
   // A frame is where the URL is: everything under `/s/<slug>/embed/` that
@@ -700,21 +570,10 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // contemplates — positive results may be cached, negative ones never — and
   // this is the same rule applied to every cache in front of the app.
   //
-  // Measured rather than assumed, against `next build` + `next start` on
-  // 2026-09-12: the refusal already came back `private, no-cache, no-store,
-  // max-age=0, must-revalidate`, which is Next's own default for a response it
-  // did not prerender, and so did a live storefront. So this line fixes no
-  // observed leak. It removes a dependence: the promise is this refusal's, the
-  // directive was the framework's, and nothing would go red the day that
-  // default changes or a CDN in front rewrites it.
-  //
-  // `no-store` rather than the referral cookies' `private, no-store`, and
-  // stamped before them so their stronger directive wins where both apply.
-  //
-  // Both passes: where the rewrite comes back through here (see "Whether the
-  // proxy runs twice"), the second pass sees `/_not-found` with `refused`
-  // null, and so does anything that asks for `/_not-found` by name. No 404 in
-  // this product is worth caching.
+  // Next already answers an unprerendered response `private, no-store`; this line makes the
+  // promise the refusal's rather than the framework's. `no-store` rather than the referral cookies'
+  // `private, no-store`, and stamped before them so their stronger directive wins. Both passes
+  // stamp it, and so does a request for `/_not-found` by name: no 404 here is worth caching.
   if (refused || isRefusalRender) res.headers.set("Cache-Control", "no-store");
   rememberPartnerReferral(req, res);
   rememberBuddyReferral(req, res);
@@ -728,17 +587,16 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // The rest of the policy lives in `src/features/platform/content-security-policy.ts` and is
   // stamped here rather than in `next.config.ts`'s `headers()` for the same
   // reason `frame-ancestors` always was: it varies per request on the embed
-  // exception (issue #718).
+  // exception.
   //
   // An embed request still gets everything except `frame-ancestors` — the
   // exception is about who may frame the page, not about whether the page
   // itself is guarded.
   const cspOptions: CspOptions = {
     denyFraming: !isEmbedRequest,
-    // `?.trim() || null`, not `?? null`: src/lib/storage/blob-host.ts trims the
+    // `?.trim() || null`, not `?? null`: src/lib/platform/storage/blob-host.ts trims the
     // same variables, and a policy that rejects " us-east-1" while the storage
-    // adapter accepts it writes regional URLs the policy admits nothing for —
-    // #1263's own failure reached through a different door. `||` rather than
+    // adapter accepts it writes regional URLs the policy admits nothing for. `||` rather than
     // `??` so an all-whitespace value collapses to null instead of "".
     rumRegion: process.env.NEXT_PUBLIC_RUM_REGION?.trim() || null,
     // The Cognito and STS hosts come from this one's `<region>:` prefix, not
@@ -746,7 +604,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
     rumIdentityPoolId: process.env.NEXT_PUBLIC_RUM_IDENTITY_POOL_ID?.trim() || null,
     // Read here rather than wildcarded in the policy: a regional bucket host is
     // `<bucket>.s3.<region>.amazonaws.com`, and a CSP source may wildcard only
-    // its leftmost label (issue #1263).
+    // its leftmost label.
     mediaRegion: process.env.MEDIA_AWS_REGION?.trim() || null,
     // The origin media URLs are actually written against. Read rather than
     // pattern-matched, because it stops being an AWS hostname the moment the
@@ -768,7 +626,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
 }
 
 /**
- * **Only files that are really on disk skip the proxy** (issue #2093), and the
+ * **Only files that are really on disk skip the proxy**, and the
  * Sentry tunnel `/monitoring`: it is a rewrite to Sentry's ingest, nothing in the
  * proxy applies to it, and production logged 145 of its POSTs timing out at 30
  * seconds inside the proxy.

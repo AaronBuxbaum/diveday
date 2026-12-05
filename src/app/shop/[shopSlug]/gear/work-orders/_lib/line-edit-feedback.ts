@@ -1,4 +1,4 @@
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export const LINE_EDIT_REFUSAL_FIELDS = {
   "invalid-amount": "unitAmount",

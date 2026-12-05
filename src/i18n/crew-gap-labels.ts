@@ -1,4 +1,4 @@
-import type { CourseCrewGap } from "@/lib/course-ratios";
+import type { CourseCrewGap } from "@/lib/training/course-ratios";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 type OverRatio = Extract<CourseCrewGap, { code: "over_ratio" }>;
@@ -10,8 +10,9 @@ type OverRatio = Extract<CourseCrewGap, { code: "over_ratio" }>;
  * Discover Scuba open-water figure (HD-6) that an assistant does not move. One
  * generic string told a DSD manager to add a divemaster, which cannot work, and
  * cited the wrong PADI number at them. The intro sentence quotes no figure, so
- * it holds for the pool's 4 and open water's 2 alike (issue #4633). Past the 12-per-instructor ceiling an assistant
- * buys no seat, so that case names an instructor (issue #1677).
+ * it holds for the pool's 4 and open water's 2 alike. Past the 12-per-instructor ceiling an
+ * assistant
+ * buys no seat, so that case names an instructor.
  */
 export function overRatioWarningText(t: StaffTranslator, gap: CourseCrewGap): string | null {
   if (gap.code !== "over_ratio") return null;
@@ -23,7 +24,7 @@ export function overRatioWarningText(t: StaffTranslator, gap: CourseCrewGap): st
 }
 
 /**
- * **Who to go and find**, as the trip pulse's chip says it (issue #1677): a
+ * **Who to go and find**, as the trip pulse's chip says it: a
  * divemaster or AI raises the student cap up to 12 per instructor, and adds
  * nothing past that or to an intro session.
  */

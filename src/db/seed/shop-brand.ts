@@ -1,9 +1,9 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { demoIllustration } from "@/content/demo-illustrations";
 import type { DbExecutor } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { shops } from "@/db/schema";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { DEMO_SHOP_BRAND_COLOR } from "./identifiers";
 import { DEMO_SHOP_REPLY_NOTES } from "./reply-notes";
 import { seedShopPick } from "./shop-pick";
@@ -15,7 +15,7 @@ import { seedStaffProfilesByEmail } from "./staff-profiles";
  * colour and a display face, a cover photo and a photo strip.
  * The demo is what a prospect reads as "what my shop would look like", and a
  * profile page with half its fields blank told them the shop had not finished
- * setting up (Aaron, 2026-10-22).
+ * setting up.
  *
  * The logo is a drawn mark served from `public/demo-shop/`, not a photograph, so it
  * repeats no picture on the storefront (`brand-photos.test.ts`). Generated
@@ -40,7 +40,7 @@ export const DEMO_SHOP_BRAND = {
   // i18n-exempt: a shop writes its own alt text, like its tagline.
   brandHeroImageAlt: demoIllustration("sunset-boat").alt,
   establishedYear: 1998,
-  // **The owner's voice and the shop's word of the day** (#4928): the signed welcome under the
+  // **The owner's voice and the shop's word of the day**: the signed welcome under the
   // heading and one posted notice, so the demo shows the features that
   // put a person and a fact in front of a diver who has not booked. Shop-authored, one wording.
   // i18n-exempt: the owner's own welcome, like the tagline above.

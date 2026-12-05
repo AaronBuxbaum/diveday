@@ -1,8 +1,8 @@
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
+import { getShopById } from "@/db/shop-setup/shops";
+import { auth } from "@/lib/accounts/auth";
+import { isStaff } from "@/lib/accounts/authz";
 
 /** These identity and roster responses are private to the signed-in staffer. */
 export const OFFLINE_MANIFEST_NO_STORE = { "Cache-Control": "private, no-store" } as const;

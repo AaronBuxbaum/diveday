@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { applyProviderEmailEvent } from "@/db/notification-deliveries";
-import { recordSmsKeyword } from "@/db/sms-opt-outs";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";
 import {
@@ -10,8 +10,8 @@ import {
   parseSmsReply,
 } from "@/features/messages/sms-webhook";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * SMS delivery receipts (docs ADR 20260802-sms-delivery-receipts), and the
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const outcome = await markPhoneRunningLate(db, {
       phone: reply.phone,
       now: new Date(message.Timestamp),
-      // The shop whose number was texted, or null on the shared sender (#2320).
+      // The shop whose number was texted, or null on the shared sender.
       shopId: await shopForSmsSender(db, reply.destinationNumber),
     });
     const answer = await answerLateByText(db, { phone: reply.phone, outcome });

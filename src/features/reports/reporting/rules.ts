@@ -16,9 +16,9 @@
  * ADR 20260723-owner-reporting and 20260816-imported-payment-history-is-evidence.
  */
 
-import { cachedFormatter } from "@/lib/intl-cache";
-import { minorToMajor } from "@/lib/money";
-import { emptyParticipantCounts, type ParticipantCounts } from "@/lib/participant-types";
+import { emptyParticipantCounts, type ParticipantCounts } from "@/lib/bookings/participant-types";
+import { minorToMajor } from "@/lib/money/money";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /** One trip's contribution to a month, as the db layer hands it up. */
 export type ReportTrip = {
@@ -83,7 +83,7 @@ export type MonthlyReportInput = {
   /** How many tips that total is made of — the tip card's detail line. */
   tipCount: number;
   /**
-   * How many of this month's seats arrived on a partner link (issue #1285),
+   * How many of this month's seats arrived on a partner link,
    * as a count and deliberately **not** a list of which partners.
    *
    * The slug does not leave `getMonthlyReport`, and that is the point rather
@@ -93,8 +93,8 @@ export type MonthlyReportInput = {
    * anonymous visitor invented by editing the storefront URL and booking a
    * seat. Every value in that column is therefore attacker-influenceable text,
    * and a report that printed it would present
-   * `call-555-0100-for-cheaper-dives` to an owner as a business fact (issue
-   * #1294, owner ruling 2026-09-02). Keeping the type a number is what makes
+   * `call-555-0100-for-cheaper-dives` to an owner as a business fact (owner ruling 2026-09-02).
+   * Keeping the type a number is what makes
    * that unrenderable rather than merely unrendered.
    *
    * Zero for the ordinary shop, which has handed out no partner links; the
@@ -261,7 +261,7 @@ export function tripFillRate(trip: Pick<ReportTrip, "capacity" | "activeBookings
 }
 
 /**
- * Which prior month a headline card compares against (issue #700). The
+ * Which prior month a headline card compares against. The
  * report page decides this once, off the same `floorMonth` it already
  * computes for the back arrow — the earliest month this shop could
  * possibly have anything to report on — never off whether the fetched month
@@ -274,7 +274,7 @@ export type ComparisonBaselineKind = "yearAgo" | "previousMonth";
  * One metric's comparison against a baseline month — bookings, revenue,
  * tips. `percentChange` is null below `smallBaseThreshold`: "2 bookings to 3"
  * is not "+50% growth", and a report that says so is one an owner stops
- * trusting (issue #700). The caller shows both raw numbers instead.
+ * trusting. The caller shows both raw numbers instead.
  */
 export type MetricComparison = {
   current: number;
@@ -298,8 +298,8 @@ export function compareMetric(
 /**
  * Whether a count or money comparison has anything to compare against. A zero
  * baseline ("vs $0 in October 2025") is a month that had none of the thing,
- * and a line against it reads as a bug rather than a trend (UX audit
- * 2026-10-07, item 21), so the report drops the line and lets the figure
+ * and a line against it reads as a bug rather than a trend, so the report drops the line and lets
+ * the figure
  * stand alone. A small non-zero baseline still shows both raw numbers; only
  * its percent is withheld (`compareMetric`).
  */

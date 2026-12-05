@@ -71,7 +71,7 @@ export function HeadCount({
   people?: boolean;
   /**
    * More passengers counted aboard than the boat's certificate allows
-   * (`passengersAboveCertificateAboard`, src/lib/boat-safety.ts). The sale is
+   * (`passengersAboveCertificateAboard`, src/lib/safety/boat-safety.ts). The sale is
    * refused above it (H-20261009-certificate-caps-seats); the rail never is, so the count says it: the
    * figure goes danger and a line names the limit. Crew are not passengers and
    * are never in it.
@@ -85,8 +85,8 @@ export function HeadCount({
   overTotalPersons?: { limit: number } | null;
   /**
    * What is still open when nothing is an emergency — "3 crew members still
-   * to call", "All accounted for" — as the count's own last row (visual
-   * review 2026-10-24, B53). It floated under the card; inside it, the crew
+   * to call", "All accounted for" — as the count's own last row. It floated under the card; inside
+   * it, the crew
    * still to call sit with the head count they belong to.
    */
   statusLine?: string | null;
@@ -133,8 +133,7 @@ export function HeadCount({
           count is critical text on a roll call (principles.md §1, 16px), and a
           caption that straddled the water line inside an 80px circle was
           neither. `aria-hidden`: the progressbar's own text already says it. */}
-      {/* **The headline never reassures over a blocked row** (UX audit
-          2026-10-07, item 16). "8 of 8 divers aboard" stood at the top of a
+      {/* **The headline never reassures over a blocked row**. "8 of 8 divers aboard" stood at the top of a
           roster with three rows reading Blocked, and the count of them was a
           sentence in the half of the panel that scrolls away. It is the
           count's own next line now, in the danger the rows wear, pinned with

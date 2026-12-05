@@ -4,25 +4,25 @@ import { withLocalizedTemplateCopy } from "@/features/training/course-template-l
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
-import { perDiverBookingPriceCents, resolveCourseContentDepths } from "@/lib/courses";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import {
   formatDateTimeTz,
   formatDateWithYear,
   formatMoneyScanned,
   formatTimeRangeTz,
-} from "@/lib/format";
-import type { MinimumSeatsState } from "@/lib/minimum-seats";
-import { toShopCurrency } from "@/lib/money";
-import { publicTripPath } from "@/lib/public-routes";
+} from "@/lib/time/format";
+import { perDiverBookingPriceCents, resolveCourseContentDepths } from "@/lib/training/courses";
+import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { PublicPaperSheet, PaperRule as Rule } from "../../../_components/PublicPaperSheet";
-import { CourseAdmission } from "../../../courses/[slug]/_components/CourseSections";
+import { CourseAdmission } from "../../../courses/[slug]/_components/CourseHero";
 import { CoursePlan, courseDayPlan, type DayProfileFacts, dayRhythmLine } from "./TripDayPlan";
 import { otherSeatPriceLines } from "./TripHeader";
 import { TripTerms } from "./TripTerms";
 import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
 
 /**
- * **A departure on paper** (issue #2745): what the public trip page prints,
+ * **A departure on paper**: what the public trip page prints,
  * framed (`embed/trip/[id]`) or not. The page's screen never reaches a
  * printer: this sheet is drawn under it, shown only to the printer
  * (`data-paper-print-only`), and on paper a page holding a sheet is its

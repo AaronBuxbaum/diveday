@@ -38,7 +38,6 @@ export function activeNavIndex(pathname: string, items: readonly PublicShopNavIt
 // Keep labels at the 16px critical-text floor (design principle 2,
 // `check:critical-text`) and controls at the 44px target. Tight phone padding
 // preserves room for the three tabs beneath the shop name and language control
-// (issue #2303).
 const linkClass =
   "inline-flex min-h-11 items-center rounded-lg px-1.5 text-base font-medium transition-colors sm:px-3";
 

@@ -68,7 +68,7 @@ export default function ManifestLoading() {
             until the boat check is done. A thumb aimed at the first row while
             the page streams in can land on a checklist item instead, which
             records a check, never a roll-call result, and the same tap undoes
-            it (dive-domain review of UX audit 2026-10-07, item 17). */}
+            it. */}
         <SectionCard as="div" pending padding="none" className="h-14" />
         <div>
           <Bone className="h-7 w-40 max-w-full" />

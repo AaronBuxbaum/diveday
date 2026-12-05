@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { optOutAddressAfterComplaint } from "@/db/courtesy-email";
-import { applyProviderEmailEvent } from "@/db/notification-deliveries";
+import { optOutAddressAfterComplaint } from "@/db/messages/courtesy-email";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
 import { recordEmailBounces } from "@/features/messages/email-bounces";
 import {
   parseSesEventData,
@@ -10,8 +10,8 @@ import {
 } from "@/features/messages/email-events";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The SES delivery-outcome webhook (ADR 20260802-ses-adapter-and-webhook,
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     });
   }
   // A month-end send to the bookkeeper that bounced, or was delivered after
-  // one did (issue #2798). Matched by the message's shop tag and the address
+  // one did. Matched by the message's shop tag and the address
   // on file; the line carries the shop and the outcome, never the address.
   for (const outcome of sesBookkeeperOutcomesFromData(data, nowDate())) {
     const result = await recordBookkeeperDeliveryOutcome(db, {

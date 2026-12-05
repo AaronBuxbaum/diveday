@@ -1,6 +1,6 @@
 import type { EveningClose } from "@/features/day/today";
 import { type DaySpine, type DayStation, rowTone, type TodayAction } from "@/features/day/today";
-import type { TodayActionKind } from "@/lib/today-kinds";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 export type SpineEntry =
   | { kind: "live"; at: number; station: DayStation }
@@ -79,8 +79,8 @@ export function spineClearUnlessWindy(
 }
 
 /**
- * **A boat's Needs you rows, by what keeps a diver off the boat** (visual
- * review 2026-10-24, A43). `src/features/day/today/today.ts` ranks by how long a fix takes
+ * **A boat's Needs you rows, by what keeps a diver off the boat**.
+ * `src/features/day/today/today.ts` ranks by how long a fix takes
  * to land, which put "1 order awaiting payment" above three divers with no
  * emergency contact. Within one boat the desk reads them by boarding impact:
  *
@@ -140,8 +140,8 @@ export function rankBoatRows(rows: readonly TodayAction[]): TodayAction[] {
 }
 
 /**
- * **A Needs you row's line ends without a period** (visual review
- * 2026-10-24, A22): "{person} · {one-line why}" reads as a label, and a
+ * **A Needs you row's line ends without a period**: "{person} · {one-line why}" reads as a label,
+ * and a
  * label takes no full stop. The readers in `src/features/day/today/today.ts` and `src/db`
  * compose the same words as sentences for the other places they are said
  * (the week's rows, the trip page), so the row drops the one final period at

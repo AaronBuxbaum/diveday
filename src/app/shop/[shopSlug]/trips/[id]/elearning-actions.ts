@@ -7,8 +7,8 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { seatForElearningCheck } from "@/features/training/elearning-check";
-import { ELEARNING_PAGE_TEXT_MAX_LENGTH, judgeElearningPage } from "@/lib/elearning-check";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
+import { ELEARNING_PAGE_TEXT_MAX_LENGTH, judgeElearningPage } from "@/lib/training/elearning-check";
 import { tripPath } from "./roster-booking";
 
 export type ElearningCheckResult =

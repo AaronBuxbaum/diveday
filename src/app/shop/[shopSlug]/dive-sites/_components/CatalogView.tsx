@@ -7,17 +7,17 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { AppDb } from "@/db/client";
+import type { Shop } from "@/db/schema";
 import {
   getGlobalDiveSiteTemplate,
   listGlobalDiveSiteMapRows,
   listGlobalDiveSiteTemplates,
-} from "@/db/dive-sites";
-import type { Shop } from "@/db/schema";
+} from "@/db/sites/dive-sites";
 import { type SiteListFilters, siteListHref } from "@/features/sites/dive-sites";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { joinFacts } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { joinFacts } from "@/lib/time/format";
 import { importDiveSiteTemplateAction } from "../actions";
 import { cachedCatalogMapRows } from "../catalog-map-cache";
 import { compactCatalogPins } from "../catalog-map-pins";

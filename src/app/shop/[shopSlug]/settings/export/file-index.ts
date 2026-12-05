@@ -1,5 +1,5 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import type { EXPORT_FILE_NOTES } from "@/lib/export";
+import type { EXPORT_FILE_NOTES } from "@/lib/records/export";
 
 /** Short purposes are UI copy; canonical README notes stay complete in each disclosure. */
 export const EXPORT_PURPOSE_KEYS = {

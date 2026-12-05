@@ -11,8 +11,7 @@ export type MissingDiverRowActions = {
 };
 
 /**
- * **The roll-call row's missing-diver controls** (issue #2694; review
- * 2026-10-17), the same on a diver's sheet and a crew member's:
+ * **The roll-call row's missing-diver controls**, the same on a diver's sheet and a crew member's:
  *
  * - While marked not back aboard: "Missing diver, alert owners now", with
  *   the no-signal line and a failed request said as "call them", then

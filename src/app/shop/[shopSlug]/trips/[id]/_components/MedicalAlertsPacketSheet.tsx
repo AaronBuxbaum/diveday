@@ -5,14 +5,14 @@ import {
   type PrintedMedicalAlerts,
   readMedicalAlertsForPrint,
   recordMedicalAlertsPrint,
-} from "@/db/medical-alerts";
+} from "@/db/safety/medical-alerts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { PACKET_READY_SELECTOR, PacketReady, readTripPacket } from "./packet/TripPacket";
 
@@ -30,7 +30,7 @@ export async function MedicalAlertsPacketSheet({
 }) {
   // A GET that writes the trail: another site's `window.open` carries the
   // session cookie (SameSite=Lax), so it is refused with the same 404 before
-  // anything is read or recorded (security review of #2990, M1).
+  // anything is read or recorded.
   if (isCrossSiteHeaders(await headers())) notFound();
 
   const { shop, session, db } = await requireShopSurface(shopSlug);

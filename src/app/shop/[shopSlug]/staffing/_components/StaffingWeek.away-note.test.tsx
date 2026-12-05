@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type AvailabilityBlock, type AwayNoteReader, awayNoteFor } from "@/lib/crew-requests";
+import {
+  type AvailabilityBlock,
+  type AwayNoteReader,
+  awayNoteFor,
+} from "@/lib/crew-and-boats/crew-requests";
 import { KEIKO, renderWeek, THURSDAY } from "./staffing-week-test-fixtures";
 
 afterEach(cleanup);
 
 /**
- * **Why somebody is away is theirs** (issue #2673, decided by Aaron
- * 2026-10-17). The week is drawn from the blocks the page was sent, and the
+ * **Why somebody is away is theirs**. The week is drawn from the blocks the page was sent, and the
  * reader decides what those carry (`listCrewAvailabilityBlocks` with
  * `awayNoteFor`): Keiko and an owner or manager read her reason, a colleague
  * reads that she is away and nothing more.

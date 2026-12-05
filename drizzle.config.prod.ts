@@ -1,5 +1,5 @@
 import { defineConfig } from "drizzle-kit";
-import { withExplicitSslMode } from "./src/db/connection-string";
+import { withExplicitSslMode } from "./src/db/platform/connection-string";
 
 // Applies committed migrations from drizzle/ to the real Neon database.
 // Never used for `db:generate` — that always diffs against the PGlite config

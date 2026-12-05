@@ -3,9 +3,9 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { WorkOrderBoardGroup } from "@/features/gear/work-orders-board";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { formatMoneyCents } from "@/lib/format";
-import type { ShopCurrency } from "@/lib/money";
+import type { ShopCurrency } from "@/lib/money/money";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatMoneyCents } from "@/lib/time/format";
 
 /**
  * **The bench, grouped by where each ticket is** (ADR 20261008-gear-work-orders).

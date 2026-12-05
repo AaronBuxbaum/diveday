@@ -4,7 +4,7 @@
  *
  * The clock is a fact of the fixture like any row: whoever moves it names the
  * instant, and the reset restores the instant the server booted frozen at, the
- * same way it puts every row back (issue #2761). Only the reset may move it
+ * same way it puts every row back. Only the reset may move it
  * backwards; `/api/test/clock` refuses to.
  *
  * The boot instant is kept in `DIVEDAY_CLOCK_BOOT`, written the first time the
@@ -12,7 +12,7 @@
  * and a copy of this module loaded after the first move would remember the
  * moved instant as the boot one.
  *
- * `src/lib/clock.ts` still refuses the override whenever a real `DATABASE_URL`
+ * `src/lib/time/clock.ts` still refuses the override whenever a real `DATABASE_URL`
  * is set, so nothing here can freeze a deployment.
  */
 

@@ -26,7 +26,7 @@ first place.
   including staff and sign-in pages — was technically framable by any third-party page, a latent
   clickjacking exposure this slice closes as a side effect. `src/proxy.ts` now sets
   `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` on every response
-  except the routes `isEmbeddableShopRoute` (`src/lib/auth.config.ts`) matches — deliberately narrower
+  except the routes `isEmbeddableShopRoute` (`src/lib/accounts/auth.config.ts`) matches — deliberately narrower
   than the public namespace itself: course pages are public but not a supported embed surface, so they
   stay denied.
 - **Embed mode always renders the diver-facing view**, even if the visitor happens to be signed-in
@@ -90,7 +90,7 @@ Payment still never runs inside someone else's iframe: every card's action leave
 works with the loader missing — a button is a link, a framed kind an empty `<div>`. (2026-11-01, #3248: the
 lightbox sheet is a native modal `<dialog>`, which replaced the hand-built Tab trap, Escape listener and scrim; Escape
 pressed while focus is inside the cross-origin frame closed neither version.) The data
-attributes are a contract with every snippet already pasted (`src/lib/embed-snippets.test.ts`); a
+attributes are a contract with every snippet already pasted (`src/lib/public-site/embed-snippets.test.ts`); a
 new option is a new attribute, never a renamed one. Two new runtime facts: `qrcode` joins the
 dependencies to draw the QR code in the shop's browser from the same target URL (MIT; nothing is
 stored for it), and `requestLocale` now honours an embed's fixed language, forwarded by the proxy
@@ -106,7 +106,7 @@ class 11; K-371, K-382). The proxy is the one layer that reads the query before 
 so `src/proxy.ts` now rewrites a genuine embed request (the same exactly-one-`?embed=1` test as
 before) onto an internal segment: `/s/<slug>` onto `/s/<slug>/embed/schedule`, a static segment the
 router prefers to `embed/[widget]`, and `/s/<slug>/trips/<id>` onto `/s/<slug>/trips/<id>/embed`
-(`embedRenderPath` in `src/lib/embed-routes.ts`). Each segment's page renders the very same page
+(`embedRenderPath` in `src/lib/public-site/embed-routes.ts`). Each segment's page renders the very same page
 function with the mode set, and its `loading.tsx` is the frame's shape: the week ledger's rows, or
 the trip page's column at the frame's width.
 
@@ -140,7 +140,7 @@ query, but the segments are the frame: each one's skeleton and page render `Embe
 `?embed=1` is deleted, not redirected (Aaron, 2026-11-02; H-20260815-no-legacy). Everything a shop
 can frame now lives under one path prefix, `/s/<slug>/embed/`: the four catalogue widgets as before,
 the calendar at `embed/calendar`, and one departure's booking page at `embed/trip/<id>`
-(`isEmbedRoute` in `src/lib/embed-routes.ts`). The proxy grants the framing exception, the embed
+(`isEmbedRoute` in `src/lib/public-site/embed-routes.ts`). The proxy grants the framing exception, the embed
 header and the host's look on that path alone, and rewrites nothing: the 2026-09-25 internal
 segments, `embedRenderPath`, `embedPublicPath` and the second-pass handling they needed are gone,
 and `embed/schedule` and `trips/<id>/embed` now answer 404. A query parameter that grants framing

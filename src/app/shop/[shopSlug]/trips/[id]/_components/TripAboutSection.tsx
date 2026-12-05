@@ -109,8 +109,8 @@ export function TripAboutSection({
   heading?: string;
   rows: TripAboutRow[];
   /**
-   * The one word on every row's control, "Edit" (visual review 2026-10-24,
-   * A13): five spellings ("Edit details", "Edit crew prediction", "Edit
+   * The one word on every row's control, "Edit": five spellings ("Edit details", "Edit crew
+   * prediction", "Edit
    * requirements", "Edit", "Edit crew") made five rows look like five kinds
    * of act. The row's own label already says what opens.
    */
@@ -142,8 +142,8 @@ export function TripAboutSection({
 }
 
 /**
- * **Edit trip's foot rows, one bordered group** (visual review
- * 2026-10-24, A13): "Note to everyone", "More for this departure", "Activity"
+ * **Edit trip's foot rows, one bordered group**: "Note to everyone", "More for this departure",
+ * "Activity"
  * and, when a deal went out, "Last-minute deal" are rows of one
  * `DisclosureRowList`, each with its words in the text's ink, led by the
  * shared caret (`SummaryCaret`, turning on open) as every disclosure on the

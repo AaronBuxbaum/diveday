@@ -12,7 +12,7 @@ import {
 } from "@/i18n/closeout-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { openRollCallActionText } from "@/i18n/today-labels";
-import { formatRelativeDay, formatTime } from "@/lib/format";
+import { formatRelativeDay, formatTime } from "@/lib/time/format";
 import type { DaySpineContext } from "./DaySpine";
 import { FormattedWords } from "./FormattedWords";
 
@@ -81,13 +81,13 @@ export function ClosingStation({
   // rather than counting what is not (DOM-H3 — one sentence per reason, never
   // a shared vague one).
   // **`sailed`, never `booked`, in every number this sentence prints, and in
-  // the test that decides whether to print it at all** (issue #1689). A seat
+  // the test that decides whether to print it at all**. A seat
   // the crew marked not boarded at the dock, or the desk marked `no_show`, is
   // a diver who was not on the boat; gating on the roster would put "0 of 0
   // back" on a one-seat boat whose only diver stayed ashore, instead of
   // falling through to the per-status wording that says so.
   const counted = close.status === "all_home" && close.sailed > 0;
-  // **Souls, but only where the records support the claim** (issue #1346). A
+  // **Souls, but only where the records support the claim**. A
   // shop whose crew were counted gets the sentence that names both; a shop
   // that has never tapped a crew roll call keeps the diver-only wording it has
   // always had, rather than a line asserting a crew count nobody made.
@@ -176,7 +176,7 @@ export function ClosingStation({
           ) : null}
         </SettledCheck>
       </p>
-      {/* **What the boat actually dived** (issue #1184, D24). Its own line,
+      {/* **What the boat actually dived**. Its own line,
           and its own sentence: it rode inside the status line above until the
           status detail became a full sentence of its own, and the two then
           read as one run-on with a lower-case second half ("No roll call was

@@ -1,8 +1,8 @@
 import { GroupLabel } from "@/components/ui/group-label";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
-import { rentalFitLine } from "@/lib/dive-prep";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 import type { RowNotices } from "./roster-row-notices";
 import type { RosterSeat } from "./roster-seat";
 import { SeatComingAs } from "./SeatComingAs";

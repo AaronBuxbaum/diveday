@@ -5,18 +5,18 @@ import {
   canPersonMergeDiver,
   canPersonOverrideGearRequest,
   canPersonReadMedicalClearanceDocument,
-} from "@/db/authz";
+} from "@/db/accounts/authz";
+import { getBookingsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { diverPackageBalance } from "@/db/dive-packages";
-import { listDiverMergeCandidates } from "@/db/diver-merge";
 import { canPersonExportShopData } from "@/db/export";
-import { countGearItems } from "@/db/gear";
-import { personThread } from "@/db/inbound-messages";
-import { listDiverRecordNotes, pagedDiverActivity } from "@/db/operations";
-import { PAGE_SIZE } from "@/db/paging";
-import { getBookingsReadiness } from "@/db/readiness";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { offsetUpcomingTripsWithCounts } from "@/db/trips";
+import { countGearItems } from "@/db/gear/gear";
+import { personThread } from "@/db/messages/inbound-messages";
+import { diverPackageBalance } from "@/db/money/dive-packages";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { listDiverMergeCandidates } from "@/db/people/diver-merge";
+import { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
+import { PAGE_SIZE } from "@/db/platform/paging";
+import { offsetUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { countComputerDives } from "@/features/after-the-dive/computer-dives";
 import { assistsAvailable } from "@/features/ai/assists";
 import { openLostItemsByPerson } from "@/features/day/lost-items";
@@ -35,10 +35,10 @@ import {
 import { getDiverProfile } from "@/features/people/divers";
 import { lastKnownDive } from "@/features/people/last-dive";
 import { listGuardianEmails } from "@/features/records/guardian-erasure";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { BLOCKER_CATEGORY, type ReadinessResult } from "@/lib/readiness";
-import { customerGearDueDates } from "@/lib/work-order-follow-up";
+import { BLOCKER_CATEGORY, type ReadinessResult } from "@/lib/boarding/readiness";
+import { customerGearDueDates } from "@/lib/gear/work-order-follow-up";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Which of the record's controls this staffer is shown.** Hiding is a
@@ -65,20 +65,20 @@ async function loadDiverRecordGates(db: AppDb, shopId: string, actorPersonId: st
     canPersonMergeDiver(db, shopId, actorPersonId),
     canPersonOverrideGearRequest(db, shopId, actorPersonId),
     canPersonErasePersonalData(db, shopId, actorPersonId),
-    // Same owner/manager gate the shop-wide export uses (issue #726): a
+    // Same owner/manager gate the shop-wide export uses: a
     // subject-access request properly goes through the same door as the
     // shop's own copy of everything, re-checked against the database like
     // the other roles on this page.
     canPersonExportShopData(db, shopId, actorPersonId),
-    // The physician's evaluation itself (issue #1283). Owner/manager, and
+    // The physician's evaluation itself. Owner/manager, and
     // deliberately not the staff who may *record* a clearance; the reasoning
     // is at `canReadMedicalClearanceDocument`. The route re-checks the same
     // live roles before it signs anything.
     canPersonReadMedicalClearanceDocument(db, shopId, actorPersonId),
-    // Raising an invoice against this diver (#1920). Three gates already stand
+    // Raising an invoice against this diver. Three gates already stand
     // behind the link (`orders?add=1`'s own `allow:`, its action's re-check, and
-    // `src/db/orders.ts` refusing at the write), so it was never a hole, only a
-    // door a captain could not walk through. `src/db/authz.ts` states the rule
+    // `src/db/money/orders/` refusing at the write), so it was never a hole, only a
+    // door a captain could not walk through. `src/db/accounts/authz.ts` states the rule
     // it broke: the UI hides the control when the permission is false, so a
     // crew member is never shown a button they will be bounced from (ADR
     // 20260724-role-authorization).
@@ -161,7 +161,7 @@ async function diverStatusRows(
     .filter((entry) => bookingIsAhead(entry, now))
     .sort((a, b) => a.trip.startsAt.getTime() - b.trip.startsAt.getTime());
   // One batched read for every departure ahead, not one roster read per seat
-  // (issue #2058): a diver on a long package would otherwise pay for each.
+  //: a diver on a long package would otherwise pay for each.
   const byBooking = await getBookingsReadiness(
     db,
     shopId,
@@ -236,7 +236,7 @@ type DiverRecordShop = {
 };
 
 /**
- * **The diver record's whole question in one call** (issue #2757): the
+ * **The diver record's whole question in one call**: the
  * profile, then — unless it is gone or merged away — two concurrent waves. The
  * first holds what the reader may do, the shop's payment account, the notes,
  * the activity page, the conversation, the gear half and the package balance;
@@ -292,7 +292,7 @@ export async function getDiverRecord(
   // **The one place the ledger's "Collect" act has nowhere to go.** With no
   // order raised, that act is `#the-story`, whose only act is the very link the
   // line above may have removed — so the row keeps its sentence and loses its
-  // fix (issue #1926). Asked through `canRaiseInvoiceFor` so the record and the
+  // fix. Asked through `canRaiseInvoiceFor` so the record and the
   // story cannot answer it differently.
   const collectHasSomewhereToGo = canRaiseInvoiceFor(diver, {
     canManageOrders: can.canManageOrders,

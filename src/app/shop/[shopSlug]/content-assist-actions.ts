@@ -1,8 +1,8 @@
 "use server";
 
-import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/authz";
+import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { DiveSpecialty } from "@/db/schema";
-import { recordTranslation, translatableOriginal } from "@/db/shop-text-translations";
+import { recordTranslation, translatableOriginal } from "@/db/shop-setup/shop-text-translations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { runAssist } from "@/features/ai/assists";
 import { courseWords, tripWords } from "@/features/ai/content-assists";
@@ -25,10 +25,10 @@ import {
   type TranslatableKind,
   translationBoxId,
   translationSourceId,
-} from "@/lib/assists/shop-translate";
-import type { CertificationLevel } from "@/lib/certification-levels";
-import { parseRequirement, type Requirement } from "@/lib/requirement";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/ai/assists/shop-translate";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { uuidParam } from "@/lib/platform/uuid";
+import { parseRequirement, type Requirement } from "@/lib/waivers/requirement";
 
 /**
  * The content assists' server actions: each takes the form's current words,

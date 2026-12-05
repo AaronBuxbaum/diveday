@@ -1,8 +1,11 @@
-import { type IssuedCapability, issueReturningDiverReceipt } from "@/db/booking-capabilities";
-import type { getBookingForTrip } from "@/db/bookings";
+import {
+  type IssuedCapability,
+  issueReturningDiverReceipt,
+} from "@/db/bookings/booking-capabilities";
+import type { getBookingForTrip } from "@/db/bookings/bookings";
 import type { DbExecutor } from "@/db/client";
-import { log } from "@/lib/log";
-import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/returning-diver";
+import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/bookings/returning-diver";
+import { log } from "@/lib/platform/log";
 
 /** The optional memory path must never hold a committed booking past this budget. */
 export const RETURNING_DIVER_RECEIPT_ISSUE_BUDGET_MS = 500;

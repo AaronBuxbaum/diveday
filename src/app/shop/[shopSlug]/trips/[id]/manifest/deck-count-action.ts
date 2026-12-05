@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseDeckCount, recordDeckCount } from "@/features/boarding/deck-counts";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import type { ManifestActionContext } from "./actions";
 
 /** A deck count's answer: saved, a number the crew can fix, or "try again". */
 export type DeckCountResult = { ok: true } | { ok: false; reason: "invalid" | "error" } | null;
 
 /**
- * **The count on deck** (issue #4248): the heads the captain counted at this
+ * **The count on deck**: the heads the captain counted at this
  * checkpoint, crew included. Recorded and compared, never a gate: it closes,
  * opens and blocks nothing, and the per-person roll call stays the head count.
  * The write re-proves the staffer, the departure and the checkpoint.

@@ -1,9 +1,9 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { claudeCallContent, claudeCallContentErasures } from "@/db/schema/index";
-import type { CallTranscript } from "@/lib/claude/transcript";
-import { MINUTE_MS } from "@/lib/clock";
-import { log } from "@/lib/log";
+import type { CallTranscript } from "@/lib/ai/claude/transcript";
+import { log } from "@/lib/platform/log";
+import { MINUTE_MS } from "@/lib/time/clock";
 
 /**
  * **What a Claude call said, kept 30 days, and forgotten on every erasure**

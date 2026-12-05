@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  *
  * The spreadsheet guide's move rail holds two ruled term/detail tables one
  * phase apart: its own column list, then the shared scope table
- * (`ScopePhase` in `../_components/guide.tsx`). The column list kept
+ * (`ScopePhase` in `../_components/guide-phases.tsx`). The column list kept
  * `sm:grid-cols-[11rem_1fr]` from the page's card layout while the scope
  * table and the website ledger use `15rem`, so on one rail the detail column
  * started at x 472 and then at x 536, and "Waivers and documents" wrapped in
@@ -43,7 +43,7 @@ describe("the switching guides' ruled term/detail tables", () => {
   it("finds the tables it is guarding", () => {
     const files = new Set(termColumns().map(({ file }) => file));
     expect(files).toContain("spreadsheet/page.tsx");
-    expect(files).toContain("_components/guide.tsx");
+    expect(files).toContain("_components/guide-phases.tsx");
     expect(files).toContain("[competitor]/page.tsx");
   });
 

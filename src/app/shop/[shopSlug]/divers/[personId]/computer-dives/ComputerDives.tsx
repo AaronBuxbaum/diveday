@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffMessages } from "@/i18n/staff-messages";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { CsvMapping, LogbookSource, useImportSource } from "./ComputerImportSetup";
 import {
   changeAction,

@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearItems, gearServiceEvents, people, priorGearAssignments } from "@/db/schema/index";
-import { livePerson } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { livePerson } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import type { PreparedGearImport } from "./rules";
 
 export async function commitGearImport(

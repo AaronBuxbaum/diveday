@@ -1,8 +1,8 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
-import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/manifests";
-import { listTripsReadiness } from "@/db/readiness";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/boarding/manifests";
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -14,13 +14,13 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { displayStoredPhone } from "@/lib/people/forgiving-fields";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
@@ -72,7 +72,7 @@ describe("counter check-in", () => {
    * between the counter and the dock it really does change: a refund lands, a
    * card is corrected, the captain moves the second tank to a deeper site. The
    * counter's own composition is built on this pair being possible
-   * (`isSettledAtCounter`, `src/lib/check-in.ts`), so it is pinned here rather
+   * (`isSettledAtCounter`, `src/lib/boarding/check-in.ts`), so it is pinned here rather
    * than assumed.
    */
   it("carries a live blocker on a booking that has already checked in", async () => {
@@ -322,8 +322,7 @@ describe("counter check-in", () => {
   });
 
   /**
-   * **The queue row that decides whether "Did not dive?" is drawn**
-   * (dive-domain-expert review, issue #1704).
+   * **The queue row that decides whether "Did not dive?" is drawn**.
    *
    * The badge above is the dock, and it is right to be: it says the crew
    * counted this diver onto the boat. The gate asks a wider question, and for
@@ -500,7 +499,7 @@ describe("counter check-in", () => {
  * find nothing — it files a diver who is booked today under the heading for
  * divers who are not, beside a button offering to seat them again.
  *
- * That is what a phone number did (issue #1765): the queue matched name and
+ * That is what a phone number did: the queue matched name and
  * email only, the other lookup matched `people.phone` raw, and the page printed
  * a grouped reading of it that matched neither.
  */
@@ -524,7 +523,7 @@ describe("searching the counter by phone", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests/`. This writer authorized its
+ * roll-call writers in `src/db/boarding/manifests/`. This writer authorized its
  * recorder with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role`, here against a local copy of
  * `STAFF_ROLES` — and checked neither `people.deleted_at` nor
@@ -1015,7 +1014,7 @@ describe("a counter arrival queued with no signal", () => {
    * **The ordinary bad morning**: somebody is checked in at the desk with no
    * signal, and cancels before the tablet finds a bar. Readiness is not the
    * only thing that can refuse a queued arrival, and this is the refusal a
-   * shop meets most often (domain review, 2026-09-07).
+   * shop meets most often.
    */
   it("refuses a queued arrival for a seat canceled while the device was dark", async () => {
     const { db, shop, staff, booking } = await readySeat();
@@ -1069,7 +1068,7 @@ describe("a counter arrival queued with no signal", () => {
   /**
    * **Two devices greeting the same diver.** Distinct idempotency keys, so the
    * `client_event_id` dedup cannot see the second one; the standing `arrived`
-   * row (issue #2702) catches it instead and answers success without writing.
+   * row catches it instead and answers success without writing.
    *
    * That is the sentence the ADR now carries rather than the one it used to:
    * every tap that *changes the seat* writes a row, and a tap that changes

@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
-import { drainNotificationRetries } from "@/db/notifications";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { drainNotificationRetries } from "@/db/messages/notifications";
 import { bookings, notificationDeliveries, notificationSendQueue, people } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";

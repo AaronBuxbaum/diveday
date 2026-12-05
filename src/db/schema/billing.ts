@@ -16,18 +16,18 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { PRICING_PLAN_SOURCES, PRICING_PLANS } from "@/lib/billing/pricing-plans";
-import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/billing/standing";
+import { PRICING_PLAN_SOURCES, PRICING_PLANS } from "@/lib/money/billing/pricing-plans";
+import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/money/billing/standing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
 
-/** Stripe's subscription statuses, mirrored as stored (src/lib/billing/standing.ts). */
+/** Stripe's subscription statuses, mirrored as stored (src/lib/money/billing/standing.ts). */
 export const stripeSubscriptionStatus = pgEnum(
   "stripe_subscription_status",
   STRIPE_SUBSCRIPTION_STATUSES,
 );
 
-/** The pricing A/B test's two plans (src/lib/billing/pricing-plans.ts, ADR 20261022-pricing-ab-test). */
+/** The pricing A/B test's two plans (src/lib/money/billing/pricing-plans.ts, ADR 20261022-pricing-ab-test). */
 export const pricingPlan = pgEnum("pricing_plan", PRICING_PLANS);
 
 /** Who stored a shop's plan: the arm it was assigned, or a person by hand. */
@@ -91,7 +91,7 @@ export const shopSubscriptions = pgTable(
      * The pricing A/B test's plan (ADR 20261022-pricing-ab-test). Null until
      * one is stored: at signup (the arm the set-up request saw), at "Add a
      * card" (the plan Checkout sold), or by `pnpm billing:pricing-plan`. Read
-     * only through `effectivePricing` (src/lib/billing/pricing-plans.ts).
+     * only through `effectivePricing` (src/lib/money/billing/pricing-plans.ts).
      */
     pricingPlan: pricingPlan("pricing_plan"),
     pricingPlanSource: pricingPlanSource("pricing_plan_source"),

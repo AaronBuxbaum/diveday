@@ -42,7 +42,7 @@ action always redirects to the same generic "if that's your email, check your in
 only actually issues a token when an active account matches.
 
 **Four new `notify()` kinds — `welcome`, `email_verification`, `password_reset_request`,
-`password_changed` — added only to the Zod discriminated union in `src/lib/notifications/
+`password_changed` — added only to the Zod discriminated union in `src/lib/messages/notifications/
 index.ts`, not to the `notification_kind` Postgres enum or `notification_deliveries`/
 `notification_delivery_attempts`.** Those tables are booking-scoped (`booking_id` `NOT NULL`);
 these sends are account-scoped and structurally excluded from `TrackedNotification` the same way
@@ -61,7 +61,7 @@ Resend Idempotency-Key ever carrying the bearer secret itself.
 atomically, so a corporate link-prescanner's GET prefetch can't burn a one-time token before the
 person clicks it.
 
-**New rate limits** (`src/lib/rate-limit.ts`): `passwordResetRequestByIp` and
+**New rate limits** (`src/lib/platform/rate-limit.ts`): `passwordResetRequestByIp` and
 `passwordResetRequestByEmail` (same two-net shape as sign-in), and `accountTokenAction` for the
 verify-confirm/reset-submit actions — a narrower ceiling than `capabilityAction`'s boat-WiFi-
 sized allowance, since an account token is one person's, never a shared dock connection's.

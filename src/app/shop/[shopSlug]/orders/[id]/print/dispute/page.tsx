@@ -8,9 +8,9 @@ import {
 } from "@/features/money/dispute-sheet";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { SheetDocument } from "../../../../print/_components/SheetDocument";
 import { ShopSheet, sheetPrinted } from "../../../../print/_components/ShopSheet";
 import { DisputeSheetPaper } from "./_components/DisputeSheetPaper";
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **A seat's dispute sheet** (issue #2390): the order, the release the diver
+ * **A seat's dispute sheet**: the order, the release the diver
  * signed, the check-in and every roll-call result on one printable page, for
  * the owner who has to show a card network that the diver came and dived.
  *
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
  * and nowhere here: this page prints the sheet it is handed and reads nothing
  * else about the diver, so it cannot show a medical answer it never receives.
  *
- * One sheet of the shop's paper (issue #2745): what the owner reviews on screen
+ * One sheet of the shop's paper: what the owner reviews on screen
  * is what the card network receives, and the sheet holds no control.
  */
 export default async function DisputeSheetPage({

@@ -61,7 +61,7 @@ divers' emails may be linked).
 - **Rides the hourly shop tick, inside the shop's waking hours.** `sendDueCheckoutRecoveries` is the
   `checkout-recovery` scan of `GET /api/cron/shop-tick`, so a recovery fires *at least*
   `RECOVERY_DELAY_HOURS` after abandonment, at the first tick after that which falls in the shop's
-  send window (`src/lib/send-window.ts`); a nudge never reaches a diver at 3 AM shop time. Never
+  send window (`src/lib/messages/send-window.ts`); a nudge never reaches a diver at 3 AM shop time. Never
   duplicated (the send is claimed on the row before it goes, and released only when it failed with no
   retry queued) and never sent for a session that already paid or expired (the reconciliation step).
 

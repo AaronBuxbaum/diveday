@@ -1,7 +1,7 @@
-import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/recent-refs";
+import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/platform/recent-refs";
 
 /**
- * **What this staffer opened from ⌘K, on this device** (fifth loop, item 13).
+ * **What this staffer opened from ⌘K, on this device**.
  * The desk reopens the same three divers all morning, so the palette opens on
  * them before anything is typed.
  *

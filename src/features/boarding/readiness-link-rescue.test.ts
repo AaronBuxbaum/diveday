@@ -5,8 +5,8 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
   staleReadinessBookingForResend,
-} from "@/db/booking-capabilities";
-import { cancelBooking, createBooking } from "@/db/bookings";
+} from "@/db/bookings/booking-capabilities";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   bookingCapabilities,
@@ -16,9 +16,9 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   emailFreshReadinessLink,
@@ -32,19 +32,18 @@ import {
  * A readiness URL *is* its capability, so this action is reachable by whoever
  * holds an expired one — including whoever it leaked to. The tests that matter
  * are therefore the refusals: the caller gets a bare code, the fresh link goes
- * to the address already on the booking, and a live link is never replaced
- * (issue #850).
+ * to the address already on the booking, and a live link is never replaced.
  */
 
 const APP_ORIGIN = "https://diveday.test";
 
-vi.mock("@/lib/notifications/app-url", () => ({
+vi.mock("@/lib/messages/notifications/app-url", () => ({
   publicAppUrl: () => APP_ORIGIN,
 }));
 
 const sent = vi.fn();
 const delivery = vi.hoisted(() => ({ status: "sent" as "sent" | "failed" }));
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   // Records the delivery row as the real one does: the rescue's cooldown reads it.
   sendAndRecordNotification: async (
     db: AppDb,
@@ -152,8 +151,8 @@ describe("emailFreshReadinessLink", () => {
 
   /**
    * A live mailed link may never have reached the diver: a rotation revokes
-   * the link they hold and the send carrying its replacement can bounce
-   * (code security review of #2711, finding 2). So the rescue re-sends that
+   * the link they hold and the send carrying its replacement can bounce.
+   * So the rescue re-sends that
    * live link, to the address on file, rather than refusing with nothing sent.
    * A dead URL still buys only a mail to the owner.
    */
@@ -190,7 +189,7 @@ describe("emailFreshReadinessLink", () => {
   });
 
   /**
-   * Only the delivered link counts (security review of #2711, finding 1). The
+   * Only the delivered link counts. The
    * browser's undelivered link is not in the diver's inbox, so a booking whose
    * mailed link died while that one lived on must still get a fresh mail.
    */
@@ -267,7 +266,7 @@ describe("emailFreshReadinessLink", () => {
    * tone, "you already have a link and it still works" — about a trip that no
    * longer runs, permanently, with no rescue ever possible. And once those
    * capabilities aged out it mailed a fresh link naming the cancelled
-   * departure. Found by `security-reviewer` (issue #850).
+   * departure. Found by `security-reviewer`.
    */
   it("refuses once the trip is canceled, rather than pointing at a link that cannot work", async () => {
     const { db, shop, bookingId, token } = await bookingWithDeadLink();

@@ -13,7 +13,7 @@ links; this is the short nudge.
 
 With a shop's WhatsApp connected, it comes from the shop's own verified business number. Without it,
 the same message goes out as SMS through AWS SNS. Never both — see
-`src/lib/notifications/courtesy.ts`.
+`src/lib/messages/notifications/courtesy.ts`.
 
 ## Current status: not yet switchable on
 

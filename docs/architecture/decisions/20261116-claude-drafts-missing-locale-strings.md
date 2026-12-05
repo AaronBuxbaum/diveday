@@ -9,7 +9,7 @@
 
 ## Decision
 
-`scripts/draft-locale.mjs` is a developer tool, never a CI step. It reads the bundles the way `check:locale` does and collects the keys each locale lacks. It sends them to Claude in one request per locale, with that locale's README as the terminology guide. It uses `@anthropic-ai/sdk`, already a runtime dependency (ADR 20261018-claude-assists), and the `draft` model role from `src/lib/claude/models.ts`, whose stated job includes translating long copy. The request opts into server-side fallbacks and treats a final refusal as no drafts.
+`scripts/draft-locale.mjs` is a developer tool, never a CI step. It reads the bundles the way `check:locale` does and collects the keys each locale lacks. It sends them to Claude in one request per locale, with that locale's README as the terminology guide. It uses `@anthropic-ai/sdk`, already a runtime dependency (ADR 20261018-claude-assists), and the `draft` model role from `src/lib/ai/claude/models.ts`, whose stated job includes translating long copy. The request opts into server-side fallbacks and treats a final refusal as no drafts.
 
 - It is a dry run by default, printing the drafts; `--write` puts them in the locale's files in the English key order and never overwrites a value already there.
 - Every draft passes `placeholderParity` (`scripts/locale-placeholders.mjs`, shared with `check:locale`): the same ICU argument names and rich-text tags as the English. A draft that fails is dropped and named.

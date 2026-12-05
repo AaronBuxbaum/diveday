@@ -9,7 +9,7 @@
 `shop_promo_redemptions` held one row per completed checkout that spent a shop-wide code: the code, the
 checkout, what Stripe settled, and when. Every one of those facts is already on the checkout:
 `booking_checkouts.promo_code_id`, `settled_total_cents` and `completed_at`. A trip's last-minute deal
-has no such table and is counted from completed checkouts already (`src/db/promo-caps.ts`), so the cap
+has no such table and is counted from completed checkouts already (`src/db/money/promo-caps.ts`), so the cap
 check had two answers to one question. Issue #2720 (the first, storage-only slice of "a Deal is one
 row"; its recipients table was already gone).
 
@@ -17,7 +17,7 @@ row"; its recipients table was already gone).
 
 A redemption is a `booking_checkouts` row with `status = 'completed'` and the code's id. "Times
 redeemed", the shelf a code sits on, the cap check and "what each code took off" all count those rows
-(`redeemedBy` in `src/db/shop-promos.ts`). `shop_promo_redemptions` and its export file
+(`redeemedBy` in `src/db/money/shop-promos.ts`). `shop_promo_redemptions` and its export file
 `shop_promo_redemptions.csv` are deleted; `booking_checkouts.csv` already carries the code id, the
 settled total and the completion time.
 

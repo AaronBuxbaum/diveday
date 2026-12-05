@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { DIVEDAY_BRAND_COLOR, parseBrandColor } from "@/lib/brand";
+import { DIVEDAY_BRAND_COLOR, parseBrandColor } from "@/lib/shop-setup/brand";
 import { BrandColorField } from "./BrandColorField";
 
 afterEach(cleanup);
@@ -23,7 +23,7 @@ const hexField = () => screen.getByRole("textbox", { name: "Brand color" }) as H
 const saved = (typed: string) => parseBrandColor(typed).value;
 
 /**
- * **The picker previews what the server will save** (issue #1897). The hex
+ * **The picker previews what the server will save**. The hex
  * field accepts six digits with or without the `#`, and `parseBrandColor`
  * normalizes both to `#rrggbb`; a preview that only knew the `#` spelling
  * fell back to DiveDay's color for a value that would save as the shop's own.

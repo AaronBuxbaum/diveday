@@ -62,7 +62,7 @@ describe("YearStrip", () => {
   });
 
   /**
-   * **Every month is one tap away** (#2434). The month picker went, so last
+   * **Every month is one tap away**. The month picker went, so last
    * March from October was seven taps on the arrow; each label above the strip
    * is a link to its own month, as wide as its weeks and 44px tall.
    */
@@ -80,7 +80,7 @@ describe("YearStrip", () => {
   });
 
   /**
-   * **On a phone the months are chips a thumb can hit** (#2573). The weeks a
+   * **On a phone the months are chips a thumb can hit**. The weeks a
    * label spans are about 33px across 390px, under the 44px floor, so below
    * `sm` a row of chips lists the same months with the same destinations, each
    * at least 44 by 44px, and the strip's labels are words, not links.
@@ -103,7 +103,7 @@ describe("YearStrip", () => {
     for (const link of links.filter(inStrip)) expect(link).toHaveClass("max-sm:hidden");
   });
   /**
-   * **The month is one row of its days** (issue #2664): no padding squares, no
+   * **The month is one row of its days**: no padding squares, no
    * week rows and no month doors, and the row is as wide as the whole month so
    * a month still running keeps its squares' size.
    */

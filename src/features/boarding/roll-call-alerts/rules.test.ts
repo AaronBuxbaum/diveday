@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MINUTE_MS } from "@/lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import {
   isMissingReason,
   isStaleRollCallReason,
@@ -71,7 +71,7 @@ describe("which open counts alert", () => {
 });
 
 /**
- * **Autumn fall-back day, America/New_York, 2026-11-01** (issue #2614): the
+ * **Autumn fall-back day, America/New_York, 2026-11-01**: the
  * stale-count alert is measured in elapsed milliseconds from the boat's end, so
  * a count left open across the repeated 01:00 hour is alerted after the same
  * 30 elapsed minutes as on an ordinary day, and the look-back is 24 elapsed

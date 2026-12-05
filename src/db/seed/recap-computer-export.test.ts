@@ -11,7 +11,7 @@ import {
   tripConservation,
   tripRecapPhotos,
 } from "@/db/schema";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { seededShopContext } from "@/test/db";
 import { DEMO_RECAP_BOOKING_ID } from "./identifiers";
 

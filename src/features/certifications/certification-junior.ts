@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { cards, certificationJuniorReviews, people } from "@/db/schema/index";
-import { isStaff } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { isStaff } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 
 /** A staff sighting of the actual card wording, never an inference from a lookup or age. */
 export async function recordJuniorCardStatus(

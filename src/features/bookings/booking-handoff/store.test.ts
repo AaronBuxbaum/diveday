@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification } from "@/db/nitrox";
+import { createNitroxCertification } from "@/db/gear/nitrox";
 import { bookings, cards, shops } from "@/db/schema/index";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { HANDOFF_TTL_MS } from "./rules";
 import {
@@ -35,13 +35,13 @@ const APP_ORIGIN = "https://diveday.test";
 const NOW = nowDate();
 
 const sent = vi.fn();
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendAndRecordNotification: async (db: AppDb, notification: Record<string, unknown>) => {
     sent(notification);
     // The real one records a delivery row, which is what the cooldown reads.
     // Hoisted factory: imports live here, not at the top of the file.
     const { notificationDeliveries } = await import("@/db/schema/index");
-    const { nowDate: clock } = await import("@/lib/clock");
+    const { nowDate: clock } = await import("@/lib/time/clock");
     await db.insert(notificationDeliveries).values({
       shopId: notification.shopId as string,
       bookingId: notification.bookingId as string,
@@ -182,7 +182,7 @@ describe("booking handoff", () => {
 });
 
 /**
- * **"As on your last trip"** (fifth-loop ideas, item 40). The last sailed
+ * **"As on your last trip"**. The last sailed
  * diver seat's paid gear comes across; its nitrox only while the diver's card
  * still authorizes a fill, because a ticked box must never stand in for one.
  */

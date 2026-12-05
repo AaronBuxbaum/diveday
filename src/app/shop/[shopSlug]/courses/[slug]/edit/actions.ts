@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonEditCourseTemplates } from "@/db/authz";
+import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/course-codes";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
-import { getShopById } from "@/db/shops";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import { getShopById } from "@/db/shop-setup/shops";
+import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
 import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
@@ -18,8 +18,14 @@ import {
   pullCourseTemplateUpdates,
   setCourseVisibility,
 } from "@/features/training/courses";
-import { parseElearningCodes } from "@/lib/course-codes";
-import { toCoursePersonalGear } from "@/lib/course-personal-gear";
+import { toIncludedRentalKinds } from "@/lib/gear/rentals";
+import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { storeCourseImage } from "@/lib/platform/storage";
+import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
+import { parseElearningCodes } from "@/lib/training/course-codes";
+import { toCoursePersonalGear } from "@/lib/training/course-personal-gear";
 import {
   COURSE_CONTENT_LIMITS,
   courseDepthPlaceholderIssues,
@@ -29,13 +35,7 @@ import {
   sanitizeLearningMaterials,
   sanitizeScheduleDays,
   splitCourseImageUrls,
-} from "@/lib/courses";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
-import { toIncludedRentalKinds } from "@/lib/rentals";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { storeCourseImage } from "@/lib/storage";
-import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/storage/limits";
+} from "@/lib/training/courses";
 import { planSpanishBoxes, writeSpanishBoxes } from "../../../dive-sites/spanish-boxes";
 import {
   planCourseFormRequirements,
@@ -52,7 +52,7 @@ const moneyFor = (currency: string) =>
 /**
  * A price a shop typed → stored minor units, empty meaning "not priced".
  * The multiplier comes from the shop's currency, so 5000 in a JPY shop's box
- * stores ¥5,000 rather than a hundredfold ¥500,000 (`src/lib/money.ts`).
+ * stores ¥5,000 rather than a hundredfold ¥500,000 (`src/lib/money/money.ts`).
  */
 const centsFromAmount = (value: number | "", currency: string) =>
   value === "" ? null : majorToMinor(value, currency);
@@ -323,7 +323,7 @@ async function persistCourseContent(input: {
   if (broken) redirect(`${base}?error=depth-placeholder&field=${broken[0]}`);
 
   // **The course page's one Save writes its forms and its Spanish too**
-  // (visual review 2026-10-24, A11). Both are asked here, before a single
+  //. Both are asked here, before a single
   // byte is written, so a refusal of either refuses the whole save while the
   // course is still as it was. The forms list is read only when the page
   // drew it (`formsSection`): a reader who was not shown the list has not
@@ -375,7 +375,7 @@ async function persistCourseContent(input: {
   // **Refused, and the page keeps what you typed.** Returning rather than
   // redirecting is the whole point: a redirect re-renders the form from the
   // database, which would throw away the very work this refusal exists to
-  // protect (issue #820). Nothing else has been written at this point — the
+  // protect. Nothing else has been written at this point — the
   // pricing update below and the photo cleanup both come after.
   if (!saved.ok && saved.reason === "conflict") {
     return { ok: false as const, reason: "conflict" as const };

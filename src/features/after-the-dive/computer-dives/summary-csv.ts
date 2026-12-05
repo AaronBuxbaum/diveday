@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 
 type SummaryRow = {
   id: string;

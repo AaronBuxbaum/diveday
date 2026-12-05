@@ -15,7 +15,7 @@ function escapeForScriptContext(json: string): string {
  * **Which way each shipped locale reads.**
  *
  * `Intl.Locale`'s `textInfo` is the sanctioned way to ask — and it is the one
- * `Intl` constructor `src/lib/intl-cache.ts` deliberately exempts from the
+ * `Intl` constructor `src/lib/time/intl-cache.ts` deliberately exempts from the
  * formatter cache, being "a parsed locale value, not a compiled formatter".
  * Derived rather than hard-coded so a third locale gets its direction for
  * free; both of today's resolve to `ltr`, which is exactly what makes setting

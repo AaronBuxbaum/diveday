@@ -21,9 +21,9 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { featurePagePath, getFeaturePage } from "@/lib/feature-pages";
-import { switchingHref } from "@/lib/funnel";
-import { midSeasonCutover, sharedLinkCard } from "@/lib/marketing";
+import { featurePagePath, getFeaturePage } from "@/lib/public-site/feature-pages";
+import { midSeasonCutover, sharedLinkCard } from "@/lib/public-site/marketing";
+import { switchingHref } from "@/lib/reports/funnel";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped
 // read sits behind a `<Suspense>` boundary placed inside the page — the root
@@ -151,7 +151,7 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
 
           {/* 96px between steps at every width, against 20px inside one below
               `lg`, so a phone reads each step as one unit rather than a
-              drawing floating between two (design review, 2026-10-05). */}
+              drawing floating between two. */}
           <HomeWalkthrough
             beats={STEPS.map(
               (step): WalkBeat => ({
@@ -233,7 +233,7 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
                           {/* Each screen fills the cell the taller one sets, so
                               a short booking card under a tall storefront sits
                               on the screen's own ground rather than above 350px
-                              of blank frame (phone polish, 2026-11-20). */}
+                              of blank frame (phone polish). */}
                           <div className="grid">
                             <div
                               data-walk-before

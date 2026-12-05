@@ -1,11 +1,11 @@
 import { and, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { heldSendValues } from "@/db/held-send-rows";
+import { heldSendValues } from "@/db/messages/held-send-rows";
 import { notificationSendQueue } from "@/db/schema";
-import type { HeldSendPayload } from "@/lib/held-sends";
+import type { HeldSendPayload } from "@/lib/messages/held-sends";
 
 /**
- * Held sends as a test reads them (issue #2730): the send-queue rows still
+ * Held sends as a test reads them: the send-queue rows still
  * inside their hold, shaped like the `held_sends` row they used to be. A row
  * claimed, settled or undone is not here, which is what "the row is gone"
  * meant when the claim deleted it.

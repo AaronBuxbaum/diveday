@@ -3,7 +3,7 @@ import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { dayAnchorId, type WeekLedgerRow } from "./WeekLedger";
 
 /**
- * **Jump to a day** (UX audit #18). A phone reads the week as one long column,
+ * **Jump to a day**. A phone reads the week as one long column,
  * and a diver looking for Saturday scrolled past every boat before it. This is
  * the week's days as one row of numerals, each a link to that day's first
  * departure in the list below: the same calendar block the day rules wear,
@@ -18,13 +18,13 @@ import { dayAnchorId, type WeekLedgerRow } from "./WeekLedger";
  * one: the frame promises zero navigation landmarks, and this is a list of
  * dates rather than a way around the site. It never renders in the frame.
  *
- * On a phone the days share the row's width equally (visual review
- * 2026-10-24, B18): the strip clipped the list's last day at 390, so the strip
+ * On a phone the days share the row's width equally: the strip clipped the list's last day at 390,
+ * so the strip
  * and the list below it named different weeks. Eight days fit at 44px each;
  * a longer run (twelve with a party size set) keeps 44px a day and scrolls,
  * under the scrolling tables' edge fade (`table-scroll-shell` in globals.css):
  * a `1fr` track alone shrank twelve days to 30px and ran the weekdays
- * together (phone polish, 2026-11-20).
+ * together (phone polish).
  */
 export function DayJumpStrip({
   rows,

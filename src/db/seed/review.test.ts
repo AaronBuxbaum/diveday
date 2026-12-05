@@ -3,7 +3,7 @@ import { and, eq, gt, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, people, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 /**
@@ -16,7 +16,7 @@ import { seededShopContext } from "@/test/db";
  * is `NOT NULL` besides. The *seed* never did — so every carded diver in the
  * demo read back as "Certified — reviewer not recorded" on the departure log,
  * which is the page a shop opens when something has gone wrong and the one
- * place the question is actually asked (issue #625).
+ * place the question is actually asked.
  *
  * That made the product look as though it did not capture the answer. It
  * captured it everywhere except in the data anybody ever looks at, which is

@@ -6,7 +6,7 @@ import { ReviewLedger } from "@/components/ShopReviews";
 import { StarRating } from "@/components/StarRating";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { getTripWithBooked, pagedUpcomingTripsWithCounts } from "@/db/trips";
+import { getTripWithBooked, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import {
   getShopReviewAggregate,
   listPublishedShopReviewsPage,
@@ -17,26 +17,26 @@ import { withLocalizedTemplateCopy } from "@/features/training/course-template-l
 import { activeCourseAgencies, listActiveCourses } from "@/features/training/courses";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
-import { nowDate } from "@/lib/clock";
-import {
-  courseTotalCents,
-  perDiverBookingPriceCents,
-  resolveCourseContentDepths,
-} from "@/lib/courses";
-import { isEmbedWidget } from "@/lib/embed-routes";
-import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/format";
-import { cachedFormatter } from "@/lib/intl-cache";
-import { toShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { toShopCurrency } from "@/lib/money/money";
+import { uuidParam } from "@/lib/platform/uuid";
+import { isEmbedWidget } from "@/lib/public-site/embed-routes";
 import {
   publicCoursePath,
   publicCoursesPath,
   publicReviewsPath,
   publicSchedulePath,
   publicTripPath,
-} from "@/lib/public-routes";
-import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
+import { cachedFormatter } from "@/lib/time/intl-cache";
+import {
+  courseTotalCents,
+  perDiverBookingPriceCents,
+  resolveCourseContentDepths,
+} from "@/lib/training/courses";
+import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips/trips";
 import { DepartureCard } from "./_components/DepartureCard";
 import { EmbedHeightReporter } from "./_components/EmbedHeightReporter";
 
@@ -95,13 +95,13 @@ export default async function EmbedWidgetPage({
   const tz = shop.timezone;
   // `{depth18}` markers in the shop's own course prose resolve into the shop's
   // unit before a card reads a field, the same one-shot pass the course
-  // catalog makes (src/lib/courses.ts). Rendered raw, a framed summary read
+  // catalog makes (src/lib/training/courses.ts). Rendered raw, a framed summary read
   // "How to dive between {depth18n} and {depth40}…" (K-376).
   const depthFormat = courseDepthFormat(t, shop.depthUnit);
   // **One agency's ladder, as the catalog opens.** The public courses page
   // shows one agency at a time and opens on the first; a frame that printed
   // every agency's Open Water, Advanced and Rescue flat was a 60-card wall on
-  // the shop's own homepage (third UX review, item 25). A named course (`show`)
+  // the shop's own homepage. A named course (`show`)
   // is looked up across every agency.
   const activeCourses = async (scope: "primary" | "all") => {
     const agency = scope === "primary" ? (await activeCourseAgencies(db, shop.id))[0] : undefined;
@@ -111,17 +111,17 @@ export default async function EmbedWidgetPage({
   };
   // What the diver is asked for at enrollment, fee and eLearning together,
   // the number the course page itself prints. The fee alone made "$499" here
-  // and "$709" one click later (third UX review, item 22).
+  // and "$709" one click later.
   const coursePrice = (course: Parameters<typeof courseTotalCents>[0]) =>
     money(courseTotalCents(course));
 
   const money = (cents: number | null) =>
     cents === null ? null : formatMoneyScanned(cents, currency, locale);
   // The day and the time *range*, in the trip page's own words and zone
-  // (visual review 2026-10-24, B33): "Sat, Oct 24 · 1:30 PM – 5:00 PM EDT".
+  //: "Sat, Oct 24 · 1:30 PM – 5:00 PM EDT".
   const when = (startsAt: Date, endsAt: Date) =>
     `${formatShortDate(startsAt, locale, tz)} · ${formatTimeRangeTz(startsAt, endsAt, locale, tz)}`;
-  // Seats on sale under the boat's certificate, never the stated capacity (#2321).
+  // Seats on sale under the boat's certificate, never the stated capacity.
   const seats = (trip: { capacity: number; sellableCapacity: number; booked: number }) => {
     const label = capacityLabel(seatsOnSale(trip));
     if (label.kind === "full") return { text: t("fallback.full"), full: true };
@@ -151,7 +151,7 @@ export default async function EmbedWidgetPage({
     // nothing until a rating is published, because an empty "no reviews yet"
     // panel reads as a warning; on someone else's page it would read worse.
     // The frame reports a height of exactly 0, and the loader folds it and
-    // its credit away (`public/embed.js`, #2317).
+    // its credit away (`public/embed.js`).
     if (!aggregate || aggregate.average === null || aggregate.count === 0) {
       return (
         <main className="w-full">
@@ -162,7 +162,7 @@ export default async function EmbedWidgetPage({
     const average = aggregate.average;
     body = (
       <section aria-label={t("reviews.sectionTitle")}>
-        {/* The way out stays on the rating's line (#2502): the frame is a fixed
+        {/* The way out stays on the rating's line: the frame is a fixed
             height on the shop's own site, so a link wrapped to a row of its own
             pushes the last review under the fold. At a phone's width the
             counts fold under the stars instead. */}
@@ -181,7 +181,7 @@ export default async function EmbedWidgetPage({
               }).format(average)}
             </span>
             {/* Two counts, the archive's own line: ratings and written
-                reviews are not the same number (UX review 2026-10-10, item 17). */}
+                reviews are not the same number. */}
             <span className="tabular-nums">
               {reviewPage && reviewPage.total > 0
                 ? t("reviews.ratingsAndReviews", {

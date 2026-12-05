@@ -1,14 +1,6 @@
 import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
-  checkoutPaidKey,
-  checkoutRefundKey,
-  enqueueCheckoutIntegrationEvent,
-  enqueueTipIntegrationEvent,
-  eventIsSubscribed,
-  tipPaidKey,
-} from "@/db/integration-events";
-import {
   bookingCheckouts,
   integrationDeliveries,
   integrationEvents,
@@ -16,12 +8,20 @@ import {
   shopIntegrations,
   trips,
 } from "@/db/schema/index";
-import { notRehearsal } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import {
+  checkoutPaidKey,
+  checkoutRefundKey,
+  enqueueCheckoutIntegrationEvent,
+  enqueueTipIntegrationEvent,
+  eventIsSubscribed,
+  tipPaidKey,
+} from "@/db/shop-setup/integration-events";
+import { notRehearsal } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **"Send earlier checkouts"** (issue #2606, ADR
- * 20261014-checkouts-reach-integrations): an owner chooses one connected
+ * **"Send earlier checkouts"** (ADR 20261014-checkouts-reach-integrations): an owner chooses one
+ * connected
  * integration and a start date, and the checkouts, tips and checkout refunds
  * completed since then that this provider has never been handed go through the
  * ordinary delivery queue, oldest first.

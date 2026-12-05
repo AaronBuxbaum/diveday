@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PAPER_PASS_PAPER, PRINT_SHEET_BOX_MM } from "@/lib/print-sheets";
+import { PAPER_PASS_PAPER, PRINT_SHEET_BOX_MM } from "@/lib/platform/print-sheets";
 import { PaperSheet, SheetMark } from "./PaperSheet";
 
 /**

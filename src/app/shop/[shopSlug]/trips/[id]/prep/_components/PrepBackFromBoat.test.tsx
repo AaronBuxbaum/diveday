@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripUnitToCheckIn } from "@/db/gear";
+import type { TripUnitToCheckIn } from "@/db/gear/gear";
 import { PrepBackFromBoat } from "./PrepBackFromBoat";
 import { t } from "./prep-test-fixtures";
 
@@ -29,7 +29,7 @@ const UNITS: TripUnitToCheckIn[] = [
   },
 ];
 
-/** Kit comes back by boat, not by date (fifth-loop ideas, item 5). */
+/** Kit comes back by boat, not by date. */
 describe("PrepBackFromBoat", () => {
   it("counts the units still out and gives each its own row", () => {
     render(<PrepBackFromBoat units={UNITS} tripId="t1" t={t} idPrefix={undefined} />);

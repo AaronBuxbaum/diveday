@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 /**
- * **The unit suite never opens the developer's dev database** (issue #2101).
+ * **The unit suite never opens the developer's dev database**.
  *
  * `getDb()` (src/db/client.ts) opens `process.env.PGLITE_DATA_DIR ?? ".pglite"`,
  * and a few tests reach it through a real server action (the find-my-booking

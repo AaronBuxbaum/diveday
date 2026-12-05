@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LOGO_MARK_CIRCLES, LOGO_MARK_VIEWBOX } from "@/components/Logo";
 
 /**
- * **The bubble mark on the booked ticket, rising once** (issue #4386).
+ * **The bubble mark on the booked ticket, rising once**.
  *
  * The three bubbles of the mark come up one after another the first time a
  * diver opens their ticket for this departure, and sit still on every later

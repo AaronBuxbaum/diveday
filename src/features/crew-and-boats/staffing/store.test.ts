@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -10,9 +10,9 @@ import {
   staffShifts,
   tripAssignments,
 } from "@/db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { DAY_MS, HOUR_MS, nowMs } from "@/lib/clock";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createStaffShift, crewShiftCoverage, getStaffingView, tripMeetings } from "./store";
 import { seatDiver } from "./store.fixtures";
@@ -375,7 +375,7 @@ describe("staffing view", () => {
     const staff = await listStaff(db, shop.id);
     // Rostered as this trip's captain, so what else they hold in the shop is
     // beside the point: a captain is driving the boat, not supervising anybody
-    // in the water (`inWaterCrewRole`, src/lib/crew-roles.ts).
+    // in the water (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
     const captain = staff.find((entry) => entry.roles.includes("captain"));
     const divemaster = staff.find(
       (entry) => entry.roles.includes("divemaster") && entry.person.id !== captain?.person.id,
@@ -420,7 +420,7 @@ describe("staffing view", () => {
 
   /**
    * **Departures sharing a start time come back in the same order every time,
-   * on every database** (issue #1844).
+   * on every database**.
    *
    * The query ordered by `starts_at` alone, `tripMap` preserves the order the
    * rows arrived in, and every in-memory sort over it compares the same single
@@ -439,7 +439,7 @@ describe("staffing view", () => {
    * to arrive sorted.
    */
   /**
-   * Two crew sharing a name (issue #2176). The staff list ordered by the name
+   * Two crew sharing a name. The staff list ordered by the name
    * alone, so namesakes came back in whatever order the server returned them
    * and their rows traded places on the staffing week between loads; their
    * roles, read off the same join, likewise. Four namesakes, inserted against
@@ -570,7 +570,7 @@ describe("staffing view", () => {
       const captain = staff.find((entry) => entry.roles.includes("captain"));
       if (!captain) throw new Error("seeded captain missing");
       // A captain is driving the boat, not supervising anybody in the water
-      // (`inWaterCrewRole`, src/lib/crew-roles.ts), so this is a session with a
+      // (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts), so this is a session with a
       // crew row and nobody in the water — the state that reads most
       // convincingly as "a divemaster is already on it".
       const { trip, readWeek } = await courseSession(db, shop.id, "Empty session", [
@@ -805,7 +805,7 @@ describe("staffing view", () => {
    * booking gate all ask "is this course session staffed" and all used to
    * answer it from shop-wide roles alone, so an instructor rostered as this
    * trip's deck hand cleared the gap on his own. One definition now decides it
-   * (`countInWaterCrew`, src/lib/crew-roles.ts) — and because the roster's
+   * (`countInWaterCrew`, src/lib/crew-and-boats/crew-roles.ts) — and because the roster's
    * count is composed from Today's own reader, it cannot drift from Today
    * again.
    */

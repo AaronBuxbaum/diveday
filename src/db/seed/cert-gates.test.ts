@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { people, trips } from "@/db/schema";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { seededShopContext } from "@/test/db";

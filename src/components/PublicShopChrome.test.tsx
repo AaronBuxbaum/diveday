@@ -28,7 +28,7 @@ const shop = {
  * `/ready` — the page a diver reaches *after* they have paid. So a crawler
  * reading `/s/blue-mantis` learned the postal address and a tourist comparing
  * three Key Largo shops on their phone had to leave the site to find out which
- * one was walkable (issue #704).
+ * one was walkable.
  */
 describe("the public shop footer", () => {
   it("tells a diver where the shop is, and links a map at it", () => {

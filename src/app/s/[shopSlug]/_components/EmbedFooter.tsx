@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EmbedCredit } from "@/components/EmbedCredit";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * The embedded schedule's foot (docs ADR 20260726-schedule-embed): the door
@@ -11,7 +11,7 @@ import { publicSchedulePath } from "@/lib/public-routes";
  * booking-focused.
  *
  * `target="_blank"` on both links: a schedule opened *inside* a 900px frame is
- * the nested scroll the full-schedule door exists to remove (issue #805), and
+ * the nested scroll the full-schedule door exists to remove, and
  * the credit's relative href resolves against the iframe's own document (this
  * page's origin), not the parent page, so it reaches the DiveDay homepage
  * regardless of what site framed it.

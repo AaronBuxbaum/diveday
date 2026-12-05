@@ -1,10 +1,10 @@
-import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { hasSailed } from "@/lib/trips";
+import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
- * **What the shop already knows about the seats that never sold** (issue
- * #1207, delight report D47; ADR 20260904-reef-all-the-way-down, slice 16h).
+ * **What the shop already knows about the seats that never sold** (ADR
+ * 20260904-reef-all-the-way-down, slice 16h).
  *
  * A departure that sailed short is the one commercial question a dive shop
  * asks itself in the evening, and the app is holding every fact needed to
@@ -92,7 +92,7 @@ export type DepartureWithEmptySeats = {
 };
 
 /**
- * **A month's departures that left with empty seats** (issue #2424): how many
+ * **A month's departures that left with empty seats**: how many
  * departures and how many seats in all, and the departures themselves, the
  * emptiest first and then the earliest, so a shop sees where the money went.
  * Counts only; no crew, no rank and no rate, on the debrief's own boundary.

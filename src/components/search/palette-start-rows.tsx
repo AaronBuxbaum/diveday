@@ -1,4 +1,4 @@
-import type { RecentKind } from "@/lib/recent-refs";
+import type { RecentKind } from "@/lib/platform/recent-refs";
 import type {
   DiverHit,
   GearHit,
@@ -6,7 +6,7 @@ import type {
   SearchResults,
   TripHit,
   WorkOrderHit,
-} from "@/lib/search-results";
+} from "@/lib/platform/search-results";
 import type { CommandPaletteCopy, PaletteGroup, PaletteItem } from "./CommandPalette";
 import { PaletteGlyph } from "./PaletteGlyph";
 import type { StoredRecent } from "./palette-recents";
@@ -16,7 +16,7 @@ export type PaletteRecents = { stored: readonly StoredRecent[]; hits: SearchResu
 
 export const NO_RECENTS: PaletteRecents = { stored: [], hits: null };
 
-/** One of today's departures, for the palette's "Today" group (fifth loop, item 13). */
+/** One of today's departures, for the palette's "Today" group. */
 export type PaletteTodayBoat = { id: string; title: string; time: string };
 
 export const NO_TODAY_BOATS: readonly PaletteTodayBoat[] = [];

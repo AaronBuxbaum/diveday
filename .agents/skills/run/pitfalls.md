@@ -10,7 +10,7 @@ Part of the **run** skill ([SKILL.md](SKILL.md)). Read it before a second server
 - **One process at a time on `.pglite`,** and it is enforced now rather than remembered: a
   `pnpm build` beside a running `pnpm dev` is refused with `is already open by process N`. PGlite
   takes no lock of its own — both would open it, both succeed, each sees only its own writes, and
-  the last to close overwrites the other with nothing printed — so `src/db/data-dir-lock.ts` takes
+  the last to close overwrites the other with nothing printed — so `src/db/platform/data-dir-lock.ts` takes
   one from outside it. Stop the pid it names, or set `PGLITE_DATA_DIR` to give this process its
   own. A claim left behind by a killed server is swept up by the next start, so there is never a
   lock file to delete by hand.

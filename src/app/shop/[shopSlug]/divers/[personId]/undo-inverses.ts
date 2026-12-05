@@ -1,5 +1,5 @@
 /**
- * **The diver record's ways back** (issue #2764): the inverse of each removal
+ * **The diver record's ways back**: the inverse of each removal
  * on this record that offers Undo, as rows of the one undo registry
  * (`src/app/actions/undo-registry.ts`) rather than server actions of their own.
  *
@@ -9,14 +9,14 @@
  * gate as the removal it reverses, and calls the `src/db` restore that holds
  * the real re-checks.
  */
-import { canPersonDeleteDiver } from "@/db/authz";
-import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/operations";
+import { canPersonDeleteDiver } from "@/db/accounts/authz";
+import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/platform/operations";
 import { type CardRestoreOutcome, restoreCard } from "@/features/certifications/card-restore";
 import { restoreDiver } from "@/features/people/divers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import type { UndoOfferOf } from "@/features/platform/undo";
 import { cardOwner, isPersonErased } from "@/features/platform/undo-subjects";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { backTo, requireDiverActionContext } from "./action-helpers";
 
 /** Where each outcome of a card's Undo lands, beside the card list. */
@@ -29,7 +29,7 @@ const CARD_RESTORE_NOTICES = {
 } as const satisfies Record<CardRestoreOutcome, string>;
 
 /**
- * A card archive taken back (issues #2764, #3701). Restores the exact card
+ * A card archive taken back. Restores the exact card
  * that was archived, and only when a staffer deleted it by hand in the last 15
  * minutes: `restoreCard` asks that of the row, refuses a card DiveDay set aside
  * or one deleted too long ago, refuses a re-entered card's number rather than
@@ -63,7 +63,7 @@ export async function restoreDiverCard(
 }
 
 /**
- * A deleted note taken back by its id (issue #3701): the same row, written by
+ * A deleted note taken back by its id: the same row, written by
  * whoever wrote it, and only a deleted note of this record. The offer never
  * carries the note's words, so a URL cannot put text of its author's choosing
  * on a record under this staffer's name.

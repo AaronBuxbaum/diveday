@@ -113,7 +113,7 @@ describe("asserting aboard over a missing mark is never the cheap direction", ()
   });
 
   /**
-   * **Both controls wear an opaque fill** (issue #2341). A translucent
+   * **Both controls wear an opaque fill**. A translucent
    * `bg-<hue>/N` takes its contrast from whatever is under it, and these are
    * the two controls read in direct sunlight with someone possibly in the
    * water.
@@ -209,7 +209,7 @@ describe("DiverRowPanel, drawn on its own", () => {
   });
 
   /**
-   * **A medical hold the capsule lost still has a home** (#2380 review). After a
+   * **A medical hold the capsule lost still has a home**. After a
    * dive a split team outranks the hold, the dock's blocker list is gone, and the
    * waiver fact is empty for a referred or refused record — so the panel says it.
    */

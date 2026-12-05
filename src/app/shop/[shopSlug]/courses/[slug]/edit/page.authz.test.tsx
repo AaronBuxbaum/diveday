@@ -50,10 +50,10 @@ vi.mock("./actions", () => ({
   setCourseVisibilityAction: vi.fn(),
 }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/course-codes", () => ({
+vi.mock("@/db/training/course-codes", () => ({
   courseCodeCounts: vi.fn(async () => ({ left: 0, handedOut: 0 })),
 }));
-vi.mock("@/db/course-forms", () => ({
+vi.mock("@/db/training/course-forms", () => ({
   listCourseForms: vi.fn(async () => []),
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
@@ -64,7 +64,7 @@ vi.mock("@/features/training/courses/store", () => ({
   courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
@@ -72,8 +72,8 @@ vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
 }));
-vi.mock("@/lib/storage/limits", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/storage/limits")>()),
+vi.mock("@/lib/platform/storage/limits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/storage/limits")>()),
   MAX_IMAGE_MB: 5,
   MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION: 8,
 }));
@@ -85,7 +85,7 @@ vi.mock("@/i18n/staff-messages", () => ({
     }),
 }));
 
-const { canPersonEditCourseTemplates } = await import("@/db/authz");
+const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { getCourseBySlug, getCourseTemplateUpdate } = await import(
   "@/features/training/courses/store"
 );

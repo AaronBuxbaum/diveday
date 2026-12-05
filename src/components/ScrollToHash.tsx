@@ -27,7 +27,7 @@ import { SCROLL_SETTLED_ATTRIBUTE } from "@/components/PreserveFormScroll";
  * capture harness is that reader: a fragment-opened page is scrolled twice,
  * once by the browser's own fragment navigation and once here, and a
  * full-page screenshot taken between the two paints its `position: fixed`
- * chrome wherever the page happened to be (issue #1304). One attribute is
+ * chrome wherever the page happened to be. One attribute is
  * cheaper than the harness guessing.
  */
 const HASH_LANDED_ATTRIBUTE = "data-hash-landed";

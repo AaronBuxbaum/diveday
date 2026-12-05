@@ -1,10 +1,10 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { rollCallEvents, shops, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 

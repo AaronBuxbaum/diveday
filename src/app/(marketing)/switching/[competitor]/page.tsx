@@ -14,33 +14,35 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { guideSource, setUpHref } from "@/lib/funnel";
-import { sharedLinkCard } from "@/lib/marketing";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 import {
   getMigrationGuide,
   MIGRATION_GUIDE_SLUGS,
   type MigrationGuide,
   WEBSITE_LEDGER_ID,
-} from "@/lib/migration-guides";
+} from "@/lib/public-site/migration-guides";
+import { guideSource, setUpHref } from "@/lib/reports/funnel";
 import { GuideProof } from "../_components/GuideProof";
 import {
   ClosingCta,
-  FareHarborTransferChoice,
   GUIDE_BAND_CLASS,
   GUIDE_BAND_LEDE_CLASS,
-  GuideBodySkeleton,
   GuideContents,
   GuideContext,
   GuideHero,
+  SourcesFootnote,
+} from "../_components/guide";
+import { FareHarborTransferChoice } from "../_components/guide-fareharbor";
+import {
   ImportPhase,
   MovePath,
   MovePhase,
   PhaseNotes,
   ScopePhase,
-  SourcesFootnote,
   StepList,
-} from "../_components/guide";
+} from "../_components/guide-phases";
+import { GuideBodySkeleton } from "../_components/guide-skeleton";
 import { GUIDE_SKELETON_LINES } from "../_components/guide-skeleton-lines";
 import { CALLOUT_LINK_CLASS, ReplaceCallout } from "../_components/ReplaceCallout";
 
@@ -54,7 +56,7 @@ export const instant = true;
 // compatible with Cache Components (nextConfig.cacheComponents), so an
 // unregistered slug cannot be refused from this config: the status is decided
 // in `src/proxy.ts`, which judges the segment against this same
-// `MIGRATION_GUIDE_SLUGS` before anything streams (issue #1734). What this
+// `MIGRATION_GUIDE_SLUGS` before anything streams. What this
 // still buys is the prerendered shell for each registered guide.
 export function generateStaticParams() {
   return MIGRATION_GUIDE_SLUGS.map((competitor) => ({ competitor }));
@@ -104,7 +106,7 @@ export default function MigrationGuidePage({
   // names a slug has to sit behind a `<Suspense>` boundary. A page that
   // awaited `params` at its top answered 200 until its cached shell
   // revalidated, then 500 (`NEXT_STATIC_GEN_BAILOUT`): the background
-  // re-prerender had no boundary to postpone at (issue #2546). The shell is
+  // re-prerender had no boundary to postpone at. The shell is
   // the frame every guide shares, as bars; `GuideRoute` resolves the slug.
   return (
     <div className="flex flex-1 flex-col">
@@ -173,7 +175,7 @@ const WEBSITE_LEDGER_COLUMNS = "grid-cols-[8rem_1fr] gap-3 sm:grid-cols-[15rem_1
 
 /**
  * Cached per (negotiated locale, guide) — `guide` is a plain, serializable
- * data object (`src/lib/migration-guides.ts`), safe as a `"use cache"`
+ * data object (`src/lib/public-site/migration-guides.ts`), safe as a `"use cache"`
  * argument. `importCta` carries {@link SwitchingImportCta} (session-scoped —
  * reads `auth()`) as a pass-through slot per Next's interleaving rules. This body
  * only renders the slot unchanged, so its per-visitor content never enters the

@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { addPartySeat } from "@/db/bookings";
+import { addPartySeat } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, collectionEntries, shops } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { shopClock } from "@/features/day/shop-clock";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
@@ -80,7 +80,7 @@ async function activityLines(db: AppDb, bookingId: string, code: string) {
 }
 
 /**
- * **Mark the party paid** (issue #2605). One payment across a lead's party,
+ * **Mark the party paid**. One payment across a lead's party,
  * each seat taking its balance owed first. The split is the server's, and no
  * seat is ever written off by it, so a captain may take it. Who may run each
  * action is filed in `actions.authz.test.ts`'s roster of intent.

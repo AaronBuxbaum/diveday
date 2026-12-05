@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { websiteReadingCall } from "@/features/ai/website-reading";
 import { benchNoteCall } from "@/features/gear/bench-note";
-import { importMappingCall } from "@/lib/assists/import-mapping";
-import { draftedReply, inboundTriageCall, replyDraftCall } from "@/lib/assists/inbox";
-import { callStructured } from "@/lib/claude/structured";
+import { importMappingCall } from "@/lib/ai/assists/import-mapping";
+import { draftedReply, inboundTriageCall, replyDraftCall } from "@/lib/ai/assists/inbox";
+import { callStructured } from "@/lib/ai/claude/structured";
 import { armClaudeFixtures, e2eClaudeFixtureProvider } from "./e2e-fixtures";
 
 const fleet = { DIVEDAY_E2E: "1" };

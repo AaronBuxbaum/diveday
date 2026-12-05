@@ -6,13 +6,13 @@ import {
   setShopDeskPayment,
   setShopDockDayRhythm,
   setShopMinTurnaround,
-} from "@/db/shops";
+} from "@/db/shop-setup/shops";
 import { parseMinTurnaroundMinutes } from "@/features/bookings/move-preflight";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
-import { DESK_PAYMENTS } from "@/lib/desk-payment";
-import { DOCK_DAY_FIELDS, parseDockDayRhythm } from "@/lib/diver-planning";
-import { parseCrewLeadMinutes } from "@/lib/dock-call";
+import { parseCrewLeadMinutes } from "@/lib/boarding/dock-call";
+import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { DOCK_DAY_FIELDS, parseDockDayRhythm } from "@/lib/sites/diver-planning";
 import { SETTINGS_GATE } from "../action-gates";
 
 /** Each dock-day amount as posted, `null` when absent; `parseDockDayRhythm` holds the bounds. */
@@ -38,8 +38,7 @@ const dockDayPost = dockDayForm.extend({
 const deskPayment = z.union([z.enum(DESK_PAYMENTS), z.literal("")]);
 
 /**
- * **The dock day, one form and one Save** (visual review 2026-10-24, A01;
- * "One form, one Save", Aaron 2026-10-23): the six minute amounts of the
+ * **The dock day, one form and one Save** ("One form, one Save"): the six minute amounts of the
  * rhythm, the crew's lead time, the turnaround between departures and how
  * divers pay at the desk.
  *
@@ -53,9 +52,9 @@ const deskPayment = z.union([z.enum(DESK_PAYMENTS), z.literal("")]);
  *   its bounds, the same bounds the table's CHECK constraints enforce.
  * - Crew arrive before divers (H-20261022-crew-arrive-before-divers): empty clears it, and crew read the
  *   divers' time.
- * - The turnaround (issue #2141): advice for the Move panel; zero turns the
+ * - The turnaround: advice for the Move panel; zero turns the
  *   line off.
- * - How divers pay (fifth-loop ideas, item 21): "Don't say" clears it.
+ * - How divers pay: "Don't say" clears it.
  */
 export const saveDockDayAction = defineAction({
   gate: [SETTINGS_GATE],

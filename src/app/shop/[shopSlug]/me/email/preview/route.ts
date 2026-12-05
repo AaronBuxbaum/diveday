@@ -1,10 +1,10 @@
 import { isLiveShopStaff, requireShopSurface } from "@/features/accounts/session";
 import { previewWeeklyDigest } from "@/features/reports/weekly-digest";
-import { recipientLocale } from "@/lib/notifications";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { wrapEmailHtml } from "@/lib/notifications/email";
-import { messageFor } from "@/lib/notifications/render";
-import { weeklyDigestQuietWeekEmail } from "@/lib/notifications/weekly-digest-email";
+import { recipientLocale } from "@/lib/messages/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { wrapEmailHtml } from "@/lib/messages/notifications/email";
+import { messageFor } from "@/lib/messages/notifications/render";
+import { weeklyDigestQuietWeekEmail } from "@/lib/messages/notifications/weekly-digest-email";
 
 /**
  * **This week's Monday email, as the signed-in staffer would get it** — the

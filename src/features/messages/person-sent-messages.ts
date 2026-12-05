@@ -14,8 +14,8 @@ export type SentMessage = Pick<
  * **What the shop sent this diver**, newest first: the confirmation, the
  * reminders, the recap and the rest, one line per send. The diver's thread
  * (`personThread`) holds what they wrote and what staff typed back; this is the
- * other half of the conversation, read from `notification_deliveries` (one row
- * per send, issue #2728) through the person's own bookings.
+ * other half of the conversation, read from `notification_deliveries` (one row per send) through
+ * the person's own bookings.
  *
  * Shop-scoped twice, on the delivery and on the booking it names, so a row can
  * never be read through another shop's person. Carries no address, subject or

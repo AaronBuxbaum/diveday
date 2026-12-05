@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
-import { askAnytime, issueInterestUnsubscribeToken } from "@/db/interests";
-import { findOrCreatePerson } from "@/db/people";
+import { askAnytime, issueInterestUnsubscribeToken } from "@/db/bookings/interests";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
+import { findOrCreatePerson } from "@/db/people/people";
 import { interests, people, shops, userAccounts } from "@/db/schema/index";
-import { setShopShoreAlertContact } from "@/db/shops";
-import { listStaff } from "@/db/trips";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
+import { listStaff } from "@/db/trips/trips";
 import { claimBookkeeperMonth, setBookkeeper } from "@/features/money/bookkeeper/store";
 import { issueWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
-import { createBearerToken, hashBearerToken } from "@/lib/bearer-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { fileScopedShopContext } from "@/test/db";
 import { resolveUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 

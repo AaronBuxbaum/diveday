@@ -1,7 +1,7 @@
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { IncidentExportDocument } from "@/lib/incident-export";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import type { IncidentExportDocument } from "@/lib/safety/incident-export";
 import { RollCallCell } from "./CrewAtDeparture";
 import { NumberedName } from "./NumberedName";
 
@@ -69,14 +69,14 @@ function RosterTable({
                     document a shop hands an insurer or an authority, and a
                     phone number broken across lines at its hyphens is a number
                     somebody has to reassemble while reading it aloud in a
-                    hurry (issue #1035). `Td numeric` would nowrap it, but it
+                    hurry. `Td numeric` would nowrap it, but it
                     would also right-align the whole cell and make a name a
                     figure — so the rule goes on the number itself. The dot
                     before it is glued to the name by a no-break space, so a
                     narrow cell never starts a line with "·". */}
             <Td muted label={t("incidentExport.colEmergencyContact")}>
               {/* A held seat's contact would be the matched person's next
-                      of kin (issue #2128): said, never "Not on file". */}
+                      of kin: said, never "Not on file". */}
               {diver.identityWithheld ? (
                 t("incidentExport.identityWithheld")
               ) : diver.emergencyContactName && diver.emergencyContactPhone ? (

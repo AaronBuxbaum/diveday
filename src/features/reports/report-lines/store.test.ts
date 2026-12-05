@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { type PaymentEntrySeed, paymentEntries } from "@/db/payments";
+import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

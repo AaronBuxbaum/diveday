@@ -3,7 +3,7 @@ import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { getDb } from "@/db/client";
 import { readTripCredit, tripCreditBookingOptions } from "@/features/money/trip-credit";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatMoneyCents } from "@/lib/format";
+import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { TripCreditForms, type TripCreditWords } from "./TripCreditForms";
 import { TripCreditHistory, tripCreditEntryKey } from "./TripCreditHistory";

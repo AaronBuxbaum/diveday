@@ -8,7 +8,7 @@
 Two places the offline device and the server answered one question differently, both raised by a
 `dive-domain-expert` review and filed as FU-20260815-offline-carry-forward-and-roll-call-sequence.
 
-1. **Carry-forward was server-only.** `carryForwardNotBoarded` (`src/lib/manifests.ts`) ran when the
+1. **Carry-forward was server-only.** `carryForwardNotBoarded` (`src/lib/boarding/manifests.ts`) ran when the
    *server* assembled a manifest, so a diver marked not boarded at the dock reads "not boarded ·
    carried" at every later checkpoint and is accounted for. The device applied it only to what the
    snapshot had already baked in — so a diver marked not boarded **offline at departure** read
@@ -32,13 +32,13 @@ Two places the offline device and the server answered one question differently, 
 1. **`carryForwardNotBoarded` becomes generic over the record shape and the device runs it** —
    the same function, not a second copy. It moves, with the rest of the dependency-free roll-call
    vocabulary (`RollCallCheckpoint`, `rollCallCheckpoints`, `isRollCallCheckpoint`,
-   `RollCallRecord`, `isNotBackAboard`), into a new **`src/lib/roll-call.ts`**, re-exported from
-   `src/lib/manifests.ts` so no existing import changes. That split is a bundling constraint, not
+   `RollCallRecord`, `isNotBackAboard`), into a new **`src/lib/boarding/roll-call.ts`**, re-exported from
+   `src/lib/boarding/manifests.ts` so no existing import changes. That split is a bundling constraint, not
    taste: `offline-manifests.ts` is compiled into the offline service worker, esbuild resolves an
    import graph eagerly, and one *value* import from `manifests.ts` reaches `unavailableReadiness`
    → `readiness.ts` → `waivers.ts` → `node:crypto`, failing
    `scripts/build-service-worker.mjs` outright while `pnpm typecheck` stays green — a boat with no
-   offline shell being the first symptom. `src/lib/roll-call.ts` imports nothing, and must stay
+   offline shell being the first symptom. `src/lib/boarding/roll-call.ts` imports nothing, and must stay
    that way. `latestOfflineRollCall`/`latestOfflineCrewRollCall` build
    the subject's **explicit** result at each checkpoint in `rollCallCheckpoints` order (device
    events first, then the snapshot's own non-implied entry) and run the chain over it. Carried
@@ -109,7 +109,7 @@ guarded on one side only), `src/features/safety/incident-export.ts` (twice — t
 footer carries a SHA-256 over the printed facts, so a tie can print two orders and two hashes for
 one unchanged record), and `src/db/export/index.ts`, which tie-breaks on `id` — `defaultRandom()`, so the
 shop's own CSV of the safety trail is arbitrarily ordered on any tie. `maxRecordedDiveNumber`
-(`src/lib/manifests.ts`, called from `src/db/trips-record.ts`) is in the same entry.
+(`src/lib/boarding/manifests.ts`, called from `src/db/trips/trips-record.ts`) is in the same entry.
 
 Revisit (2) only if `bigserial`'s sequence becomes a write-contention point on a shop's busiest
 boat, which at DiveDay's scale it will not.

@@ -1,10 +1,10 @@
 import { type SQL, sql } from "drizzle-orm";
+import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
-import { issueDiverSignIn, startDiverSession } from "@/db/diver-sign-in";
-import { startIncidentReport } from "@/db/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-reports";
 import { createDemoShop } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
-import { nowDate } from "@/lib/clock";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { nowDate } from "@/lib/time/clock";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
 

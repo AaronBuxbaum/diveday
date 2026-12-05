@@ -4,8 +4,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/demo-refresh", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/demo-refresh")>();
+vi.mock("@/db/demo/demo-refresh", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/demo/demo-refresh")>();
   return { ...actual, refreshCanonicalDemoSchedule: vi.fn() };
 });
 // The routes report only where a DSN is configured; the suite runs without one.
@@ -20,7 +20,7 @@ vi.mock("@sentry/nextjs", () => ({
 
 const { getDb } = await import("@/db/client");
 const { DEMO_SCHEDULE_MIN_RUNWAY_DAYS, refreshCanonicalDemoSchedule } = await import(
-  "@/db/demo-refresh"
+  "@/db/demo/demo-refresh"
 );
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");
@@ -174,7 +174,7 @@ describe("GET /api/cron/demo-refresh — reporting", () => {
   });
 
   // The line used to carry `{}`, so a production failure said only that one
-  // happened (issue #517). What it may never carry is the error's message: a
+  // happened. What it may never carry is the error's message: a
   // database error quotes the row it choked on.
   it("says what kind of failure it was, without quoting the error", async () => {
     const failure = Object.assign(new Error("relation divers does not exist"), {
@@ -221,7 +221,7 @@ describe("the deployed schedule", () => {
     const { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } = await import(
       "@/db/seed/clock"
     );
-    const { utcToWallTime } = await import("@/lib/zoned");
+    const { utcToWallTime } = await import("@/lib/time/zoned");
     for (const day of ["2026-07-21", "2026-01-21"]) {
       const run = new Date(`${day}T09:08:00.000Z`);
       const wall = utcToWallTime(run, DEMO_SHOP_TIMEZONE);

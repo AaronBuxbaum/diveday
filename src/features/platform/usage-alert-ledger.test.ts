@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AppDb, createTestDb } from "@/db/client";
-import { closePglite } from "@/db/close-pglite";
+import { closePglite } from "@/db/platform/close-pglite";
 import { claimUsageAlert, releaseUsageAlert } from "./usage-alert-ledger";
 
 /**

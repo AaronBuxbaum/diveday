@@ -1,6 +1,6 @@
 import { ClosingCtaSkeleton } from "@/app/_components/ClosingCtaSkeleton";
 import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
-import { MIGRATION_GUIDES } from "@/lib/migration-guides";
+import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import { HubGuideRowSkeleton } from "./HubGuideRow";
 
 /*

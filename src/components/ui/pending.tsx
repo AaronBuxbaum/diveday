@@ -3,7 +3,7 @@ import { BUTTON_RADIUS } from "@/components/ui/button";
 
 /**
  * **A loading face is the page's own primitives, pending** (ADR
- * 20261104-loading-face-is-the-primitives-pending-face, issue #2769).
+ * 20261104-loading-face-is-the-primitives-pending-face).
  *
  * This file is the one place the two skeleton literals are spelled: the pulse
  * (`animate-pulse`) and the bar's fill (`bg-surface-sunken`). Every primitive
@@ -12,7 +12,7 @@ import { BUTTON_RADIUS } from "@/components/ui/button";
  * and a route's `loading.tsx` composes those, plus `Bone` for a line of words
  * whose width only the page knows. `check-loading-skeletons.mjs` fails on
  * either literal in a `loading.tsx`, so a skeleton cannot hand-type a bar that
- * drifts from the shape it stands for (#1857).
+ * drifts from the shape it stands for.
  */
 const PULSE = "animate-pulse";
 const FILL = "bg-surface-sunken";

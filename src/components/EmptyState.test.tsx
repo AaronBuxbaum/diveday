@@ -60,7 +60,7 @@ function emptyStateActions(source: string): string[] {
  * in the component, it was the absence of one. `EmptyState`'s whole API was
  * `children`, so 46 call sites invented 46 anatomies and twenty of them were a
  * single muted sentence with no heading at all: `docs/design/brand.md`'s "No
- * records found" wearing a nicer border (issue #774).
+ * records found" wearing a nicer border.
  */
 describe("EmptyState", () => {
   it("renders the teaching line as a heading, at h2 by default", () => {

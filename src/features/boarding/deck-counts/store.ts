@@ -1,13 +1,13 @@
 import { and, desc, eq } from "drizzle-orm";
-import { requireActiveStaffId } from "@/db/authz";
+import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { rollCallDeckCounts, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
-import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/roll-call";
+import { liveTrip } from "@/db/trips/trips";
+import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DECK_COUNT_MAX } from "./rules";
 
 /**
- * **Deck counts** (issue #4248): the heads a captain counted on deck at a
+ * **Deck counts**: the heads a captain counted on deck at a
  * roll-call checkpoint. Append-only; the newest row per checkpoint is the
  * count. Informs, never gates: nothing here touches the roll call.
  */

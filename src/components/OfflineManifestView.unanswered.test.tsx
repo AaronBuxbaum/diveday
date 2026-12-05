@@ -8,7 +8,7 @@ import {
   listOfflineManifests,
   loadOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/lib/boarding/offline-manifest-store";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { LIVE_RETRY_MS } from "./offline-manifest/use-live-return";
 import {
@@ -23,10 +23,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/offline-manifest",
   useSearchParams: () => searchParams,
 }));
-vi.mock("@/lib/offline-manifest-store", async () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", async () => ({
   OfflineManifestError: (
-    await vi.importActual<typeof import("@/lib/offline-manifest-store")>(
-      "@/lib/offline-manifest-store",
+    await vi.importActual<typeof import("@/lib/boarding/offline-manifest-store")>(
+      "@/lib/boarding/offline-manifest-store",
     )
   ).OfflineManifestError,
   appendOfflineArrival: vi.fn(),
@@ -257,7 +257,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
 
     await openDetails();
     expect(await screen.findByText(/The saved manifest is current/)).toBeVisible();
-    // One chip says both (visual review 2026-10-24, B51): fresh, and online.
+    // One chip says both: fresh, and online.
     expect(
       screen.getByText(t("shared.offlineManifest.freshnessPill.currentOnline")),
     ).toBeInTheDocument();

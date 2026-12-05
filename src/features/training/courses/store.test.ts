@@ -7,7 +7,7 @@ import {
   courseTemplateSnapshot,
   getCourseTemplate,
 } from "@/content/course-templates";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   cards,
@@ -18,7 +18,7 @@ import {
   tripRequirements,
 } from "@/db/schema/index";
 import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
-import { listShopsForSitemap } from "@/db/shops";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import {
   createTrip,
   getTripWithBooked,
@@ -26,10 +26,10 @@ import {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,
   setTripCrew,
-} from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate, nowMs } from "@/lib/clock";
-import { canonicalAgency } from "@/lib/courses";
+} from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { canonicalAgency } from "@/lib/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   courseIdsEverOnBoard,
@@ -185,7 +185,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     }
   }
 
-  // PADI's published entry-level in-water ratio (H-20260724-certification-levels-agency-rules, src/lib/course-ratios.ts):
+  // PADI's published entry-level in-water ratio (H-20260724-certification-levels-agency-rules, src/lib/training/course-ratios.ts):
   // 8 students per solo instructor, no certified assistant. Open Water training
   // dives, *not* DSD — see the intro-session test below for that stricter cap.
   it("caps an entry-level session's bookings at the instructor ratio, independent of trip capacity", async () => {
@@ -506,7 +506,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     });
   });
 
-  // The sourced ratio (src/lib/course-ratios.ts) is a PADI figure; DiveDay does
+  // The sourced ratio (src/lib/training/course-ratios.ts) is a PADI figure; DiveDay does
   // not have an independently-sourced SSI (or other agency) number, so the
   // gate must not apply PADI's ratio to a course whose own agency isn't PADI.
   it("does not ratio-gate an ungated course from a non-PADI agency", async () => {
@@ -997,7 +997,7 @@ describe("pagedCourses pagination (in-memory PGlite)", () => {
 });
 
 /**
- * **55 courses, findable in one line** (third UX review, item 35): a title
+ * **55 courses, findable in one line**: a title
  * search, and views for a course with a session ahead, one on the catalog with
  * none, and one hidden from divers. The count narrows with the rows.
  */
@@ -1252,7 +1252,7 @@ describe("course content and public pages (in-memory PGlite)", () => {
    * **Two writers, one page, and the second must not silently revert the
    * first.** `editCourseContent` writes every field it is given, so the loss
    * is the whole page — nine sections, pricing, photos, the day-by-day plan and
-   * the FAQ — not one field (issue #820).
+   * the FAQ — not one field.
    */
   it("refuses a save whose generation has moved on", async () => {
     const { db, shop } = ctx;

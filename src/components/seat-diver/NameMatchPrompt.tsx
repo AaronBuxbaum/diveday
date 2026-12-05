@@ -1,8 +1,8 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { SimilarDiver } from "@/lib/diver-choice-types";
-import { noDiveDayNeedsSaying } from "@/lib/name-match-evidence";
+import type { SimilarDiver } from "@/lib/people/diver-choice-types";
+import { noDiveDayNeedsSaying } from "@/lib/people/name-match-evidence";
 import { NameMatchCandidateFacts } from "./NameMatchCandidateFacts";
 
 /**
@@ -68,7 +68,7 @@ export function NameMatchPrompt({
                 {/* A tap here came off a name match, so the booking is told the
                     name it matched on: the prompt fires on an exact spelling
                     too, and only the comparison says whether the seat is
-                    identity-unconfirmed (issue #1556). The "create a new diver
+                    identity-unconfirmed. The "create a new diver
                     anyway" form below carries no such field: it invents
                     nobody's history. */}
                 <input type="hidden" name="fromNameMatch" value="true" />

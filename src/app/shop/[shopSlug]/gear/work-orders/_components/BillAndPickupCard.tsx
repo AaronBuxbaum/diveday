@@ -17,9 +17,9 @@ import {
 } from "@/i18n/order-labels";
 import { ownerOrManagerWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { workOrderBillAllowsAnother } from "@/lib/work-order-follow-up";
+import { workOrderBillAllowsAnother } from "@/lib/gear/work-order-follow-up";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import {
   recordBenchPaymentAction,
   resendReadyNoticeAction,
@@ -219,7 +219,7 @@ export async function BillAndPickupCard({
                   </Link>
                 </p>
               ) : null}
-              {/* **Paid at pickup** (fourth UX review, item 19): cash or the
+              {/* **Paid at pickup**: cash or the
                 shop's card machine, recorded as the ticket's bill so it reads
                 Paid here and reaches Reports' Gear bench line. Any staff, with
                 or without Stripe; the line that stood here said "Collected at

@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 import type { TripSentence } from "./trip-sentence";
 import type { WaterPerson, WaterStanding } from "./water-standing";
 

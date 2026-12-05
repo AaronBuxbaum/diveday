@@ -14,8 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import type { TripDefaultField } from "@/lib/trip-defaults";
+import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
+import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 import { courses } from "./courses";
@@ -67,7 +67,7 @@ export const tripSeries = pgTable(
     intervalWeeks: integer("interval_weeks").notNull().default(1),
     /**
      * Which weekdays each firing week departs on, as the bitmask
-     * `src/lib/recurrence.ts` defines: bit 0 Sunday … bit 6 Saturday. "Every
+     * `src/lib/trips/recurrence.ts` defines: bit 0 Sunday … bit 6 Saturday. "Every
      * day" is all seven bits, which is why there is no separate daily cadence.
      *
      * The app always writes a real set. The `0` default exists only so the
@@ -191,13 +191,13 @@ export const boats = pgTable(
      * A row saved over it before H-20261009-certificate-caps-seats
      * keeps its row until its next save; the fleet row says so in danger ink,
      * and the manifest still says when the people booked aboard pass it
-     * (`boatSafetyNotices`, `src/lib/boat-safety.ts`). Not a check constraint,
+     * (`boatSafetyNotices`, `src/lib/safety/boat-safety.ts`). Not a check constraint,
      * for exactly that reason: those rows must keep sailing.
      */
     certifiedPassengers: integer("certified_passengers"),
     /**
      * **Total persons aboard, crew included**, when the certificate prints that
-     * limit too (#2302). Some flag states, Spain among them, print only this
+     * limit too. Some flag states, Spain among them, print only this
      * one number. Optional and independent of `certifiedPassengers`: a shop
      * whose certificate carries only a passenger figure is never asked for it.
      *
@@ -214,13 +214,13 @@ export const boats = pgTable(
      * it): when the next safety inspection is due, when the registration runs
      * out, and when the hull insurance does (and `coiExpiresOn` below). Nullable each,
      * and each informs ahead of time: 90 days for the inspection, 60 for the
-     * other two (`src/lib/boat-safety.ts`). Stored on the boat rather than as events because the shop
+     * other two (`src/lib/safety/boat-safety.ts`). Stored on the boat rather than as events because the shop
      * renews a document by typing the next date over the last one; the
      * history of a paper is the paper itself.
      */
     inspectionDueOn: date("inspection_due_on"),
     /**
-     * When the certificate itself runs out (#2302): a Certificate of Inspection
+     * When the certificate itself runs out: a Certificate of Inspection
      * carries its own expiry, years apart from the annual inspection above,
      * and either lapsing grounds a passenger vessel. Same shape and same
      * 90-day horizon as the inspection.
@@ -229,7 +229,7 @@ export const boats = pgTable(
     registrationExpiresOn: date("registration_expires_on"),
     insuranceExpiresOn: date("insurance_expires_on"),
     /**
-     * **The boat's radio identity** (fourth review, item 11): its call sign and
+     * **The boat's radio identity**: its call sign and
      * its MMSI, the two facts a coastguard asks for after the name. Held per
      * hull because a shop with two boats has two of each: the packet's
      * emergency card printed one shop-wide vessel line on every departure, so
@@ -241,15 +241,15 @@ export const boats = pgTable(
     callSign: text("call_sign"),
     mmsi: text("mmsi"),
     /**
-     * **The channel the boat works on** (issue #2672, decided by Aaron
-     * 2026-10-17): "68", printed as "Channel: 68" on its departures' emergency
+     * **The channel the boat works on**: "68", printed as "Channel: 68" on its departures'
+     * emergency
      * card. Free of the radio identity's fallback rule: a boat with only a
      * channel still prints the shop's vessel line. Optional; normalized by
      * `normalizeWorkingChannel`, and bounded here too.
      */
     workingChannel: text("working_channel"),
     /**
-     * **The hull in the yard** (loop 5, row 5; glossary "Out of service"): a
+     * **The hull in the yard** (glossary "Out of service"): a
      * shop-local calendar window, both ends inclusive, and the shop's one-line
      * reason ("Hull repaint"). The builder's add and the trip's details refuse
      * to put a departure on the hull for a day inside it (`tripDetailsPatch`;
@@ -316,7 +316,7 @@ export const boats = pgTable(
 
 /**
  * **A lens is the shop's own word for a kind of day** — ADR
- * 20260904-reef-all-the-way-down, D02 (issue #1162).
+ * 20260904-reef-all-the-way-down, D02.
  *
  * "Easygoing reef", "Getting comfortable again", "Photography" — a vocabulary
  * the shop writes once and then hangs a departure on, so a diver reading the
@@ -431,14 +431,14 @@ export const trips = pgTable(
      * the tanks, BCDs and in-water supervision it can put out. Null (the
      * default) means no separate limit, so every seat may be a diver's. A value
      * at or above `capacity` binds nothing, read through `diverSeatLimit`
-     * (src/lib/participant-types.ts) rather than refused here, for the reason
+     * (src/lib/bookings/participant-types.ts) rather than refused here, for the reason
      * `minimum_bookings` gives above: a later capacity cut must not be refused
      * by a constraint about something else.
      */
     diverCapacity: integer("diver_capacity"),
     /**
-     * **The wetsuit the boat is running today, in millimetres** (issue #2206;
-     * Aaron 2026-10-13), set on the departure's details beside the dive plan.
+     * **The wetsuit the boat is running today, in millimetres**, set on the departure's details
+     * beside the dive plan.
      * Per departure rather than per season because the cold-snap day is the
      * one that matters. Null is "not said", and then the Gear tab proposes no
      * wetsuit at all: a staffer picks one, as before. It proposes, it never
@@ -449,9 +449,9 @@ export const trips = pgTable(
     plannedDives: integer("planned_dives").notNull().default(2),
     /**
      * **This departure's dives went past no-decompression limits** — staged
-     * decompression, extended range (H-20260916-may-diveday-assert-about, issue #1555). DAN's preflight
+     * decompression, extended range (H-20260916-may-diveday-assert-about). DAN's preflight
      * guidance covers no-decompression diving and declines to give a number for
-     * a dive that took stops, so `flySafeFrom` (src/lib/fly-safe.ts) answers
+     * a dive that took stops, so `flySafeFrom` (src/lib/safety/fly-safe.ts) answers
      * nothing for a departure carrying it and the recap says nothing about
      * flying. Defaults to no, so a shop that never sets it keeps the ordinary
      * sentence. It changes no gate and no ratio; the roster and the roll call show
@@ -480,7 +480,7 @@ export const trips = pgTable(
      * value below the per-diver price charges that much now and marks the
      * booking `deposit_paid` with the balance still due; a value at or above the
      * fare is treated as no deposit (charge full) rather than a bad request
-     * (src/lib/deposits.ts). Provisional H-20260724-payment-deposit-cancellation-refund policy — off unless a shop opts in.
+     * (src/lib/money/deposits.ts). Provisional H-20260724-payment-deposit-cancellation-refund policy — off unless a shop opts in.
      */
     depositCents: integer("deposit_cents"),
     /**
@@ -498,7 +498,7 @@ export const trips = pgTable(
      * Set, they are a **published promise**: the booking page states the
      * minimum and the exact moment the answer arrives, and a weekly sweep
      * cancels the departure at that moment if it is still short
-     * (src/lib/minimum-seats.ts, src/db/trips-minimum.ts). A null
+     * (src/lib/trips/minimum-seats.ts, src/db/trips/trips-minimum.ts). A null
      * `minimum_decision_hours` beside a set minimum reads as the default
      * window rather than as "no deadline", so a shop can name a minimum
      * without having to have an opinion about the window.
@@ -512,29 +512,14 @@ export const trips = pgTable(
      * because those genuinely have no recorded time and inventing one would be
      * worse than admitting there isn't one.
      *
-     * A fact about the departure, deliberately not a state about money. The
-     * owed-refund queue is derivable on purpose — a seat still holding a capture
-     * on a cancelled trip — so that a staffer handing back cash by hand never
-     * leaves a stored flag to reconcile with Stripe. This column adds no such
-     * flag; it answers "when did we cancel this?", which the schema previously
-     * threw away entirely, and which the departure log and the blow-out story
-     * both want independently.
-     *
-     * It also makes the owed-refund staleness bound mean what its name says.
-     * That bound used to compare against `booking_payments.updated_at`, which
-     * for these rows is when the diver *paid* — so a Saturday charter everyone
-     * paid for weeks ago was instantly past the bound, while a walk-in who paid
-     * cash on Friday morning for a Friday-evening dive that blew out stayed
-     * hidden until Saturday. The freshest, most-likely-to-be-asked-about money
-     * was the last to show. Stamped by `setTripStatus`, which is the one seam
-     * every cancellation goes through.
+     * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "cancelledAt".
      */
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     /** Crew weather/conditions caution: the trip remains visible, but bookings pause for a final call. */
     conditionsHold: boolean("conditions_hold").notNull().default(false),
     isPrivate: boolean("is_private").notNull().default(false),
     /**
-     * **Lunch is served aboard** (fifth-loop ideas, item 56): a long day boat
+     * **Lunch is served aboard**: a long day boat
      * feeds its divers. Only then does the diver's day-of form ask for a lunch
      * preference, and Prep and the paper day count lunches and list the
      * notes. Off by default; a two-tank morning feeds nobody.
@@ -544,28 +529,7 @@ export const trips = pgTable(
      * **This departure is meant to run without an in-water guide, and the shop
      * says so.**
      *
-     * The shop's divemaster target (`src/lib/divemaster-ratio.ts`) applies to
-     * every dive it runs and binds nothing — but the Today queue's
-     * `uncrewed_departure` row is warning-toned and sits near the top, and a
-     * shop whose ordinary product *is* self-guided buddy-pair charters had no
-     * way to say so. It would have seen that row on every departure, forever,
-     * with no way to silence it short of rostering a divemaster it did not
-     * want — which is the habituation the ratio's own ADR
-     * (20260820-shop-divemaster-ratio) was written to avoid, arriving as "staff
-     * learn to skip this row" rather than as a refusal. The cost lands on the
-     * row's credibility for the case it exists to catch: an instructor pulled
-     * off a fully-booked DSD trip at the last minute.
-     *
-     * Per departure rather than per shop, deliberately. A shop-wide switch
-     * would silence the row for the fully-booked course session too, and the
-     * shape of this fact is genuinely per-sailing: the same shop runs a guided
-     * reef charter on Saturday and an unguided shore dive on Sunday.
-     *
-     * **It reaches the shop's own advisory target and nothing else.** Agency
-     * training ratios (`src/lib/course-ratios.ts`) are safety caps that really
-     * do refuse a seat, and no shop may switch one off by ticking a box: a
-     * course session short of its instructor still raises `instructor_missing`
-     * with this set. Readiness, admission and capacity are all untouched.
+     * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "selfGuided".
      */
     selfGuided: boolean("self_guided").notNull().default(false),
     diveMode: diveMode("dive_mode").notNull().default("boat"),
@@ -576,7 +540,7 @@ export const trips = pgTable(
      * floating-point for the same reason `dive_sites.max_depth_meters` is:
      * crew type whole degrees in their own unit, and 76°F is 24.44°C. Stored
      * as an integer it read back as 76°F for one shop and 75°F for the next
-     * save; stored as a float it round-trips exactly (src/lib/temperature-units.ts).
+     * save; stored as a float it round-trips exactly (src/lib/sites/temperature-units.ts).
      */
     waterTemperatureC: doublePrecision("water_temperature_c"),
     /** Always metres regardless of `depth_unit`; floating-point for the same round-trip reason. */
@@ -614,29 +578,16 @@ export const trips = pgTable(
      * RFC 5545 `SEQUENCE` by both calendar surfaces — the diver's one-off
      * `.ics` (`src/app/s/[shopSlug]/trips/[id]/calendar/route.ts`) and the
      * staff subscription feed (`src/features/crew-and-boats/calendar-sync`), through
-     * `src/features/trips/trip-calendar.ts` (issue #1165, delight report D05).
+     * `src/features/trips/trip-calendar.ts`.
      *
-     * **Exactly two edits bump it**: a change to `starts_at`, and a change to
-     * the list of dive sites the day visits (`src/lib/trip-revision.ts` holds
-     * that rule, with no database in it). `moveTrip`, `editTrip`,
-     * `applyDetailsToFutureSeries` and the demo refresh are the writers.
-     *
-     * **Nothing else does**, and the omissions are the point. A conditions
-     * note, a status flip, a title, a price and a capacity all leave it where
-     * it is: a calendar client re-alerts a diver's phone on a `SEQUENCE` it
-     * has not seen, and a crew member typing "vis is 40ft today" at the rail
-     * must not buzz the whole boat. A counter that moved for a note and stayed
-     * flat for a two-hour time change would be worse than no counter at all.
-     *
-     * A duplicated departure is a new row and starts at 0; so does every
-     * instance a series roll materializes.
+     * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "revision".
      */
     revision: integer("revision").notNull().default(0),
     /** Material meeting changes advance this independently of the calendar revision. */
     offlineMeetingGeneration: integer("offline_meeting_generation").notNull().default(0),
     /**
      * **The start the booked divers last heard, while it differs from
-     * `starts_at`** (ux review 2026-10-11, item 1; `src/db/trip-rescheduled.ts`).
+     * `starts_at`** (`src/db/trips/trip-rescheduled.ts`).
      *
      * Null means the divers know the current time. A move with seats on it
      * fills it with the pre-move start unless it is already set (a second move
@@ -647,8 +598,8 @@ export const trips = pgTable(
      */
     diversToldStartsAt: timestamp("divers_told_starts_at", { withTimezone: true }),
     /**
-     * **Whether the meeting point has moved since the divers were last told**
-     * (#2446), kept beside `divers_told_starts_at` for the same reason: the
+     * **Whether the meeting point has moved since the divers were last told**,
+     * kept beside `divers_told_starts_at` for the same reason: the
      * "Tell them" notice after an Undo reads it here, and a posted form field
      * is never trusted for what the notice says. ORed in by each move that
      * holds a notice, cleared with `divers_told_starts_at` when a notice is
@@ -679,13 +630,13 @@ export const trips = pgTable(
      * set, nothing about this departure leaves the shop. It sends no message to
      * anyone, appears on no public page or feed, counts in no report, export,
      * availability answer or integration, and takes no money. The ADR lists
-     * every place that honours it, and `src/db/rehearsal-coverage.test.ts`
+     * every place that honours it, and `src/db/money/rehearsal-coverage.test.ts`
      * walks them, so a new read model that forgets it fails a test.
      *
      * The nightly cron deletes a rehearsal once fly-safe's look-back has run
      * out, and never one with a diver or crew boarding, an after-dive count, a
      * logged dive or an incident report (`clearFinishedRehearsals`,
-     * src/db/rehearsals.ts).
+     * src/db/demo/rehearsals.ts).
      */
     isRehearsal: boolean("is_rehearsal").notNull().default(false),
     /**
@@ -724,7 +675,7 @@ export const trips = pgTable(
     // already leaves private departures out leaves it out too, by construction.
     check("trips_rehearsal_is_private", sql`not ${table.isRehearsal} or ${table.isPrivate}`),
     index("trips_series_starts_idx").on(table.seriesId, table.startsAt),
-    // Foreign keys a query filters on (#2492): a course's departures
+    // Foreign keys a query filters on: a course's departures
     // (progression, materials, forms) and a hull's upcoming departures (the
     // certificate edit locks them, the clash check reads them). Other
     // reads scope by `shop_id` first and ride the shop/starts_at indexes.
@@ -749,7 +700,7 @@ export const trips = pgTable(
     // `sendDueReminders` (src/features/messages/reminders.ts): scheduled trips departing
     // between now and the reminder horizon.
     index("trips_status_starts_idx").on(table.status, table.startsAt),
-    // `sendDueRecaps` (src/features/after-the-dive/recap/store.ts): scheduled trips that came home at
+    // `sendDueRecaps` (src/features/after-the-dive/recap/recap-send.store.ts): scheduled trips that came home at
     // least four hours ago inside the recap lookback — the same shape one
     // column over, on `ends_at`.
     index("trips_status_ends_idx").on(table.status, table.endsAt),
@@ -765,7 +716,7 @@ export const trips = pgTable(
     // refused the capacity edit by a constraint about something else, and the
     // honest reading of a minimum above capacity is "every seat" rather than
     // "this can never run" — `effectiveMinimum` clamps it on read
-    // (src/lib/minimum-seats.ts). The bounds here are only the ones that make
+    // (src/lib/trips/minimum-seats.ts). The bounds here are only the ones that make
     // a stored value meaningless: a minimum of zero is no minimum, and a
     // decision window of zero hours is the departure itself.
     check(
@@ -781,7 +732,7 @@ export const trips = pgTable(
       "trips_snorkeler_price_nonnegative",
       sql`${table.snorkelerPriceCents} is null or ${table.snorkelerPriceCents} >= 0`,
     ),
-    // `WETSUIT_THICKNESS_MM` in src/lib/gear.ts, which the details form reads.
+    // `WETSUIT_THICKNESS_MM` in src/lib/gear/gear.ts, which the details form reads.
     check(
       "trips_wetsuit_thickness_mm_range",
       sql`${table.wetsuitThicknessMm} is null or ${table.wetsuitThicknessMm} between 1 and 10`,
@@ -867,7 +818,7 @@ export const tripDives = pgTable(
     // "Which departures dive this site" (dive-sites.ts), a read by site alone.
     index("trip_dives_dive_site_idx").on(table.diveSiteId),
     // The same bounds `DOCK_DAY_LIMITS.boatRideMinutes` puts on the shop-wide
-    // figure this falls back to (src/lib/diver-planning.ts), so an import or a
+    // figure this falls back to (src/lib/sites/diver-planning.ts), so an import or a
     // hand-written fix cannot write a leg the form would have refused.
     check(
       "trip_dives_travel_minutes_range",
@@ -878,7 +829,7 @@ export const tripDives = pgTable(
 
 /** Recorded facts from a completed dive; planned trip details remain immutable evidence. */
 /**
- * **Why the boat did not dive the plan** (issue #1184, delight report D24).
+ * **Why the boat did not dive the plan**.
  *
  * Four codes, not a sentence: this reaches a diver's own record, so it is
  * worded per reader (`planChangeReasonText`) rather than typed once in
@@ -921,7 +872,7 @@ export const executedDives = pgTable(
       .notNull()
       .default([]),
     /**
-     * **Why the actual site is not the planned one** (issue #1184, D24). A code
+     * **Why the actual site is not the planned one**. A code
      * so it can be worded in the diver's own language; null is the ordinary
      * state, including for a dive that went exactly to plan.
      *
@@ -946,7 +897,7 @@ export const executedDives = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("executed_dives_recorded_by_person_id_idx").on(table.recordedByPersonId),
     uniqueIndex("executed_dives_trip_number_live_unique")
       .on(table.tripId, table.diveNumber)
@@ -986,9 +937,9 @@ export const tripRequirements = pgTable(
     ...requirementColumns(),
     /**
      * The level is the Open Water default `insertTripInstance` writes on a
-     * non-course departure, not one a person chose (issue #3872). The gates
+     * non-course departure, not one a person chose. The gates
      * read such a level as the site's, so a training mark may lower it
-     * where a site states a level (`tripAndSiteSides`, src/lib/training-mark.ts).
+     * where a site states a level (`tripAndSiteSides`, src/lib/training/training-mark.ts).
      * Changing the level on the requirements form clears it; a duplicate or a
      * series roll carries its source's; every other writer leaves it false,
      * which keeps the level.
@@ -1023,29 +974,7 @@ export type TripRequirement = typeof tripRequirements.$inferSelect;
 /**
  * **What a crew actually saw at a site, tallied** — the living reef.
  *
- * `dive_site_creatures` is the shop's standing claim about a reef, and
- * `executed_dives.observed_species_slug` is one species one crew member wrote
- * on one dive's record. This is the third thing and the one a diver deciding on
- * a Saturday can read: the running tally the crew builds by tapping a chip at
- * the rail, per departure and per site, which adds up over a month into "eagle
- * ray on 3 of the last 11 dives here".
- *
- * **A row is a count, not an event.** One live row per (trip, site, species):
- * the first tap inserts it at 1, every later tap on the same chip increments
- * it. Two turtles on one dive is a fact about that dive; a hundred rows saying
- * "turtle" would be a fact about a thumb. That also makes the write idempotent
- * enough to survive a double-tap on a wet screen without inventing a school.
- *
- * **The site is required and its name is snapshotted.** The public read is per
- * site — "seen here this month" — so a sighting with no site has no reader, and
- * the crew's group only appears once the dive has one. The name is copied at
- * record time so a shop that renames or deletes a site later still has a legible
- * log; the id is what the monthly read groups by.
- *
- * **It informs and gates nothing.** Nothing in `src/lib/readiness.ts` or
- * `src/lib/trip-admission.ts` reads this table, it sits nowhere near the roll
- * call's commit path or the manifest's head count, and a shop that never taps a
- * chip has a product that looks exactly as it did.
+ * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "tripSightings".
  */
 export const tripSightings = pgTable(
   "trip_sightings",

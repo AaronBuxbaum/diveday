@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { interests, people } from "@/db/schema";
-import { demoEmail } from "@/lib/simulator-email";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, dateAt } from "./clock";
 
 /**
@@ -27,7 +27,7 @@ import { at, dateAt } from "./clock";
  * under it on every demo (DATA-A10).
  *
  * The rows are written directly rather than through `askForDate`
- * (src/db/interests.ts) because that helper takes the app's `AppDb` and
+ * (src/db/bookings/interests.ts) because that helper takes the app's `AppDb` and
  * the seed runs on a plain executor. The matching rule is reproduced here on
  * exactly one row, by looking the diver up by the address the seed itself gave
  * them — never by re-implementing the fuzzy version the helper deliberately

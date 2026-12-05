@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import { loadDiverExportBundleInput } from "@/db/export";
-import { createCertification, reviewCertification } from "@/db/readiness";
 import { cards, certificationJuniorReviews, people } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";

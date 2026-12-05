@@ -1,16 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crewSubject } from "@/db/roll-call-subject";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import type { Notification, NotificationProvider } from "@/lib/notifications/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
 
 // The push half of the send path, made to throw on demand: the email half
 // reports a provider failure as a status, so a throw there is the database's.
 const pushFault = vi.hoisted(() => ({ throws: false }));
-vi.mock("@/db/push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/push-subscriptions")>();
+vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {
     ...actual,
     pushTripAlert: async (...args: Parameters<typeof actual.pushTripAlert>) => {
@@ -32,8 +32,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { setShopShoreAlertContact } from "@/db/shops";
-import { createTrip, listStaff } from "@/db/trips";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { resolveShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 
 /**

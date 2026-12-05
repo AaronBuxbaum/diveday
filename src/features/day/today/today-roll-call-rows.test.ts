@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { crewSubject } from "@/db/roll-call-subject";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
+import { cancelBooking } from "@/db/bookings/bookings";
 import { rollCallEvents as rollCallEventsTable, tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
@@ -264,7 +264,7 @@ describe("unclosed roll call (DOM-H3)", () => {
 
     /**
      * The rule `listUnaccountedForByTrip` and `homewardCheckpointGap` keep: the
-     * latest after-dive checkpoint speaks for a seat (issue #2404). Missing after
+     * latest after-dive checkpoint speaks for a seat. Missing after
      * dive 1 and counted aboard after dive 2 is back, so Today does not keep the
      * loudest row in the app up for a diver the crew have since counted. Still
      * missing after dive 2, or nobody has counted them since, stays the row.

@@ -17,12 +17,12 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffTideWindowText } from "@/i18n/tide-labels";
-import { parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
-import { parseDockDayRhythm } from "@/lib/diver-planning";
-import { formatCalendarDateRange, formatTime } from "@/lib/format";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
+import { parseDockDayRhythm } from "@/lib/sites/diver-planning";
+import { formatCalendarDateRange, formatTime } from "@/lib/time/format";
 import { routeEditorCopy } from "../_components/route-editor-copy";
 import { loadSiteAssists, siteBriefAssist, siteSpanishFields } from "../_components/SiteAssists";
 import { SiteClosureForm } from "../_components/SiteClosureForm";
@@ -40,7 +40,7 @@ import { siteFormSections, siteFormUnsavedCopy } from "../_components/site-form-
 import { UpcomingSiteTrips } from "../_components/UpcomingSiteTrips";
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -178,7 +178,7 @@ export default async function EditDiveSitePage({
 
   return (
     // The form's own measure: the jump rail that widened this page from `lg`
-    // up is gone (visual review 2026-10-24, A11).
+    // up is gone.
     <StaffPage width="reading">
       {/* Without this, `?notice=saved` stayed put and replayed "Saved" on every
           refresh and back-navigation — the same one-shot rule the rest of
@@ -259,7 +259,7 @@ export default async function EditDiveSitePage({
           >
             {/* The row's edit generation as this render saw it, posted back so
                 the save can refuse rather than quietly overwrite a colleague's
-                briefing (issue #820). A site nobody has saved since the column
+                briefing. A site nobody has saved since the column
                 arrived has a null `updated_at`, and `created_at` stands in for
                 it — those are the rows two people are most likely to open at
                 once. */}
@@ -293,8 +293,7 @@ export default async function EditDiveSitePage({
         <SiteReadOnly site={site} shopDepthUnit={depthUnit} t={t} diverT={diverT} />
       )}
       {/* A newer DiveDay template for this site: closed behind its name under
-          the briefing, because pulling one is rare and its own act (visual
-          review 2026-10-24, A11). Outside the briefing form: forms cannot nest. */}
+          the briefing, because pulling one is rare and its own act. Outside the briefing form: forms cannot nest. */}
       {templateUpdate && mayEdit ? (
         <DisclosureRowList className="mt-8">
           <DisclosureRow id="briefing-template" heading={t("diveSites.edit.templateUpdates.title")}>

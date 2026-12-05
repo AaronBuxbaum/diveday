@@ -12,16 +12,18 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
-vi.mock("@/db/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
-vi.mock("@/db/refunds", () => ({ refundBookingOnCancellation: vi.fn() }));
-vi.mock("@/db/operations", () => ({ recordDiverSelfCancel: vi.fn(async () => ({ id: "e1" })) }));
+vi.mock("@/db/bookings/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
+vi.mock("@/db/money/refunds", () => ({ refundBookingOnCancellation: vi.fn() }));
+vi.mock("@/db/platform/operations", () => ({
+  recordDiverSelfCancel: vi.fn(async () => ({ id: "e1" })),
+}));
 vi.mock("@/features/bookings/booking-cancelled-notice", () => ({
   sendBookingCancelledNotice: vi.fn(),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("./action-helpers", async (importOriginal) => {
@@ -29,9 +31,9 @@ vi.mock("./action-helpers", async (importOriginal) => {
   return { ...actual, contextFor: vi.fn() };
 });
 
-const { selfCancelBooking } = await import("@/db/bookings");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
-const { recordDiverSelfCancel } = await import("@/db/operations");
+const { selfCancelBooking } = await import("@/db/bookings/bookings");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
+const { recordDiverSelfCancel } = await import("@/db/platform/operations");
 const { sendBookingCancelledNotice } = await import("@/features/bookings/booking-cancelled-notice");
 const { contextFor } = await import("./action-helpers");
 const { cancelMyBookingAction } = await import("./booking-actions");
@@ -94,7 +96,7 @@ describe("cancelMyBookingAction with a party", () => {
       party: { leadBookingId: LEAD, seatName: "Milo Ortiz" },
     });
     expect(sendBookingCancelledNotice).toHaveBeenCalledTimes(1);
-    // The lead's email says how many seats went with them and how many stayed (#2604).
+    // The lead's email says how many seats went with them and how many stayed.
     expect(vi.mocked(sendBookingCancelledNotice).mock.calls[0]?.[1]).toMatchObject({
       bookingId: LEAD,
       party: { cancelled: 1, stayed: 1 },

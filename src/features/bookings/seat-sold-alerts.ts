@@ -1,21 +1,21 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications/index";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Tell the desk when a seat sells** (loop 5, row 8; glossary "Seat-sold
- * alert"): the hourly scan's half. For each shop that switched the Features
+ * **Tell the desk when a seat sells** (glossary "Seat-sold alert"): the hourly scan's half. For
+ * each shop that switched the Features
  * row on (`shops.seat_sold_alerts_enabled`, off for a new shop), one email to
  * each owner and manager with the seats sold since the last pass, counted by
  * departure and nothing about who bought them.

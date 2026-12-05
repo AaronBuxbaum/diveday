@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { shopBackupDestinations, shops } from "@/db/schema";
-import { openSecret } from "@/lib/secret-box";
+import { openSecret } from "@/lib/platform/secret-box";
 import { fileScopedShopContext } from "@/test/db";
 import {
   backupEndpointRefusal,

@@ -1,15 +1,18 @@
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
-import type { DbExecutor } from "@/db/client";
 import {
   type RollCallCausalSubject,
   refreshCausalRollCall,
   scopedCausalEvidence,
-} from "@/db/roll-call-causal-store";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/roll-call-subject";
+} from "@/db/boarding/roll-call-causal-store";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import type { DbExecutor } from "@/db/client";
 import { rollCallEvents, tripScheduleDays, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { canonicalRollCallEvidenceId, foldRollCallEvidence } from "@/lib/roll-call-causality";
+import { liveTrip } from "@/db/trips/trips-live";
+import {
+  canonicalRollCallEvidenceId,
+  foldRollCallEvidence,
+} from "@/lib/boarding/roll-call-causality";
 import type { SeedRollCallEvidenceInput } from "./roll-call-evidence";
 
 type EvidenceRow = Parameters<typeof scopedCausalEvidence>[0][number] & { seq: number };

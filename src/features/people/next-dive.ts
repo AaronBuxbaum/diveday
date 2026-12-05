@@ -1,18 +1,17 @@
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
-import { readCertificationEvidence } from "@/db/certification-evidence";
-import { listCourseSeatsInTraining } from "@/db/certifications-in-training";
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb } from "@/db/client";
-import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips as tripTable } from "@/db/schema/index";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
+import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips/trips";
 import { getTripLens } from "@/features/trips/trip-lenses";
-
-import { nowDate } from "@/lib/clock";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import { inTrainingBefore } from "@/lib/in-training";
-import type { NextDiveCandidate, NextDivePick } from "@/lib/next-dive";
-import { pickNextDive } from "@/lib/next-dive";
-import { decideTripAdmission } from "@/lib/trip-admission";
+import { decideTripAdmission } from "@/lib/bookings/trip-admission";
+import type { NextDiveCandidate, NextDivePick } from "@/lib/people/next-dive";
+import { pickNextDive } from "@/lib/people/next-dive";
+import { nowDate } from "@/lib/time/clock";
+import { inTrainingBefore } from "@/lib/training/in-training";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /** A departure this diver already holds a seat on, soonest first. */
 export type BookedDeparture = { tripId: string; title: string; startsAt: Date };
@@ -20,7 +19,7 @@ export type BookedDeparture = { tripId: string; title: string; startsAt: Date };
 /**
  * **The departures this diver is already booked on**, still to sail, soonest
  * first: a live, scheduled departure with a seat of theirs that is not
- * cancelled and not held (fifth-loop ideas, item 37). The recap never offers one of these as "your
+ * cancelled and not held. The recap never offers one of these as "your
  * next dive", and a diver who holds one is told so instead of being sold
  * another seat.
  */
@@ -68,14 +67,14 @@ export async function bookedDepartures(
 export const NEXT_DIVE_CANDIDATE_WINDOW = 12;
 
 /**
- * **The one departure the recap points a diver at** (D35, issue #1195) — the
- * database half of `src/lib/next-dive.ts`, which owns the rules.
+ * **The one departure the recap points a diver at** — the
+ * database half of `src/lib/people/next-dive.ts`, which owns the rules.
  *
  * Two obligations shape every read below.
  *
  * **A card never points at a trip this diver could not dive.** The candidates
  * are put through `decideTripAdmission`, the same booking-time gate
- * `createBookingRecord` runs (src/lib/trip-admission.ts), so a departure
+ * `createBookingRecord` runs (src/lib/bookings/trip-admission.ts), so a departure
  * demanding Advanced is dropped for an Open Water diver before the ranking ever
  * sees it. Admission rather than readiness on purpose: readiness asks "is this
  * diver cleared *right now*", and an unsigned waiver for a trip three weeks out
@@ -134,7 +133,7 @@ export async function nextDiveForBooking(
     input.booked ?? bookedDepartures(db, { shopId: input.shopId, personId: input.personId, now }),
   ]);
   if (input.noneIfBooked && booked.length > 0) return null;
-  // **Never a seat they already hold** (fifth-loop ideas, item 37): offering
+  // **Never a seat they already hold**: offering
   // Sana "Back to Molasses Reef" on a departure she is booked on reads as the
   // shop not knowing her.
   const bookedIds = new Set(booked.map((trip) => trip.tripId));
@@ -152,7 +151,7 @@ export async function nextDiveForBooking(
     readCertificationEvidence(db, input.shopId, input.personId),
     // The diver's course seats, read once like the cards: a departure after a
     // course they are booked on is suggested exactly as the booking door would
-    // sell it (issue #2058).
+    // sell it.
     listCourseSeatsInTraining(db, input.shopId, [input.personId]),
     // One read, and only for a day that wears a lens at all: every candidate
     // the rule can fire on shares this exact row, so there is no per-candidate

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestEnvelope } from "@/lib/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
 // The device's saved copies, as the reveal's no-signal fallback reads them.
-vi.mock("@/lib/offline-manifest-store", () => ({
+vi.mock("@/lib/boarding/offline-manifest-store", () => ({
   loadOfflineManifest: vi.fn(async () => null),
 }));
-const { loadOfflineManifest } = await import("@/lib/offline-manifest-store");
+const { loadOfflineManifest } = await import("@/lib/boarding/offline-manifest-store");
 const { forgetRevealedMedicalAlerts, MedicalAlertReveal } = await import("./MedicalAlertReveal");
 type Copy = import("./MedicalAlertReveal").MedicalAlertRevealCopy;
 
