@@ -5,8 +5,8 @@ import { fakeEmail } from "@/test/fakes";
 
 /**
  * **An already-booked address, or a party rolled back because one member holds
- * a seat, lands on one neutral page** (issue #2691, Aaron's 2026-10-24
- * decision). The public form is anonymous: whoever types an address proves
+ * a seat, lands on one neutral page** (Aaron's 2026-10-24 decision). The public form is anonymous:
+ * whoever types an address proves
  * nothing about it, so the screen must not say whether that address holds a
  * seat, and must not name the member who does. The answer goes by email: the
  * holder hears about the seat they already hold, the lead hears the party did

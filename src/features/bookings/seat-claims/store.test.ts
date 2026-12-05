@@ -200,8 +200,8 @@ describe("issuePartySeatClaims", () => {
   });
 
   /**
-   * **A held seat goes by the name it was booked under** (security review of
-   * issue #2125). A party seat typed with somebody else's email is matched to
+   * **A held seat goes by the name it was booked under**. A party seat typed with somebody else's
+   * email is matched to
    * that person's record and held; the organizer's /ready panel reads this
    * list, so printing the matched record's name told whoever typed the email
    * whose record it reached.
@@ -651,7 +651,7 @@ describe("claimPartySeat", () => {
       .values({ name: "Other Shop", slug: "other-shop-claims", timezone: "UTC" })
       .returning();
     if (!other) throw new Error("shop setup failed");
-    // Nothing legitimate drifts a row's shop (it is immutable, issue #2711): rewrite it.
+    // Nothing legitimate drifts a row's shop (it is immutable): rewrite it.
     const rows = await db
       .delete(bookingCapabilities)
       .where(eq(bookingCapabilities.bookingId, memberOne.bookingId))
@@ -753,7 +753,7 @@ describe("claimPartySeat", () => {
   });
 
   it("asks a rider's seat for no card: a claimant with a lower card on file still claims it", async () => {
-    // Regression (dive-domain review, PR #2224): the claim re-ran the trip's
+    // Regression: the claim re-ran the trip's
     // card gate as if every seat were a diver's, so a rider holding an Open
     // Water card was refused an Advanced trip she was never going to dive.
     const { db, shop, open } = await seededContext();

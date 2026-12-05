@@ -72,15 +72,16 @@ describe("readManifestPage (in-memory PGlite)", () => {
 
     // 77 since the person sheet reads who sat out which dive (issue #4307, one
     // statement beside the roll call). 76 since the deck count's latest row per checkpoint is read beside the
-    // roll call (issue #4248, one statement). Before that, 75 including the boat and two safety-kit statements now started beside the
-    // roster-dependent reads (#4393); previously those ran after this reader
+    // roll call (one statement). Before that, 75 including the boat and two safety-kit statements now
+    // started beside the
+    // roster-dependent reads; previously those ran after this reader
     // plus a redundant trip/boat lookup (76 combined, now 75). This reader
     // alone cost 72 before consolidation, and 76 before the render stopped
     // issuing the offline snapshot
     // (its lock_timeout, isolation check, advisory lock, trip key-share and
     // revision write went; a plain read of the trip's revision came, issue
     // #4391), 115 in production before the page stopped reading the manifest
-    // twice and the roll call stopped reading once per checkpoint (issue #3857).
+    // twice and the roll call stopped reading once per checkpoint.
     // A tripwire: a change that adds a statement should say so here.
     expect(stats.queries).toBeLessThanOrEqual(77);
   });

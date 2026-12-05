@@ -9,7 +9,7 @@ import { askForDeparture } from "./interests";
 
 /**
  * One diver joining a full departure's wait list twice at once, a double tap on
- * a slow phone (fourth review, row 33). `askForDeparture` takes the trip row
+ * a slow phone. `askForDeparture` takes the trip row
  * before it finds or creates the person and checks for an entry, so the second
  * join sees the first. Without the lock both create the person (no email
  * uniqueness stops two rows) and both add an interest: two interests for one diver.

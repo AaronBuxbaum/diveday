@@ -64,7 +64,7 @@ describe("dock-day rhythm", () => {
 
   it("folds the ride out into the departure, so one minute is one row", () => {
     // "7:00 AM Departure" over "7:00 AM Ride out to the site" read as two
-    // things at once (third UX review, item 29).
+    // things at once.
     const timeline = dockDayTimeline(start, rhythm(), end, 2);
     const departure = timeline.find(({ step }) => step === "departure");
     expect(departure?.rideMinutes).toBe(20);
@@ -623,7 +623,7 @@ describe("booking delight planning", () => {
 });
 
 /**
- * **Autumn fall-back day, America/New_York, 2026-11-01** (issue #2614): the
+ * **Autumn fall-back day, America/New_York, 2026-11-01**: the
  * dock-day beats are instants, so a departure in the repeated 01:00 hour lays
  * them out in elapsed minutes before it, not wall-clock minutes.
  */

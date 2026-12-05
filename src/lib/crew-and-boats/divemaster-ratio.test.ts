@@ -135,7 +135,7 @@ describe("the bounds the settings form and the check constraint share", () => {
 
 /**
  * **A departure the shop marked self-guided is never short of the shop's own
- * target** (issue #973, `trips.self_guided`).
+ * target** (`trips.self_guided`).
  *
  * The exemption lives in `divemasterRatioGap` rather than at each caller so
  * the trip page and the Today queue cannot disagree about one sailing — these

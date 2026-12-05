@@ -236,7 +236,7 @@ describe("deleteStoredImageTracked", () => {
       fetchImpl as unknown as typeof fetch,
     );
     expect(result.ok).toBe(false);
-    // The class, never the message (issue #2531).
+    // The class, never the message.
     if (!result.ok) expect(result.error).toBe("delete threw Error");
   });
 });
@@ -304,8 +304,7 @@ describe("isManagedStorageUrl", () => {
 });
 
 /**
- * **The `next/image` allowlist, which is the same list one layer out**
- * (issue #1358).
+ * **The `next/image` allowlist, which is the same list one layer out**.
  *
  * `next.config.ts` calls this at build time. It carried three wildcards until
  * 2026-09-04 — `*.s3.*.amazonaws.com`, `*.s3.amazonaws.com`, `*.cloudfront.net`
@@ -462,8 +461,8 @@ describe("deleteS3Image host binding", () => {
   });
 
   /**
-   * **The delete twin of the read path's encoded-separator case** (issue
-   * #1349). The origin check above constrains the *host*; until this guard,
+   * **The delete twin of the read path's encoded-separator case**. The origin check above
+   * constrains the *host*; until this guard,
    * nothing constrained the *key*, and there is no prefix here to constrain it
    * with — these callers delete across nine namespaces.
    *
@@ -507,7 +506,7 @@ describe("deleteS3Image host binding", () => {
   });
 
   /**
-   * The error lands in `media_deletions.last_error` (issue #2531), and a
+   * The error lands in `media_deletions.last_error`, and a
    * thrown message can quote what the call was handed. Only its cause's code
    * or its class is kept.
    */
@@ -625,7 +624,7 @@ describe("import document storage — images and PDFs", () => {
 });
 
 /**
- * **The only way back to a stored physician's evaluation** (issue #1283). The
+ * **The only way back to a stored physician's evaluation**. The
  * media bucket blocks all public access and `medical-clearances/` has no
  * CloudFront behaviour, so nothing else can fetch these bytes — which makes
  * the two refusals below the whole of the security story, since a URL reaching
@@ -738,7 +737,7 @@ describe("readS3Object", () => {
 
 /**
  * **The variable names the media path reads are the ones the registry
- * declares** (issue #1283).
+ * declares**.
  *
  * `/api/medical-clearances/[recordId]` read `MEDIA_S3_BUCKET`,
  * `MEDIA_S3_REGION`, `MEDIA_S3_ACCESS_KEY_ID` and `MEDIA_S3_SECRET_ACCESS_KEY`

@@ -10,7 +10,7 @@ const staffingView = vi.hoisted(() => vi.fn());
 const duplicateStaffRead = vi.hoisted(() => vi.fn());
 const awayRead = vi.hoisted(() => vi.fn());
 
-// The page's one reader (issue #2757), assembled from the same two reads it
+// The page's one reader, assembled from the same two reads it
 // makes, so the roster still comes from the staffing view alone.
 vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   getStaffingPage: vi.fn(async () => ({

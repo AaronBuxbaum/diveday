@@ -23,8 +23,8 @@ const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
 /**
- * **A physician's letter for an earlier referral, and the re-signed one**
- * (issue #2616). The diver signs in March and answers yes to a heart question, a
+ * **A physician's letter for an earlier referral, and the re-signed one**.
+ * The diver signs in March and answers yes to a heart question, a
  * physician clears them in April, the shop never records it, the terms change
  * and they re-sign the same "yes" in June, and the desk is handed the April
  * letter in July. The letter predates the newer record's answers, and is refused
@@ -442,7 +442,7 @@ describe("a physician's letter that predates a re-signed referral", () => {
       });
     }
     // Readiness reads the app clock, which must have reached the re-signed
-    // referral: a signature dated after the clock is not one yet (issue #3781).
+    // referral: a signature dated after the clock is not one yet.
     advanceClock(TODAY.getTime() - nowDate().getTime());
     const blocked = async (bookingId: string) =>
       (await getBookingReadiness(db, shop.id, bookingId))?.blockers.map((b) => b.code) ?? [];

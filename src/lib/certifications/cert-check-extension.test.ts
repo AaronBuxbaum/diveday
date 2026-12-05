@@ -182,7 +182,7 @@ describe("the extension's copy of the protocol", () => {
     windows?: boolean;
     /** The DiveDay tab and request that asked, for an SSI manual check. */
     from?: { tabId: number; windowId: number; requestId: string };
-    /** The tab never reports "complete", though its document is drawn (#4992). */
+    /** The tab never reports "complete", though its document is drawn. */
     stuckLoading?: boolean;
     /** Whether Chrome's site access lets the extension on the agency's site; yes by default. */
     allowed?: boolean;

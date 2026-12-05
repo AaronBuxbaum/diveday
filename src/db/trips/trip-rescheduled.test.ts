@@ -29,7 +29,7 @@ import { createTrip, listStaff, moveTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
- * **The reschedule notice** (ux review 2026-10-11, item 1). The security
+ * **The reschedule notice**. The security
  * property first: one message per seat, to the address on *that seat's own*
  * person record, and to nobody else — not the party lead who booked it, not a
  * held seat's matched record, not a cancelled seat, not another shop's divers.
@@ -203,7 +203,7 @@ describe("sendRescheduleNotices", () => {
       expect(sent.startsAt).toEqual(moved.startsAt);
       expect(sent.revision).toBe(moved.revision);
       // Sam is an adult party member: the address the lead typed gets the
-      // same trip link any booker does (ux-over-hardening, 2026-11-06); only
+      // same trip link any booker does (ux-over-hardening); only
       // a seat declared Under 18 goes without one (party-member-sends.test.ts).
       expect(sent.readinessUrl).toMatch(/^https:\/\/diveday\.example\/ready\//);
       // The meeting point did not move, so the message does not restate it.
@@ -766,7 +766,7 @@ describe("a held seat's missed reschedule notice", () => {
       now,
     };
     await confirmBookingIdentity(db, { shopId: shop.id, bookingId: priya, actorPersonId }, failing);
-    // The notice never went, so it is still owed (#2445).
+    // The notice never went, so it is still owed.
     expect((await seatRow(db, priya))?.rescheduleMissedFrom).toEqual(held.previousStartsAt);
     expect(priyaMail(email)).toHaveLength(0);
 

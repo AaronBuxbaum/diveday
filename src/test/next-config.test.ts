@@ -3,8 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **The image optimizer's allowlist, guarded where it is actually configured**
- * (issue #1358).
+ * **The image optimizer's allowlist, guarded where it is actually configured**.
  *
  * `managedImageRemotePatterns` has its own tests, and they were green through
  * the entire life of the defect they now describe — because the defect was
@@ -171,7 +170,7 @@ describe("next.config.ts isVercelPreviewBuild", () => {
 
 /**
  * **The globs that currently match nothing, and must survive somebody noticing
- * that** (issue #1370).
+ * that**.
  *
  * `sharp` ships one libvips build per platform, and until 52e62f1 this repo's
  * `pnpm-workspace.yaml` forced all four onto every install — which is what the
@@ -264,8 +263,8 @@ describe("next.config.ts typescript", () => {
 });
 
 /**
- * **A route that renders an image must keep its rasterizer in the trace**
- * (issue #1710). `outputFileTracingExcludes` keys are matched as a substring of
+ * **A route that renders an image must keep its rasterizer in the trace**.
+ * `outputFileTracingExcludes` keys are matched as a substring of
  * the route (picomatch, `contains: true`) and have no negation, so a broad key
  * such as `/shop/**` silently strips `@vercel/og` from any route under it that
  * renders an `ImageResponse`: it works from a full checkout and answers a server

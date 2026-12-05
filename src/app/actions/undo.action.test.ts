@@ -17,7 +17,7 @@ import {
 } from "@/test/staff-session";
 
 /**
- * **One Undo, three removals** (issue #2764). Each removal on the diver record
+ * **One Undo, three removals**. Each removal on the diver record
  * lands with an offer; the page posts that offer, unchanged, to the one
  * `undoAction`. These tests take the offer from the real landing URL (never a
  * hand-built one), post it, and read the row back: an Undo is only worth
@@ -399,7 +399,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 });
 
 /**
- * Issue #3701 (Aaron, 2026-11-03): a card's Undo puts back only a card a
+ * Issue #3701: a card's Undo puts back only a card a
  * staffer deleted by hand in the last 15 minutes. Anything older, and any card
  * the system archived (an agency check taken back, a self-declared claim a
  * sighted card replaced), is re-entered and sighted instead, because a typed

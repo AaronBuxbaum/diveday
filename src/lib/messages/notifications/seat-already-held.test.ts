@@ -17,7 +17,7 @@ describe("seatAlreadyHeldEmail", () => {
 });
 
 /**
- * The lead of a rolled-back party (#2691) learns that the party did not book
+ * The lead of a rolled-back party learns that the party did not book
  * and why, and is never told which member holds the seat: the function is not
  * even handed that member.
  */

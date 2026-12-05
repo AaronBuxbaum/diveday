@@ -18,8 +18,8 @@ import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } fro
 import { AT_SEA_DAY_TITLE, bringDemoBoatsAtSeaHome } from "./boat-at-sea";
 
 /**
- * **A doubled cron delivery brings the boat at sea home once** (review 2 of
- * issue 2917). The hourly trip-reminder pass runs `bringDemoBoatsAtSeaHome`,
+ * **A doubled cron delivery brings the boat at sea home once**. The hourly trip-reminder pass runs
+ * `bringDemoBoatsAtSeaHome`,
  * and a cron can deliver twice. Without the boat's row lock both passes read
  * "dive 2 not logged", both write the guide's return mark, and the second
  * dive 2 insert throws on its unique index. PGlite is single-connection, so

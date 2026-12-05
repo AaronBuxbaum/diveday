@@ -526,7 +526,7 @@ describe("booking a departure with a package", () => {
  * Spending that person's prepaid property is the same act with a worse failure:
  * anyone who knows a regular's email could book seats in their name on the
  * public form and drain their package, and the victim's only notice would be a
- * balance nothing renders (`dive-domain-expert`, issue #706).
+ * balance nothing renders.
  */
 describe("a booking made under an unconfirmed identity", () => {
   it("never spends the matched diver's dives", async () => {
@@ -619,7 +619,7 @@ describe("a booking made under an unconfirmed identity", () => {
  * The refusal above is about a stranger; this is about the regular. A diver the
  * shop has carded fifteen times walks up, the staffer types their name, and the
  * counter's prompt offers the row it found — `lower(full_name) = lower(typed)`
- * or `similarity() > 0.4` (`findSimilarDivers`, issue #1556). A spelling that
+ * or `similarity() > 0.4` (`findSimilarDivers`). A spelling that
  * disagrees raises `identity_unconfirmed`, coverage is withheld, and the seat
  * reads as owing money.
  *
@@ -749,7 +749,7 @@ describe("confirming a name-match seat's identity", () => {
     // the money before reading the blocker has a seat that is already settled;
     // applying the package on top would spend the diver's dives as well as
     // their cash, and overwrite the record that they handed it over. Handing
-    // it back needs a refund path this does not have (issue #1697).
+    // it back needs a refund path this does not have.
     const { db, shop, staffPerson, personId, seat } = await regularSeatedFromThePrompt();
     await setBookingPayment(db, {
       shopId: shop.id,
@@ -793,7 +793,8 @@ describe("confirming a name-match seat's identity", () => {
   });
 
   /**
-   * **The fare stands, so the desk is told first** (H-20260916-unconfirmed-identity-withhold-cost, issue #1697). The
+   * **The fare stands, so the desk is told first** (H-20260916-unconfirmed-identity-withhold-cost).
+   * The
    * case above is not unwound; the roster's payment control instead reads
    * this, so a staffer about to take money for the held seat sees that the
    * diver it was matched to holds dives this trip could take.

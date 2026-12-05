@@ -339,7 +339,7 @@ describePostgres("reschedule and handoff notice fences", () => {
         .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
     }
 
-    // The drain's outcome must read as the latest send (issue #2728).
+    // The drain's outcome must read as the latest send.
     advanceClock();
     let retryProviderCalls = 0;
     const retryProvider: NotificationProvider = {

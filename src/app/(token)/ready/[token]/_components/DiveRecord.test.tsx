@@ -68,7 +68,7 @@ function SheetOf({ context }: { context: AfterStateProps }) {
  * A compile-time half of the rule below: `RecapSite` carries the site's name
  * and nothing else, so a widened projection is a `pnpm typecheck` failure
  * here, beside the paragraph saying why, rather than a depth quietly reaching
- * a page a divemaster is asked to sign (issue #1120).
+ * a page a divemaster is asked to sign.
  */
 type AssertNever<T extends never> = T;
 type _RecapSiteCarriesOnlyItsName = AssertNever<Exclude<keyof RecapSite, "name">>;
@@ -321,7 +321,7 @@ describe("the dive-day number", () => {
 });
 
 /**
- * **The certifying session says so on the record** (fourth review, item 55),
+ * **The certifying session says so on the record**,
  * and only from the card the shop issued from it: no card, no line.
  */
 describe("the certified line", () => {

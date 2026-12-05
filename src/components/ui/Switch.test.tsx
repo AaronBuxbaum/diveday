@@ -8,7 +8,7 @@ import { Switch } from "./Switch";
 afterEach(cleanup);
 
 /**
- * The one sliding on/off control (issue #1122's sibling, #1322). Two surfaces
+ * The one sliding on/off control (issue #1122's sibling). Two surfaces
  * drew this by hand with byte-identical class strings; what this file pins is
  * the half a class string cannot state — that it is one control, named by its
  * own label, reachable by keyboard, and reported to assistive technology as a

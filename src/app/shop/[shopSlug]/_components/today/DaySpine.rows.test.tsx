@@ -270,7 +270,7 @@ describe("the row glyph", () => {
 });
 
 /**
- * **Good news never wears the warning colour** (UX review 2026-10-10, item 3).
+ * **Good news never wears the warning colour**.
  * The all-clear line wore the coral accent, which reads amber in boat mode; it
  * now wears success, and it never shows while a boat still has someone blocked.
  */
@@ -574,8 +574,8 @@ describe("a row that is only a door", () => {
 });
 
 /**
- * **What today made** — the evening's one money reading (issue #1930; ADR
- * 20260919-one-idea, decision I · Tide: "money is what the day made").
+ * **What today made** — the evening's one money reading (ADR 20260919-one-idea, decision I · Tide:
+ * "money is what the day made").
  */
 describe("what today made", () => {
   const takings = (over: Partial<DayTakingsReading> = {}): DayTakingsReading => ({
@@ -712,7 +712,7 @@ describe("what today made", () => {
   });
 });
 
-/** What the divers left on the reader's boats this week (UX review 2026-10-11, item 18). */
+/** What the divers left on the reader's boats this week. */
 describe("the crew's tips line", () => {
   it("tells a crew member their share of the week's tips", () => {
     renderSpine({ crew: { tipsCents: 14_000, month: null, thanks: [] } });
@@ -744,7 +744,7 @@ describe("the crew's tips line", () => {
   });
 });
 
-/** Tomorrow from tonight (fifth-loop ideas, item 2): the evening says what tomorrow needs. */
+/** Tomorrow from tonight: the evening says what tomorrow needs. */
 describe("tomorrow from tonight", () => {
   const tomorrow = { departures: 2, tanks: { total: 42, air: 36, nitrox: 6 }, rentalPieces: 29 };
 
@@ -783,7 +783,7 @@ describe("tomorrow from tonight", () => {
 });
 
 /**
- * **Each diver once, a long boat shown whole** (Aaron, 2026-11-13): no "and N more".
+ * **Each diver once, a long boat shown whole**: no "and N more".
  */
 describe("a boat with many divers to name", () => {
   const names = ["Ana", "Ben", "Cara", "Dev", "Eli", "Fay", "Gus", "Hal"];

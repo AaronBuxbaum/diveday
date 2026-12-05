@@ -395,7 +395,7 @@ describe("the e2e demo reset's snapshot", () => {
 
 /**
  * The e2e reset deletes the demo the previous test minted with foreign-key
- * triggers off and their checks run by set (#4763). The promise is the same as
+ * triggers off and their checks run by set. The promise is the same as
  * the replay's: the database it leaves is the one the triggered cascade leaves.
  */
 describe("the e2e purge of minted demos", () => {

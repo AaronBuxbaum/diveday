@@ -12,7 +12,7 @@ import manifest from "./manifest";
  * without an icon of at least 192×192 — it never fires `beforeinstallprompt` —
  * so on Android the app could not be installed at all, and nothing said so: the
  * manifest fetched fine, every test passed, and there is no Lighthouse run in
- * CI (issue #794).
+ * CI.
  *
  * These are the rules a browser applies, written down where a diff can see
  * them. They are cheap and they are the only thing standing between here and

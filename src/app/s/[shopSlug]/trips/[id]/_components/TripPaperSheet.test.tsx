@@ -93,7 +93,7 @@ function sheet(
 }
 
 /**
- * **A departure on paper** (issue #2745): the public trip page, framed or
+ * **A departure on paper**: the public trip page, framed or
  * not, prints this one sheet and never its screen. It carries what a diver
  * reads before they buy; it never carries what the page reserves for a
  * booked diver or what a bearer link opened.

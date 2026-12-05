@@ -420,7 +420,7 @@ describe("staffing view", () => {
 
   /**
    * **Departures sharing a start time come back in the same order every time,
-   * on every database** (issue #1844).
+   * on every database**.
    *
    * The query ordered by `starts_at` alone, `tripMap` preserves the order the
    * rows arrived in, and every in-memory sort over it compares the same single
@@ -439,7 +439,7 @@ describe("staffing view", () => {
    * to arrive sorted.
    */
   /**
-   * Two crew sharing a name (issue #2176). The staff list ordered by the name
+   * Two crew sharing a name. The staff list ordered by the name
    * alone, so namesakes came back in whatever order the server returned them
    * and their rows traded places on the staffing week between loads; their
    * roles, read off the same join, likewise. Four namesakes, inserted against

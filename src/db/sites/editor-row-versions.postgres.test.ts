@@ -13,7 +13,7 @@ import { createDiveSite, editDiveSiteForForm, SITE_EDIT_CONFLICT } from "./dive-
  * the repository, and would have shipped to production if a `security-reviewer`
  * pass had not read the diff.
  *
- * The first cut of the two-tab guard (issue #820) used `updated_at` as the
+ * The first cut of the two-tab guard used `updated_at` as the
  * generation, falling back to `created_at` for a row nobody had saved yet.
  * `created_at` is `timestamptz DEFAULT now()`, and Postgres `now()` has
  * **microsecond** resolution. `pg` parses that into a JS `Date`, which has

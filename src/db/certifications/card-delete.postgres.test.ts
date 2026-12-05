@@ -10,7 +10,7 @@ import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 
 /**
- * **A card Delete waits for the seat write that read the card** (issue #3839).
+ * **A card Delete waits for the seat write that read the card**.
  * The restore reads the student's level card under the trip lock, then writes
  * the seat back. A gate on that write holds the restore after its read; the
  * delete, started while it waits, must not commit until the restore has, or a

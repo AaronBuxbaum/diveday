@@ -51,8 +51,8 @@ async function unlock(birthdate: string) {
 }
 
 /**
- * **The doctor's sheet prints what this tab unlocked, and only that** (issue
- * #2745; security review of layer r5-3, F1). The answers reach the sheet from
+ * **The doctor's sheet prints what this tab unlocked, and only that** (security review of layer
+ * r5-3). The answers reach the sheet from
  * the unlock's own result, never from the server's markup.
  */
 describe("the doctor's paper", () => {

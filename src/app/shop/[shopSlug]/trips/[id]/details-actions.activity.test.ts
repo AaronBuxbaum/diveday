@@ -26,7 +26,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A departure moved from its own details form is a move** (issue #2313).
+ * **A departure moved from its own details form is a move**.
  * The schedule builder's move has written "<staffer> moved the departure"
  * since the activity log (D5); the same change made on the trip's details form
  * wrote nothing, so the log missed it depending on which screen was used.

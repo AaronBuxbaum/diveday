@@ -251,8 +251,8 @@ describe("startTipAction", () => {
 });
 
 /**
- * **Nothing writes through a recap the page would not show** (security review
- * of #2123). A recap that waits on a missing diver, a held seat, a diver left
+ * **Nothing writes through a recap the page would not show**. A recap that waits on a missing
+ * diver, a held seat, a diver left
  * at the dock: the page renders a card with no forms, and a form loaded before
  * the hold, or a crafted post, must not reach any of the four writers.
  */
@@ -356,7 +356,7 @@ describe("uploadRecapPhotoAction and the share tick", () => {
 });
 
 /**
- * **The sharer takes a photo back** (issue #2806). The booking comes from the
+ * **The sharer takes a photo back**. The booking comes from the
  * signed token and only the photo id from the form, so a crafted post can name
  * any photo and still clears only one this booking uploaded (the writer's own
  * `booking_id` match, pinned in `src/db/trips/recap-shared-photos.test.ts`).

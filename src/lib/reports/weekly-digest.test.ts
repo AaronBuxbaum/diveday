@@ -347,7 +347,7 @@ describe("the money section", () => {
 });
 
 /**
- * **The owner's gear line and safety sentence** (fourth UX review, item 24):
+ * **The owner's gear line and safety sentence**:
  * each only when it has something to say, and never from the staff grade,
  * whose facts are zero.
  */
@@ -391,7 +391,7 @@ describe("weeklyDigestGrade", () => {
 });
 
 /**
- * **The boat worth a deal** (fifth loop, item 29): the Monday email names
+ * **The boat worth a deal**: the Monday email names
  * this week's emptiest departure no deal has gone out for.
  */
 describe("weakestDeparture", () => {
@@ -426,7 +426,7 @@ describe("weakestDeparture", () => {
 });
 
 /**
- * **Last week's emergency reads of a medical alert** (issue #2990): the
+ * **Last week's emergency reads of a medical alert**: the
  * owner's email lists each one, and a week with none says nothing.
  */
 describe("the emergency reads section", () => {

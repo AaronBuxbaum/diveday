@@ -10,7 +10,7 @@ import {
 } from "./whatsapp-accounts";
 
 /**
- * The WhatsApp Connect race (issues #1769 and #1767, H-20260916-may-dive-chain-share), on two real connections.
+ * The WhatsApp Connect race (H-20260916-may-dive-chain-share), on two real connections.
  *
  * PGlite is single-connection, so `whatsapp-accounts.test.ts` can show the
  * outcome but not that the *advisory locks* produced it. Here the first

@@ -13,8 +13,8 @@ const HOUR = 60 * 60 * 1000;
 const ctx = fileScopedShopContext();
 
 /**
- * **An abandoned after-dive count on a boat still out reads loud** (issue
- * #2925), through the db half: `listRollCallGaps` must carry the newest
+ * **An abandoned after-dive count on a boat still out reads loud**, through the db half:
+ * `listRollCallGaps` must carry the newest
  * mark's time onto the gap, or every open count at sea would read loud.
  */
 describe("an open after-dive count at sea (issue #2925)", () => {
@@ -56,7 +56,7 @@ describe("an open after-dive count at sea (issue #2925)", () => {
         })),
       )
       .returning();
-    // Both seen at the desk: checked in is the arrival trail (issue #2702).
+    // Both seen at the desk: checked in is the arrival trail.
     for (const seat of seats) await markArrived(db, seat.id);
     const mark = (bookingId: string, checkpoint: string, occurredAt: Date) => ({
       shopId: shop.id,

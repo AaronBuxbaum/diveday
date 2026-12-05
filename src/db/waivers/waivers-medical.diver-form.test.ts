@@ -59,7 +59,7 @@ afterEach(() => {
 
 /**
  * **The signed doctor's form a referred diver sends from the doctor's page**
- * (issue #2797, ADR 20261024-diver-sent-doctors-form). One file per release,
+ * (ADR 20261024-diver-sent-doctors-form). One file per release,
  * only while it waits on a physician, read back by shop, and gone from the
  * column once a physician's answer is recorded: used as the evaluation, or
  * deleted.

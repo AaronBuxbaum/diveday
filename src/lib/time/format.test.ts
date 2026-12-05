@@ -239,8 +239,8 @@ describe("formatDateTimeTz", () => {
    *
    * The public booking page's forecast note built its own timestamp with a bare
    * `toLocaleString`, whose default field set carries seconds — so a diver
-   * deciding what to pack read "Updated 8/22/2026, 10:33:06 AM EDT" (issue
-   * #799). The value is the same instant either way; the claim it makes is not.
+   * deciding what to pack read "Updated 8/22/2026, 10:33:06 AM EDT". The value is the same instant
+   * either way; the claim it makes is not.
    *
    * Asserted as "no third `:` group" rather than against a fixed string,
    * because the failure is a *field* creeping back in and that is what a locale

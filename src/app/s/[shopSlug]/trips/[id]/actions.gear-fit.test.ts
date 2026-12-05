@@ -20,7 +20,7 @@ import { fileScopedShopContext } from "@/test/db";
  * `bookSpot` persists each party member's priced gear as their rental fit the
  * moment the seat exists (ADR 20260801-checkout-upsells-rental-gear). Another
  * name on an existing diver's email is another diver on a shared inbox
- * (H-20260724-one-person-per-email, Aaron 2026-11-06), on a record of their
+ * (H-20260724-one-person-per-email), on a record of their
  * own, so a rented wetsuit ticked there never clears the matched diver's
  * `dives_dry` and, with it, the drysuit weight check on every later trip
  * (`security-reviewer`, layer 2 of the H-20260916-rental-fit-describe-shop work).
@@ -195,8 +195,8 @@ describe("gear ticked at checkout", () => {
 });
 
 /**
- * **What the card is charged for gear, read off the checkout itself** (issue
- * #2795). Stripe is faked at its HTTP edge: a test key, and a `fetch` that
+ * **What the card is charged for gear, read off the checkout itself**. Stripe is faked at its HTTP
+ * edge: a test key, and a `fetch` that
  * records each Checkout Session request and answers it as Stripe would. The
  * per-seat `gear_cents` snapshot is the checkout total's gear half.
  */

@@ -279,7 +279,7 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The mark does not take the sighting back** (issue #1558). A staffer stood
+   * **The mark does not take the sighting back**. A staffer stood
    * in front of this diver at 06:40 and tapped them in; that they then missed
    * the boat is a different statement, and writing a `cleared` row here would
    * erase the first one. Two readers spend the standing `arrived` row precisely
@@ -424,7 +424,7 @@ describe("markBookingNoShow", () => {
 
   /**
    * **The crew recorded this diver missing after a dive, and the desk may not
-   * call that an absence** (issue #1704).
+   * call that an absence**.
    *
    * `not_boarded` at an after-dive checkpoint is not "never came": it is "did
    * not come back from the dive", and it is the one row on the manifest that
@@ -454,7 +454,6 @@ describe("markBookingNoShow", () => {
     // Its **own** code, not the boarded one. The desk's next act differs — a
     // diver counted aboard is fine and this one is who the day is looking for —
     // so the counter says a different sentence for each
-    // (dive-domain-expert review, issue #1704).
     expect(
       await markBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
     ).toEqual({ ok: false, reason: "already_missing_after_dive" });
@@ -615,7 +614,7 @@ describe("undoBookingNoShow", () => {
    * checked in before releasing the seat. Restoring every one of them to
    * `booked` put a diver standing at the counter back on the "still to come"
    * list and asked the staffer to check them in a second time with the diver in
-   * front of them (`dive-domain-expert`, 2026-09-11). The arrival trail is the
+   * front of them. The arrival trail is the
    * only record of which it was, because the mark deliberately leaves it alone.
    */
   it("puts a diver the desk had already seen back as checked in", async () => {
@@ -830,7 +829,7 @@ describe("undoBookingNoShow", () => {
       await undoBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
     ).toMatchObject({ ok: true, state: "conflict", conflict: "trip_cancelled" });
     expect(await statusOf(db, bookingId)).toBe("no_show");
-    // No undo, and one line saying why not (issue #4474 review): the desk saw
+    // No undo, and one line saying why not: the desk saw
     // the diver, and the trail keeps that the called-off boat could not take
     // them. Reinstating the departure is still the recovery.
     const written = await db
@@ -1007,8 +1006,8 @@ describe("noShowSalvage", () => {
   });
 
   /**
-   * The walk asks `SALVAGE_STEP` days at a time (code review 2026-10-13b, item
-   * 36) and must still offer exactly what the one-at-a-time walk did: the
+   * The walk asks `SALVAGE_STEP` days at a time and must still offer exactly what the one-at-a-time
+   * walk did: the
    * first open day, then the next open one past a run of refusals that spans
    * the first step, in rank order. A full day never reaches the walk (the
    * board reads `hasSpace`), so the refusals here are a held seat and two
@@ -1070,8 +1069,8 @@ describe("noShowSalvage", () => {
   });
 
   /**
-   * The desk asks once for every diver who missed (code review 2026-10-13,
-   * item 13). The board is shared; the days offered are still each diver's
+   * The desk asks once for every diver who missed. The board is shared; the days offered are still
+   * each diver's
    * own, so a day one of them already holds a seat on is offered to the other.
    */
   it("answers every diver who missed at once, each with the days they could book", async () => {

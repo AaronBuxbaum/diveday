@@ -9,10 +9,10 @@ import {
 } from "./certification-levels";
 
 /**
- * **This module's job is to import nothing** (issue #1354). A single import
+ * **This module's job is to import nothing**. A single import
  * would pull `readiness.ts`, and the waiver and medical copy behind it, into
  * the first load of the public diver pages. It is a test because the edge has
- * been cut before and grew back (issue #718, a `node:crypto` chain), and the
+ * been cut before and grew back (a `node:crypto` chain), and the
  * failure is bytes on a page rather than a broken feature.
  */
 describe("the certification ladder leaf", () => {
@@ -46,7 +46,7 @@ describe("the certification ladder leaf", () => {
   });
 
   it("stops at rescue, and never offers a working rating", () => {
-    // The domain rule the list exists for (issue #630): a shop may demand a
+    // The domain rule the list exists for: a shop may demand a
     // recreational rung of a paying diver, never a professional one.
     expect([...REQUIRABLE_CERTIFICATION_LEVELS]).toEqual([
       "open_water",

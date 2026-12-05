@@ -72,7 +72,7 @@ describe("the filter form's layout", () => {
 });
 
 /**
- * **One row, one toggle** (visual review 2026-10-24, B18/B35): the filters
+ * **One row, one toggle**: the filters
  * sit beside the chips and the month rail, and "More filters" opens the
  * panel under that row. The toggle names its panel and says whether it is
  * open, as the old `<details>` did by itself.

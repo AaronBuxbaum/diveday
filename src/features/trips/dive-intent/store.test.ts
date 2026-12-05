@@ -23,7 +23,7 @@ async function makeDiver(db: AppDb, shopId: string) {
  * Two seeded departures that carry no answers of their own.
  *
  * The exclusion is the whole point: the demo seeds intents onto today's reef
- * boat so the aggregate line has a visual baseline (issue #1413), and a fixture
+ * boat so the aggregate line has a visual baseline, and a fixture
  * that took the first two rows would sometimes take that one — making "a silent
  * departure is left out of the map" fail on seed colour rather than on the
  * behaviour it names.

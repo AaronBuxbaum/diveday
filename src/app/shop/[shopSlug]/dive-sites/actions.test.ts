@@ -14,7 +14,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * The library's "Add to my sites" on a catalog template. It was an inline
- * closure in `page.tsx` that no test could import (2026-10-11 review, item 34).
+ * closure in `page.tsx` that no test could import.
  */
 
 vi.mock("next/navigation", () => ({

@@ -159,7 +159,7 @@ describe("paletteAnswerFacts", () => {
       },
     ]);
     // The snorkeler is checked in: a held seat plus the trail's arrival, since
-    // checked in is no longer a seat status (issue #2702).
+    // checked in is no longer a seat status.
     const [snorkelerSeat] = await db
       .select({ id: bookings.id })
       .from(bookings)

@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { setWelcomeConsent, welcomeCueInputsByBooking } from "./welcome-cues";
 
 /**
- * The welcome word's own facts (issue #1182, delight report D22). Two things
+ * The welcome word's own facts. Two things
  * are worth pinning here rather than at the surface: this is the *only* writer
  * of the consent stamp anywhere in the app, and the stamp is permission for one
  * day rather than a standing preference.

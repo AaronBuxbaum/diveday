@@ -114,7 +114,7 @@ describe("the checklist's summary line", () => {
 });
 
 /**
- * **Open until it is done, at the dock** (UX audit 2026-10-07, item 17): "0 of
+ * **Open until it is done, at the dock**: "0 of
  * 5 checked" sat collapsed above the roll call of a boat about to leave.
  */
 describe("the boat check's disclosure", () => {
@@ -168,7 +168,7 @@ describe("the boat check's disclosure", () => {
 });
 
 /**
- * **A check's own label is critical text** (UX review 2026-10-11, item 29):
+ * **A check's own label is critical text**:
  * "Emergency oxygen kit aboard" is a control's label read at the dock, so it
  * sits at the 16px floor. "Checked by the recorder · 7:12 AM" is the caption
  * under it: smaller, but at full ink and never below 14px (dive-domain review
@@ -190,7 +190,7 @@ describe("the pre-departure check's label", () => {
 });
 
 /**
- * **Checking is one tap; clearing is two** (#2481). A brushed button in a
+ * **Checking is one tap; clearing is two**. A brushed button in a
  * pocket or a wet hand on a moving deck must not clear "Emergency oxygen kit
  * aboard" unnoticed, so the first tap on a checked item only asks.
  */
@@ -365,7 +365,7 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
   });
 
   it("offers Note a problem once for the list, with an item picker, only where a snag can be written", () => {
-    // B07 (visual review 2026-10-24): one action at the list's foot rather
+    // B07: one action at the list's foot rather
     // than one under every line; the picker names the line the note is on.
     const { rerender } = render(
       <PreDepartureCheckList

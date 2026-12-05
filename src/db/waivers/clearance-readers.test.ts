@@ -22,7 +22,7 @@ import { attachDiverMedicalForm, contactOnFile, hasUnansweredMedicalHold } from 
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**
- * **Every reader of a clearance stamp reads the same answer** (Aaron, 2026-11-06): a recorded
+ * **Every reader of a clearance stamp reads the same answer**: a recorded
  * clearance, with the staffer and the date on it, lifts the referral everywhere boarding is
  * decided and everywhere it is shown. No recorded clearance, no boarding.
  */

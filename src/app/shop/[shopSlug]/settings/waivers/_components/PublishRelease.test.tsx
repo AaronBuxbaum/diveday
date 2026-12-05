@@ -88,7 +88,7 @@ describe("while signatures stand", () => {
     renderPublish(true);
     const material = screen.getByRole("radio", { name: /A material change/ });
     // The count is on the thing being chosen, not in a message that appears
-    // once the choice has already been made (issue #720).
+    // once the choice has already been made.
     expect(material).toHaveAccessibleName(/27 standing signatures/);
     expect(material).toHaveAccessibleName(/4 divers board within 7 days/);
   });

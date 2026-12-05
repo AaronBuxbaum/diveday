@@ -9,8 +9,8 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { editTrip } from "./trips-record";
 
 /**
- * **Every save that marks decompression diving corrects the fly-safe figure**
- * (issue #2927, domain review): the correction lives in `editTrip`, after
+ * **Every save that marks decompression diving corrects the fly-safe figure**:
+ * the correction lives in `editTrip`, after
  * the commit, so no door that sets the flag skips it, and a send that throws
  * never turns a saved departure into a failed save.
  */

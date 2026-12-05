@@ -670,7 +670,7 @@ describe("the other cards a match's page lists", () => {
 });
 
 /**
- * **A diver's nitrox and specialty cards on the same row** (issue #2592): each
+ * **A diver's nitrox and specialty cards on the same row**: each
  * wears its own kind's words, posts the table it is in, and keeps its own
  * Undo, so two cards at one agency can never be taken for one another.
  */

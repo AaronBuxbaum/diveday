@@ -13,8 +13,8 @@ import {
 } from "./incident-export";
 
 /**
- * **Seats changed after the boat was due out, and the reports the shop holds**
- * (safety sheet 2026-10-15, items 5 and 7). Both join the document and its
+ * **Seats changed after the boat was due out, and the reports the shop holds**.
+ * Both join the document and its
  * integrity code, and a log printed before they did still checks: the code
  * carries its recipe's version.
  */
@@ -165,7 +165,7 @@ describe("roster changes and incident reports on the departure log", () => {
 
   it("lists a seat taken off after departure roll call began, though before the start", () => {
     // Start 13:00; boarded at the departure roll call 12:45; taken off 12:52.
-    // A boat that leaves early has left (domain reviews 2026-10-16): without
+    // A boat that leaves early has left: without
     // this line the log shows a boarding and no seat (auditor item 4).
     const early = { ...removal, occurredAt: new Date("2026-08-04T12:52:00.000Z") };
     const doc = buildIncidentExport(baseInput({ rosterChanges: [early] }));
@@ -258,7 +258,6 @@ describe("roster changes and incident reports on the departure log", () => {
       recordedByName: "Ben Cho",
     });
     // A crew member put on or taken off the boat changes the head count too
-    // (domain review 2026-10-16).
     expect(line("crew_assigned", { actor: "Rae Owner", crew: "Ana Ruiz" })).toMatchObject({
       action: "crew_added",
       subjectName: "Ana Ruiz",

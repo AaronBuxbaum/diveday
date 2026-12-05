@@ -157,7 +157,7 @@ describe("what earns a row", () => {
 
   /**
    * A current release that *ended* a physician referral rather than answering
-   * it (issue #1282). Nothing is blocked — the signature is real and today's —
+   * it. Nothing is blocked — the signature is real and today's —
    * so this is a warning, and there is no act because the fix is a
    * conversation and then a recorded clearance, not another link.
    */
@@ -330,12 +330,12 @@ describe("the late-arrival buffer", () => {
 });
 
 /**
- * **"Collect" is the one fix that can have nowhere to go** (issue #1926).
+ * **"Collect" is the one fix that can have nowhere to go**.
  *
  * With an order raised the act opens that order, and `orders/[id]` gates on
  * nothing beyond being staff. With none, the act is `#the-story`, whose only
  * act is the "New invoice" link — which `canRaiseInvoiceFor` removes for a
- * reader without `canPersonManageOrders` (#1920) or at a shop whose payments
+ * reader without `canPersonManageOrders` or at a shop whose payments
  * are not connected. So on the record the act could scroll a staffer to a
  * section offering them nothing, and call that a fix.
  *
@@ -399,7 +399,7 @@ describe("the Collect act, and whether it has anywhere to go", () => {
    * `#the-story` by *navigating* to the record — `fixHref` resolves the
    * fragment against `recordPath` — and arriving at the record is somewhere to
    * go whatever the reader may do once there. The diver sheet over the day is
-   * the live case, and it deliberately never looks the reader up (#1920).
+   * the live case, and it deliberately never looks the reader up.
    */
   it("assumes somewhere to go when nobody says otherwise", () => {
     const rows = buildDiverStatus(owesUninvoiced(), null, { now: NOW });
@@ -540,8 +540,8 @@ describe('which card "Verify it" is about', () => {
 });
 
 /**
- * **One gap, said once** (Aaron, 2026-10-05: "No emergency contact on file"
- * sat above a Contact details row reading "No emergency contact"). A row
+ * **One gap, said once** (2026-10-05: "No emergency contact on file" sat above a Contact details
+ * row reading "No emergency contact"). A row
  * whose fix is in a file row's door belongs to that row; the ledger keeps
  * money and a fix that leaves the page.
  */

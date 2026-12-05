@@ -150,8 +150,8 @@ describe("where the demo opens", () => {
 });
 
 /**
- * The terms stand under the first pair on a page and nowhere else (visual
- * review 2026-10-24, B09): seven pairs on four pages had carried them.
+ * The terms stand under the first pair on a page and nowhere else: seven pairs on four pages had
+ * carried them.
  */
 describe("the footnotes under a pair", () => {
   const DEMO_NOTE = "The demo opens a working sample shop in one click. No sign-up and no card.";
@@ -179,7 +179,7 @@ describe("the footnotes under a pair", () => {
   });
 });
 
-/** One close for every marketing page (B15), saying who reads a request once (#2097). */
+/** One close for every marketing page (B15), saying who reads a request once. */
 describe("the closing band", () => {
   it("is a start-aligned heading, the support line and the pair, and no footnotes", () => {
     const { container } = render(

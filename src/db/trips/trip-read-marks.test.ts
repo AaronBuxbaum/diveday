@@ -21,7 +21,7 @@ import { liveTrip } from "./trips-live";
 
 /**
  * One desk line of the kind the strip says, written the way its writer
- * writes it (issue #2701): an arrival is the check-in's trail line and a seat
+ * writes it: an arrival is the check-in's trail line and a seat
  * taken is seating's, both flagged for the desk; every other kind is a
  * desk-only line.
  */
@@ -56,7 +56,7 @@ async function recordLine(
 }
 
 /**
- * The catch-up strip's reader, against a real database (issues #1202, #1187).
+ * The catch-up strip's reader, against a real database.
  *
  * The fixture takes the seeded owner as the *reader* and the seeded lead
  * instructor as the *desk* — two different people, because the one thing this
@@ -400,7 +400,7 @@ describe("listCatchUpSince", () => {
     expect(erased.ok).toBe(true);
 
     // A desk-only line is a handoff, not history: the erasure deletes it
-    // rather than leaving a `[redacted]` line on the trail (issue #2701).
+    // rather than leaving a `[redacted]` line on the trail.
     const after = await listCatchUpSince(db, shop.id, trip.id, reader.id);
     expect(after.events).toEqual([]);
     const left = await db
@@ -412,7 +412,7 @@ describe("listCatchUpSince", () => {
 });
 
 /**
- * **The strip is exactly the desk lines after the mark** (issue #2701): the
+ * **The strip is exactly the desk lines after the mark**: the
  * trail and the desk now share one table, so a trail line the desk does not
  * flag, a line before the mark, and a line on another departure must all stay
  * off it, and every desk line after it must be on it.
@@ -553,8 +553,8 @@ describe("listCatchUpSince, over the shared trail", () => {
 });
 
 /**
- * **The strip says a roster line only while the roster still says it** (UX
- * review 2026-10-13, item 3): the demo's manifest opened on "Priya Sharma and
+ * **The strip says a roster line only while the roster still says it**: the demo's manifest opened
+ * on "Priya Sharma and
  * Tom Okafor have checked in." directly above "0 of 11 people aboard" and
  * Priya's row reading Blocked, because the lines were read from the event log
  * alone.
@@ -564,7 +564,7 @@ describe("listCatchUpSince, against the roster it sits above", () => {
     const fixture = await catchUpFixture();
     const { db, shop, reader, desk, trip, seat } = fixture;
     await markTripCaughtUp(db, { shopId: shop.id, tripId: trip.id, personId: reader.id });
-    // Checked in is the arrival trail, not a seat status (issue #2702).
+    // Checked in is the arrival trail, not a seat status.
     if (checkedIn) await markArrived(db, seat.id, { recordedByPersonId: desk.id });
     await recordLine(db, {
       shopId: shop.id,

@@ -54,8 +54,8 @@ async function diverPerson(db: Awaited<ReturnType<typeof context>>["db"], shopId
 }
 
 /**
- * **A crew member writes their own rows and nobody else's** (issue #1235, ADR
- * 20260902-crew-requests-and-blackouts, decision 4).
+ * **A crew member writes their own rows and nobody else's** (ADR
+ * 20260902-crew-requests-and-blackouts).
  *
  * This is the property the whole slice rests on: the staffing week gained a
  * second author, and every one of these refusals is what stops that author
@@ -177,8 +177,7 @@ describe("crew availability blocks", () => {
   });
 
   /**
-   * **Why somebody is away is theirs** (issue #2673, decided by Aaron
-   * 2026-10-17): the person themself and owners and managers read the note;
+   * **Why somebody is away is theirs**: the person themself and owners and managers read the note;
    * every other reader is sent the dates alone, and a dates-only read sends
    * no note to anyone.
    */
@@ -375,7 +374,7 @@ describe("crew assignment requests", () => {
 
   /**
    * Issue #2173. The hint states the supervision claim, so it reads the
-   * requester's recorded ratings the way Today does (#1853): an instructor
+   * requester's recorded ratings the way Today does: an instructor
    * whose every instructor rating renewed before the departure is not hinted
    * as closing an instructor gap, while one with a current card still is.
    */
@@ -670,7 +669,7 @@ describe("tripRatioGapNeedsInstructor", () => {
   /**
    * The entry-level cap past its per-instructor ceiling (12, whatever the
    * assistants): a divemaster buys no seat there either, so the approval says
-   * so exactly as it does on an intro session (dive-domain review of #1677).
+   * so exactly as it does on an intro session.
    */
   it("says an entry-level session past 12 per instructor is still over, with a divemaster aboard", async () => {
     const { db, shop, trip } = await overRatioSession("Open Water Diver", 8, "ow-ceiling", 5);

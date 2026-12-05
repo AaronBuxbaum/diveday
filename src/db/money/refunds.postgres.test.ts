@@ -288,8 +288,7 @@ describePostgres("refundOrder under real concurrency", () => {
 });
 
 /**
- * The **booking**-level refund lock, under the same genuine contention (issue
- * #950).
+ * The **booking**-level refund lock, under the same genuine contention.
  *
  * `refundBookingOnCancellation` and `refundBookingOnShopCancellation` used to
  * read a seat's retained balance with a plain `getBookingPayment`, mint an

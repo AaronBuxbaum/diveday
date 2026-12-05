@@ -144,7 +144,7 @@ describe("outstandingCourseForms — which forms an enrollment still owes", () =
 });
 
 /**
- * **A form for the youngest students only** (issue #2265, Aaron 2026-10-13):
+ * **A form for the youngest students only**:
  * PADI's Youth Diving acknowledgment (10615) is asked of a student aged 11
  * or younger on the session's first day, in the shop's zone, and of nobody
  * older. A child whose birthday the shop does not know is asked.

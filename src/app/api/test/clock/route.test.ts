@@ -99,8 +99,8 @@ describe("/api/test/clock — moving the frozen clock", () => {
 });
 
 /**
- * **A clock moved past the boat at sea brings her home** (visual triage of
- * PR #2918, item 1a). The one-day simulation steps the clock through the
+ * **A clock moved past the boat at sea brings her home** (item 1a). The one-day simulation steps
+ * the clock through the
  * afternoon; the seed's boat at sea, due back at 10:00 with dive 2's count
  * open, would otherwise read "back with dive 2 uncounted" from then on.
  */

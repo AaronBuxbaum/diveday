@@ -232,8 +232,7 @@ describe("refreshCanonicalDemoSchedule", () => {
    * and `seedDemoSchedule` looks the instructors up by name and threw
    * ("seed: relief instructor missing from stable staff"). The reset rolled
    * back with it, so the only symptom was this pass answering 503 every night
-   * while the board quietly aged (production, 2026-08-14, after DOM-M7 added
-   * the shop's second instructor).
+   * while the board quietly aged (production, after DOM-M7 added the shop's second instructor).
    */
   it("restores a cast member the shop was seeded before, instead of failing the pass", async () => {
     const { db, shop } = historyCtx;
@@ -516,7 +515,7 @@ describe("refreshCanonicalDemoSchedule", () => {
 
   /**
    * **The boat at sea's open count closes once she is past her return**
-   * (dive-domain review of the demo reseed, item 3). The seed leaves dive 2's
+   * (dive-domain review of the demo reseed). The seed leaves dive 2's
    * count at nine of eleven with a pair and a guide down, as of the instant it
    * ran; left like that past `endsAt` it reads as two divers and a guide lost
    * hours ago with nobody marked missing.

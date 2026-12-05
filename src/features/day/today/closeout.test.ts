@@ -36,7 +36,7 @@ function trip(overrides: Partial<CloseoutTripInput> & { tripId: string }): Close
     endsAt: new Date("2026-08-04T15:30:00Z"),
     booked,
     // Everybody who booked turned up, which is the ordinary day. A case about
-    // a no-show says so by setting `sailed` lower (issue #1689).
+    // a no-show says so by setting `sailed` lower.
     sailed: booked,
     capacity: 12,
     plannedDives: 2,
@@ -409,7 +409,7 @@ describe("assembleEveningClose", () => {
     expect(evening.stations.map((station) => [station.tripId, station.settled])).toEqual([
       ["t1", true],
     ]);
-    // **Souls, not seats** (issue #1346): ten divers and the two crew who took
+    // **Souls, not seats**: ten divers and the two crew who took
     // them out. The crew were in neither number until 2026-09-05, on the one
     // sentence in the product about who came home.
     expect([evening.divers, evening.crew]).toEqual([10, 2]);
@@ -420,7 +420,7 @@ describe("assembleEveningClose", () => {
 
   /**
    * **A diver who never turned up did not go out, so nothing brings them
-   * home** (issue #1689).
+   * home**.
    *
    * Ten seats sold, one marked `no_show` at the desk, and the nine who sailed
    * all counted back. The sentence read "10 divers and 2 crew out, 12 back",
@@ -484,7 +484,7 @@ describe("assembleEveningClose", () => {
     // `implied` is the carried-forward dock result: they never left, so they
     // are accounted for on land rather than missing from the water — and a
     // body that never left is not a soul the vessel sailed with, so neither
-    // number carries them (issue #1689). The moment is withheld on the
+    // number carries them. The moment is withheld on the
     // verdict, not on the arithmetic, which is what the next case is about.
     const ashore: CrewRollCallSubject[] = [
       { rollCall: { state: "not_boarded", implied: true } },
@@ -499,8 +499,7 @@ describe("assembleEveningClose", () => {
   });
 
   /**
-   * **A divemaster the crew marked ashore is not a soul the boat left with**
-   * (issue #1689, review finding 2).
+   * **A divemaster the crew marked ashore is not a soul the boat left with**.
    *
    * The dock reality is a last-minute crew change: swap a DM at 07:00, the
    * crew mark the original ashore, and `changeTripCrew` refuses to unassign
@@ -796,8 +795,8 @@ describe("dayTakings", () => {
 });
 
 /**
- * **Tomorrow from tonight speaks once today's boats are due back** (fifth-loop
- * ideas, item 2; dive-domain review FIX 3): past the day's last scheduled
+ * **Tomorrow from tonight speaks once today's boats are due back** (dive-domain review FIX 3): past
+ * the day's last scheduled
  * return, or on a day with no boats at all. The takings keep the stricter
  * rule, every boat settled.
  */

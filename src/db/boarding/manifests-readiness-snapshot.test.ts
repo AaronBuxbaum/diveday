@@ -18,8 +18,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A roll-call event keeps what readiness said when it was written** (issue
- * #2414), so a finished departure's record can say who was counted aboard while
+ * **A roll-call event keeps what readiness said when it was written**, so a finished departure's
+ * record can say who was counted aboard while
  * blocked after the card is later cleared. A record, never a gate: the
  * departure still refuses a blocked boarding exactly as before.
  */
@@ -178,8 +178,8 @@ describe("a roll-call event keeps what readiness said", () => {
 });
 
 /**
- * **The blockers are about a person, so an erasure takes them** (issue #2414
- * review). A `blocked` snapshot lists the codes that stopped one diver, which
+ * **The blockers are about a person, so an erasure takes them**. A `blocked` snapshot lists the
+ * codes that stopped one diver, which
  * can be a physician's review or a missing card: the row stays as the boarding
  * fact, the list does not.
  */

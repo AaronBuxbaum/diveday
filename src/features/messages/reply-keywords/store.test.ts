@@ -459,7 +459,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
   });
 
   /**
-   * **The written record every other cancel path sends** (issue #2294). The
+   * **The written record every other cancel path sends**. The
    * reply line says the seat is gone; the `booking_cancelled` email is what
    * the diver still has tomorrow, with the money line in it. It goes to the
    * address on the record whichever channel the code came in on, because a
@@ -578,7 +578,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
   });
 
   /**
-   * **The lead is told before they confirm** (issue #2604): the text prompt says
+   * **The lead is told before they confirm**: the text prompt says
    * how many party seats go with them, counted by the rule the settle applies,
    * and the lead's own cancellation email says how many went and how many stayed.
    */

@@ -184,7 +184,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
       const row = document.getElementById("offline-roll-call-diver-priya") as HTMLElement;
       expect(row.querySelector("[data-mark-state]")?.getAttribute("data-mark-state")).toBe(drawn);
-      // Aboard over a block is never the calm green (review of #1840): it
+      // Aboard over a block is never the calm green: it
       // takes the awaiting slate, and the block is the status line's danger
       // ink (visual review polish, B01); left ashore keeps its own recorded
       // tone.
@@ -507,8 +507,8 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   }
 
   /**
-   * **A released seat reads as one on the only copy at the rail** (#1209,
-   * `dive-domain-expert` review 20260911). The dock copy carried one booking
+   * **A released seat reads as one on the only copy at the rail** (`dive-domain-expert` review
+   * 20260911). The dock copy carried one booking
    * signal — the counter's arrival — so a diver the desk wrote off at 07:20
    * looked exactly like one still walking down the pier to a crew with no
    * signal. The qualifier is the point: this copy cannot know the desk has
@@ -532,7 +532,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   /**
-   * **The diver's own "running late" on the dock copy** (#2319): the one
+   * **The diver's own "running late" on the dock copy**: the one
    * phone at the rail with no signal is where a missing name most needs it.
    * Quiet text, gone once this device boards them, and never at a checkpoint
    * after a dive.
@@ -619,7 +619,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
  * Decision 4 of ADR 20260827-the-departure-is-two-working-surfaces: an alarm is
  * earned by a recorded fact. The live page keeps "Mark not back aboard" neutral
  * until somebody records it, so the saved copy does too, or the same control
- * changes colour between the dock and the open water (issue #2107).
+ * changes colour between the dock and the open water.
  */
 describe("OfflineManifestView — after a dive, red only once someone is recorded not back", () => {
   it("draws every unrecorded after-dive exception control, diver and crew, without danger ink", async () => {
@@ -862,7 +862,7 @@ describe("the row grammar the live manifest already reads", () => {
   });
 
   it("draws the unrecorded exception as the live page does, in its panel", async () => {
-    // Demoted by where it is — behind the person's panel (#1840) — not by
+    // Demoted by where it is — behind the person's panel — not by
     // losing its box: inside the panel it is the plain bordered control the
     // live `RollCallExceptionControl` draws, a full dock-sized target in
     // foreground ink.

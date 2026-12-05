@@ -211,7 +211,7 @@ describe("countInWaterCrew", () => {
 /**
  * Issue #1853. An expired rating counted toward the supervision ratio, so the
  * staffing line could say a course was supervised when the only instructor on
- * it was out of teaching status. The ruling (2026-09-16) reads the credential
+ * it was out of teaching status. The ruling reads the credential
  * where the ratio is computed; H-20260825-staff-credentials-renewal-clock keeps selling and seating on the roster's
  * claim, which is why the narrowing is something a caller passes rather than
  * something `inWaterCrewRole` looks up.
@@ -576,7 +576,7 @@ describe("standingRatingsBesideJob", () => {
   });
 });
 
-/** Who needs a tank on the packing list (issue #1851). */
+/** Who needs a tank on the packing list. */
 describe("divesOnTrip", () => {
   it.each([
     ["captain", ["divemaster", "instructor"], false],

@@ -758,10 +758,10 @@ describe("published dive-site catalog paging", () => {
  * A site posts its *whole* page — twenty-odd fields, the landmark list, the
  * field guide, the route — so the second save does not overwrite one field
  * between them: it reverts every section to whatever the row held when that tab
- * opened. It used to do that silently (issue #820).
+ * opened. It used to do that silently.
  */
 /**
- * **The shop's own note about running a site** (issue #1204).
+ * **The shop's own note about running a site**.
  *
  * Two rules, and the second is the one a careless save would break: the stamp
  * moves only when the words do, and the note never reaches a diver.
@@ -1105,8 +1105,7 @@ describe("what a dive site's public page reads", () => {
    * person who cannot check is the one reading this page. With the looser
    * predicate this reader counted a released seat (`bookings.status =
    * "no_show"`) as still held, so a stranger was told **Full** for a seat
-   * `createBooking` would have sold them (`security-reviewer` review,
-   * 2026-09-11).
+   * `createBooking` would have sold them.
    */
   it("counts a released seat as room, the way the trip page and the booking do", async () => {
     const { db, shop } = ctx;

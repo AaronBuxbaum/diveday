@@ -109,8 +109,8 @@ describe("rented add-ons on the prep list", () => {
   });
 
   /**
-   * **A hood and gloves are two pieces, each with its own size** (H-20261007-hood-glove-sizes,
-   * issue #1816). A warm-water diver takes gloves and no hood; a quarry
+   * **A hood and gloves are two pieces, each with its own size** (H-20261007-hood-glove-sizes). A
+   * warm-water diver takes gloves and no hood; a quarry
    * diver takes both, the hood in its thickness, and the packer reads the
    * shop's own words for each.
    */
@@ -375,7 +375,7 @@ describe("weighting a diver in a drysuit", () => {
 });
 
 /**
- * **A diver in their own drysuit is still in a drysuit** (H-20260916-rental-fit-describe-shop, issue #1752).
+ * **A diver in their own drysuit is still in a drysuit** (H-20260916-rental-fit-describe-shop).
  *
  * Most drysuit divers own the suit and rent the rest. The weight check used to
  * key on `rentsDrysuit` — whether the shop is handing one over — so exactly
@@ -1016,7 +1016,7 @@ describe("rentalFitLine", () => {
   });
 
   it("names a snorkeler's surface kit only, and nothing for a rider", () => {
-    // Regression (dive-domain review, PR #2224): the manifests listed a
+    // Regression: the manifests listed a
     // snorkeler's BCD and regulator, kit nobody hands someone staying on top.
     expect(rentalFitLine(fullFit, undefined, "snorkeler")).toEqual({
       state: "rents",
@@ -1227,12 +1227,12 @@ describe("divers with an incomplete fit", () => {
  * says.**
  *
  * `rents_drysuit` survives the shop unticking drysuit in its catalog, which is
- * correct (issue #1755): the diver stated it, nobody retracted it, and a
+ * correct: the diver stated it, nobody retracted it, and a
  * catalog edit is not the diver speaking. What changes because a rental suit
  * is going out — fins sized up over its vulcanised boot — stops with the
  * catalog entry. What changes because the diver is *in* a drysuit does not:
- * the weight check keys on `divesDry`, the diver's own answer (H-20260916-rental-fit-describe-shop, issue
- * #1810), and a catalog edit says nothing about what they wear.
+ * the weight check keys on `divesDry`, the diver's own answer
+ * (H-20260916-rental-fit-describe-shop), and a catalog edit says nothing about what they wear.
  *
  * The piece itself stays, marked. A silent filter at the read would be the same
  * failure the writer refuses, one layer down.
@@ -1327,7 +1327,7 @@ describe("a piece the shop stopped renting", () => {
     });
     // And the suit itself carries the contradiction rather than reading as an
     // ordinary piece to fetch. The rail is where a staffer acts on this line
-    // (issue #1804); the packing list already said so and the two disagreed.
+    //; the packing list already said so and the two disagreed.
     expect(items.find((item) => item.kind === "drysuit")).toEqual({
       kind: "drysuit",
       size: "ML",
@@ -1624,8 +1624,7 @@ describe("the same packing list grouped by diver", () => {
   });
 
   /**
-   * **One order, down the rack and down the roster** (issue #1805, found by a
-   * `dive-domain-expert` review).
+   * **One order, down the rack and down the roster** (found by a `dive-domain-expert` review).
    *
    * `rentedItems` pushes its pieces grouped by the flag that produces them,
    * and that grouping is not the packing order: the drysuit's push sits after
@@ -1809,7 +1808,7 @@ describe("participant types on the packing list (ADR 20261007-participant-types)
   });
 
   it("chases a mixed boat's fits by seat: scuba for divers, surface kit for snorkelers", () => {
-    // Regression (PR #2224 follow-up): the prep list skipped every snorkeler's
+    // Regression: the prep list skipped every snorkeler's
     // fit while the trip pulse counted a rider with none as a gap.
     const checklist = buildDivePrepChecklist({
       divers: [
@@ -1888,8 +1887,8 @@ describe("a held seat on the packing list (issue #2144)", () => {
 });
 
 /**
- * **A held seat's paid gear still goes on the rack** (dive-domain review of
- * issue #2144). The seat paid for a BCD and a wetsuit at checkout; its sizes
+ * **A held seat's paid gear still goes on the rack**. The seat paid for a BCD and a wetsuit at
+ * checkout; its sizes
  * wait for the desk, but the pieces do not: they are counted as "fit at
  * check-in" lines, so the boat is not loaded one set short.
  */

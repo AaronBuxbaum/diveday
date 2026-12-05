@@ -5,8 +5,7 @@ import { createDiver, listDiverSummaries, notBackCutoff } from "@/features/peopl
 import { unseededTestDb } from "@/test/db";
 
 /**
- * The roster's "Last dived" sort and its "Not back in 12 months" view
- * (fourth UX review, item 27).
+ * The roster's "Last dived" sort and its "Not back in 12 months" view.
  */
 
 const NOW = new Date("2031-10-14T12:00:00Z");

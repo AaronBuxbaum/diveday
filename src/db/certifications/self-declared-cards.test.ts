@@ -89,8 +89,7 @@ describe("recordSelfDeclaredCards", () => {
   });
 
   /**
-   * **The card fields, and the three ways they must not hurt anybody**
-   * (issue #630).
+   * **The card fields, and the three ways they must not hurt anybody**.
    *
    * They are evidence for a staffer to pre-check before the dive date, and
    * nothing else: the row stays `pending` and stamped, `decideTripAdmission`
@@ -162,8 +161,7 @@ describe("recordSelfDeclaredCards", () => {
 
     /**
      * **The number a diver types can never collide with a card the shop holds**,
-     * because it is not in the unique index and never was
-     * (`security-reviewer`, issue #630).
+     * because it is not in the unique index and never was.
      *
      * Writing it into `identifier` would have made this exact submission raise
      * 23505 inside the booking transaction — failing the sale, and answering
@@ -336,7 +334,7 @@ describe("recordSelfDeclaredCards", () => {
    * non-diving half of a couple. Until this answer existed their only honest
    * option was "Rather not say", which reads to staff exactly like a certified
    * regular who skipped the question — so the shop mailed them a certified
-   * two-tank charter (ADR 20260814-self-declared-cards, amendment 2026-08-15).
+   * two-tank charter (ADR 20260814-self-declared-cards).
    */
   describe("a joiner who says they hold no card", () => {
     async function stamp(
@@ -1028,7 +1026,7 @@ describe("the anti-displacement rule reaches every table", () => {
     // No level card is on file, which used to be the whole test — so an
     // anonymous poster could write a rung onto a diver this shop demonstrably
     // knows. Inert while the gate ignored claims; a refusal on somebody else's
-    // typing from the moment it believed them (security review, 2026-08-20).
+    // typing from the moment it believed them.
     expect(
       await recordSelfDeclaredCards(db, {
         shopId: shop.id,
@@ -1381,7 +1379,7 @@ describe("reviewCertification on a self-declared card", () => {
 describe("listCertificationSummaries", () => {
   /**
    * A nitrox card a staffer typed carries no self-declared stamp, so the stamp
-   * alone cannot say whether anybody checked it (#2428).
+   * alone cannot say whether anybody checked it.
    */
   it("says whether a nitrox card is verified, apart from whether it is a claim", async () => {
     const { db, shop, person } = await joiner();

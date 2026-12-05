@@ -18,8 +18,8 @@ import {
 } from "./trips";
 
 /**
- * **A hull in the yard sails nothing, whichever door puts it on the water**
- * (issue #3915). The builder's single add and the trip details save already
+ * **A hull in the yard sails nothing, whichever door puts it on the water**.
+ * The builder's single add and the trip details save already
  * refused it; a move, a copy and every week of a series now do too. The
  * window is shop-local calendar days, both ends inclusive: hull B is in the
  * yard 2030-12-10 to 12-12 here.
@@ -325,7 +325,7 @@ describe("createTripSeries on a hull in the yard", () => {
 });
 
 /**
- * **The nightly roll leaves a yard week off and says which** (issue #3948).
+ * **The nightly roll leaves a yard week off and says which**.
  * The roll is the one path that writes weeks with nobody watching, so the
  * week it leaves off is named in what it returns, and the nightly summary
  * counts it. No skip row is written: a skip closes a slot for good, and a
@@ -430,8 +430,8 @@ describe("rollSeriesForward on a hull booked into the yard later", () => {
 });
 
 /**
- * **Reinstating is a door onto the water too** (issue #4027, dock review of
- * #3994). A liveaboard called off for weather, then a storm-repair window set
+ * **Reinstating is a door onto the water too**. A liveaboard called off for weather, then a
+ * storm-repair window set
  * on its hull, must not come back onto the board in the yard.
  */
 describe("reinstateTrip onto a hull now in the yard", () => {
@@ -531,8 +531,8 @@ describe("reinstateTrip onto a hull now in the yard", () => {
 });
 
 /**
- * **A retired hull takes no new departure** (issue #4027, attacker review of
- * #3994). The builder reads its boats live, but a stale add panel or the
+ * **A retired hull takes no new departure** (attacker review of #3994). The builder reads its boats
+ * live, but a stale add panel or the
  * pattern's second departure can still post a deleted hull's id.
  */
 describe("a soft-deleted hull", () => {

@@ -36,7 +36,7 @@ async function signUp(slug: string) {
 }
 
 describe("createSignedUpShop", () => {
-  // Issue #2301 (Aaron, 2026-10-13): the pre-departure check asks about oxygen
+  // Issue #2301: the pre-departure check asks about oxygen
   // on every new shop's boats from the first departure.
   it("starts the pre-departure checklist with the oxygen line, in the shop's language", async () => {
     const { db, shop } = await signUp("o2-default");

@@ -15,7 +15,7 @@ import {
 } from "./seat-sold-alerts";
 
 /**
- * **Tell the desk when a seat sells** (loop 5, row 8): off until a shop turns
+ * **Tell the desk when a seat sells**: off until a shop turns
  * it on, one batch per pass, the count by departure and never the diver, and a
  * pass that could not send gives its seats back to the next one.
  */

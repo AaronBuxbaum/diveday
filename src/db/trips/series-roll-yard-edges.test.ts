@@ -10,7 +10,7 @@ import { createTripSeriesOrRefusal, isSeriesBoatOutOfService, rollSeriesForward 
 
 /**
  * **The nightly roll reads the yard window by the shop's calendar, both ends
- * inclusive, on every meeting day** (issue #3948). The roll is the one path
+ * inclusive, on every meeting day**. The roll is the one path
  * that puts departures on a hull with nobody watching, so its edges are pinned
  * here directly: the day the window opens, the day it closes, a weekend's
  * second meeting day, and a departure whose UTC date is another day than the
@@ -193,7 +193,7 @@ describe("rollSeriesForward at the edges of a yard window", () => {
 
 /**
  * **A departure holds its hull every day from a leg's start through its end**
- * (issue #3994, Aaron's decision of 2026-11-06: held is nights aboard). A
+ * (Aaron's decision of 2026-11-06: held is nights aboard). A
  * liveaboard that leaves on Friday is at sea on Saturday; a night leg that
  * comes back after midnight still has the hull on Sunday.
  */
@@ -240,8 +240,8 @@ describe("rollSeriesForward on the days a departure holds the hull", () => {
 });
 
 /**
- * **A hull the shop does not own is never clear** (issue #3994, attacker
- * review). `trips.boat_id` can point at any shop's boat, so a template that
+ * **A hull the shop does not own is never clear** (attacker review). `trips.boat_id` can point at
+ * any shop's boat, so a template that
  * carried one would read no window and roll on; the roll leaves it off.
  */
 describe("rollSeriesForward on a template holding another shop's hull", () => {

@@ -12,8 +12,8 @@ import {
 } from "./manifests";
 
 /**
- * **A seat the desk turned away is off the boat for every head count** (issue
- * #2907). The desk stood in front of this diver and refused them, so nobody at
+ * **A seat the desk turned away is off the boat for every head count**. The desk stood in front of
+ * this diver and refused them, so nobody at
  * the rail is waiting for them: a roll call that can never reach "0 awaiting"
  * is a count a captain learns to ignore. One predicate, `isTurnedAwayOffBoat`,
  * decides it for every count; a result anybody at the boat records wins over

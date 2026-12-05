@@ -15,7 +15,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { buildOfflineManifestCopies } from "./index";
 
 /**
- * The offline recovery drill (issue 4787), on a real PostgreSQL server.
+ * The offline recovery drill, on a real PostgreSQL server.
  *
  * A restore is simulated the way a point-in-time branch behaves: every table is put back to the
  * rows it held at the backup instant, in one step, while the "device" keeps what it captured after

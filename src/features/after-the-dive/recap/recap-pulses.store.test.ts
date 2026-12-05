@@ -14,7 +14,7 @@ import {
 } from "./recap-pulses.store";
 
 /**
- * **The private pulse** (D40, issue #1200) — the door beside the review that
+ * **The private pulse** — the door beside the review that
  * says a thing the shop can fix, to the shop and nobody else.
  *
  * What these cases hold, in the order the surface exercises them: one live

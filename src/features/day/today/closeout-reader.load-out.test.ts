@@ -10,7 +10,7 @@ import { getDayCloseout, readDayLoadOut } from "./closeout-reader";
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
-/** Tomorrow from tonight (fifth-loop ideas, item 2): the day's boats, as each Gear tab counts them. */
+/** Tomorrow from tonight: the day's boats, as each Gear tab counts them. */
 describe("readDayLoadOut (in-memory PGlite)", () => {
   it("adds each departure's own tank tiles, and says nothing for an empty day", async () => {
     const { db, shop } = ctx;

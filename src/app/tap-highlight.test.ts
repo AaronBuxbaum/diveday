@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * a hard-edged grey rectangle behind itself for the length of a tap. The app
  * turns that off, and for a long time turned it off for `button, a, summary`
  * and nothing else, which left every text input in the product wearing one
- * (issue #782, reported against the divers roster's search box).
+ * (reported against the divers roster's search box).
  *
  * Nothing else in the suite can catch it. The highlight exists only while a
  * pointer is down, and Playwright's project is `devices["Desktop Chrome"]`,

@@ -11,8 +11,8 @@ import { STAFF_MESSAGES } from "./staff-messages";
  *
  * Until 2026-09-11 it taught the opposite of what the tap does: "Picking one
  * gives this booking that diver's certifications and waiver." That stopped
- * being true the day the prompt's own tap started carrying `fromNameMatch`
- * (issue #1556). The flag makes the seat identity-unconfirmed, and such a
+ * being true the day the prompt's own tap started carrying `fromNameMatch`.
+ * The flag makes the seat identity-unconfirmed, and such a
  * booking reads none of the matched person's evidence and spends none of their
  * package (`src/db/bookings/bookings/`), and fails closed at the boarding gate
  * (`src/lib/boarding/readiness.ts`). The cards arrive only after a separate confirm.

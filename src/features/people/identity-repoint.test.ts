@@ -29,7 +29,7 @@ import { otherSameNamePeople, repointHeldBooking } from "./identity-repoint";
 const ctx = fileScopedShopContext();
 
 /**
- * **"It's another diver on file"** (issue #2129, Aaron 2026-10-13, option a):
+ * **"It's another diver on file"** (option a):
  * a seat held because the shop holds two divers with one name is re-pointed
  * to the other record and **stays held**. Identity and personal data, so the
  * failure paths lead.

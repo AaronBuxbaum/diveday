@@ -318,7 +318,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
 
 /**
  * **A seat changed after the boat was due out, and the reports the shop
- * holds** (safety sheet 2026-10-15, items 5 and 7), read from the records
+ * holds**, read from the records
  * every other surface writes.
  */
 describe("the departure log's roster changes and incident reports", () => {
@@ -372,7 +372,7 @@ describe("the departure log's roster changes and incident reports", () => {
   });
 
   /**
-   * **A log names the release that stood when the boat left** (issue #3002).
+   * **A log names the release that stood when the boat left**.
    * The diver signed before the departure, then re-signed after it, once the
    * shop had changed its release: the log printed later must still name the
    * first signature, against the terms that stood, and never the one dated
@@ -456,8 +456,8 @@ describe("the departure log's roster changes and incident reports", () => {
   });
 
   /**
-   * **A late boat reads each seat when that diver boarded** (domain review of
-   * #3002). The boat was due at the start and cast off 25 minutes late; the
+   * **A late boat reads each seat when that diver boarded**. The boat was due at the start and cast
+   * off 25 minutes late; the
    * diver signed at the dock ten minutes after the start and was marked aboard
    * at 25. The log must not show her boarding unsigned.
    */

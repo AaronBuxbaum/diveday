@@ -56,8 +56,8 @@ describe("What happened's records (issue #4683)", () => {
 });
 
 /**
- * **A dive recorded not made says so as its value** (issue #4810), with who
- * and when beneath, and **on which day** (issue #4681): on a page read the day
+ * **A dive recorded not made says so as its value**, with who
+ * and when beneath, and **on which day**: on a page read the day
  * after, "Sal, 9:30 AM" would pass for this morning.
  */
 describe("a dive recorded not made", () => {

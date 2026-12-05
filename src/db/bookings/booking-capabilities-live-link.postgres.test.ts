@@ -9,8 +9,8 @@ import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/pos
 import { issueBookingCapability, mintBookingCapabilities } from "./booking-capabilities";
 
 /**
- * **One live link per booking, purpose and audience, under real concurrency**
- * (issue #2711; security review of #2711, finding 9). Issuing locks the person
+ * **One live link per booking, purpose and audience, under real concurrency**.
+ * Issuing locks the person
  * and the booking, so issues that take the lock queue behind each other; a
  * writer that does not take it meets the partial unique index, and the issue
  * resolves through `ON CONFLICT DO NOTHING` and a re-read instead of aborting

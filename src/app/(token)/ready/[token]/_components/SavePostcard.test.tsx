@@ -11,8 +11,8 @@ vi.mock("@/lib/after-the-dive/postcard-image", async (importOriginal) => {
 const { drawPostcard } = await import("@/lib/after-the-dive/postcard-image");
 
 /**
- * **D33's promise, enforced rather than described** (issue #1193), and the
- * export it rides on (issue #1081).
+ * **D33's promise, enforced rather than described**, and the
+ * export it rides on.
  *
  * The row says the line "stays on your phone". The only thing that makes that
  * true is that there is no path off it, so the three assertions in the first

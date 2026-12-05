@@ -231,7 +231,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
     }
   });
 
-  // Review 2b (2026-10-12): a called-off departure holds nobody's day, so its
+  // Review 2b: a called-off departure holds nobody's day, so its
   // old crew list must not keep the standing crew off the date it overlaps.
   it("seats the crew over a cancelled departure in the same hours", async () => {
     const run = await runWithCrew();
@@ -390,7 +390,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
     expect((await getTripCrewAssignments(db, shop.id, free.id)).length).toBe(2);
   });
 
-  // Review 1a (2026-10-12): the standing crew is the run's own fact, not
+  // Review 1a: the standing crew is the run's own fact, not
   // whatever the furthest-out date happens to carry. A date the roll seated
   // short — somebody busy, a course instructor away — must not become the crew
   // of every date after it.

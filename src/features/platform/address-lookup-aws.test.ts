@@ -70,7 +70,7 @@ describe("Amazon Location address suggestions", () => {
    * which "completes partial queries with valid address completion" and answers
    * streets only — so a shop typing its own name got a working search box that
    * never found it, which is how the lookup was reported as broken while every
-   * request succeeded (2026-08-11). A shop recalls "Rainbow Reef Dive Center"
+   * request succeeded. A shop recalls "Rainbow Reef Dive Center"
    * instantly and its own postcode slowly, so the name is the query that
    * matters most.
    */
@@ -194,7 +194,7 @@ describe("Amazon Location address suggestions", () => {
   it("never confines results to one country", async () => {
     // The search shipped with `IncludeCountries` set from the shop's saved
     // country, so a shop whose address read Key Largo, US could not find
-    // Barefoot Dive Center in Cozumel at all (Aaron, 2026-10-03). The box is
+    // Barefoot Dive Center in Cozumel at all. The box is
     // most used to *change* an address, so the saved country is the one fact
     // it must not trust; the bias still ranks the shop's own region first.
     const client = clientReturning({ ResultItems: [] });

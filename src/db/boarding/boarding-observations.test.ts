@@ -22,7 +22,7 @@ import {
 const fileCtx = fileScopedShopContext();
 
 /**
- * **A diver seen at the dock** (issue #4474): the desk's sighting is recorded
+ * **A diver seen at the dock**: the desk's sighting is recorded
  * first, with no departure lock, and the seat comes back in a second step. These
  * pin the single-connection half (idempotency, what counts, what each later
  * edit turns the sighting into); contention is `boarding-observations.postgres.test.ts`.

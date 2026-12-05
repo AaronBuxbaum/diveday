@@ -8,10 +8,10 @@ import { cookieJar } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 /**
- * **A cross-site navigation never prints the words or writes the trail**
- * (security review of #2990, M1). The session cookie is SameSite=Lax, so it
+ * **A cross-site navigation never prints the words or writes the trail**.
+ * The session cookie is SameSite=Lax, so it
  * rides a top-level `window.open` from any site; this print state
- * (`?print=medical-alerts`, #2736) refuses that with
+ * (`?print=medical-alerts`) refuses that with
  * the same 404 as every other refusal, before it reads the session, the words
  * or writes a `medical_alert_printed` line.
  */
@@ -107,7 +107,7 @@ describe("the print with medical alerts, opened from another site", () => {
 });
 
 /**
- * **The trail matches what printed** (issue #3727). The words are read first,
+ * **The trail matches what printed**. The words are read first,
  * but a line is written only for a packet that will come out: a departure that
  * vanished mid-print is the 404, and one that changed under the readers
  * answers its "changed" sheet, which carries no words. Neither leaves a

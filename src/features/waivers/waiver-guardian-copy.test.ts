@@ -14,8 +14,7 @@ import { sendGuardianReleaseCopy } from "./waiver-guardian-copy";
 const fileCtx = fileScopedShopContext();
 
 /**
- * **The guardian's copy of a release they co-signed** (issue #1453, owner
- * decision 2026-09-10).
+ * **The guardian's copy of a release they co-signed**.
  *
  * What these pin is mostly what the message does *not* carry. A parent gets a
  * record of a liability release with a named minor and a named shop on it, and
@@ -220,7 +219,7 @@ describe("the guardian's copy of a signed release", () => {
 
   it("sends nothing when the family gave no address", async () => {
     const ctx = await context();
-    // The grandparent case the form used to refuse outright (issue #1453).
+    // The grandparent case the form used to refuse outright.
     const recordId = await signOnline(ctx, "");
     const email = fakeEmail();
 

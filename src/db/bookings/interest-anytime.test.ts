@@ -257,7 +257,7 @@ describe("self-serve unsubscribe token", () => {
       interestId: joined.interestId,
     });
     // `capabilities_shop_interest_fkey` binds the row to its interest's shop
-    // (security review of #2710, F1), so the drift cannot be written at all.
+    //, so the drift cannot be written at all.
     await expect(
       db.transaction(async (tx) => {
         await tx

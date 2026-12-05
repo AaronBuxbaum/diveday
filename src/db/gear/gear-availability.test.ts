@@ -107,7 +107,7 @@ describe("gear register readers: the picker and a departure's assignments", () =
       ).toMatchObject({ ok: true });
     }
     // Read on the day of the fill, today, not the window's last day the
-    // service screen reads (issue #3005): the lapsed tank is current when it
+    // service screen reads: the lapsed tank is current when it
     // is filled on the 1st for a rental to the 3rd, and lapsed when filled on
     // the 3rd.
     const read = async (today: string) =>

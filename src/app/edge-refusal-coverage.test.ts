@@ -11,8 +11,7 @@ const PROXY_SOURCE = join(APP_DIR, "..", "proxy.ts");
 
 /**
  * **A public route cannot go back to answering 200 for a slug that names
- * nothing** (issue #1734, ADR
- * 20260912-the-public-namespace-refuses-at-the-edge).
+ * nothing** (ADR 20260912-the-public-namespace-refuses-at-the-edge).
  *
  * The bug this guards is not a wrong answer, it is silence. Under
  * `cacheComponents` a `notFound()` in a dynamic page body arrives after the
@@ -26,8 +25,8 @@ const PROXY_SOURCE = join(APP_DIR, "..", "proxy.ts");
  *
  * That is not hypothetical. It is exactly what happened: the refusal shipped
  * for `/s/**`, and `/dive/[region]`, `/switching/[competitor]` and
- * `/demo/[story]` went on answering 200 through three issues (#1489, #1510,
- * #1604) and six weeks without a single test going red. Adding a fourth route
+ * `/demo/[story]` went on answering 200 through three issues and six weeks without a single test
+ * going red. Adding a fourth route
  * would have cost nothing and been noticed by nobody.
  *
  * So recognition is pinned to the route tree rather than to memory. The tree
@@ -179,7 +178,7 @@ describe("the edge refusal covers the public route tree", () => {
 
 /**
  * **Every route under a shop is still served, now that the edge refuses the
- * paths that are not** (UX review 2026-10-10, item 11).
+ * paths that are not**.
  *
  * `publicRouteShape` calls a path under `/s/<shop>` that names no route
  * `malformed`, so the 404 wears the shop's frame instead of DiveDay's. That is
@@ -267,8 +266,7 @@ function publicFiles(dir = PUBLIC_DIR): string[] {
 }
 
 /**
- * **A dynamic public URL ending in `.png` still reaches the edge refusal**
- * (issue #2093).
+ * **A dynamic public URL ending in `.png` still reaches the edge refusal**.
  *
  * The matcher used to skip every path ending `.svg`, `.png`, `.jpg` or `.ico`,
  * which meant `/product/kiosk.png`, `/switching/eve.png` and

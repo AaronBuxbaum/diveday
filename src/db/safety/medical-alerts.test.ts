@@ -501,7 +501,7 @@ describe("the medical alerts print", () => {
 });
 
 /**
- * **"Emergency: show the alert"** (issue #2990): any active staffer of the
+ * **"Emergency: show the alert"**: any active staffer of the
  * shop, on the day; every read its own `medical_alert_emergency_read` line.
  */
 describe("emergencyReadMedicalAlert", () => {

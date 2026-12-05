@@ -18,8 +18,8 @@ import { departureRollCallForBooking, recordCrewRollCall, recordRollCall } from 
 import { getBookingReadiness } from "./readiness";
 
 /**
- * **One lock order for a seat: the trip, then the booking** (#2324; the order
- * is written down beside `createBookingRecord` in `./bookings.ts`).
+ * **One lock order for a seat: the trip, then the booking** (the order is written down beside
+ * `createBookingRecord` in `./bookings.ts`).
  *
  * Two writers that take the same two rows in opposite orders deadlock when
  * they meet: Postgres kills one, and a staffer's tap fails. `undoBookingNoShow`
@@ -277,7 +277,7 @@ describePostgres("seat writers on one departure take the trip, then the booking"
   });
 
   /**
-   * **The crew writer is a seat writer too** (dive-domain review of #2324).
+   * **The crew writer is a seat writer too**.
    * A crew member who holds a seat and is recorded not back aboard after a
    * dive has their booking locked (the reclaim read) and then the trip
    * updated (`pauseRecapOnMissingAfterDive`). Taken in that order it is the

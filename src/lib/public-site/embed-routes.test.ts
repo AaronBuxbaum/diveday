@@ -12,7 +12,7 @@ import {
 } from "./embed-routes";
 
 /**
- * **A frame is where the URL is** (issue #2744). The framing allowlist is one
+ * **A frame is where the URL is**. The framing allowlist is one
  * path prefix, `/s/<slug>/embed/`, and deliberately narrower than the public
  * namespace: the storefront, the trip page and every course page are public
  * but never framed (docs ADR 20260726-schedule-embed).

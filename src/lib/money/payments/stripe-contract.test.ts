@@ -132,7 +132,7 @@ describe("checkout provider against real Checkout Session payloads", () => {
 
   it("reads the Customer id off a settled session, and null off an open one", async () => {
     // Diver erasure can only raise an obligation against a `cus_...` something
-    // local actually recorded (issue #1621), and the only place that id ever
+    // local actually recorded, and the only place that id ever
     // appears is Stripe's own session payload. These two fixtures are the whole
     // rule: `customer_creation: "if_required"` means a settled session has a
     // Customer and an abandoned one never does, so null here is "no object was
@@ -431,7 +431,7 @@ describe("invoicing provider against real Invoice payloads", () => {
     });
 
     it("sends an `amount` only when one is asked for, and reads Stripe's own figure back", async () => {
-      // The partial-refund contract (issue #699), the same shape
+      // The partial-refund contract, the same shape
       // `refundCheckoutSession` has had all along. An omitted amount must
       // refund in FULL, not zero — Stripe reads an absent `amount` as "all of
       // it", and spelling the full figure out instead would be a different
@@ -469,7 +469,6 @@ describe("invoicing provider against real Invoice payloads", () => {
       // above what the order ever held and *lowering* `refunded_cents` — and a
       // fractional one writes a non-integer into an integer column. Failing the
       // parse puts a malformed response on `failed`, where a caller can see it
-      // (CodeRabbit review on PR #949).
       const invoice = stripeObjectFixture("invoice.paid");
       const refund = stripeObjectFixture("refund");
       for (const amount of [-5_000, 12.5]) {

@@ -156,7 +156,7 @@ describe("the page's section headings", () => {
 });
 
 /**
- * Both invite sends redirect with `send-limit` past the hourly cap (#2491).
+ * Both invite sends redirect with `send-limit` past the hourly cap.
  * The resend comes from a roster row and the invite from the form, so the
  * refusal is the page's banner: the one place both land in view.
  */

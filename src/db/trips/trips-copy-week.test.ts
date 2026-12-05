@@ -6,7 +6,7 @@ import { unseededTestDb } from "@/test/db";
 import { copyWeekFromYearBefore, departuresWeekBefore } from "./trips";
 
 /**
- * **Last year's week, copied onto an empty one** (fifth loop, item 30), over
+ * **Last year's week, copied onto an empty one**, over
  * an unseeded database so every departure is the test's own.
  */
 

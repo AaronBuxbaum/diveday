@@ -11,8 +11,7 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **A session row stores a digest of its token, never the token** (code review
- * 2026-10-11, item 40).
+ * **A session row stores a digest of its token, never the token**.
  *
  * The cookie carries the raw token; `account_sessions.token` holds its SHA-256,
  * the way `capabilities.token_hash` holds a reset link's. A copy of the
@@ -163,7 +162,7 @@ describe("a session token at rest", () => {
 });
 
 /**
- * **better-auth's by-user session APIs are off** (issue #2493). They read
+ * **better-auth's by-user session APIs are off**. They read
  * sessions back without naming a token, so with digests at rest they would
  * hand out or compare the digest and quietly miss: "sign out other devices"
  * would sign out nothing. DiveDay revokes by session id

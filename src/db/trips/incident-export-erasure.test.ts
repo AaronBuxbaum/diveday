@@ -12,8 +12,8 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 const ctx = fileScopedShopContext();
 
 /**
- * **An erased diver's late seat change leaves no name on the departure log**
- * (security review 2026-10-16, F1). The log prints a seat taken off after the
+ * **An erased diver's late seat change leaves no name on the departure log**.
+ * The log prints a seat taken off after the
  * boat was due out, by the name the trail wrote at the time. Erasure reached
  * that line only by matching the diver's *current* name against its params, so
  * a diver renamed since, or a held seat booked under another name, kept their
@@ -69,7 +69,7 @@ describe("an erased diver's seat change on the departure log", () => {
     const after = await lateRemoval({ renameTo: "Josephine Okafor" });
     expect(JSON.stringify(after)).not.toContain("Jo Smith");
     // The head count still learns a seat changed then, naming nobody
-    // (auditor review 2026-10-16, item 12).
+    // (auditor review 2026-10-16).
     expect(after?.timeline).toContainEqual(
       expect.objectContaining({ kind: "roster_change", action: "erased", subjectName: "" }),
     );

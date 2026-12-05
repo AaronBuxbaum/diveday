@@ -31,7 +31,7 @@ describe("waiver record column sets", () => {
       ...neverRead,
       "templateBody",
       "shopAnswers",
-      // Medical-class text: only its own predicate-guarded readers (issue #2960).
+      // Medical-class text: only its own predicate-guarded readers.
       "medicalAlert",
       "integrityHash",
     ]) {

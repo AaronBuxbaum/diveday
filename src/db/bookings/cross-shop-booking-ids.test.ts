@@ -19,7 +19,7 @@ import { createBooking } from "./bookings";
 
 /**
  * A booking, trip or person id from one shop, handed to a mutator that is
- * running as another, changes nothing (issue #4607). The ids reach these
+ * running as another, changes nothing. The ids reach these
  * functions from forms and links, so the shop in each `where` is the only fence.
  * The `setShop*` setters take only a shop id and have no second id to cross.
  */

@@ -77,7 +77,7 @@ describe("tripSitesSnapshot (issue #3060)", () => {
     expect(tripSitesSnapshot([null, undefined, " "])).toEqual({ siteNames: null });
     expect(tripSiteNames({ siteNames: null })).toEqual([]);
     expect(tripSiteNames(null)).toEqual([]);
-    // A third dive back at the first site is a different day (review of #3061).
+    // A third dive back at the first site is a different day.
     expect(
       tripChangeSnapshotsEqual(tripSitesSnapshot(["A", "B"]), tripSitesSnapshot(["A", "B", "A"])),
     ).toBe(false);

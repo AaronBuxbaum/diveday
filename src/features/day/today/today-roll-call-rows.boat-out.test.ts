@@ -106,8 +106,8 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
     });
 
     /**
-     * **A blocked diver aboard stays on the list until the boat is home**
-     * (issue #2064). The readiness rows behind the "Aboard" row come from the
+     * **A blocked diver aboard stays on the list until the boat is home**.
+     * The readiness rows behind the "Aboard" row come from the
      * forward-looking horizon, which drops a departure an hour after it sails,
      * so a diver who boarded on a medical hold vanished while the boat was
      * still out and they may have been in the water. Ashore blockers for a boat
@@ -435,7 +435,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       });
 
       /**
-       * **Boarded after the dock count** (issue #2142). A two-site day where a
+       * **Boarded after the dock count**. A two-site day where a
        * diver is picked up at the second site, or rides out on a chase boat:
        * the crew's first word about them is `boarded` at `after_dive_1`, and
        * their dock result is empty or `not_boarded`. They are aboard, on a
@@ -595,7 +595,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
 
       it("keeps the Aboard row when the desk cancels the departure after it boarded", async () => {
         // The roll call outranks a later desk word, as for the fly-safe reader
-        // (#1836): the boarding was recorded before the cancel and the diver is
+        //: the boarding was recorded before the cancel and the diver is
         // on that boat whatever the status column now says.
         const { db, shop } = ctx;
         const { trip, boarded } = await sailedNinetyMinutesAgo();

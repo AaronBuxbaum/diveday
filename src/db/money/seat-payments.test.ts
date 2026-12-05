@@ -16,8 +16,8 @@ import { paymentEntries } from "./payments";
 import { listSeatPaymentsForExport, owedSeatsAfterSailing } from "./seat-payments";
 
 /**
- * The seats divers paid for online, on the Money ledger and in its file
- * (fourth UX review, item 18), and the seats that sailed owing money with no
+ * The seats divers paid for online, on the Money ledger and in its file,
+ * and the seats that sailed owing money with no
  * order behind them (item 23).
  */
 

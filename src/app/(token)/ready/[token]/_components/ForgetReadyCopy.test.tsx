@@ -12,7 +12,7 @@ vi.mock("@/lib/boarding/ready-offline", async (importOriginal) => ({
 afterEach(cleanup);
 
 /**
- * **A cancelled seat takes its saved copy with it** (issue #2979): drawn on
+ * **A cancelled seat takes its saved copy with it**: drawn on
  * the cancelled card, however the diver reached it (the self-cancel's
  * redirect, a reload, a staff cancel opened online), and silent.
  */

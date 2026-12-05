@@ -109,7 +109,7 @@ describe("getTripOverview", () => {
   });
 
   describe("the divemaster ratio counts divers only (ADR 20261007-participant-types)", () => {
-    // Regression (UX review, PR #2224): with a snorkeler and a rider aboard the
+    // Regression: with a snorkeler and a rider aboard the
     // crew panel read "11 divers with 2 supervisors". The ratio is a
     // scuba-guiding ratio; the boat's headcount still counts everyone.
     it("leaves a snorkeler and a rider out of the ratio, and in the headcount", async () => {
@@ -135,7 +135,7 @@ describe("getTripOverview", () => {
       expect(after.crew.ratioGap.divers).toBe(before.trip.bookedDivers);
     });
 
-    // Regression (PR #2224 follow-up): a rider has nothing to rent, so a rider
+    // Regression: a rider has nothing to rent, so a rider
     // with no fit on file is not one more person missing rental sizes.
     it("never counts a rider as a rental-size gap", async () => {
       const ctx = await context();

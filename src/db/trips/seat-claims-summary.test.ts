@@ -59,7 +59,7 @@ describe("claim-panel history versus the current group summary", () => {
     const now = new Date(open.startsAt.getTime() + 60_000);
     await releaseAt(db, shop.id, memberOne.bookingId, now);
     await db.update(bookings).set({ claimedAt: now }).where(eq(bookings.id, memberTwo.bookingId));
-    // Checked in: the seat stays `booked` and the trail says arrived (issue #2702).
+    // Checked in: the seat stays `booked` and the trail says arrived.
     await markArrived(db, memberTwo.bookingId);
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,

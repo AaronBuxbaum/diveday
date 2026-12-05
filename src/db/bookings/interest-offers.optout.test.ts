@@ -12,8 +12,7 @@ import { cancelBooking, createBooking, moveBooking } from "./bookings";
 const ctx = fileScopedShopContext();
 
 /**
- * **What a later offer owes an earlier answer** (security and dive-domain
- * reviews of #2656). The send is captured and the app origin pinned, as
+ * **What a later offer owes an earlier answer**. The send is captured and the app origin pinned, as
  * `interest-offers.deal.test` does, so these pin what would leave:
  *
  * - an unsubscribe from the last-minute list stops the offers that list made
@@ -572,7 +571,7 @@ describe("invitableSeats and the deal", () => {
     // A no-show releases the boat seat, but the linked anonymous offer regains
     // that one seat of advisory hold. Rebooking puts the seat back to `booked`
     // and consumes that hold again; checking the diver in is only an arrival
-    // row on a `booked` seat (issue #2702) and changes nothing, so combined
+    // row on a `booked` seat and changes nothing, so combined
     // offerable capacity stays level across each transition.
     await db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, booking.id));
     expect(await invitableSeats(db, await tripRow(db, trip.id))).toBe(baseline - 4);

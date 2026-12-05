@@ -14,7 +14,7 @@ import { listTripsReadiness, upsertTripRequirements } from "./readiness";
 const ctx = fileScopedShopContext();
 
 /**
- * **A release's clocks run at the departure** (issue #2611). The roster is read
+ * **A release's clocks run at the departure**. The roster is read
  * at `now`, and the signature's year (and a cleared referral's physician year)
  * is measured at the later of `now` and the departure: a release that lapses
  * before the boat leaves reads blocked days ahead, and nothing reads blocked

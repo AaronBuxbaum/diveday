@@ -8,7 +8,7 @@ import {
 
 /**
  * Who is offered a check, and the agencies' own "nobody found" wording, read
- * against their real pages (2026-10-15). `agency-check.test.ts` holds the rest
+ * against their real pages. `agency-check.test.ts` holds the rest
  * of the judge.
  */
 describe("agencyCheckOffered", () => {

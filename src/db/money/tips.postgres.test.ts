@@ -11,8 +11,8 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-ac
 import { startTipCheckout } from "./tips";
 
 /**
- * Two tip submissions for one booking at once, a double click or two open tabs
- * (fourth review, row 33). `startTipCheckout` locks the booking row, then
+ * Two tip submissions for one booking at once, a double click or two open tabs.
+ * `startTipCheckout` locks the booking row, then
  * reuses a pending tip or mints one Stripe session. Without the lock both see no
  * pending tip and both mint a session; if both are paid, the diver is charged
  * twice for one tip. The count of sessions Stripe was asked for is the outcome.

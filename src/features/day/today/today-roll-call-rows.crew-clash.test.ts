@@ -21,8 +21,7 @@ import { getTodayWork } from "./today-reader";
 const ctx = fileScopedShopContext();
 
 /**
- * **A crew clash on the surface a shop starts its morning on** (H-20260916-may-one-hull-carry, issues
- * #1776 and #1814).
+ * **A crew clash on the surface a shop starts its morning on** (H-20260916-may-one-hull-carry).
  *
  * A clash is the one crew fault invisible on both boats: each shows a full crew
  * list. Before the boat sails it is a `crew_clash` row on each departure, read
@@ -263,7 +262,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     // Day one is out; the clash is on day two, still to sail and still fixable.
     expect(await onCourse(at(1.5))).toEqual([["crew_clash", at(24).getTime()]]);
     // The course started more than an hour ago, but its second morning is still
-    // to sail (#2557), so it stays a station and Needs you reads the row too.
+    // to sail, so it stays a station and Needs you reads the row too.
     const dayOne = await spineAt(at(1.5));
     expect(dayOne.stations.map((station) => station.tripId)).toContain(course.id);
     expect(needsYou(dayOne).map((row) => row.id)).toContain(`crew-clash:${course.id}`);
@@ -321,7 +320,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
       })
       .returning();
     if (!booking) throw new Error("fixture booking not created");
-    // Seen at the desk: checked in is the arrival trail (issue #2702).
+    // Seen at the desk: checked in is the arrival trail.
     await markArrived(db, booking.id, {
       recordedByPersonId: staff.person.id,
       occurredAt: new Date(now.getTime() - 3 * HOUR),

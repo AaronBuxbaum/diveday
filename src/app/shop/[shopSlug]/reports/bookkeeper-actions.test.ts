@@ -16,8 +16,8 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
 const ctx = fileScopedShopContext();
 
 /**
- * **Who may send the shop's month out to a bookkeeper** (fifth loop, item 35;
- * ADR 20261016-bookkeeper-month-end-email). The address schedules diver names,
+ * **Who may send the shop's month out to a bookkeeper** (ADR 20261016-bookkeeper-month-end-email).
+ * The address schedules diver names,
  * crew names and money to leave the shop every month, so the save takes the
  * export gate (owner or manager, live roles) and the export step-up before it
  * writes anything; a new address gets a confirm link and no files (security

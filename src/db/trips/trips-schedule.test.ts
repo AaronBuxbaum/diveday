@@ -414,7 +414,7 @@ describe("schedule edits after roll-call evidence", () => {
 });
 
 /**
- * **A copy of a self-guided departure is still self-guided** (issue #973).
+ * **A copy of a self-guided departure is still self-guided**.
  *
  * `trips.self_guided` silences the Today queue's `uncrewed_departure` row for a
  * departure the shop has said runs without an in-water guide. Every path that
@@ -456,7 +456,7 @@ describe("a self-guided departure keeps its mark when copied", () => {
 });
 
 /**
- * **A copy of a decompression departure is one too** (H-20260916-may-diveday-assert-about, issue #1555): the
+ * **A copy of a decompression departure is one too** (H-20260916-may-diveday-assert-about): the
  * recap's silence about flying must hold on the copies a shop makes of it.
  */
 describe("a departure past no-decompression limits keeps its mark when copied", () => {
@@ -486,7 +486,7 @@ describe("a departure past no-decompression limits keeps its mark when copied", 
 });
 
 /**
- * **A course session is never self-guided** (issue #1342).
+ * **A course session is never self-guided**.
  *
  * Self-guided means the divers go in unguided in buddy pairs; a certification
  * dive requires the instructor present and supervising, under every agency the
@@ -617,7 +617,7 @@ describe("a course session is never self-guided", () => {
 });
 
 /**
- * **The calendar revision counter** (issue #1165). `trips.revision` ships as
+ * **The calendar revision counter**. `trips.revision` ships as
  * RFC 5545 `SEQUENCE` from both calendar surfaces, so a move has to bump it —
  * a client that sees an unchanged sequence may keep the old `DTSTART`, which
  * puts a diver at a dock at the old time — and a no-op drag must not.
@@ -674,7 +674,7 @@ describe("moveTrip and the calendar revision", () => {
 });
 
 /**
- * **A copy is a copy** (issue #1492). `duplicateTrip` carried every other
+ * **A copy is a copy**. `duplicateTrip` carried every other
  * stated fact about a departure — the hull, the dive mode, the self-guided
  * mark, the dives, the days — and silently dropped `lens_id`, so a shop that
  * copied its Saturday night dive to next Saturday got a departure with no

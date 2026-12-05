@@ -13,7 +13,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **"Copy them here"** (fifth loop, item 30): the act is the builder's, so
+ * **"Copy them here"**: the act is the builder's, so
  * the builder's gate; a refusal writes nothing.
  */
 

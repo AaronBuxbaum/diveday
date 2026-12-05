@@ -185,7 +185,7 @@ describe("sendDueReminders", () => {
     expect(text.body).toMatch(/Your trip prep: https:\/\/diveday\.example\/ready\//);
     const [mail] = emailsFor(email, bookingId);
     if (mail.kind !== "trip_reminder_7d") throw new Error(`unexpected ${mail.kind}`);
-    // The email is a sentence and the thread link (issue #2660): where to meet
+    // The email is a sentence and the thread link: where to meet
     // is on the thread, so no meeting point travels with it.
     expect("meetingPoint" in mail).toBe(false);
     // One capability, the same link on both channels.
@@ -569,7 +569,7 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
  *
  * It is 10am in Florida, 22:00 in Singapore, midnight in Sydney and 03:00 in
  * Fiji — so a shop in the picker's own Asia-Pacific group texted every diver
- * sailing tomorrow in the middle of the night, every day (issue #697).
+ * sailing tomorrow in the middle of the night, every day.
  *
  * Held, not dropped, and safely so: a cadence bucket is hours wide — the
  * 24-hour reminder is due from T-24h right up to departure — and any 24-hour
@@ -631,7 +631,7 @@ describe("reminders against the shop's civil hours", () => {
 });
 
 /**
- * **The state-aware rhythm** (issue #1177, delight report D17).
+ * **The state-aware rhythm**.
  *
  * This is a suppression, so its regression is silence: a diver who hears
  * nothing and misses a boat, with no error and no red test. The first case

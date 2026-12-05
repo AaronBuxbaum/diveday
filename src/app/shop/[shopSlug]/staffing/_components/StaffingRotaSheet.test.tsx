@@ -69,7 +69,7 @@ function renderSheet() {
 }
 
 /**
- * **The crew week on paper** (issue #2745, layer 2): the noticeboard's rota is
+ * **The crew week on paper** (layer 2): the noticeboard's rota is
  * a sheet, so it carries the week's facts and not one control.
  */
 describe("the crew rota sheet", () => {

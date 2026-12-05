@@ -5,7 +5,7 @@ import { type Notification, notificationSchema } from "./kinds";
 import { messageFor } from "./render";
 import { sesNotificationProvider } from "./ses";
 
-/** The month-end email to the shop's bookkeeper (fifth loop, item 35). */
+/** The month-end email to the shop's bookkeeper. */
 
 const BASE = {
   kind: "bookkeeper_month_end",

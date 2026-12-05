@@ -92,7 +92,7 @@ describe("readTypedPhone", () => {
     ["305.555.0142", "+1 305 555 0142"],
     ["1 305 555 0142", "+1 305 555 0142"],
     ["+1 305 555 0142", "+1 305 555 0142"],
-    // Grouped only where there is a rule (#1764): the national part of a
+    // Grouped only where there is a rule: the national part of a
     // non-NANP number is one unbroken run, not a guess at thirds.
     ["+44 20 7946 0958", "+44 2079460958"],
   ])("reads %j in a US shop as %s", (raw, canonical) => {
@@ -131,7 +131,7 @@ describe("readTypedPhone", () => {
 /**
  * `people.phone` holds E.164 (`storedPhone`, src/db/people/person-phone.ts), so every
  * staff surface that prints the column prints one unbroken run of digits until
- * this groups it (#1712). A North American number, a number from anywhere else,
+ * this groups it. A North American number, a number from anywhere else,
  * and a stored string that is not E.164 at all — the last shown exactly as
  * stored, because the rows that are not E.164 are the ones no writer could
  * resolve, and a staffer reading a number aloud must be given the one on file.

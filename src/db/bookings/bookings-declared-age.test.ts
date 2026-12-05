@@ -6,7 +6,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking, createBookingParty } from "./bookings";
 
-// A minor's typed age on the booking write (#4897). One seeded database for the
+// A minor's typed age on the booking write. One seeded database for the
 // file and a rolled-back transaction per test (src/test/db.ts).
 const ctx = fileScopedShopContext();
 
@@ -19,7 +19,7 @@ async function seededContext() {
 }
 
 describe("a booking's declared age", () => {
-  // The age a booker types for an Under 18 seat (#4897). It belongs to a declared
+  // The age a booker types for an Under 18 seat. It belongs to a declared
   // minor's seat alone: an adult's seat never carries one, whatever was sent.
   it("keeps a declared minor's typed age on the seat, a zero included, and none on an adult's", async () => {
     const { db, shop, open } = await seededContext();

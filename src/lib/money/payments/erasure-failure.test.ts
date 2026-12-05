@@ -3,7 +3,7 @@ import { ERASURE_FAILURE_DETAIL, erasureFailureOf } from "./erasure-failure";
 
 /**
  * `processor_erasure_obligations.last_error` is the ledger's own detail; what
- * an owner reads is one of these codes in shop words (issue #1865). Every
+ * an owner reads is one of these codes in shop words. Every
  * value a writer puts in the column is classified here, so the raw provider
  * string never reaches the screen.
  */

@@ -288,7 +288,7 @@ describe("issueAndDeliverWaiver", () => {
     // a copy the shop did not ask to send.
     expect(sesSend).not.toHaveBeenCalled();
     const body = whatsapp.send.mock.calls[0]?.[0]?.body ?? "";
-    // The holder's own thread link, never a waiver link (issue #2743).
+    // The holder's own thread link, never a waiver link.
     expect(body).toMatch(/https:\/\/diveday\.example\/ready\/[^/\s]+\/waiver/);
     expect(body).not.toContain("/waivers/");
     // The departure is named: a diver with two boats this week needs to know
@@ -1046,8 +1046,8 @@ describe("getDiverWaiverRequestStatus", () => {
 });
 
 /**
- * **Confirm and split say what happened to the release** (dive-domain review
- * of issue #2125). A held seat was sent nothing; once the desk knows who it
+ * **Confirm and split say what happened to the release**. A held seat was sent nothing; once the
+ * desk knows who it
  * is the release goes out, and the notice says whether it reached anyone, so
  * a diver nobody could reach is handed a device or paper at the counter
  * rather than assumed to be signing at home. Every seat a split moved is sent

@@ -11,7 +11,7 @@ import {
 
 /**
  * **Two curated lists describe the same imagined shop, and they must agree
- * about where it can be** (issue #682).
+ * about where it can be**.
  *
  * `CURATED_TIMEZONE_GROUPS` exists so a shop in Bonaire, Roatán, Raja Ampat,
  * the Maldives or Fiji can finish signing up without hunting through every IANA
@@ -24,7 +24,7 @@ import {
  * either has its country's currency on the picker, or carries a written reason.
  *
  * The two tables moved into `./curated-defaults.ts` when onboarding started
- * deriving a shop's currency from them (issue #712) — a derivation and its
+ * deriving a shop's currency from them — a derivation and its
  * guard must read the same rows, or the guard is describing a table nobody
  * uses.
  */
@@ -75,7 +75,7 @@ describe("the curated timezone shortcuts and the currency picker", () => {
  * **The derivation, which is why the tables above are production code now.**
  *
  * A shop that has just told DiveDay it is in `America/Cancun` should not be
- * created pricing in dollars (issue #712).
+ * created pricing in dollars.
  */
 describe("what a shop's timezone starts it on", () => {
   it("prices a Cozumel shop in pesos and a Florida shop in feet", () => {
@@ -134,7 +134,7 @@ describe("what a shop's timezone starts it on", () => {
 });
 
 /**
- * **Units follow the shop's country** (UX review 2026-10-10, item 5). A Key
+ * **Units follow the shop's country**. A Key
  * Largo shop read "6–12 m" and "27°C" to Florida divers, and a fresh US shop
  * was guessed into feet but left on Celsius. One rule now: the country decides
  * depth, temperature and currency together, and a shop that has only told us
@@ -192,7 +192,7 @@ describe("what a shop's country starts it on", () => {
 });
 
 /**
- * **A euro shop starts in euros** (#2422). Spanish is a shipped locale, and a
+ * **A euro shop starts in euros**. Spanish is a shipped locale, and a
  * shop in Spain, Italy or Malta was created pricing in dollars because the only
  * European shortcut zone is London. Every member of the euro area is named
  * here by country, and its zones are known to sign-up, which passes only the
@@ -250,7 +250,7 @@ describe("a shop in the euro area", () => {
   it("leaves a European shop outside the euro area alone", () => {
     expect(shopDefaults({ country: "GB", timeZone: "Europe/London" }).currency).toBe("gbp");
     expect(shopDefaults({ country: "PL", timeZone: "Europe/Warsaw" }).currency).toBe("usd");
-    // Zurich is no longer a guess at dollars (#2571); Warsaw is known to be in
+    // Zurich is no longer a guess at dollars; Warsaw is known to be in
     // Poland, whose złoty DiveDay does not offer, so it still starts in dollars.
     expect(shopDefaultsForTimeZone("Europe/Zurich").currency).toBe("chf");
     expect(shopDefaultsForTimeZone("Europe/Warsaw").currency).toBe("usd");
@@ -270,8 +270,8 @@ describe("a shop in the euro area", () => {
 
 /**
  * **A new shop's units follow the country its timezone is in, for every zone
- * that has one** (issue #2571, decided 2026-10-16: option B, no new sign-up
- * field). Sign-up passes only the timezone, and the lookup used to know the
+ * that has one** (decided 2026-10-16: option B, no new sign-up field). Sign-up passes only the
+ * timezone, and the lookup used to know the
  * curated shortcuts and the euro area alone, so a shop in Zurich, Warsaw or
  * Tokyo started in US dollars, and a Phoenix shop in metres.
  */

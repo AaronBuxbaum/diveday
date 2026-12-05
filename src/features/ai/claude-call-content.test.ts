@@ -14,8 +14,8 @@ import { ERASURE_OVERLAP_MS } from "./claude-call-content";
 import { flagWaitingReviews } from "./review-assists";
 
 /**
- * `claude_call_content`: what each Claude call said, kept 30 days (Aaron,
- * 2026-10-23). The 30-day prune itself is the generic window case in
+ * `claude_call_content`: what each Claude call said, kept 30 days. The 30-day prune itself is the
+ * generic window case in
  * `retention.test.ts`; this file is the write path and the erasure.
  */
 const ctx = fileScopedShopContext();

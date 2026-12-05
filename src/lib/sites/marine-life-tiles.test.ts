@@ -21,7 +21,7 @@ describe("marine-life capture tiles", () => {
     });
 
     /**
-     * The defect this pair form exists for (PR #1663). The trip pitch renders a
+     * The defect this pair form exists for. The trip pitch renders a
      * 413px cell inside an embed frame and a 171px one on the ordinary page, and
      * passing only the widest put a 171px file into the 413 cell — a 2.4x
      * enlargement that softened three photographs on `booking-confirmed-embed`

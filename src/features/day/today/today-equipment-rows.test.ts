@@ -370,7 +370,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     );
     const rows = work.actions.filter((action) => action.kind === "gear_due_back");
     // One row for every return today, naming people and never the units,
-    // and opening the Rentals list (Aaron, 2026-10-09).
+    // and opening the Rentals list.
     expect(rows).toHaveLength(1);
     const [row] = rows;
     expect(row).toMatchObject({ id: "gear-due-back", detail: "Gear due back today." });

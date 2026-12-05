@@ -18,7 +18,7 @@ import {
 afterEach(cleanup);
 
 /**
- * **The capsule has the whole row's width** (issue #2008). A Badge never wraps,
+ * **The capsule has the whole row's width**. A Badge never wraps,
  * and the longest capsule ("Buddy not back aboard", "Compañero sin
  * regresar a bordo") is wider than the name column at 390px, so beside the name it
  * would spill over the caret and the mark. It takes its own line under the
@@ -167,8 +167,7 @@ describe("the exception capsule's line", () => {
 });
 
 /**
- * The welcome word (issue #1182, delight report D22; ADR
- * 20260904-reef-all-the-way-down slice 16d). D22's boundary is that a cue
+ * The welcome word (ADR 20260904-reef-all-the-way-down slice 16d). D22's boundary is that a cue
  * invites a human welcome and is never a profile badge, so what these assert is
  * the difference: muted text under the name, at manifest size, outside the
  * row's one-capsule chain.
@@ -226,7 +225,7 @@ describe("the welcome word", () => {
 
 /**
  * **A released seat and a diver still walking down the dock are not the same
- * row** (#1209, `dive-domain-expert` review 20260911).
+ * row** (`dive-domain-expert` review 20260911).
  *
  * The manifest keeps every non-cancelled booking on purpose, so the counter's
  * write-off stays on the list — and until this chip the only booking signal it
@@ -330,7 +329,7 @@ describe("DiverRowTrigger, drawn on its own", () => {
 });
 
 /**
- * **"Checked in at the desk" on the row** (fourth review, item 15): the two
+ * **"Checked in at the desk" on the row**: the two
  * the desk checked in read apart from the eight still to come without a tap
  * on each name, in the welcome word's quiet clothes, and the boarding tap is
  * exactly where it was.

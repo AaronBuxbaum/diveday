@@ -17,7 +17,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A slow signer keeps what they typed** (issue #3985): the counter form
+ * **A slow signer keeps what they typed**: the counter form
  * saves its draft on each step without leaving the page, a closed code says
  * to ask the staff for a fresh one, and the throttle is the claimed phone's,
  * not the shop Wi-Fi's.

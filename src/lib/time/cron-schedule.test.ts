@@ -58,7 +58,7 @@ describe("the daily tick", () => {
   });
 
   it("serves every shop cadence from the one tick, not a route of its own", () => {
-    // Folded into the shop tick (issue #2715); a route coming back would be a
+    // Folded into the shop tick; a route coming back would be a
     // second schedule for a shop's day.
     for (const retired of [
       "trip-reminders",
@@ -162,16 +162,16 @@ describe("the daily tick", () => {
     // - recaps: never before four hours, normally within an hour after
     //   (`sendDueRecaps`).
     // - trip-reminders: a reminder lands inside the shop's own daytime, which
-    //   no fixed UTC hour does across zones (issue #697; `sendDueReminders`).
+    //   no fixed UTC hour does across zones (`sendDueReminders`).
     const SUB_DAILY_ALLOWED = new Set([
       // shop-tick: every shop cadence (src/features/platform/shop-tick), each a promise
       // a fixed UTC hour cannot keep across zones: the minimum-head-count
       // decision at the moment printed on the booking page (ADR
       // 20260813-minimum-head-count-departures); a reminder inside the shop's
-      // own daytime (issue #697); a recap never before four hours and normally
+      // own daytime; a recap never before four hours and normally
       // within an hour after; crew hearing about tomorrow's boat today (ADR
       // 20261009-crew-hear-about-their-boats); the desk's trailing catch-up
-      // (#2311). No scan drains the queue.
+      //. No scan drains the queue.
       "/api/cron/shop-tick",
       "/api/cron/integrations",
       // weekly-digest: a Monday-morning email in the shop's own zone

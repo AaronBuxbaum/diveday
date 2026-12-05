@@ -6,8 +6,7 @@ import { offlineManifestTranslator } from "./offline-manifest-messages";
 import { staffSoulsOnBoardLine } from "./staff-participant-labels";
 
 /**
- * **What the offline boat manifest is allowed to cost a diver at the rail**
- * (issue #1353).
+ * **What the offline boat manifest is allowed to cost a diver at the rail**.
  *
  * `OfflineManifestView` is a Client Component, so every namespace its module
  * graph reaches is downloaded by whoever opens the manifest — on a phone, from

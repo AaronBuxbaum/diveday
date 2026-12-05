@@ -28,8 +28,8 @@ import {
 import { recordStripeRefundFailure } from "./refund-failures";
 
 /**
- * A refund Stripe accepted and later reported failed or canceled (issue
- * #2291): the money is back in the shop's balance, so the refund DiveDay
+ * A refund Stripe accepted and later reported failed or canceled: the money is back in the shop's
+ * balance, so the refund DiveDay
  * recorded is reversed and the diver shows as owed on the Orders index until
  * somebody refunds them again.
  */

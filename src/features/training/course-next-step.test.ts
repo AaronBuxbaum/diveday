@@ -11,7 +11,7 @@ import {
 } from "./course-next-step";
 
 /**
- * **What an instructor tells a student to do next** (issues #1196 and #1205).
+ * **What an instructor tells a student to do next**.
  *
  * The refusal on a departure with no course is the LMS boundary and the first
  * case below: DiveDay records a sentence an instructor wrote on a course day,

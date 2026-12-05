@@ -155,8 +155,8 @@ describe("deriveBrandTheme", () => {
 });
 
 /**
- * The dark scheme's half of "one colour, two derivations" (issue #1265, ADR
- * 20260901-diveday-reimagined decision 2 as amended 2026-09-02).
+ * The dark scheme's half of "one colour, two derivations" (ADR 20260901-diveday-reimagined decision
+ * 2 as amended 2026-09-02).
  *
  * The bug these pin was invisible for a structural reason: `BrandStyle` emitted
  * one `:root` block that won in both schemes, so every branded storefront wore

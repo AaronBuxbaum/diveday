@@ -71,7 +71,7 @@ describe("the staff destination registry", () => {
    */
   it("declares no destination as a query on another destination's path", () => {
     // The one query a destination may carry opens a panel on its page, an act
-    // rather than a view ("Add one" is one grammar, #2737): `?add=` on an
+    // rather than a view ("Add one" is one grammar): `?add=` on an
     // index, `?call=1` on the shop home. Any other query is a view of a page,
     // which is not a destination.
     for (const destination of STAFF_DESTINATIONS) {
@@ -116,7 +116,7 @@ describe("the staff destination registry", () => {
  * Eight staff surfaces greeted a staffer with a name other than the one they
  * tapped, and four of them were doing the right thing through a *second copy*
  * of the word — `reviews.eyebrow` "Reviews" beside `shared.shopNavLinks.reviews`
- * "Reviews" (issue #824). These pin the join rather than the words: what
+ * "Reviews". These pin the join rather than the words: what
  * matters is that there is exactly one key per destination and that every page
  * reads it rather than a twin of it.
  */
@@ -183,8 +183,8 @@ describe("permission gating", () => {
       (destination) => destination.id,
     );
     // Neither the inbox nor Requests is on this list, and that pairing is the
-    // point. The inbox's gate went on 2026-09-10 (issues #1505/#1518) and
-    // Requests' on 2026-09-16 (issue #1679), both as H-20260724-staff-role-reach amendments and both
+    // point. The inbox's gate went on 2026-09-10 and
+    // Requests' on 2026-09-16, both as H-20260724-staff-role-reach amendments and both
     // *deleted* rather than relaxed. The reason Requests carried one — a pile
     // of contact details for people who have not booked — stopped
     // distinguishing it the day the inbox began showing a stranger's address
@@ -287,7 +287,7 @@ describe("what each consumer derives", () => {
     ).toBe("safety");
   });
 
-  // desk-ops-02 (#5069, Aaron 2026-12-03): the empty page is the door, so a new shop sees both.
+  // desk-ops-02: the empty page is the door, so a new shop sees both.
   it("shows Courses and Gear to a new shop that has neither yet", () => {
     const sections = staffNavSections(owner, newShop).map((entry) => entry.section);
     expect(sections).toContain("courses");
@@ -337,7 +337,7 @@ describe("what each consumer derives", () => {
   });
 
   /**
-   * The widening of 2026-09-10 (issues #1505/#1518) read from the nav: Inbox
+   * The widening of 2026-09-10 read from the nav: Inbox
    * is a destination for the captain and the deckhand too, not only for the
    * desk. Asserted on its own rather than left to the gated-ids list
    * above, because that list would still pass if Inbox were dropped from the
@@ -349,7 +349,7 @@ describe("what each consumer derives", () => {
   });
 
   /**
-   * And Requests beside it, since 2026-09-16 (issue #1679, the same H-20260724-staff-role-reach row).
+   * And Requests beside it, since 2026-09-16 (the same H-20260724-staff-role-reach row).
    * Asserted on its own for the same reason Inbox is: the gated-ids list above
    * would still pass if Requests were dropped from the registry outright.
    *
@@ -404,7 +404,7 @@ describe("what each consumer derives", () => {
     // and the board keeps its own button for it.
     const addBooking = STAFF_DESTINATIONS.find((d) => d.id === "addBooking");
     if (!addBooking) throw new Error("registry lost the add-booking door");
-    // No departure known yet: the shop home's panel and its picker (#2737).
+    // No departure known yet: the shop home's panel and its picker.
     expect(addBooking.suffix).toBe("?call=1");
     expect(addBooking.section).toBe("schedule");
     expect(addBooking.gate).toBeUndefined();
@@ -493,7 +493,7 @@ describe("currentStaffDestination and the section it lights", () => {
     // Trip details are the board's detail views (`alsoMatch`).
     expect(current(`${root}/trips/42`)).toBe("board");
     expect(section(`${root}/trips/42`)).toBe("schedule");
-    // A past day sits beside the board (issue #2662).
+    // A past day sits beside the board.
     expect(section(`${root}/schedule/day/2026-10-10`)).toBe("schedule");
   });
 
@@ -512,7 +512,7 @@ describe("currentStaffDestination and the section it lights", () => {
   });
 
   it("lights Settings for what a shop sets up, and Money for what it earns", () => {
-    // The release and course forms are setup (Aaron, 2026-11-13); who has
+    // The release and course forms are setup; who has
     // signed is read in Divers; drills are Safety's tab.
     for (const suffix of ["/settings", "/settings/team", "/settings/waivers"]) {
       expect(section(`${root}${suffix}`), suffix).toBe("settings");
@@ -575,7 +575,7 @@ describe("one destination by id", () => {
  * **A section a reader is *in* versus a page a link *opens*.** The nav needs
  * both answers and they are not the same question — `currentStaffDestination`
  * resolves a subtree, so many staff URLs light a section whose link goes
- * somewhere else (#1938).
+ * somewhere else.
  */
 describe("whether a destination's own link opens the page being read", () => {
   const root = staffShopRoot("blue-mantis");

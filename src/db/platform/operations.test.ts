@@ -304,7 +304,7 @@ describe("staff-only operational context", () => {
     // Regression for the roster's delete-then-undo flow (docs/design/principles.md
     // §7): `deleteInternalNoteAction` reads this return value straight into the
     // redirect that drives the toast, and `restoreInternalNoteAction` names the
-    // note by that id; a URL never carries the words (#3701).
+    // note by that id; a URL never carries the words.
     const { db, shop } = ctx;
     const trip = (await upcomingTripsWithCounts(db, shop.id)).find((row) => row.booked > 0);
     if (!trip) throw new Error("expected a booked trip");
@@ -330,7 +330,7 @@ describe("staff-only operational context", () => {
     if (!result.deleted) throw new Error("expected the note to be deleted");
     expect(await listBookingNotes(db, shop.id, trip.id)).toHaveLength(0);
 
-    // The delete is soft and its Undo names the note (#3701): the same row
+    // The delete is soft and its Undo names the note: the same row
     // comes back, never a new one written from text a URL carried.
     expect(result.noteId).toBe(note.id);
     const restored = await restoreInternalNote(db, {
@@ -677,7 +677,7 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "seat_self_refunded",
       params: { actor: entry.person.fullName },
-      // Whose seat, by record, so erasure reaches the line (security review 2026-10-16, F1).
+      // Whose seat, by record, so erasure reaches the line.
       subjectPersonId: entry.person.id,
     });
 

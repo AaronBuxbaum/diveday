@@ -24,7 +24,7 @@ const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;
 
 /**
- * **"Working it anyway"** (issue #2678): a staffer's acknowledgement on one
+ * **"Working it anyway"**: a staffer's acknowledgement on one
  * crew assignment, tied to the days away it answered (security review MEDIUM,
  * dock review S2/S3, records review N3/N4). Refused unless the person is away
  * on a day the departure meets, never said by the person about themself, not

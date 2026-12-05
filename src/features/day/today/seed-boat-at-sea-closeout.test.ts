@@ -17,8 +17,8 @@ import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { getDayCloseout } from "./index";
 
 /**
- * **The demo has a boat at sea, halfway through her roll call** (market sheet
- * 2026-10-22, item 1): at the frozen 9:30 AM clock she sailed at 6:30, dive 1
+ * **The demo has a boat at sea, halfway through her roll call** (market sheet 2026-10-22): at the
+ * frozen 9:30 AM clock she sailed at 6:30, dive 1
  * is counted, and dive 2's count reads nine of eleven back aboard with one
  * buddy pair still down. Every word of the record is behind the clock.
  */

@@ -189,7 +189,7 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.tripId, shopTrip.id)))
       .orderBy(rollCallEvents.id);
     // Erasure removes the person's own data, not other people's sentences that
-    // mention them (owner, 2026-11-01).
+    // mention them.
     expect(sameShopEvents.map((event) => event.note).sort()).toEqual(
       [
         "Last saw Bob with Rose Chen at the stern.",

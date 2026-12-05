@@ -30,7 +30,7 @@ export async function claimDueHeldSends(db: AppDb, now = nowDate()): Promise<Hel
     if (readable) claimed.push(readable);
     // A payload this release cannot read (one the release before it held) is
     // settled on its own and never costs the other due rows their send
-    // (security review of #2656, minor 2).
+    // (minor 2).
     else await settleHeldSend(db, row.id, "failed", "held_intent_unreadable");
   }
   return claimed;

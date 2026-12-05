@@ -136,7 +136,7 @@ describe("publicRouteShape", () => {
       "courses/open-water/extra",
       "sites/molasses-reef/extra",
       `trips/${TRIP_ID}/nope`,
-      // The exchange route is gone (issue #2711): the confirmation reads its link.
+      // The exchange route is gone: the confirmation reads its link.
       `trips/${TRIP_ID}/ready`,
       "a/b/c/d",
     ]) {
@@ -177,7 +177,7 @@ describe("publicRouteShape", () => {
   });
 
   /**
-   * The three dynamic routes outside `/s/**` (issue #1734), each judged against
+   * The three dynamic routes outside `/s/**`, each judged against
    * its own page's own list. Two of them settle here; the third cannot, and the
    * assertion below that says so is the one a shape-only fix would have passed.
    */
@@ -215,7 +215,7 @@ describe("publicRouteShape", () => {
   it("refuses a feature slug that only an object's prototype would answer", () => {
     // Safe because the registry is a `Map`, which never walks the prototype
     // chain. Rewritten as a plain-object index, `/product/constructor` would
-    // pass the edge and render a soft 200 (security review, 2026-10-05).
+    // pass the edge and render a soft 200.
     for (const slug of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
       expect(publicRouteShape(`/product/${slug}`), slug).toEqual({ kind: "absent" });
     }
@@ -236,7 +236,7 @@ describe("publicRouteShape", () => {
   });
 
   it("names the shop on a malformed shape too, so the refusal keeps its frame", () => {
-    // The proxy frames a refusal as the shop the URL sat under (issue #765).
+    // The proxy frames a refusal as the shop the URL sat under.
     // It used to recover that slug by re-parsing the pathname, which decoded
     // nothing and applied a charset narrower than the minting rule; the shape
     // carries the slug the lookup actually used instead.

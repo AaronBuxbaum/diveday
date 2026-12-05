@@ -4,8 +4,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 
 /**
- * **The claim page says what happened** (Aaron, 2026-11-06, superseding the
- * same-answer rule of #2381). These drive the real action against a real
+ * **The claim page says what happened** (superseding the same-answer rule of #2381). These drive
+ * the real action against a real
  * database: a claim that worked, an address that already holds a seat on the
  * trip, and a spent link each land on their own answer.
  */

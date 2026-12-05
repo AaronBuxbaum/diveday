@@ -12,7 +12,7 @@ import {
 } from "./trip-admission";
 
 /**
- * The refusal's wire format (issue #2706): the sale threshold's ladder
+ * The refusal's wire format: the sale threshold's ladder
  * blockers, one per `~`, each its code and params joined by `-`. The decoder
  * reads an attacker's query string, so everything it accepts is exactly what
  * the encoder writes for a refusal `decideTripAdmission` could return.
@@ -82,7 +82,7 @@ describe("the refusal survives a redirect", () => {
     }
   });
 
-  // Branch coverage on the sale's wire (issue #3832): what the encoder writes for
+  // Branch coverage on the sale's wire: what the encoder writes for
   // a blocker the sale never raises or one short of its params, and what the
   // decoder then refuses.
   it("writes a code the sale never raises bare, and the decoder refuses it", () => {

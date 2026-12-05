@@ -290,7 +290,7 @@ describe("ThreadSpine", () => {
 });
 
 /**
- * **"Your turn" lands on exactly one step** (visual review 2026-10-24, B24):
+ * **"Your turn" lands on exactly one step**:
  * the step readiness names first, sign, then certification, then gear, then
  * day-of. Four open steps each saying "Your turn" said nothing about which to
  * do. A step waiting on the shop keeps its own word.

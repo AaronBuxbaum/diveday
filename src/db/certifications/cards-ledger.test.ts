@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { readCertificationEvidence } from "./certification-evidence";
 
 /**
- * **The card ledger's own rules** (issue #2722): one table holds level,
+ * **The card ledger's own rules**: one table holds level,
  * specialty and nitrox cards, so what kept them apart is now the `kind` column
  * and the checks and indexes keyed on it. Each test here is a way one kind of
  * card could pass for another, or a card could clear a gate it should not, and

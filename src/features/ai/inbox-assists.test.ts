@@ -223,7 +223,7 @@ describe("triageInboundMessage", () => {
 
 describe("awaitsTriage", () => {
   // The pages hand triage only these, so its per-view slots never go to a
-  // message it would skip and leave unstamped (review of the assists, item 2).
+  // message it would skip and leave unstamped (review of the assists).
   it.each([
     { name: "a plain message", set: {}, reads: true },
     { name: "an Ask to move", set: { channel: "page" as const }, reads: false },

@@ -535,9 +535,9 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
 });
 
 /**
- * A drysuit is offered on the drysuit grid, not the wetsuit's (issue 1414): the
+ * A drysuit is offered on the drysuit grid, not the wetsuit's: the
  * wall is racked by girth and cut. The owner kept the existing grid and added
- * short cuts on 2026-11-10 (H-20260912-drysuit-sizes-diver-own, issue #4221).
+ * short cuts on 2026-11-10 (H-20260912-drysuit-sizes-diver-own).
  * Codes record a preference for a dock-side fit check, never a guaranteed fit.
  */
 describe("RentalFitForm drysuit size (issue 1414)", () => {
@@ -559,7 +559,7 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
   }
 
   /**
-   * A size the grid cannot represent (issue #1728).
+   * A size the grid cannot represent.
    *
    * Staff keep free text for sizes and fit details beyond the diver's grid.
    * `ML` and `MLT`, for example, remain off-grid manufacturer codes. And
@@ -801,7 +801,7 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
 });
 
 /**
- * **The suit is one choice** (H-20260916-rental-fit-describe-shop, issues #1752 and #1800). A diver dives one
+ * **The suit is one choice** (H-20260916-rental-fit-describe-shop). A diver dives one
  * suit, and most drysuit divers own theirs; two independent ticks could say
  * neither of those things.
  */

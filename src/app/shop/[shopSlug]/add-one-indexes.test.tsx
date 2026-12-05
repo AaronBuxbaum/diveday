@@ -13,7 +13,7 @@ import { RegisterRentOutPanel } from "./gear/rentals/_components/RentOutPanel";
 import { OrdersAddPanel } from "./orders/_components/NewOrderPanel";
 
 /*
- * "Add one" is one grammar (#2737): each object's index opens its add panel on
+ * "Add one" is one grammar: each object's index opens its add panel on
  * `?add=` and draws nothing extra without it. The pages are invoked directly,
  * as in orders/page.test.tsx, with only the db handle, better-auth and request
  * headers stubbed.

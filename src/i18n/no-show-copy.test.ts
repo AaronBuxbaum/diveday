@@ -3,8 +3,7 @@ import { DIVER_LOCALES } from "./settings";
 import { STAFF_MESSAGES } from "./staff-messages";
 
 /**
- * **The two sentences the counter's no-show door lives or dies on** (issue
- * #1209, dive-domain-expert review 2026-09-11).
+ * **The two sentences the counter's no-show door lives or dies on**.
  *
  * `checkIn.noShow.consequence` is what a staffer reads while deciding whether
  * to tap over a diver who is fifteen minutes late and not answering their
@@ -46,8 +45,8 @@ const RELEASED = {
 } as const satisfies Record<(typeof DIVER_LOCALES)[number], RegExp>;
 
 /**
- * **The second salvage offer names the diver it is for** (dive-domain-expert
- * review, 2026-09-11). When nobody is waiting, what is left to salvage is not
+ * **The second salvage offer names the diver it is for**. When nobody is waiting, what is left to
+ * salvage is not
  * the seat — no other departure can take a seat on this one — but the day of
  * the person the seat was taken from. Worded as departures that "still have
  * room", the panel left a staffer guessing between rebooking the diver who

@@ -4,8 +4,8 @@ import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-ma
 import { latestOfflineCrewRollCall, latestOfflineRollCall } from "./offline-manifests";
 
 /**
- * **A course's later meeting day starts empty on the device too** (issue #3904,
- * ADR 20261104-roll-call-by-meeting-day). The copy is the server's manifest at
+ * **A course's later meeting day starts empty on the device too** (ADR
+ * 20261104-roll-call-by-meeting-day). The copy is the server's manifest at
  * save time. The crew selects a meeting day explicitly; a changed device clock
  * cannot move evidence or choose that day on their behalf.
  */

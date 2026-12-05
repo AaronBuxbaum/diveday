@@ -78,7 +78,7 @@ describe("a second tap on Certify", () => {
       // A seat the roster's Certify can certify: a certifying course's diver
       // whose identity is confirmed, picked in a fixed order. An unordered
       // pick could land on an intro course or a passenger under load, and the
-      // second tap then read as a failure (flaked in a full run, 2026-11-17).
+      // second tap then read as a failure (flaked in a full run).
       .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.isIntroCourse, false)))
       .where(
         and(

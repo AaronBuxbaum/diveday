@@ -66,7 +66,7 @@ describe("people.full_name ordering (PGlite, the engine the suite runs on)", () 
 
 /**
  * **The three other columns a list is ordered by** carry the same collation
- * (the baseline migration's collation block, issue #1708): the
+ * (the baseline migration's collation block): the
  * dive-site library, the gear register and the course roster. Each assertion
  * is a bare `orderBy` for the same reason as above.
  */

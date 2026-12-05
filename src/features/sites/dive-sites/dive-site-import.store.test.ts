@@ -183,7 +183,7 @@ describe("the dive-site importer", () => {
   });
 
   /**
-   * **The tide acknowledgement is about one pairing** (issue #1731). A file can
+   * **The tide acknowledgement is about one pairing**. A file can
    * claim it; only the row that already holds that station id keeps it. On a
    * site being created there is no such row, so the claim is always dropped —
    * which is the rule `confirmedStationWrite` states, inherited here rather
@@ -242,7 +242,7 @@ describe("the dive-site importer", () => {
   });
 
   /**
-   * **The cell that reaches a public page** (security review, issue #1771).
+   * **The cell that reaches a public page**.
    *
    * `DiveSiteMap` reads `routePoints` straight off the row from the diver's
    * trip page, and `routeFocus` does `Math.min(...xs)` — so a route of a
@@ -422,7 +422,7 @@ describe("the dive-site importer", () => {
   });
 
   /**
-   * **Our media origin is not the same as this shop's photo** (issue #2078).
+   * **Our media origin is not the same as this shop's photo**.
    * Storage URLs are public and their keys carry no shop, so a file could name
    * another shop's stored photo in any of the three image columns; the editor's
    * next save that took it off would delete that shop's object. A stored URL is
@@ -672,7 +672,7 @@ describe("the dive-site importer", () => {
 });
 
 /**
- * **The field guide comes back with its sites** (issue #1841): the second
+ * **The field guide comes back with its sites**: the second
  * file of the same bundle, read in the same upload and joined on the ids the
  * sites pass just placed — never on the database.
  */

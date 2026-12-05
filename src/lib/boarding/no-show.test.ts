@@ -28,7 +28,7 @@ describe("noShowGate", () => {
     expect(gate({ onTheWater: "uncertain" })).toBe("presence_uncertain");
   });
   /**
-   * **The opening the dive-domain-expert review moved** (2026-09-11). It sat at
+   * **The opening the dive-domain-expert review moved**. It sat at
    * the shop's dock call, which is when the diver was *asked* to be there —
    * but this tap does not write "late", it writes "did not come", and at the
    * dock call half the manifest is still in the car park.
@@ -56,7 +56,7 @@ describe("noShowGate", () => {
     );
   });
 
-  // Arrival is the trail's word, not a seat status (issue #2702): a diver the
+  // Arrival is the trail's word, not a seat status: a diver the
   // desk checked in still holds a plain `booked` seat, which is what this gate
   // reads, so the door stays open for them exactly as for one never seen.
   it("stays open for a diver who checked in at the desk and then never boarded", () => {
@@ -102,7 +102,7 @@ describe("noShowGate", () => {
 });
 
 /**
- * **The same tap, two claims** (dive-domain-expert review, 2026-09-11). Before
+ * **The same tap, two claims**. Before
  * the boat is gone the mark is about a seat the shop can still sell, over a
  * diver who may yet come running down the dock. After it, the seat is worth
  * nothing and the mark is a statement about a person that seven readers spend,
@@ -132,7 +132,7 @@ describe("noShowClaim", () => {
 });
 
 describe("seatIsHeld", () => {
-  // Arrival is not a seat status (issue #2702): a checked-in diver's seat is
+  // Arrival is not a seat status: a checked-in diver's seat is
   // `booked`, so `booked` is the one status that holds a seat.
   it("counts the one status that holds a seat, and no others", () => {
     expect(seatIsHeld("booked")).toBe(true);
@@ -160,7 +160,7 @@ describe("salvageOffer", () => {
 
   // The second offer is about the diver, not the seat: nobody else can take a
   // seat on a different boat, so what is left to salvage is the day of the
-  // person the seat was taken from (dive-domain-expert review, 2026-09-11).
+  // person the seat was taken from.
   it("offers the diver who missed another day when nobody is waiting", () => {
     expect(salvageOffer({ waitlistCount: 0, alternatives: [alternative] })).toEqual({
       kind: "rebook",

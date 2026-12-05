@@ -31,7 +31,7 @@ async function mergeFixtures() {
   return { db, shop, owner, source, survivor };
 }
 
-/** A staffer's "seen diving dry" (#2136) travels as a pair with its author. */
+/** A staffer's "seen diving dry" travels as a pair with its author. */
 describe("merging drysuit experience seen", () => {
   it("carries the source's recording onto a survivor without one", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();

@@ -36,7 +36,7 @@ async function readinessContext() {
   return { db, shop, reef, rosterEntry };
 }
 
-/** The instant a card was last reviewed, which an Undo is offered for (issue #2612). */
+/** The instant a card was last reviewed, which an Undo is offered for. */
 async function levelReviewedAt(db: AppDb, id: string): Promise<Date> {
   const [row] = await db
     .select({ reviewedAt: cards.reviewedAt })
@@ -203,7 +203,7 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
   });
 
   /**
-   * **An Undo belongs to the review it was offered for** (issue #2612). The
+   * **An Undo belongs to the review it was offered for**. The
    * answer is `stale` for a card reviewed since, `agency_checked` for a review
    * an agency check made, and in neither case is the row touched.
    */

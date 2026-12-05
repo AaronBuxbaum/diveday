@@ -25,7 +25,7 @@ describe("MedicalAlertSection", () => {
     expect(box).not.toBeRequired();
     expect(box).toHaveValue("");
     expect(screen.getByText(t("waiver.medicalAlertIntro"))).toBeInTheDocument();
-    // The one helper paragraph (visual review 2026-10-24, B56) carries every
+    // The one helper paragraph carries every
     // safety fact the glossary's "Medical alert for the crew" asks the diver
     // page to say: not the questionnaire, nobody reviews it, who reads it, and
     // say it at the briefing too (the dock-side backstop when no reader is aboard).

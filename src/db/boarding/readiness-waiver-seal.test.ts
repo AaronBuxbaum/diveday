@@ -22,7 +22,7 @@ import {
 import { getBookingReadiness, listTripReadiness, upsertTripRequirements } from "./readiness";
 
 /**
- * **A release changed after signing does not board** (issue #3885), end to
+ * **A release changed after signing does not board**, end to
  * end: the seal the signature wrote, the nightly re-check that reads it, and
  * the readiness both the booking and the manifest's roster read.
  */
@@ -146,7 +146,7 @@ describe("readiness over a release whose seal failed", () => {
   });
 
   /**
-   * **An acknowledgement is not a repair** (#3891; layer-2 dock review S4).
+   * **An acknowledgement is not a repair** (layer-2 dock review S4).
    * A manager recording that they looked into a broken release quietens the
    * nightly alarm, never the rail: the diver stays held until they sign again.
    */
@@ -179,7 +179,7 @@ describe("readiness over a release whose seal failed", () => {
 });
 
 /**
- * **A recorded clearance counts** (Aaron, 2026-11-06, under the ux-over-hardening rule): the
+ * **A recorded clearance counts** (under the ux-over-hardening rule): the
  * physician's answer has no seal of its own. A clearance stamp names the staffer who recorded it
  * and the evaluation date (`waiver_records_medical_clearance_attributed` and `_evidenced`), and
  * that record is what lifts the referral, however the row was written. No recorded clearance, no

@@ -10,7 +10,7 @@ import { heldSeatOnTrip, tellPartyNotBooked, tellSeatAlreadyHeld } from "./seat-
 
 /**
  * **The booking form tried with the address of someone who already holds a
- * seat** (#2691). The form answers with a neutral page, so this note is the
+ * seat**. The form answers with a neutral page, so this note is the
  * only place the answer goes: to the inbox that owns the seat, naming it and
  * nothing about anyone else.
  */
@@ -132,7 +132,7 @@ describe("tellSeatAlreadyHeld", () => {
   });
 });
 
-/** The public booking form's half (issue #2691). */
+/** The public booking form's half. */
 describe("heldSeatOnTrip", () => {
   it("finds the live seat an address holds on the departure, however it was typed", async () => {
     const h = await holder();

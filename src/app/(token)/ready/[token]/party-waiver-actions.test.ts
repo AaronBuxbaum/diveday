@@ -12,8 +12,8 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **A parent signs a child's release on their own link** (issue #2743,
- * H-20261014-parent-signs-minor-release). The lead's readiness link opens,
+ * **A parent signs a child's release on their own link** (H-20261014-parent-signs-minor-release).
+ * The lead's readiness link opens,
  * drafts and signs the seat's release at `/ready/<lead>/party/<seat>/waiver`,
  * against a real record: no waiver link is minted, no cookie carries the
  * lead's token, and every other link or seat reaches nothing.

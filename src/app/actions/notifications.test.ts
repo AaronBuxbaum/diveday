@@ -33,7 +33,7 @@ const idle = { status: "idle" } as const;
  * **A batched resend sends only what the Today queue says failed.** The row
  * posts booking ids, and a post is something anybody signed in can forge: the
  * action re-derives the set from the failed deliveries, so an id the queue
- * never offered sends nothing (security-reviewer, 2026-10-05).
+ * never offered sends nothing.
  */
 describe("resendConfirmationAction", () => {
   beforeEach(() => {

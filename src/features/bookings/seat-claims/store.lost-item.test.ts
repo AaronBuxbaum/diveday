@@ -15,8 +15,8 @@ import { claimPartySeat, issuePartySeatClaims } from "./store";
 const ctx = fileScopedShopContext();
 
 /**
- * **A claimed seat takes its found item with it** (review of #3809, third
- * path): the item copies its owner from the seat, so the claimant owns it and
+ * **A claimed seat takes its found item with it** (third path): the item copies its owner from the
+ * seat, so the claimant owns it and
  * a Tell sent to the placeholder is not a Tell to them.
  */
 describe("claimPartySeat and a found item on the seat", () => {

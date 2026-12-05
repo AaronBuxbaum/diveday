@@ -15,7 +15,7 @@ import { unseededTestDb } from "@/test/db";
 import { shopPromoOutcomes } from "./shop-promos";
 
 /**
- * What a deal and a code sold (fifth loop, item 28), over an unseeded
+ * What a deal and a code sold, over an unseeded
  * database so every checkout is the test's own.
  */
 

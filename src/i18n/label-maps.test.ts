@@ -150,7 +150,7 @@ import {
 } from "./work-order-labels";
 
 /**
- * **Every code-to-message-key map in this directory, rendered** (issue #1701).
+ * **Every code-to-message-key map in this directory, rendered**.
  *
  * A `Record<Code, StaffMessageKey>` proves every code has a valid key name.
  * It does not prove that the key a code is mapped **to** resolves to a
@@ -332,7 +332,7 @@ const TEMPERATURE_UNITS = everyCodeOf<TemperatureUnit>({ celsius: true, fahrenhe
 
 /**
  * **The two maps that were keyed by `string`, now keyed by their enum.** The
- * issue that folded these rows in (#1756) called deciding their codes the one
+ * issue that folded these rows in called deciding their codes the one
  * judgement call, because `Record<string, StaffMessageKey>` has no codes a
  * compiler can name and the keys of the literal only ever prove the rows
  * somebody already wrote. Both had a closed source of truth already — the
@@ -1050,8 +1050,8 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * these does have a Spanish form, this file says so in one failing line and the
  * fix is deleting the entry.
  *
- * **This list stays now that `check:locale` counts identical values too**
- * (issue #1757), because the two make different claims. That guard compares
+ * **This list stays now that `check:locale` counts identical values too**,
+ * because the two make different claims. That guard compares
  * two bundle *values*; this compares two *rendered* labels, and a resolver
  * sits between them — it interpolates, it translates a second code into a
  * placeholder, and `KIND_SOURCES` redirects half its codes into another
@@ -1112,7 +1112,7 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the
   // way the certification ladder above is. The rung added beside them, on the
   // other hand, is genuinely translated — "Asistente de instructor" — so it is
-  // deliberately absent here and asserted as different (issue #1680).
+  // deliberately absent here and asserted as different.
   ["STAFF_ROLE_LABEL_KEYS.instructor", "the same word in both languages"],
   ["STAFF_ROLE_LABEL_KEYS.divemaster", "rating name, used untranslated"],
   // The diver's own chip for the same category *is* translated ("La sesión

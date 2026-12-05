@@ -11,7 +11,7 @@ const t = ((key: DiverMessageKey, params?: Record<string, unknown>) =>
   params ? `${key}(${Object.values(params).join(",")})` : key) as unknown as DiverTranslator;
 
 /**
- * **The overclaim guard, as a test** (issues #1196, #1205).
+ * **The overclaim guard, as a test**.
  *
  * The one failure this feature could produce is a recap implying a
  * certification nobody issued. The reader hands over `certification` only for a

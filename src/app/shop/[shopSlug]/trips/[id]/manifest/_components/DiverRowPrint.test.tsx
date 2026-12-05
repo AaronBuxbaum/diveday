@@ -53,7 +53,6 @@ describe("DiverRowPrint, drawn on its own", () => {
 describe("a printed medical alert is critical on paper", () => {
   // `.claude/rules/print-ink.md`: a medical alert is critical, so it wears
   // the 2px outline whether the sheet prints the flag or the diver's words
-  // (dive-domain review of #2745, finding 1).
   it.each([
     ["the flag", undefined],
     ["the words", "Bee-sting allergy."],

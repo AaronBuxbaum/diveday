@@ -254,7 +254,7 @@ describe("what Stripe paid into the bank (ADR 20261012-payouts-reach-diveday)", 
 });
 
 /**
- * A diver paid on a checkout DiveDay had already closed (issue #2335): the
+ * A diver paid on a checkout DiveDay had already closed: the
  * captured money waits here, with who paid and how much, and a refund.
  */
 async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
@@ -320,7 +320,7 @@ describe("the paid-after-close queue", () => {
   });
 });
 
-/** A refund Stripe accepted and later reported failed (issue #2291). */
+/** A refund Stripe accepted and later reported failed. */
 async function aRefundFailed(db: AppDb, session: DiveDaySession) {
   const [order] = await db
     .insert(orders)

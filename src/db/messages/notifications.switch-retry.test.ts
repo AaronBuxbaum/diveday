@@ -9,7 +9,7 @@ import { departureInterest } from "@/test/interests";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
 // Review 2026-10-23, item 10: a send a Features switch governs is asked again
-// when the drain retries it, as the opt-out is (issue #2132). A staffer's own
+// when the drain retries it, as the opt-out is. A staffer's own
 // offer and a reminder that still lists something to finish always go.
 
 const ctx = fileScopedShopContext();

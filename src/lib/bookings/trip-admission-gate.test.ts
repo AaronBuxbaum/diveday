@@ -203,7 +203,7 @@ describe("hostile and malformed query values are refused, never thrown on", () =
 });
 
 /**
- * **A genuine gate says one thing, about one seat, for a day** (issue #3777).
+ * **A genuine gate says one thing, about one seat, for a day**.
  * It was bound to the route alone, so a real refusal could be pasted beside
  * another notice name or onto another seat, and never stopped being true.
  */

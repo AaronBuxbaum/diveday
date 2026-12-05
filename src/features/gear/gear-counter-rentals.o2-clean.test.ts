@@ -16,8 +16,8 @@ import {
 import { correctCounterTankFill, getCounterRentalTicket } from "./gear-counter-rentals";
 
 /**
- * **An EANx tank that left without a current O2-clean record** (issue #3005).
- * The counter warns in the cart (#2719); this is the record the compressor
+ * **An EANx tank that left without a current O2-clean record**.
+ * The counter warns in the cart; this is the record the compressor
  * reads afterwards, on the rental's tank line. Set server side from the same
  * service clocks the counter reads, as of the rental's last day, and by the
  * same rule as the warning (`o2CleanWarnsForFill`). It informs: no fill is

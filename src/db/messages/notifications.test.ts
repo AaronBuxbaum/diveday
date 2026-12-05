@@ -99,7 +99,7 @@ describe("a notification the schema will not take", () => {
 
 /**
  * **A fan-out is exactly where one bad row must not be everyone else's
- * problem** (issue 1544).
+ * problem**.
  *
  * The batch used to wrap its whole hundred in one try. `notify` parses hard, so
  * a single member the schema refused threw out of it, and every member of that
@@ -376,7 +376,7 @@ describe("notification delivery status", () => {
 });
 
 /**
- * **No raw bearer token may sit in `notification_send_queue`** (issue #1297).
+ * **No raw bearer token may sit in `notification_send_queue`**.
  *
  * The promise is `src/lib/accounts/bearer-tokens.ts`'s: a database reader — a backup, a
  * support query, a leaked dump — must not come away holding usable
@@ -738,7 +738,7 @@ describe("what the retry queue is allowed to hold", () => {
     // reads the parked-failure surface", and no such surface exists: the Today
     // panel's `listNotificationDeliveryIssues` reads `notification_deliveries`
     // and never this queue, so a parked row is invisible on every staff screen
-    // (issue #1719). What reads the code is `drainableStatus()`, which is a
+    //. What reads the code is `drainableStatus()`, which is a
     // better reason for keeping them apart than a screen nobody built.
     //
     // The value is left in place, so a restored key can still drain it. The
@@ -749,7 +749,7 @@ describe("what the retry queue is allowed to hold", () => {
     expect(row?.recipientEmail).toBe("front-desk@example.invalid");
     // Due again on the next daily pass, not permanently overdue: the row is
     // re-offered once a day, so two overlapping cron runs cannot spend two of
-    // its attempts in one afternoon (issue #1340).
+    // its attempts in one afternoon.
     expect(row?.nextAttemptAt?.getTime()).toBeGreaterThan(nowMs());
   });
 
@@ -808,7 +808,6 @@ describe("what the retry queue is allowed to hold", () => {
       // `sealed_payload_unreadable`, which is indistinguishable from one that
       // never recovered at all. Nothing reads this off a sent row today, so it
       // was a trap for the first reader who does rather than a live defect
-      // (issue #1719).
       errorCode: null,
       lastError: null,
       httpStatus: null,
@@ -1149,8 +1148,8 @@ describe("what the retry queue is allowed to hold", () => {
   });
 
   /**
-   * **What an operator hears when the queue gives a notification up** (issue
-   * #1826). No staff screen lists these, by decision, so the log line and the
+   * **What an operator hears when the queue gives a notification up**. No staff screen lists these,
+   * by decision, so the log line and the
    * `NotificationSendFailures` alarm counting it are the whole of the trace —
    * and the failure this guards against is silence, which no assertion on a
    * row would ever notice.

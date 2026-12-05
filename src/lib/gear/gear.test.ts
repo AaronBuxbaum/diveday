@@ -719,8 +719,8 @@ describe("serviceConcernClearingKinds", () => {
 });
 
 /**
- * **One per diver, and which units keep a diver breathing** (dive-domain
- * review of issue #2215). A diver wears one BCD, one wetsuit, one pair of
+ * **One per diver, and which units keep a diver breathing**. A diver wears one BCD, one wetsuit,
+ * one pair of
  * fins; a diver doing two tanks takes two tanks, so the one-per-kind screen
  * covers only what the rental fit sizes. A hand-picked life-support unit with
  * a lapsed clock or an open concern asks "Assign anyway" first.

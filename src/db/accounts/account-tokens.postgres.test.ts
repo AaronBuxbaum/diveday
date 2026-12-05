@@ -45,7 +45,7 @@ async function accountWithPerson(db: AppDb, status: "active" | "invited" = "acti
     .values({ shopId: shop.id, fullName: "Token Holder", email })
     .returning();
   if (!person) throw new Error("person insert returned no row");
-  // An invite is only minted for someone who holds a staff role (issue #3997).
+  // An invite is only minted for someone who holds a staff role.
   await db.insert(personRoles).values({ personId: person.id, role: "instructor" });
   const [row] = await db
     .insert(userAccounts)
@@ -60,7 +60,7 @@ describePostgres("account tokens under real concurrency", () => {
     "lets exactly one of two simultaneous taps spend one %s token",
     async (purpose) => {
       const pg = await postgresTestDb();
-      // An invite is spent only on an account still waiting to accept it (issue #3997).
+      // An invite is spent only on an account still waiting to accept it.
       const userAccountId = await account(pg.db, purpose === "invite" ? "invited" : "active");
       const issued = await issueAccountToken(pg.db, { userAccountId, purpose });
 
@@ -116,7 +116,7 @@ describePostgres("account tokens under real concurrency", () => {
 
       // Both contenders park on the account row; the removal then withdraws the links and the
       // spend writes the account, so a spend that took the link first would wait on the other
-      // for a lock it holds (issue #4068).
+      // for a lock it holds.
       const gate = await holdRowLock(
         pg,
         sql`select id from user_accounts where id = ${userAccountId} for update`,

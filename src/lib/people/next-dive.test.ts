@@ -9,7 +9,7 @@ import {
 } from "./next-dive";
 
 /**
- * **What the recap's next-dive card is allowed to claim** (D35, issue #1195).
+ * **What the recap's next-dive card is allowed to claim**.
  *
  * The card prints one sentence saying why this departure and not another, so
  * every rule that produces one has to be a fact the reader could check for

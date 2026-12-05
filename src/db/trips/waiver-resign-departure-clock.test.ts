@@ -18,7 +18,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 const ctx = fileScopedShopContext();
 
 /**
- * **Every door reads a seat's release where the roster does** (issue #2611).
+ * **Every door reads a seat's release where the roster does**.
  * A release signed 350 days ago stands today and runs out before a trip three
  * weeks away: the roster blocks that seat ("runs out before the trip"), so a
  * fresh link, a paper copy and a party panel must all treat it as owed now, and

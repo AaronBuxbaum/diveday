@@ -139,7 +139,7 @@ describe("listWaiverIntegrityAudit pagination", () => {
 });
 
 /**
- * **A signed release is findable in one line** (third UX review, item 31).
+ * **A signed release is findable in one line**.
  * 521 records over 27 pages had Next and Previous and nothing else; "did
  * Ling Zhao sign, and which version?" meant paging. A search on the diver
  * and two views: records whose seal cannot be checked, and records holding a
@@ -228,8 +228,8 @@ describe("listWaiverIntegrityAudit search and views", () => {
   });
 
   /**
-   * **A tampered release is the one a reviewer goes looking for** (issue
-   * #2562). Its seal is present, so the view's nulls never found it; the
+   * **A tampered release is the one a reviewer goes looking for**. Its seal is present, so the
+   * view's nulls never found it; the
    * cached verdict the nightly re-check writes does.
    */
   it("shows a release edited after it was sealed under that view, once its seal is re-checked", async () => {
@@ -325,8 +325,8 @@ describe("listWaiverIntegrityAudit search and views", () => {
   }
 
   /**
-   * **The hold is the status, not the answers** (dive-domain-expert review of
-   * #2579, finding 1). A paper or status-only hold stores no questionnaire and
+   * **The hold is the status, not the answers**. A paper or status-only hold stores no
+   * questionnaire and
    * still refuses boarding, so the log must carry it as a hold in both views:
    * a row that reads as a plain signature here is a diver nobody chases.
    */
@@ -351,8 +351,7 @@ describe("listWaiverIntegrityAudit search and views", () => {
   /**
    * A cleared diver stays in the medical history (the record keeps
    * `medical_review` on clearance, `isCleanCompletion`), but carries the
-   * clearance so the log can say so rather than calling them flagged
-   * (dive-domain-expert review of #2579, finding 2).
+   * clearance so the log can say so rather than calling them flagged.
    */
   it("keeps a physician-cleared or refused record under Medical holds, carrying its outcome", async () => {
     const ctx = await waiverContext();

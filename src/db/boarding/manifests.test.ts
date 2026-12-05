@@ -62,8 +62,8 @@ function capturedBasis(context: RollCallCausalContext | undefined) {
 
 /**
  * Every test here shares the file's one seeded database, each in a rolled-back
- * transaction, including the same-transaction append-order tests (issue
- * #1244): their `created_at` comes from the pinned application clock, so a pair
+ * transaction, including the same-transaction append-order tests: their `created_at` comes from the
+ * pinned application clock, so a pair
  * ties on it by construction and `seq` orders it. Both halves are asserted.
  */
 describe("trip manifest and roll call (in-memory PGlite)", () => {
@@ -169,8 +169,8 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   /**
-   * **The seat comes back as what it was, at the rail as at the desk** (issue
-   * #1838). Since #2702 the restore writes `booked` and the `arrived` row the
+   * **The seat comes back as what it was, at the rail as at the desk**. Since #2702 the restore
+   * writes `booked` and the `arrived` row the
    * release never touched still stands, so the counter's diver stays checked in.
    */
   it("puts a diver the desk had checked in back as checked in when the crew board them", async () => {
@@ -261,7 +261,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   /**
    * **The same ordering when the crew get there second, for the statement that
-   * is not a boarding** (dive-domain-expert review, issue #1704).
+   * is not a boarding**.
    *
    * `noShowGate` refuses the desk when the crew have already recorded a diver
    * as not back aboard. For one slice the mirror act covered only `boarded`, so
@@ -385,8 +385,8 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   /**
-   * **The manifest says which of its names the desk wrote off** (#1209,
-   * `dive-domain-expert` review 20260911).
+   * **The manifest says which of its names the desk wrote off** (`dive-domain-expert` review
+   * 20260911).
    *
    * The roster keeps every non-cancelled booking on purpose, so a released
    * seat is still a row — and until this flag it was a row indistinguishable
@@ -438,7 +438,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   /**
-   * **The diver's own "running late" reaches the captain** (#2319), and only
+   * **The diver's own "running late" reaches the captain**, and only
    * while the seat is still one to arrive: the manifest reads the column
    * through `runningLateShown`, so a seat the desk released stops carrying it
    * on the same read. It moves no count either way.
@@ -641,7 +641,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   /**
    * **`not_boarded` means opposite things at the two kinds of checkpoint, and
-   * this reader is the one place that difference is decided** (issue #1704).
+   * this reader is the one place that difference is decided**.
    *
    * At `departure` it is "never left the dock" — the benign half, and the
    * ordinary absence the counter exists to record. At `after_dive_n` it is "did
@@ -701,7 +701,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   /**
    * **A staffer who dives, and the half of the head count the diver table
-   * cannot see** (dive-domain-expert review, issue #1704).
+   * cannot see**.
    *
    * On a shop where staff dive too, one person can be on `trip_assignments`
    * *and* hold a seat on the same departure. Their crew result lives in
@@ -794,8 +794,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   /**
-   * **The desk-first ordering, on the trail the mirror act could not see**
-   * (dive-domain-expert review, issue #1686).
+   * **The desk-first ordering, on the trail the mirror act could not see**.
    *
    * The refusal above reads both halves of the head count; the act that undoes
    * a release read only the diver half. So a staffer who holds a seat on the
@@ -1107,7 +1106,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   it("carries the counter check-in status onto the manifest, independent of roll call (task 149)", async () => {
     // Counter check-in and boat roll call are two different questions —
-    // arrived vs. aboard; the manifest reads arrival from the trail (#2702).
+    // arrived vs. aboard; the manifest reads arrival from the trail.
     const { db, shop, reef, booking } = await manifestContext();
 
     const beforeCheckIn = await getTripManifest(db, shop.id, reef.id);
@@ -1510,7 +1509,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   /**
-   * A retraction naming nothing retracts nothing after a dive (issue #3951).
+   * A retraction naming nothing retracts nothing after a dive.
    * Every current control names its target, so a bare `cleared` is a build from
    * before the field or a forged event, and after a dive the statement it could
    * be undoing is somebody's "did not come back". Refused with the code the
@@ -1882,7 +1881,7 @@ describe("age on the crew's boarding list (H-20260730-minimum-age-gate-data)", (
   });
 
   it("calls a seat booked as Under 18 a minor when the shop holds no date of birth", async () => {
-    // The roster's Minor badge reads the seat stamp (decision 2026-10-13); the
+    // The roster's Minor badge reads the seat stamp; the
     // crew's list and boat papers must say the same thing, with no age.
     const { db, shop, reef } = await manifestContext();
     const before = await getTripManifest(db, shop.id, reef.id, "departure");
@@ -2001,7 +2000,7 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
   });
 
   /**
-   * **The day's job narrows; it does not erase the rating** (issue #1852). An
+   * **The day's job narrows; it does not erase the rating**. An
    * Assistant Instructor rostered as the day's divemaster read "Divemaster" on
    * the manifest, the departure log and the incident export, the documents an
    * insurer reads. `roles` stays the job; the rating rides beside it.
@@ -3172,7 +3171,7 @@ describe("the manifest and Today agree about who is still in the water (DOM-H3)"
 });
 
 /**
- * **A crew member printed aboard two hulls** (issue #1779).
+ * **A crew member printed aboard two hulls**.
  *
  * The state is real and reachable: `moveTrip` slides a departure's window
  * without reading `trip_assignments`, the About form writes the times with no
@@ -3282,8 +3281,8 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
 });
 
 /**
- * **Whether a diver has been counted aboard before this checkpoint** (domain
- * review of #2123). A diver first tapped aboard after a dive is boarding then
+ * **Whether a diver has been counted aboard before this checkpoint**. A diver first tapped aboard
+ * after a dive is boarding then
  * — they joined at the second site — so the roll call shows their readiness
  * the way the dock does. Only a standing `boarded` at an earlier checkpoint
  * counts; the dock itself has nothing earlier.
@@ -3364,8 +3363,8 @@ describe("departureRollCallTakenTripIds", () => {
 });
 
 /**
- * **Roll call never refuses a boat that is already counting heads**
- * (dive-domain review, 2026-10-09). A departure can be cancelled after the
+ * **Roll call never refuses a boat that is already counting heads**.
+ * A departure can be cancelled after the
  * crew have started roll call — a plain cancel tapped at the dock, a status
  * flipped by mistake — and the writers used to refuse every further event on
  * a cancelled trip, so the count of who is aboard, and who came back up,
@@ -3507,7 +3506,7 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
 
 /**
  * **The rail and the prep list agree about a piece the booking already holds**
- * (issue #1811, H-20260916-rental-fit-describe-shop). The shop drops regulators from its catalog after one is
+ * (H-20260916-rental-fit-describe-shop). The shop drops regulators from its catalog after one is
  * reserved to a diver: the manifest's fit line for that diver carries no
  * "no longer rented" mark, and a diver holding none still does. The rule is
  * `rentalFitLine`'s; the manifest only hands it the register's facts.

@@ -26,7 +26,7 @@ import { RentalsForm } from "./RentalsForm";
 const ctx = fileScopedShopContext();
 
 /**
- * **The editors that left the hub for pages of their own** (#1854). Each is
+ * **The editors that left the hub for pages of their own**. Each is
  * the row's form, unchanged, so the hub's old assertions about it travel here
  * and are read off the editor directly rather than off a disclosure.
  */
@@ -112,7 +112,7 @@ describe("the profile editor", () => {
     expect(findElements(form, BrandPreview)).toHaveLength(1);
   });
 
-  /** The welcome note (#4387) is two or three sentences: the box stops at 280. */
+  /** The welcome note is two or three sentences: the box stops at 280. */
   it("holds the welcome note to 280 characters", async () => {
     const [note] = named(await profileForm(), "welcomeText") as ReactElement<{
       maxLength?: number;
@@ -484,7 +484,7 @@ describe("the emergency reference editor", () => {
 });
 
 /**
- * **The count beside the catalog** (issue #1792, H-20260916-rental-fit-describe-shop): how many divers' fits
+ * **The count beside the catalog** (H-20260916-rental-fit-describe-shop): how many divers' fits
  * still ask for a piece the shop dropped, said where the catalog is edited and
  * silent at zero. The form offers no way to clear them.
  */

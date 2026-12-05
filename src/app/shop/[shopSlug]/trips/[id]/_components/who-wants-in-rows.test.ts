@@ -249,7 +249,7 @@ function anytime(recipients: AnytimeRecipient[], bar: CertRequirementSource | nu
 
 describe("anytimeInterestRows", () => {
   // The group's heading ("Around these dates") says why they are listed; the
-  // window is not repeated on every row (Filling redesign, 2026-11-24).
+  // window is not repeated on every row (Filling redesign).
   it("does not repeat the window on the row, whatever it is", () => {
     const [row] = anytime([recipient("a", "Fay Ng", openWater)], null).shown;
     expect(row?.facts).toBe("");

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * **The booking transaction does not learn about interests** (ADR
- * 20261017-one-interest-with-a-scope, R1; dive-domain review of #2656, M2). An interest
+ * 20261017-one-interest-with-a-scope). An interest
  * reserves nothing, so the code that sells, moves and gates a seat must not
  * import an interest module or name the `interests` table: if it ever does, a wait list
  * or an offer could start deciding who boards.

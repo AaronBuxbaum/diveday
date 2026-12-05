@@ -925,7 +925,7 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
       .where(eq(courseFormRecords.id, ctx.recordId));
     expect(record?.personId).toBe(survivor.id);
     // `person_id` is inside the seal, and the merge re-sealed the record over
-    // the diver it now belongs to (issue #2266); a bare repoint would not.
+    // the diver it now belongs to; a bare repoint would not.
     if (!record) throw new Error("record expected");
     expect(verifyCourseFormIntegrity(record)).toBe("valid");
     expect(verifyCourseFormIntegrity({ ...record, personId: ctx.seat.personId })).toBe("invalid");

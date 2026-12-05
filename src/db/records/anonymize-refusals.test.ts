@@ -6,7 +6,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * **What an erasure refuses before it scrubs anything** (issue #3832): an
+ * **What an erasure refuses before it scrubs anything**: an
  * actor who may not erase, a record that is not this shop's, a staff member,
  * and a public confirmation that does not match.
  * Each refusal leaves the record exactly as it was.

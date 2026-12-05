@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * "Ask to move to …" from a called-off departure's card (UX sheet 2026-10-22,
- * item 5). The link opens only `strandedContextFor`; the offer is computed
+ * "Ask to move to …" from a called-off departure's card. The link opens only `strandedContextFor`;
+ * the offer is computed
  * again for the link's own booking and shop, and the posted trip id is only
  * compared against it, so a forged or stale one files nothing.
  */

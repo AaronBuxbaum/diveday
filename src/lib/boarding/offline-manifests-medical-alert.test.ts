@@ -4,8 +4,8 @@ import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
 /**
- * **The medical alert for the crew on the dock copy** (glossary *Medical
- * alert for the crew*, issue #2960): the fact rides on every copy, the words
+ * **The medical alert for the crew on the dock copy** (glossary *Medical alert for the crew*): the
+ * fact rides on every copy, the words
  * only on a copy saved by a reader allowed them on this departure.
  */
 const shop = {

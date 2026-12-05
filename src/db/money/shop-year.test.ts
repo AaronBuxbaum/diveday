@@ -92,10 +92,10 @@ async function pay(db: AppDb, shopId: string, bookingId: string, amountCents: nu
  * the rule.
  */
 /**
- * **The year's money** (fourth UX review, item 25): one month row per month
+ * **The year's money**: one month row per month
  * begun, each "so far" at now, and one year-to-date read that sums them.
  */
-/** A January-start shop's year: the calendar year (issue #2657). */
+/** A January-start shop's year: the calendar year. */
 const YEAR_2026 = { startsOn: "2026-01-01", endsOn: "2026-12-31" } as const;
 
 describe("the year's money", () => {
@@ -424,8 +424,8 @@ describe("getShopYear", () => {
 });
 
 /**
- * **The year's divers and the home's season count are one number** (issue
- * #2663): "Divers" on the year page and "your 400th diver of the season" both
+ * **The year's divers and the home's season count are one number**: "Divers" on the year page and
+ * "your 400th diver of the season" both
  * count different people, so on the seeded shop, read the morning after its
  * last departure so nothing sails between the two, they agree.
  */

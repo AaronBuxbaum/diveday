@@ -404,7 +404,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
 });
 
 /**
- * **The medical alert on a primed copy** (issue #2960): the fact rides for
+ * **The medical alert on a primed copy**: the fact rides for
  * every staffer, the words only for a caller allowed them on that departure.
  */
 describe("GET /api/offline-manifests/upcoming — the medical alert for the crew", () => {

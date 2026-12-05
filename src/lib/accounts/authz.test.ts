@@ -368,7 +368,7 @@ describe("canOverrideGearRequest (H-20260724-initial-gear-policy-sizing — owne
 
 /**
  * **The recap form names the pulse's readers, so the gate and the sentence are
- * one fact held in two places** (D40, issue #1200; the narrowing is #1410).
+ * one fact held in two places** (the narrowing is #1410).
  *
  * `recap.pulseAudience` is shown to a diver deciding whether to type the thing
  * they did not want to say in public: "Just for the owner and managers at

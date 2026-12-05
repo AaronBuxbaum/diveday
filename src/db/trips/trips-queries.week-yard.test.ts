@@ -5,8 +5,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { createTrip, weekBoard } from "./trips";
 
 /**
- * **The week board knows every day each departure holds its hull** (issue
- * #4025), so its yard warning can be asked of every column, not only the one a
+ * **The week board knows every day each departure holds its hull**, so its yard warning can be
+ * asked of every column, not only the one a
  * one-day departure leaves on. Week of Monday 2031-01-06, an empty week in the
  * seeded shop.
  */

@@ -15,8 +15,7 @@ const sheets = (container: HTMLElement) =>
  * **One bar, one behaviour.** There were three and no two matched: the shop
  * home's boarding bar jumped, the manifest's roll-call bar transitioned on
  * Tailwind's default curve, and the waiver's answered-count bar on
- * `--ease-out-soft` — on two surfaces a staffer moves between all morning
- * (issue #834).
+ * `--ease-out-soft` — on two surfaces a staffer moves between all morning.
  */
 describe("ProgressBar", () => {
   /**
@@ -116,9 +115,9 @@ describe("ProgressBar", () => {
 
 describe("ReadinessBar", () => {
   /**
-   * **One readiness bar, at one height and tint** (#2100). Today hand-rolled
+   * **One readiness bar, at one height and tint**. Today hand-rolled
    * an 8px saturated bar and the arrival desk drew `ProgressBar` at 5px with
-   * softened tints; the call (2026-10-06) was 8px and full strength, for a
+   * softened tints; the call was 8px and full strength, for a
    * glance on a phone at the dock. This pins the one drawing both now use.
    */
   it("draws ready then blocked at 8px in full tints, over the bare track", () => {

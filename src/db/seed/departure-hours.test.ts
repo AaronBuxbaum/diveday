@@ -6,8 +6,8 @@ import { seededShopContext } from "@/test/db";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "./clock";
 
 /**
- * **No demo day boat leaves at an hour no dive shop's day boat does** (issue
- * #2440). Screenshots showed departures at 11:30 PM: today's boat, seeded in
+ * **No demo day boat leaves at an hour no dive shop's day boat does**. Screenshots showed
+ * departures at 11:30 PM: today's boat, seeded in
  * the shop's evening, could only sail late. A boat sailing outside 5 AM to
  * 8 PM shop time is a night dive, and says so in its name; the demo seeds
  * none that late.

@@ -55,7 +55,7 @@ async function packageContext() {
 }
 
 /**
- * **What `/ready`'s Pay step says about packages** (issue 4309): the compact
+ * **What `/ready`'s Pay step says about packages**: the compact
  * balance and the optional breakdown under it, read from one list of the
  * entitlements the backing rule still counts.
  */

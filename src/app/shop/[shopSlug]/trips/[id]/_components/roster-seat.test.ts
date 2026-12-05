@@ -61,7 +61,7 @@ describe("rosterSeat", () => {
 });
 
 /**
- * **The roster says what the diver record says** (issue #3775): the word and
+ * **The roster says what the diver record says**: the word and
  * the desk's next step come from the readiness row's `seatWaiver`.
  */
 describe("rosterSeat waiver standing", () => {

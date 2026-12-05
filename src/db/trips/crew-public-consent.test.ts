@@ -13,8 +13,7 @@ import { listStaff, setTripCrew, tripCrewSpokenLanguages, tripPublicCrew } from 
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
- * **Naming a person to divers is that person's own decision** (issue #1181,
- * delight report D21).
+ * **Naming a person to divers is that person's own decision**.
  *
  * The two readers below are siblings and the difference between them is the
  * whole feature: `tripCrewSpokenLanguages` answers "what can this shop say to
@@ -115,7 +114,7 @@ describe("tripPublicCrew", () => {
   });
 
   /**
-   * **The surname bug this column exists to close** (issue #1351).
+   * **The surname bug this column exists to close**.
    *
    * The published name used to be `full_name.trim().split(/\s+/)[0]`, which is
    * not a first name — it is a bet that the shop typed the given name first. A
@@ -375,7 +374,7 @@ describe("setCrewPublicConsent", () => {
 });
 
 /**
- * **The other half of the arrangement** (issue #1357).
+ * **The other half of the arrangement**.
  *
  * The consent is the person's, and `crew_public_name` is typed by them for
  * themselves — so it is the one string on a public page that nobody at the shop
@@ -403,7 +402,7 @@ describe("listShopStaff and the name a diver reads", () => {
     const row = roster.find((member) => member.personId === staff.person.id);
     // The string itself, not a derivation of `full_name` — the roster and the
     // public page have to be able to disagree with the record, because that is
-    // the whole point of the person typing it (issue #1351).
+    // the whole point of the person typing it.
     expect(row?.crewPublicName).toBe("Mar");
     // And when they agreed, which is the fact an owner asked about on the
     // Verdicts board: a name on a public page with no date beside it says

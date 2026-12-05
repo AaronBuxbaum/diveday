@@ -22,7 +22,7 @@ import {
 } from "./roll-call-subject";
 
 /**
- * **Seat and crew are one ledger** (issue #2700): `roll_call_events` holds
+ * **Seat and crew are one ledger**: `roll_call_events` holds
  * both halves of a head count behind `subject_kind`. These are the ways that
  * could go wrong — a row about nobody, a crew tap counted as a diver, a device
  * id that names one half answered as the other — each refused or kept apart.

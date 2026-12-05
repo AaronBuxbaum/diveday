@@ -13,7 +13,7 @@ const base = {
 
 /**
  * The confirmation's packing checklist ends with a logbook when the shop
- * suggests one (`shops.packing_logbook`, issue #2795): a flag, said in the
+ * suggests one (`shops.packing_logbook`): a flag, said in the
  * diver's own language, rather than a line of the shop's English list.
  */
 describe("bookingConfirmationEmail, the logbook line", () => {

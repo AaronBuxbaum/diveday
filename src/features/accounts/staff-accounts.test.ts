@@ -459,7 +459,7 @@ describe("removeStaffMember", () => {
     // can withdraw it. Left standing, the stamp makes republishing their name
     // on a public trip page a one-tap owner decision — the Undo banner, a plain
     // re-enable, or a re-invite at the same email months later — without them
-    // ever being asked again (issue #1181, security review).
+    // ever being asked again.
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
     expect(

@@ -321,8 +321,8 @@ describe("the executed-dive record is collapsed", () => {
 });
 
 /**
- * **The catalog is the domain; the site's guide is the ordering** (issue #1190,
- * corrected by a dive-domain review on 2026-09-04).
+ * **The catalog is the domain; the site's guide is the ordering** (corrected by a dive-domain
+ * review on 2026-09-04).
  *
  * The first version bounded the picker *to* the site's field guide, which had
  * it exactly backwards: a guide is at most eight faces a shop names because

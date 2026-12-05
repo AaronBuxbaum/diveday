@@ -82,8 +82,8 @@ describe("getTripGuests", () => {
     });
 
     /**
-     * The panel reads the specialty cards the send reads (dive-domain review of
-     * #2656, m1): on a departure that asks for a Night card, the joiner who
+     * The panel reads the specialty cards the send reads: on a departure that asks for a Night
+     * card, the joiner who
      * holds one is listed and the one who does not is left out, where the panel
      * used to drop both because it never read the cards at all.
      */
@@ -203,7 +203,7 @@ describe("getTripGuests", () => {
       const guests = await guestsFor({ db, shop, tripId: full.id }, { diverQuery: "a" });
       expect(guests.trip.booked).toBeGreaterThanOrEqual(guests.trip.capacity);
       expect(guests.diverCandidates.length).toBeGreaterThan(0);
-      // A full boat's picker puts the diver on who's waiting (Aaron, 2026-10-23),
+      // A full boat's picker puts the diver on who's waiting,
       // and still never offers someone already holding a seat.
       const seated = new Set(guests.roster.map((row) => row.booking.personId));
       expect(guests.diverCandidates.some((c) => seated.has(c.person.id))).toBe(false);

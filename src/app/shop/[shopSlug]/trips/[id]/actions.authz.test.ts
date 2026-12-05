@@ -83,7 +83,7 @@ async function seededTripId(db: AppDb, shopId: string): Promise<string> {
     .where(
       and(
         eq(trips.shopId, shopId),
-        not(seatCheckedIn), // a seat still to come at the desk (#2702)
+        not(seatCheckedIn), // a seat still to come at the desk
         isNull(trips.courseId),
         isNotNull(tripRequirements.minimumCertificationLevel),
         eq(tripRequirements.requiresWaiver, true),
@@ -261,8 +261,7 @@ describe("setting what a trip admits", () => {
    * every diver aboard and reported zero — then rendered the plain success
    * notice, which actively tells the staffer nobody was affected. Those two
    * are the toggles most likely to block a whole roster at once, because
-   * certification varies diver by diver while "has anyone paid yet" does not
-   * (issue #693).
+   * certification varies diver by diver while "has anyone paid yet" does not.
    *
    * Nothing could have caught it: a test asserting the notice fires when the
    * certification gate tightens passes whether or not the other categories
@@ -503,8 +502,7 @@ describe("removing a paid diver from the manifest", () => {
  * for them, so it reads as "the trips gate" — and the nineteen actions that are
  * not about *configuring* a trip naturally did not take it. Two of those moved
  * money and nobody had noticed, because a test asserting "a captain may not
- * lower the certification gate" passes whether or not anything else is gated
- * (issue #714).
+ * lower the certification gate" passes whether or not anything else is gated.
  *
  * So this is a roster of intent rather than a behaviour test. A new action that
  * is not listed here fails, which is the point: defaulting open by omission is
@@ -593,16 +591,16 @@ describe("who may run each action on the trip page", () => {
     // took it, and `recordPaperCourseForm` refuses anyone not active staff.
     "recordPaperCourseFormAction",
     "saveRosterEmergencyContactAction",
-    // Day-of crew assignment (H-20260724-staff-role-reach, #788; #2678 away ack; #4474 move) stays open.
+    // Day-of crew assignment (H-20260724-staff-role-reach, #2678 away ack, #4474 move) stays open.
     "updateTripCrewAction",
     "moveTripCrewAction",
     "withdrawCrewAwayAcknowledgementAction",
     // Same H-20260814-may-sight-card trust boundary as reviewCertification (any active staff
     // role, not instructor-only) — scoped to the surface rather than the role: the tap only
-    // ever lands beside a name on that session's own roster (issue #717).
+    // ever lands beside a name on that session's own roster.
     "certifyDiverFromRosterAction",
     "setCourseStepDoneAction",
-    // The other half of teaching a session (issues #1196, #1205), open on the
+    // The other half of teaching a session, open on the
     // same terms as the tap above it: it appears only beside a name on that
     // session's own roster, and records a sentence rather than a credential.
     "saveCourseNextStepAction",
@@ -732,7 +730,7 @@ describe("who may run each action on the trip page", () => {
     expect([...recorded.keys()].filter((name) => !bodies.has(name))).toEqual([]);
 
     // **The half the name-only version could not see.** Both of these were
-    // already wrong when it was written (issue #788): `reinstateTripAction` was
+    // already wrong when it was written: `reinstateTripAction` was
     // filed open and calls `requireTripConfig`, and `updateTripCrewAction` was
     // filed as trip configuration and gates nobody. The first is harmless as
     // shipped and dangerous as documentation — a reader reconciling the code to
@@ -754,7 +752,7 @@ describe("who may run each action on the trip page", () => {
  * The money actions themselves, which had no gate at all: a captain could
  * mint a percentage coupon on the shop's connected Stripe account and mail it
  * to a list of divers, on a departure whose price they are explicitly not
- * allowed to change (issue #714). The deal blast is a held send now, and its
+ * allowed to change. The deal blast is a held send now, and its
  * gate is tested beside it (`src/app/actions/held-sends.test.ts`).
  */
 describe("changing a seat into diving past a missing card", () => {

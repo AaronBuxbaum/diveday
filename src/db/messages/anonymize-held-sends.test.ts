@@ -9,7 +9,7 @@ import { holdSend } from "./held-sends";
 const ctx = fileScopedShopContext();
 
 /**
- * A held send names its people only inside `intent` (issue #2730). Erasing
+ * A held send names its people only inside `intent`. Erasing
  * the diver takes back a hold that names them, by person or by seat, and
  * leaves another diver's hold alone.
  */

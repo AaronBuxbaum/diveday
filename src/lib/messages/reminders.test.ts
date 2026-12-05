@@ -63,7 +63,7 @@ describe("dueReminder", () => {
 });
 
 /**
- * The rhythm rule table, one case per row (issue #1177). This is a suppression,
+ * The rhythm rule table, one case per row. This is a suppression,
  * so the cases that matter most are the ones proving a message still goes out.
  */
 describe("reminderEarnsItsSend", () => {
@@ -154,7 +154,7 @@ describe("reminderEarnsItsSend", () => {
 });
 
 /**
- * **Autumn fall-back day, America/New_York, 2026-11-01** (issue #2614): 01:00 to
+ * **Autumn fall-back day, America/New_York, 2026-11-01**: 01:00 to
  * 02:00 happens twice, so the day is 25 hours long. The reminder windows are
  * measured in elapsed hours, so a departure on that morning gets its brief 24
  * elapsed hours ahead, which is 25 hours of wall clock, never a wall-clock

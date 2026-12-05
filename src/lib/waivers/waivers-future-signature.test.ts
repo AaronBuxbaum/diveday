@@ -31,7 +31,7 @@ function completedWaiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
 
 /**
  * **A signature dated in the future never stands, and never outranks evidence
- * written after it** (issue #3781). A dd/mm file typing `2026-12-03` for
+ * written after it**. A dd/mm file typing `2026-12-03` for
  * 3 December, a slip on the paper path, or a date typed on purpose: whichever
  * writer put it there, the record is ordered by when it reached the shop.
  */

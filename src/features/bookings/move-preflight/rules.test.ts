@@ -133,7 +133,7 @@ describe("composeMovePreflight", () => {
 
   /**
    * **The two crew lines, the only ones that depend on where the boat is
-   * going** (issue #1310).
+   * going**.
    *
    * Both directions matter, and the silent one matters more. A departure whose
    * crew are free at the time it is going to must produce no crew section at
@@ -209,7 +209,7 @@ describe("composeMovePreflight", () => {
   });
 
   /**
-   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry, issue #1780). A move that
+   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry). A move that
    * lands the boat on top of another departure on the same hull is said before
    * it happens, above the crew: a hull double-booked is the bigger fact, and
    * fixing it usually moves the crew question with it.

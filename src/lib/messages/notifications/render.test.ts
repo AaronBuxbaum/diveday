@@ -192,8 +192,8 @@ describe("messageFor", () => {
     });
 
     /**
-     * **A cold invitation is commercial; an answer to a request is not**
-     * (Aaron, 2026-10-06, issue #1953). Same words, two kinds: the one staff
+     * **A cold invitation is commercial; an answer to a request is not**.
+     * Same words, two kinds: the one staff
      * send to a diver who asked for nothing carries the unsubscribe and so the
      * postal footer; the reply to a diver's own date request carries neither.
      */
@@ -238,7 +238,7 @@ describe("messageFor", () => {
         expect(email.html).not.toContain("1 Harbor Rd");
       });
 
-      // H-20261005-one-interest-table-names D-2 option b (Aaron, 2026-10-17): the diver joined this
+      // H-20261005-one-interest-table-names D-2 option b: the diver joined this
       // departure's wait list, so the seat is service mail in the wait list's words.
       it("tells a waiting diver a seat opened, with neither a way out nor the address", () => {
         const email = messageFor({

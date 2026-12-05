@@ -102,7 +102,7 @@ async function cardRow(db: AppDb, id: string) {
 
 /**
  * PADI DiveChek, read from the staffer's own signed-in PADI Pros' Site. The
- * page is a best guess (#2259); the rule is the same as every agency's, and
+ * page is a best guess; the rule is the same as every agency's, and
  * one record only.
  */
 describe("agencyCheckAction with PADI DiveChek", () => {
@@ -114,7 +114,7 @@ describe("agencyCheckAction with PADI DiveChek", () => {
   ].join("\n");
 
   async function padiCard() {
-    // Every shop starts with the PADI checks on, the seeded demo too (H-20261014-padi-divechek, 2026-10-23).
+    // Every shop starts with the PADI checks on, the seeded demo too (H-20261014-padi-divechek).
     const { db, shop, owner, personId } = await context();
     const card = await pendingCard(db, shop.id, personId, {
       agency: "padi",

@@ -127,8 +127,8 @@ describe("the mid-season answer is one shared key", () => {
  * (docs/product/marketing-review-20260827.md, "the terms never stand at the
  * doors" — roadmap slice 12c). Every assertion here is a claims-policy
  * obligation: the price note says what a shop trying DiveDay on one trip is
- * asking (Aaron, 2026-11-24: keep your booking tool, free, no card, a percent
- * only of payments taken in DiveDay, and nothing more), and it says nothing
+ * asking (2026-11-24: keep your booking tool, free, no card, a percent only of payments taken in
+ * DiveDay, and nothing more), and it says nothing
  * beyond that, because billing cadence, taxes and the contract flow are still
  * undecided (H-20260724-public-founding-shop-price). There is no trial (ADR
  * 20261124-free-shops-no-trial), so a timed window or a paid plan would
@@ -287,9 +287,9 @@ describe("the pricing FAQ promises the import preview once", () => {
 });
 
 /**
- * Every close says a person reads a set-up request, once (issue #2299): the
- * shared closing band's one line (`common.closingSupport`, visual review
- * 2026-10-24, B15) carries it and the support address together.
+ * Every close says a person reads a set-up request, once: the
+ * shared closing band's one line (`common.closingSupport`) carries it and the support address
+ * together.
  */
 describe("the closing band says a person reads a request", () => {
   const person = {
@@ -307,7 +307,7 @@ describe("the closing band says a person reads a request", () => {
 });
 
 /**
- * One way to ask for a shop (2026-10-22): the pricing FAQ's set-up answer
+ * One way to ask for a shop: the pricing FAQ's set-up answer
  * names the Get set up form, the same door as every button on the page, and
  * no mail address.
  */
@@ -337,7 +337,7 @@ describe("the builder's notes say we", () => {
   });
 
   it("promises no ready-everyone button in the check step, in both locales", () => {
-    // The walkthrough rewrite (#4660, round 6) dropped the sentence that said we left the
+    // The walkthrough rewrite dropped the sentence that said we left the
     // button out. The intent stands: no readiness is bulk-marked, so no copy in the step
     // may offer a way to make everyone ready at once.
     const bulk: Record<string, RegExp> = {
@@ -358,12 +358,13 @@ describe("the builder's notes say we", () => {
 });
 
 /**
- * `/pricing` says each thing once (2026-10-22, the market sheet's item 8). It
+ * `/pricing` says each thing once (the market sheet's item 8). It
  * stated the trial five times (the invoice row, the hero's note, the closing
  * band's copy of it, a margin note and the FAQ) and card fees three times (the
  * invoice row, a margin note and a footnote under the included list). The
- * price note keeps one line in the notes beside the invoice (its FAQ row went on
- * 2026-10-24, visual review B11); card fees keep the invoice's row. The deleted keys are absence checks, because the failure they guard is
+ * price note keeps one line in the notes beside the invoice (its FAQ row went on 2026-10-24); card
+ * fees keep the invoice's row. The deleted keys are absence checks, because the failure they guard
+ * is
  * an editor filling one back in.
  */
 describe("the pricing page says the price note and card fees once", () => {
@@ -414,7 +415,7 @@ describe("the manifest's offline answer lives on the boat manifest page alone", 
 });
 
 /**
- * The fee comparison (Aaron, 2026-11-18) states a rival's number only as an estimate
+ * The fee comparison states a rival's number only as an estimate
  * with its source and the date it was checked, and writes DiveDay's own percent from
  * the configured offer, never into the bundle.
  */
@@ -445,7 +446,7 @@ describe("the fee comparison labels its figures as sourced estimates", () => {
  * screen's own "Not included, on purpose:" line, which names all of it).
  *
  * So the mockup — which mirrors that Settings screen element for element, and
- * since B10 (visual review 2026-10-24) is the pricing page's only word on it —
+ * since B10 is the pricing page's only word on it —
  * lists without claiming to be the whole list. An unscoped absolute here would
  * be the fabricated-proof failure wearing a security badge, so that is the
  * rule this pins.

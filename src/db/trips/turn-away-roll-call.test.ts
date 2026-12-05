@@ -13,7 +13,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 const ctx = fileScopedShopContext();
 
 /**
- * **The rail's reclaim meets the event's readiness record** (issue #2414): a
+ * **The rail's reclaim meets the event's readiness record**: a
  * diver the desk turned away for an unsigned waiver who is counted after a
  * dive is on the boat, so the count stands and the seat comes back, and the
  * event keeps that they were counted aboard while blocked.

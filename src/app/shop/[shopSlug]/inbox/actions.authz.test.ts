@@ -17,7 +17,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Deleting a stranger's message** (issue #1506).
+ * **Deleting a stranger's message**.
  *
  * The row this action deletes holds an address and a message from someone the
  * shop has no record of, which is why it is worth an authz test of its own
@@ -31,7 +31,7 @@ const ctx = fileScopedShopContext();
  * component declines to draw the button on a diver's row, but the action takes
  * a posted id, and the reply composer prints one into a hidden input on every
  * diver record. The captain case pins the open gate the 2026-09-10 amendment
- * (issues #1505/#1518) decided on, so a predicate cannot come back by
+ * decided on, so a predicate cannot come back by
  * accident.
  */
 
@@ -300,7 +300,7 @@ describe("marking a message done, and taking it back", () => {
  * person and the seat come from the server's own reads.
  */
 describe("marking a message's sender running late", () => {
-  /** The late form posts the message and the seat the desk chose (issue #2551). */
+  /** The late form posts the message and the seat the desk chose. */
   function lateForm(messageId: string, bookingId: string): FormData {
     const formData = form(messageId);
     formData.set("bookingId", bookingId);

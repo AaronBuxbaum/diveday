@@ -19,8 +19,8 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 const ctx = fileScopedShopContext();
 
 /**
- * **The emergency contact for the person on a held seat** (issue #2145, Aaron
- * 2026-10-13, option b). The matched record's contact may be somebody else's
+ * **The emergency contact for the person on a held seat** (option b). The matched record's contact
+ * may be somebody else's
  * next of kin, so it is withheld from every crew surface; the desk records one
  * on the booking, which stands in its place while the seat is held and goes
  * onto the new record at a split. Nothing is written to the matched record

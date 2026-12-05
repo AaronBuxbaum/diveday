@@ -25,8 +25,8 @@ import {
 import { createBookingParty } from "./bookings";
 
 /**
- * **The counter tablet's waiver link** (`waiver_link`, issue #2743, ADR
- * 20261105-waiver-folds-into-the-thread). Safety-critical and a bearer
+ * **The counter tablet's waiver link** (`waiver_link`, ADR 20261105-waiver-folds-into-the-thread).
+ * Safety-critical and a bearer
  * credential, so adversarial: a token of another purpose, an expired, spent,
  * revoked or other shop's link, a seat that changed hands, a forged key, and
  * what a merge and an erasure do with it, each against a real record.

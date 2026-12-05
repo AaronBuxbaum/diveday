@@ -45,7 +45,7 @@ async function accountPersonId(db: AppDb, email: string) {
 }
 
 /**
- * **Superseding never ends a hold** (issue #3780). A refusal the owner
+ * **Superseding never ends a hold**. A refusal the owner
  * retired, or a referral a rider's fresh link moved off its seat, still
  * outranks every signature older than it. An import that looked only at live
  * records wrote a clean release dated today over it, and the diver read
@@ -307,8 +307,8 @@ describe("a superseded hold (issue #3780)", () => {
 });
 
 /**
- * **A merge never puts an imported release over a medical hold** (issue
- * #3815). The import checks for a hold only when it writes, and a contact row
+ * **A merge never puts an imported release over a medical hold**. The import checks for a hold only
+ * when it writes, and a contact row
  * under another email matches nobody: it makes a new person, who has no hold,
  * and a clean `imported` release dated now. Merging that person into the diver
  * who has the hold moved the release across, newer than the referral, and

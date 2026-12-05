@@ -18,8 +18,8 @@ import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } fro
 import { startIncidentReport, startMissingDiverReport } from "./incident-reports";
 
 /**
- * **One draft per writer per departure, under genuine contention** (safety
- * sheet 2026-10-15, item 3). PGlite is one connection, so two "concurrent"
+ * **One draft per writer per departure, under genuine contention**. PGlite is one connection, so
+ * two "concurrent"
  * starts there share a session and its re-entrant advisory lock: the guard is
  * only exercised here.
  *

@@ -39,7 +39,7 @@ const { showMedicalAnswersAction, showMedicalAlertOnRecordAction } = await impor
 const ctx = fileScopedShopContext();
 
 /**
- * **Who read a diver's medical questionnaire** (issue #2157). The full
+ * **Who read a diver's medical questionnaire**. The full
  * answers leave the server only through "Show answers", which puts the
  * reader on the diver's trail first, and only for an owner or manager.
  */
@@ -183,7 +183,7 @@ describe("showMedicalAnswersAction", () => {
 });
 
 /**
- * **"Show the alert" on the signed record** (issue #2960): owner and manager
+ * **"Show the alert" on the signed record**: owner and manager
  * only, and each read on the diver's trail before the words leave the server.
  */
 describe("showMedicalAlertOnRecordAction", () => {

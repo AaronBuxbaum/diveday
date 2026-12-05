@@ -7,7 +7,7 @@ import {
 } from "./crew-public-name";
 
 /**
- * The rule that decides what a diver reads on a public page (issue #1351).
+ * The rule that decides what a diver reads on a public page.
  *
  * Worth stating twice — here on the pure function and again in
  * `src/db/trips/crew-public-consent.test.ts` against the real reader — because these

@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { markReferralStudent, recordReferralPaper } from "./referral-students";
 
 /**
- * **A referral student** (loop 5, row 10): staff mark a course seat as finished
+ * **A referral student**: staff mark a course seat as finished
  * theory and pool elsewhere, then tick the two papers the desk collects. A
  * staff record, never a gate, and refused on a departure that teaches nothing.
  */

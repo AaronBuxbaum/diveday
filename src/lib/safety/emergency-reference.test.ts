@@ -69,7 +69,7 @@ describe("whether the shop has recorded anything", () => {
  * when the signal is not. A chamber number that renders on the live manifest
  * and drops out of the offline copy is the laminated-card-in-the-shop failure
  * with extra steps, so this asserts the contract at the boundary the snapshot
- * actually crosses (issue #688).
+ * actually crosses.
  */
 describe("the offline snapshot's shop identity", () => {
   it("carries the emergency reference through serialization", async () => {

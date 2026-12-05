@@ -7,7 +7,6 @@ describe("isCapturedPaymentStatus", () => {
     expect(isCapturedPaymentStatus("deposit_paid")).toBe(true);
     // The one that was missed. A seat handed part of its money back is still
     // holding the rest, and four refund predicates read it as "never charged"
-    // (issue #699 security review).
     expect(isCapturedPaymentStatus("partly_refunded")).toBe(true);
   });
 

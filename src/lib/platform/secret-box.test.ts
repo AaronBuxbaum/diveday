@@ -136,7 +136,7 @@ describe("secretKeyFromEnvironment", () => {
 });
 
 /**
- * Rotation (row 8 of the 2026-10-13 review): a key swapped in one step leaves
+ * Rotation: a key swapped in one step leaves
  * every value sealed under the old one unreadable, which for two-factor
  * secrets is a lockout. The previous key opens; only the current one seals.
  */
@@ -201,8 +201,8 @@ describe("key rotation", () => {
 });
 
 /**
- * The deploy's check that the keyring opens what is already stored (issue
- * #2999). A malformed key is refused by `scripts/check-env.mjs`; these are the
+ * The deploy's check that the keyring opens what is already stored. A malformed key is refused by
+ * `scripts/check-env.mjs`; these are the
  * two well-formed mistakes that would still lock out every two-factor staffer.
  */
 describe("keyringOpensStored", () => {
@@ -294,8 +294,8 @@ describe("keyringOpensStored", () => {
 });
 
 /**
- * The deploy's trial-open of one stored value of each other sealed-secret kind
- * (issue #3022): WhatsApp, connectors and backups.
+ * The deploy's trial-open of one stored value of each other sealed-secret kind:
+ * WhatsApp, connectors and backups.
  */
 describe("keyringOpensSamples", () => {
   const old = randomBytes(32);

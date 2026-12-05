@@ -187,8 +187,8 @@ describe("a photo shared with the boat (H-20261014-share-photo-with-boat)", () =
 });
 
 /**
- * **The sharer can take a photo back** (issue #2806; ADR
- * 20261016-shared-boat-photos, Consequences). Clearing the column is the act,
+ * **The sharer can take a photo back** (ADR 20261016-shared-boat-photos, Consequences). Clearing
+ * the column is the act,
  * and only the booking that owns the photo may clear it.
  */
 describe("a diver stops sharing a photo with the boat", () => {

@@ -39,8 +39,8 @@ const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapa
   await import("@/db/bookings/booking-capabilities");
 
 /**
- * **What "Can't find your link?" is allowed to do, and what it must not**
- * (issue #723). This function is never awaited by the response its caller
+ * **What "Can't find your link?" is allowed to do, and what it must not**.
+ * This function is never awaited by the response its caller
  * sends — `requestFindMyBookingAction`'s identical-response guarantee lives
  * there, not here — so these tests are about the mail it actually sends: only
  * to the stored address, only for a current booking on a future departure,
@@ -404,7 +404,7 @@ describe("sendFindMyBookingLinks", () => {
   });
 
   /**
-   * **Finding 1** (`security-reviewer`, issue #723): the per-inbox limiter
+   * **Finding 1**: the per-inbox limiter
    * must be spent only once real work is pending, never merely by an email
    * being well-formed and unthrottled by IP — a live readiness capability is
    * the common case for a healthy booking, so spending upfront would let
@@ -452,7 +452,7 @@ describe("sendFindMyBookingLinks", () => {
   });
 
   /**
-   * **Finding 2** (`security-reviewer`, issue #723): one booking's mint
+   * **Finding 2**: one booking's mint
    * throwing — a lock-wait or serialization failure under concurrent
    * requests is a real trigger, not just a hypothetical — must not silently
    * stop every booking after it for the same address.

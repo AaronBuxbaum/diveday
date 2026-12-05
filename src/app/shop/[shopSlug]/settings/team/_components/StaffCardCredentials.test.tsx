@@ -11,7 +11,7 @@ import { StaffCardCredentials } from "./StaffCardCredentials";
 afterEach(cleanup);
 
 /**
- * **The card names the credential a role is missing** (issue #2548). "None on
+ * **The card names the credential a role is missing**. "None on
  * file" said nothing about a captain whose only card is first aid. A word,
  * never a gate (H-20260825-staff-credentials-renewal-clock).
  */
@@ -161,8 +161,8 @@ describe("StaffCardCredentials", () => {
   });
 
   /**
-   * **What needs someone stands at rest** (dive-domain review, visual review
-   * 2026-10-24): an expired or unreviewed credential is a row on the card, not
+   * **What needs someone stands at rest**: an expired or unreviewed credential is a row on the
+   * card, not
    * a line inside the closed disclosure; only in-date, reviewed ones fold.
    */
   it("shows an expired or unreviewed credential at rest and folds only the in-date ones", () => {

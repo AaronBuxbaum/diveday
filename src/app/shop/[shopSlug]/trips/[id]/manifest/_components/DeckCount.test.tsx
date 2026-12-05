@@ -8,7 +8,7 @@ afterEach(cleanup);
 const t = staffTranslator("en-US");
 
 /**
- * **The deck count's words** (issue #4248): a calm line when the deck and the
+ * **The deck count's words**: a calm line when the deck and the
  * roll call differ, silence otherwise, and no danger ink either way.
  */
 describe("DeckCountNote", () => {

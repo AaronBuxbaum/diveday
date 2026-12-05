@@ -13,7 +13,7 @@ import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * **Day-of details, one Save** (third UX review, item 24), against a real
+ * **Day-of details, one Save**, against a real
  * database. Six forms became one, so what has to hold is that every answer
  * lands together, that an answer left alone is not rewritten (a help request
  * the crew acknowledged keeps its status), that "Choose" never blanks, and

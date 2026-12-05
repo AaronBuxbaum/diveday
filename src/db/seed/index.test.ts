@@ -735,7 +735,7 @@ describe("seeded addresses", () => {
       .filter((email): email is string => Boolean(email));
 
     for (const email of [...divers.map((person) => person.email as string), ...shopDesks]) {
-      // What staff read (UX audit 2026-10-07, item 4); never deliverable.
+      // What staff read; never deliverable.
       expect(email.endsWith(`@${DEMO_MAIL_DOMAIN}`), email).toBe(true);
       expect(reservedTestRecipientDelivery(email), email).not.toBeNull();
     }

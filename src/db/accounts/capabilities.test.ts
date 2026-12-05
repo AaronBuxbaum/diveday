@@ -241,7 +241,7 @@ describe("spendCapability", () => {
 });
 
 /**
- * **The first expiring purpose** (issue #3721): the shore contact's confirm
+ * **The first expiring purpose**: the shore contact's confirm
  * link. Adversarial: an expired, superseded or spent link opens nothing and
  * cannot be spent, and the table refuses a deadline on the wrong purpose.
  */
@@ -558,14 +558,14 @@ describe("a capability and the person it opens", () => {
    * `person-columns.ts` moves `capabilities.person_id` to the survivor of a
    * merge for every purpose. That is right for an unsubscribe link and would be
    * wrong for one that grants authority (an account token), so a new person
-   * purpose has to come through here and decide (security review of #2710, F3).
+   * purpose has to come through here and decide.
    */
   it("moves only purposes whose authority may follow a merged person", () => {
     const personPurposes = CAPABILITY_PURPOSES.filter(
       (purpose) => CAPABILITY_POLICY[purpose].subject === "person",
     );
     // Both only stop mail. The Monday email's link names a staffer, and a
-    // merge of a staff record is refused before anything moves (issue #3721).
+    // merge of a staff record is refused before anything moves.
     expect(personPurposesThatMerge("follows")).toEqual([
       "courtesy_email_unsubscribe",
       "weekly_digest_unsubscribe",

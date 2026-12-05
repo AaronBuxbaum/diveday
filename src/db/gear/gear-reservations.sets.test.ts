@@ -26,7 +26,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A rental set goes out in one act** (issue #1185, delight report D25) — the
+ * **A rental set goes out in one act** — the
  * load-out half of the loop whose return half is the describe below.
  */
 describe("handing a whole rental set over", () => {
@@ -136,8 +136,7 @@ describe("handing a whole rental set over", () => {
 });
 
 /**
- * **A rental set comes home in one act, and says how it went** (issue #1186,
- * delight report D26).
+ * **A rental set comes home in one act, and says how it went**.
  *
  * The set rather than the piece, because that is what a counter is handed at
  * 4pm. The outcome is asked once and written to every unit that was actually
@@ -245,7 +244,7 @@ describe("returning a whole rental set", () => {
   });
 
   /**
-   * **Pulling a unit to the bench from the return** (issue #2205). Opt-in per
+   * **Pulling a unit to the bench from the return**. Opt-in per
    * unit, only on a service concern, in the same transaction as the return,
    * and still no `gear_service_events` row.
    */
@@ -395,7 +394,7 @@ describe("returning a whole rental set", () => {
         serviceNote: "inflator sticks",
       });
 
-      // Nothing moved, so the desk is not told it did (issue #2345).
+      // Nothing moved, so the desk is not told it did.
       expect(
         await returnTripGearSet(db, {
           shopId: shop.id,

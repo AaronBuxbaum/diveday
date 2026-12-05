@@ -111,7 +111,7 @@ describe("rentable items", () => {
 });
 
 /**
- * **What the booking form may charge for** (issue #2795). A course whose fee
+ * **What the booking form may charge for**. A course whose fee
  * includes the gear puts no rental on the card at booking: its scuba unit is
  * the fee's, and its sizes and the suit are asked on `/ready`. The booking form
  * and `bookSpot` both read this list, so neither can offer what the other
@@ -139,7 +139,7 @@ describe("checkoutRentableItems", () => {
 });
 
 /**
- * **What a course's fee includes** (issue #2796): a set of rental kinds, the
+ * **What a course's fee includes**: a set of rental kinds, the
  * scuba unit by default. `/ready`'s sizes form asks about everything the shop
  * rents (the fee's kinds with no price, the rest at the shop's price), except
  * the mask and fins the fee leaves out: personal gear, the student's to bring.
@@ -505,7 +505,7 @@ describe("rentalFitCompleteness", () => {
   });
 
   it("asks a snorkeler for the surface kit only, and a rider for nothing", () => {
-    // Regression (PR #2224 follow-up): the trip pulse and Today counted a rider
+    // Regression: the trip pulse and Today counted a rider
     // with no fit, and a snorkeler with no BCD size, as missing rental sizes.
     const scuba = { ...OWN_KIT, rentsBcd: true, rentsWeights: true, finSize: "M" };
     expect(rentalFitCompleteness(scuba, undefined, "snorkeler")).toEqual({ state: "complete" });
@@ -630,7 +630,7 @@ describe("rentalFitCompleteness", () => {
 describe("offeredRentalFitFields / NOTHING_RENTED", () => {
   it("names only the columns the shop's current catalog can answer", () => {
     // What lets `recordRentalFit` tell a box the diver unticked from a question
-    // no form ever put to them (issue #1755). An unchecked HTML checkbox posts
+    // no form ever put to them. An unchecked HTML checkbox posts
     // nothing, so the post alone cannot separate the two and the catalog has to.
     const fields = offeredRentalFitFields(["wetsuit", "drysuit"]);
     expect([...fields].sort()).toEqual(["rentsDrysuit", "rentsWetsuit"]);
@@ -651,7 +651,7 @@ describe("offeredRentalFitFields / NOTHING_RENTED", () => {
     // **Both sides are checked against a third thing**, spelled by hand, or
     // this assertion cannot fail: `NOTHING_RENTED` is built by mapping
     // `RENTABLE_ITEMS`, so comparing the two compares one list with itself
-    // (`security-reviewer`, issue #1754). `RentalFitField` is the union the
+    //. `RentalFitField` is the union the
     // `rents_*` columns answer to, and `Record<RentalFitField, true>` is the
     // one shape the compiler will not let be short a member — so a twelfth
     // column added to the union without a `RENTABLE_ITEMS` entry is a type
@@ -690,7 +690,7 @@ describe("RENTAL_FIT_TEXT_LIMITS", () => {
     // That was live when this was written: `finSize` was 20 on the diver side
     // against 40 staff-side, and `weightPreference` 80 against 120, so a
     // staffer recording a 24-character fin size made that diver's whole gear
-    // form unsaveable (issue #1728).
+    // form unsaveable.
     expect(RENTAL_FIT_TEXT_LIMITS.size).toBe(40);
     expect(RENTAL_FIT_TEXT_LIMITS.weightPreference).toBe(120);
   });

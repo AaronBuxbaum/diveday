@@ -14,7 +14,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * The checklist register's writes (issue #2659) are owner/manager work, checked
+ * The checklist register's writes are owner/manager work, checked
  * against live roles. A captain's hand-made post is refused up front, the item
  * stays, and no success notice is shown.
  */

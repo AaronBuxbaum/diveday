@@ -24,7 +24,7 @@ import { duplicateTrip } from "./trips-schedule";
 import { createTripSeries, rollSeriesForward } from "./trips-series";
 
 /**
- * **A default level nobody chose** (issue #3872, Aaron on #3839 2026-11-04).
+ * **A default level nobody chose**.
  * `insertTripInstance` writes Open Water on every non-course departure. Flagged
  * as the default, the gates read it as the site's level, so a training mark
  * lowers it for an Open Water student on a one-dive charter. A level a person
@@ -205,7 +205,7 @@ describe("a default trip level a training mark may lower (issue #3872, in-memory
 });
 
 /**
- * **A two-tank charter** (issue #3910, Aaron 2026-11-05, option B). The mark
+ * **A two-tank charter** (option B). The mark
  * cannot name the training dive, so it lowers only the trip-wide default; each
  * site keeps its own stated level, unlowered. Readiness at the rail and the
  * sale read the same reach.

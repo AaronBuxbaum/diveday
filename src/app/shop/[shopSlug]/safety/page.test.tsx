@@ -137,7 +137,7 @@ async function renderAs(viewerRoles: Role[], searchParams: { year?: string } = {
  * **The Safety page is on the Reports gate** (ADR 20261012-incident-reports):
  * owners and managers, re-read from the database. The e2e signs in only as
  * the owner (the demo shop has no manager login), so the manager is pinned
- * here. It is a destination of its own (#2398), so its heading is "Safety", not Money's.
+ * here. It is a destination of its own, so its heading is "Safety", not Money's.
  */
 describe("the Safety page", () => {
   it.each([["owner"], ["manager"]] as const)("opens for a %s", async (role) => {
@@ -202,7 +202,7 @@ describe("the Safety page", () => {
   );
 });
 
-/** The year the insurer renews on (fifth loop, item 33). */
+/** The year the insurer renews on. */
 describe("the Safety year", () => {
   it("reads the whole year under its own heading, with a way to print it", async () => {
     const year = String(nowDate().getUTCFullYear());

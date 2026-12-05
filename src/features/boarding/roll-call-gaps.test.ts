@@ -137,9 +137,9 @@ describe("listRollCallGaps", () => {
 });
 
 /**
- * **A dive the crew recorded not made** (issue #4809) closes that dive's
- * after-dive count on Today, the way it closes the dive's item on Wrapped up
- * (#4681). Only that dive's count, only while nobody has counted or logged
+ * **A dive the crew recorded not made** closes that dive's
+ * after-dive count on Today, the way it closes the dive's item on Wrapped up.
+ * Only that dive's count, only while nobody has counted or logged
  * the dive since, and never a person: a missing diver, an earlier dive's
  * open count, or another day's dive stays raised.
  */

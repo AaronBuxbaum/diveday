@@ -35,8 +35,8 @@ async function recapContext() {
 
 describe("the recap and flying, by participant type", () => {
   /**
-   * **A rider or a snorkeler is told nothing about flying** (issue #2383,
-   * decided by Aaron 2026-10-13). A rider never entered the water, so "24 hours
+   * **A rider or a snorkeler is told nothing about flying**. A rider never entered the water, so
+   * "24 hours
    * after your last dive with us, following DAN's guidance" is false for them;
    * a snorkeler gets the same silence. The diver beside them keeps the sentence.
    */
@@ -96,7 +96,7 @@ describe("the recap and flying, by participant type", () => {
   );
   /**
    * **The type is the one the seat has when the recap is built, not the one it
-   * was sold as** (issue #2383 review). A rider moved to the water at the desk
+   * was sold as**. A rider moved to the water at the desk
    * is a diver now and is told when to fly; a diver moved to snorkeling or to
    * the boat is not, whatever `booked_as` still says.
    */

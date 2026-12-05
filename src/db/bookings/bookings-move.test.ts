@@ -156,7 +156,7 @@ describe("moveBooking", () => {
     expect(toRoster.map((r) => r.booking.id)).toContain(seat.bookingId);
 
     // One line per departure, which both the trail and the crew's catch-up
-    // strip read (issue #2701): one fewer here, one more there.
+    // strip read: one fewer here, one more there.
     const lines = await db
       .select({
         tripId: activityEvents.tripId,
@@ -341,7 +341,7 @@ describe("moveBooking", () => {
         now: new Date(from.startsAt.getTime() + 2 * 60 * 60 * 1000),
       }),
     ).toEqual({ ok: false, reason: "departed" });
-    // A checked-in seat is `booked` with a standing arrival (issue #2702); the
+    // A checked-in seat is `booked` with a standing arrival; the
     // move reads the trail to refuse it.
     await markArrived(db, seat.bookingId);
     expect(await move(db, shop.id, from.id, to.id, seat.bookingId)).toEqual({

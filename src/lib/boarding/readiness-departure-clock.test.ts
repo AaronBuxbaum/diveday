@@ -9,8 +9,8 @@ import {
 import { calculateReadiness } from "./readiness";
 
 /**
- * **A release current today that lapses before the departure** (A§4 item 9,
- * decided in issue #2611). The release's two clocks are measured at the later
+ * **A release current today that lapses before the departure** (A§4 item 9). The release's two
+ * clocks are measured at the later
  * of now and the departure (`waiverClockInstant`), so the roster read today
  * already says what the dock will say on the morning of the dive: a diver whose
  * release lapses first is blocked days ahead, as a lapsed release.

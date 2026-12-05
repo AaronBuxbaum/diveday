@@ -8,7 +8,7 @@ import {
 } from "./waivers";
 
 /**
- * **One instant per seat, for every reader and every door** (issue #2611): a
+ * **One instant per seat, for every reader and every door**: a
  * release that stands today and runs out before the trip is blocked on the
  * roster, called so (not "lapsed") by the status readers, and replaceable now.
  */

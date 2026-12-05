@@ -46,7 +46,7 @@ const DELIVERY: ShopBackupDelivery = {
 };
 
 /**
- * **One stacked block per delivery, at every width** (third review #36). The
+ * **One stacked block per delivery, at every width**. The
  * five-column table it was from `xl` left Details about 60px of a 610px pane at
  * 1280, and the object key broke one syllable per line ("dive day/ dive day-
  * back up-b lue-…"). Each delivery is still a row of cells, so assistive tech

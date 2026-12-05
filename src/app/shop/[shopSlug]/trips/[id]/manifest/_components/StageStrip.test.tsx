@@ -64,7 +64,7 @@ describe("StageStrip", () => {
   });
 
   it("lays the five words on one row that scrolls inside its track, never wrapping", () => {
-    // At 390 the wrapping flex row broke 4 + 1 (UX audit 2026-10-07, item 2),
+    // At 390 the wrapping flex row broke 4 + 1,
     // and the 3 + 2 grid that followed still took two rows (visual review
     // 2026-10-24, B06). jsdom has no layout, so this pins one row of equal
     // columns, the boat's one segment style, and the short word below `sm`.
@@ -113,7 +113,7 @@ describe("StageStrip", () => {
  * strips every fill and kept its white label, so on the manifest print the
  * stage was a 75px hole the width of "Boarding", and the packets, which hide
  * every button, said nothing at all under the eyebrow. Paper is the Boat tab's
- * sheet now (#2745), and on it one line says the stage in the crew's own word
+ * sheet now, and on it one line says the stage in the crew's own word
  * (`PrintedStage`); the strip itself is never printed.
  */
 describe("the stage on paper", () => {
@@ -198,8 +198,8 @@ describe("StageStrip on the way home with a roll call open", () => {
 });
 
 /**
- * **Home with the count open asks first, and never refuses** (issue #3896,
- * Aaron 2026-11-05). The question names the count; confirming records Home
+ * **Home with the count open asks first, and never refuses**. The question names the count;
+ * confirming records Home
  * all the same, and "Not yet" leaves the boat's word where it was.
  */
 describe("StageStrip: Home with the last count open", () => {

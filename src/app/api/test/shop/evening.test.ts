@@ -181,8 +181,8 @@ describe("the evening fact", () => {
   });
 
   /**
-   * **The boat at sea comes home with the rest of the day** (visual triage of
-   * PR #2918, item 1a). The fact moved her behind the clock with dive 2's
+   * **The boat at sea comes home with the rest of the day** (item 1a). The fact moved her behind
+   * the clock with dive 2's
    * count still open as the seed left it, so the evening read "Boat is back
    * with dive 2 uncounted: 2 of 11 people", the state
    * `bringDemoBoatsAtSeaHome` exists so a demo never shows.

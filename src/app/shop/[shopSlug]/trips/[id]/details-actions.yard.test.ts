@@ -15,8 +15,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A section save asks the yard about the days the departure really holds**
- * (issue #4026). Only the timing section posts the meeting days; every other
+ * **A section save asks the yard about the days the departure really holds**.
+ * Only the timing section posts the meeting days; every other
  * section used to rebuild a consecutive run from day one, so the yard was
  * asked about days the departure never sails. A course meets Saturday
  * 2031-01-11 and Saturday 2031-01-18; the Sunday between is not held.

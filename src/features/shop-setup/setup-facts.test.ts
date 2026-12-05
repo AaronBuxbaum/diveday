@@ -57,7 +57,7 @@ describe("readShopSetupFacts", () => {
     });
   });
 
-  // desk-ops-01 (#5068): the boat typed at sign-up is a private departure, not a sale.
+  // desk-ops-01: the boat typed at sign-up is a private departure, not a sale.
   it("reads the sign-up departure as private, so the trip step stays open on it", async () => {
     const db = await unseededTestDb();
     const shop = await signedUpFromEve(db, "setup-facts-boat");

@@ -34,7 +34,7 @@ const ROOTS = ["src/app", "src/components"];
 const ABOVE_HEADER_BY_DESIGN: Record<string, string> = {
   // The demo banner sits above the chrome bar, outside it, so its role picker
   // drops straight across the bar; under it, the bar would cut the picker's
-  // first rows off (visual review 2026-10-24, A41).
+  // first rows off.
   [path.join("src", "components", "DemoBanner.tsx")]:
     "The role picker opens from the banner above the bar and must cover it.",
 };
@@ -69,7 +69,7 @@ async function tsxFilesUnder(dir: string): Promise<string[]> {
 }
 
 /**
- * **One file draws the scrim** (issue #2766). A full-screen `fixed inset-0`
+ * **One file draws the scrim**. A full-screen `fixed inset-0`
  * overlay belongs in `ui/layer.tsx`; nothing else spells it.
  */
 const LAYER_FILE = path.join("src", "components", "ui", "layer.tsx");

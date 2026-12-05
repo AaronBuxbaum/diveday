@@ -35,7 +35,7 @@ describe("isTripDayCount", () => {
 });
 
 /**
- * **A date per day** (third UX review, item 10): an Open Water course that
+ * **A date per day**: an Open Water course that
  * meets Sat/Sun, Sat/Sun, Sat is one trip with five named days, not three
  * trips that share a title.
  */
@@ -59,8 +59,8 @@ describe("meetingDaysFor", () => {
   });
 
   /**
-   * Today, the roll call and "the boat is out" read a departure's meeting days
-   * (#2557), so a course may skip days: Saturday and the Saturday two weeks
+   * Today, the roll call and "the boat is out" read a departure's meeting days,
+   * so a course may skip days: Saturday and the Saturday two weeks
    * on, or Sat/Sun, Sat/Sun, Sat. Six weeks from day one stays the outer bound.
    */
   it("accepts a gap between meeting days, a two-week one included", () => {
@@ -194,7 +194,7 @@ describe("roll-call days (#2557)", () => {
 });
 
 /**
- * **Hours per day** (#2558): a pool night at 18:00 and an open-water Saturday
+ * **Hours per day**: a pool night at 18:00 and an open-water Saturday
  * at 08:00 are one course. A later day's hours default to day one's.
  */
 describe("meetingDaysFor with a later day's own hours", () => {

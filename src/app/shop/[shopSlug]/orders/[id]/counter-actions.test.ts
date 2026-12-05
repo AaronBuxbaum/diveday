@@ -13,8 +13,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Record payment, demo and real** (market sheet 2026-10-22, item 6; issue
- * #3030). Cash and the card machine are held eight seconds with Undo
+ * **Record payment, demo and real** (market sheet 2026-10-22). Cash and the card machine are held
+ * eight seconds with Undo
  * (`holdCounterPaymentAction`) and recorded on release: locally on a demo
  * shop, where the Stripe path is never called, and through Stripe on a real
  * one. A room charge records on its confirm and stays refused on a demo, with
@@ -131,7 +131,7 @@ describe("record payment on a demo shop", () => {
         orderId,
         actorPersonId: personId,
         collection,
-        // The tap's time, not the release's (review of PR 3061).
+        // The tap's time, not the release's.
         paidAt: expect.any(Date),
       });
       expect(recordPaymentOnOpenOrder).not.toHaveBeenCalled();

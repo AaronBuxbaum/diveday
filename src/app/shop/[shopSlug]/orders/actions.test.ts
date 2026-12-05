@@ -12,8 +12,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * The Orders index's refund of money paid after a checkout closed (issue
- * #2335). The gate is the contract: owner/manager work re-read from live roles,
+ * The Orders index's refund of money paid after a checkout closed. The gate is the contract:
+ * owner/manager work re-read from live roles,
  * and the posted id narrowed before it reaches the database.
  */
 

@@ -20,8 +20,8 @@ import { AT_SEA_ABOARD, AT_SEA_DAY_TITLE, AT_SEA_STILL_DOWN } from "./boat-at-se
 import { OWNER_NAME } from "./cast";
 
 /**
- * **The demo has a boat at sea, halfway through her roll call** (market sheet
- * 2026-10-22, item 1): at the frozen 9:30 AM clock she sailed at 6:30, dive 1
+ * **The demo has a boat at sea, halfway through her roll call** (market sheet 2026-10-22): at the
+ * frozen 9:30 AM clock she sailed at 6:30, dive 1
  * is counted, and dive 2's count reads nine of eleven back aboard with one
  * buddy pair still down. Every word of the record is behind the clock.
  */
@@ -130,8 +130,8 @@ describe("the boat at sea", () => {
   });
 
   /**
-   * **Deepest dive first, and a guide never reads as leading nine** (dive-domain
-   * review of the demo reseed, item 5): Molasses at 12 m before Pickles at
+   * **Deepest dive first, and a guide never reads as leading nine** (dive-domain review of the demo
+   * reseed): Molasses at 12 m before Pickles at
    * 8 m, and the first guide surfaces with the last of her six divers, the
    * shop's six to one, not after the trio that is the second guide's group.
    */

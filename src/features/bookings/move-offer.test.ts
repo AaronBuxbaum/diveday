@@ -10,8 +10,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { MOVE_OFFER_CANDIDATES, strandedMoveAsk, strandedMoveOffer } from "./move-offer";
 
 /**
- * **The one boat a called-off seat is offered** (UX sheet 2026-10-22, item 5;
- * H-20261022-called-off-boat-offers): same kind, same shop, same price or lower, a seat free, not yet
+ * **The one boat a called-off seat is offered** (H-20261022-called-off-boat-offers): same kind,
+ * same shop, same price or lower, a seat free, not yet
  * left. Every exclusion is proved by a boat that would otherwise win, because
  * it is sooner than the one that qualifies.
  *

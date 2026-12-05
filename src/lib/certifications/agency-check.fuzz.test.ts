@@ -97,7 +97,7 @@ const OTHERS = [
   ["Ivan", "Petrov"],
 ] as const;
 
-/** Page furniture from each agency's live form page (2026-10-15), levels named in menus included. */
+/** Page furniture from each agency's live form page, levels named in menus included. */
 const HEADER: Record<JudgedAgency, readonly string[]> = {
   naui: [
     "Verify Certification",

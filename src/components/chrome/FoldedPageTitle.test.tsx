@@ -62,7 +62,7 @@ describe("FoldedPageTitle", () => {
   });
 
   /**
-   * **A slot still in the server's markup is not yet a target** (issue #2036).
+   * **A slot still in the server's markup is not yet a target**.
    * Text portalled into it before React has hydrated it is a node hydration
    * did not expect: "Hydration failed", and the whole staff shell is thrown
    * away and client rendered, closing whatever a staffer had just opened.

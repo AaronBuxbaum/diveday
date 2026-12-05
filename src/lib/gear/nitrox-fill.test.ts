@@ -48,7 +48,7 @@ describe("parseNitroxFillMethod", () => {
  * The fill menu stops at 40%, so a membrane or premix shop is never warned
  * today, and the Rentals hint says exactly that. Raising the menu above the
  * membrane/premix line would start warning those shops without the hint or
- * this decision being revisited, so it fails here first (issue 3004 review).
+ * this decision being revisited, so it fails here first.
  */
 describe("the fill menu's cap and the membrane/premix line", () => {
   it("keeps the menu's highest mix at or below the line", () => {

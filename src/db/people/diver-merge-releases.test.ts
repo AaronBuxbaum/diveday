@@ -9,7 +9,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
 
 /**
- * **A merge leaves one door per unsigned release** (issue #4020, point 1).
+ * **A merge leaves one door per unsigned release** (point 1).
  * Signed, a release with no seat covers every seat its diver holds, so two
  * unsigned ones, each with a live link, would each be a way to sign for all of
  * them. The release moved off the merged-away record is set aside, and the

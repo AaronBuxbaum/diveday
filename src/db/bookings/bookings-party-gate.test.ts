@@ -50,7 +50,7 @@ async function liveSeats(tripId: string) {
 }
 
 /**
- * **A party books its departure's checks once** (issue #4396). The trip is locked,
+ * **A party books its departure's checks once**. The trip is locked,
  * its holds expired and its capacity and requirements read once for the whole
  * party; the party counts its own seats as it writes them. Capacity is the
  * most safety-sensitive gate in the app, so each case below is a way the

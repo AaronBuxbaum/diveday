@@ -97,7 +97,7 @@ describe("the export read list", () => {
       .filter(([, entry]) => entry.order.length === 0)
       .map(([key]) => key)
       .sort();
-    // `buddyTeamMembers` is put in team order after the read (issue #1795).
+    // `buddyTeamMembers` is put in team order after the read.
     expect(unordered).toEqual(["buddyTeamMembers", "tripRequirements"]);
   });
 

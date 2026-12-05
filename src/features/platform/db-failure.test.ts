@@ -55,7 +55,6 @@ describe("classifyDatabaseFailure", () => {
     // Our own `DATABASE_URL`, rotated or mis-synced. No bound parameter can
     // produce it, and it takes the edge existence check back to fail-open soft
     // 404s for every diver — which used to be a `warn` line no metric counted
-    // (issue #1750).
     ["28P01", "password authentication failed for user"],
     ["3D000", 'database "diveday" does not exist'],
     ["42501", 'permission denied for table "shops"'],

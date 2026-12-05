@@ -43,7 +43,7 @@ describe("lockDateRequestOffer", () => {
   /**
    * A stale band can still post a request a colleague has since closed. The
    * band reads a closed request as gone, and the seat agrees: nothing links to
-   * it (round-2 dive-domain review, finding 4).
+   * it (round-2 dive-domain review).
    */
   it("refuses a request that has been closed", async () => {
     const { tripId, requestId } = await offeredRequest();

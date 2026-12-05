@@ -79,7 +79,7 @@ describe("maxConcurrentTrips", () => {
  * each departure is assigned to — so a shop with two hulls that schedules an
  * 8:00–12:00 and a 9:00–13:00 **both on Reef Runner** gets a peak of 2 against
  * a fleet of 2 and hears nothing, while one vessel is booked to be in two
- * places (issue #677).
+ * places.
  *
  * The same shop *would* be warned for putting those departures on two different
  * boats and adding a third — the arrangement that is actually fine.

@@ -70,7 +70,7 @@ describe("getTripRoster", () => {
     const noShow = await makeDiver(db, shop.id);
     const cancelled = await makeDiver(db, shop.id);
     // Checked in is a `booked` seat with the trail's arrival, not a status
-    // of its own (issue #2702); the roster says it as `checkedIn`.
+    // of its own; the roster says it as `checkedIn`.
     for (const [person, status, arrived] of [
       [booked, "booked", false],
       [checkedIn, "booked", true],
@@ -98,8 +98,8 @@ describe("getTripRoster", () => {
   });
 
   /**
-   * **A same-instant tie is the ordinary case, not a contrivance** (issue
-   * #1720). `createBooking` stamps `nowDate()`, the harness freezes it, and two
+   * **A same-instant tie is the ordinary case, not a contrivance**. `createBooking` stamps
+   * `nowDate()`, the harness freezes it, and two
    * divers seated back to back in one spec therefore share `created_at` to the
    * millisecond by construction. The old tie-break was `bookings.id`, a
    * `defaultRandom()` uuid: one answer per database, a different answer in the
@@ -119,8 +119,7 @@ describe("getTripRoster", () => {
    */
   /**
    * **Two divers of the same name on one boat** — the case the docblock keeps
-   * `asc(bookings.id)` for, and which nothing exercised (domain review of
-   * issue #1720).
+   * `asc(bookings.id)` for, and which nothing exercised.
    *
    * A father and son, or two unrelated regulars: ordinary, and precisely when
    * an unstable number does damage, because the name no longer disambiguates
@@ -232,7 +231,7 @@ describe("getTripRoster", () => {
   });
 
   /**
-   * **The accepted cost, pinned** (H-20260916-tiebreaker-user-visible-list, issue #1759). Filling in a walk-up's
+   * **The accepted cost, pinned** (H-20260916-tiebreaker-user-visible-list). Filling in a walk-up's
    * real name re-orders that diver inside their own same-instant group, so a
    * sheet printed before the edit and the screen after it disagree about which
    * body is which line. The owner ruled that this is the price of a
@@ -315,7 +314,7 @@ describe("listTripDiverContacts", () => {
 
     const contacts = await listTripDiverContacts(db, shop.id, trip);
     // The seat comes with the contact: a conditions-hold retry is keyed and
-    // bound by it, never by the address (issue #3314).
+    // bound by it, never by the address.
     expect(contacts).toContainEqual({
       bookingId: held?.id,
       fullName: holder.fullName,

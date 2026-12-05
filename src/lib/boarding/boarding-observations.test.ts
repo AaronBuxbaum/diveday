@@ -34,8 +34,8 @@ function facts(overrides: {
 }
 
 /**
- * What stops a dock sighting taking its seat back before the boat is counted
- * (issue #4474). The observation itself always stands; these only say why the
+ * What stops a dock sighting taking its seat back before the boat is counted.
+ * The observation itself always stands; these only say why the
  * seat does not come back yet.
  */
 describe("observationPrecheck", () => {

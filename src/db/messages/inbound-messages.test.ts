@@ -104,7 +104,7 @@ describe("attribution by address", () => {
   });
 
   /**
-   * **Attribution is not North American** (issue #1547). `phoneMatches` reads a
+   * **Attribution is not North American**. `phoneMatches` reads a
    * stored number against the shop's own `address_country`, so a Mallorca shop
    * whose diver is on file as `612 345 678` matches an inbound `34612345678` —
    * and a Key Largo shop holding the same nine digits does not, because they
@@ -220,7 +220,7 @@ describe("idempotency", () => {
 });
 
 /**
- * **What the channel vouched for is stored on the row** (#2311), so the
+ * **What the channel vouched for is stored on the row**, so the
  * after-hours ping's count reads the same gate its trigger does.
  */
 describe("the sender's credentials", () => {

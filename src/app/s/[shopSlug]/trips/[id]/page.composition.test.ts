@@ -15,7 +15,7 @@ import { routeSource } from "@/test/route-source";
 
 // Public and embedded routes both render this shared server composition.
 const SOURCE = component("TripDetail.tsx");
-/** The page's one wave of reads, lifted beside it so the route stays a renderer (#2353). */
+/** The page's one wave of reads, lifted beside it so the route stays a renderer. */
 const READS_SOURCE = component("_lib/page-reads.ts");
 
 /**
@@ -40,7 +40,7 @@ describe("the trip page's gates", () => {
     // The frame drops the chrome and the back link, the `confirm` capability
     // is the whole gate on `?booking=`, and no structured data is emitted in
     // the frame (the embed points its canonical at this page). Which page it
-    // is comes from the route file, never from the query (issue #2744).
+    // is comes from the route file, never from the query.
     expect(SOURCE).toContain("isEmbed = false,");
     expect(routeSource(import.meta.dirname, "../../embed/trip/[id]/page.tsx")).toContain(
       "<TripDetailPage params={params} searchParams={searchParams} isEmbed />",
@@ -116,7 +116,7 @@ describe("the known diver's facts", () => {
 
 /**
  * **The booking form gets the departure's three public facts, not its row**
- * (security review, code review 2026-10-13 layer C). `BookSpotSection` and
+ * (code review 2026-10-13 layer C). `BookSpotSection` and
  * `TripFullSection` are client components: whatever the page hands them is
  * serialized into the public payload, so the page projects the trip through
  * `bookingFormTrip` at both doors and the components accept nothing wider.

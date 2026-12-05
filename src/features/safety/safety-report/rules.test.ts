@@ -273,7 +273,7 @@ describe("summarizeSafetyMonth: crew with nothing on file", () => {
     expect(summary.unrecordedSailings).toBe(2);
     expect(summary.unrecordedCrew).toEqual([{ personId: "c1", name: "Sal Moretti", sailings: 2 }]);
     // The lapsed ratio stands over the sailings it judged, not over the two
-    // it skipped for having nothing on file (layer 1 review, finding 2).
+    // it skipped for having nothing on file (layer 1 review).
     expect(summary.checkedSailings).toBe(1);
   });
 
@@ -291,7 +291,7 @@ describe("summarizeSafetyMonth: crew with nothing on file", () => {
 });
 
 /**
- * **"No credential on file" is role-matched** (issue #2548). A captain with only
+ * **"No credential on file" is role-matched**. A captain with only
  * a first-aid card has nothing that says he may captain; an instructor with
  * only liability insurance has no rating. A report, never a gate (H-20260825-staff-credentials-renewal-clock).
  */

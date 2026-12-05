@@ -9,7 +9,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * The merge preview's capture prints two records' "Added" dates, and both
- * read the database's wall clock until the `pinAddedDate` fact pins them (issue #2297).
+ * read the database's wall clock until the `pinAddedDate` fact pins them.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {

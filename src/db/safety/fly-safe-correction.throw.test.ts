@@ -9,7 +9,7 @@ import { fakeEmail } from "@/test/fakes";
 import { recordFlySafeTold, sendFlySafeCorrections } from "./fly-safe-correction";
 
 /**
- * **A throw mid-batch strands nobody** (issue #2927, domain review). Every
+ * **A throw mid-batch strands nobody**. Every
  * owed seat is claimed before the first send; whatever was not sent or queued
  * when something throws goes back to owed, so the next save tries again.
  */

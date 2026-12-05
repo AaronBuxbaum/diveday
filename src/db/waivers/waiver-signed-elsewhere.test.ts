@@ -22,7 +22,7 @@ import {
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**
- * **Answers that came in after another door signed** (issue #4044). Since
+ * **Answers that came in after another door signed**. Since
  * #4008 a counter code and a mailed link can both name one release; when one
  * signs first, a submit through the other saves nothing, says so, and puts a
  * line on the diver's trail for the desk.

@@ -239,7 +239,7 @@ describe("erasing a diver's personal and medical data", () => {
    * The state gate, which is not an authorization gate and is deliberately
    * tested beside them: erasure is offered on a **deleted** record only, so the
    * owner who may do it is still refused while the diver is on the roster
-   * (ADR 20260802-diver-data-erasure, 2026-08-21 amendment). The record's page
+   * (ADR 20260802-diver-data-erasure). The record's page
    * renders the control by the same rule, but a tab left open on a diver who was
    * deleted and then restored would post this exactly — which is the whole
    * reason the action does not take the page's word for it.
@@ -318,7 +318,7 @@ describe("erasing a diver's personal and medical data", () => {
 });
 
 /**
- * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure, issue #1673).
+ * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure).
  * Owner-only like the diver's erasure, typed back to confirm, and on a live
  * record — the child stays a diver.
  */
@@ -423,8 +423,8 @@ describe("erasing a guardian's email from a diver's releases", () => {
 });
 
 /**
- * **Answering a diver is open to every live staff role** (issues #1505/#1518,
- * decided 2026-09-10 as an H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
+ * **Answering a diver is open to every live staff role** (decided 2026-09-10 as an
+ * H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
  * `canPersonAnswerShopInbox` on top of the live-staff check until then; with
  * that predicate deleted, this is the test that catches the gate coming back
  * by accident, and the one that names the check still standing —

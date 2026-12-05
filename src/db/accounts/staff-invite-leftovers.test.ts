@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { consumeAccountToken, issueAccountToken } from "./account-tokens";
 
 /**
- * Leftovers of the invite hardening (issue #4013): which accounts a reset or verification link
+ * Leftovers of the invite hardening: which accounts a reset or verification link
  * spends on, and what an Undo does for a removed invitee who never accepted.
  */
 const ctx = fileScopedShopContext();

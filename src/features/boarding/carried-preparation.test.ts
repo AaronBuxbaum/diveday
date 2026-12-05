@@ -5,8 +5,8 @@ import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 import { carriedPreparation } from "./carried-preparation";
 
 /**
- * The rule behind the short list a diver reads on a day that did not happen
- * (issue #1197). Every case here is about **not overclaiming**: it renders
+ * The rule behind the short list a diver reads on a day that did not happen.
+ * Every case here is about **not overclaiming**: it renders
  * beside a cancellation, and a reassurance that turns out to be false is worse
  * than the silence it replaced.
  */

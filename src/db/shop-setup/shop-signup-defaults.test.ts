@@ -8,8 +8,8 @@ import { nowDate } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
 
 /**
- * **A new shop's starting units follow its timezone's country** (issue #2571,
- * option B). Sign-up asks for no country, so a shop in Zurich or Tokyo used to
+ * **A new shop's starting units follow its timezone's country** (option B). Sign-up asks for no
+ * country, so a shop in Zurich or Tokyo used to
  * start in US dollars and a Phoenix shop in metres. The lookup itself is pinned
  * in `curated-currency.test.ts`; this pins that sign-up reads it.
  */

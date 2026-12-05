@@ -8,7 +8,7 @@ import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } fro
 import { createBooking } from "./bookings";
 
 /**
- * **A certificate edit and a booking on the hull's departure, at once** (#2396).
+ * **A certificate edit and a booking on the hull's departure, at once**.
  *
  * `editBoatWithinCertificate` locks the hull and then its upcoming
  * departures; `createBookingRecord` locks the departure and reads the hull's

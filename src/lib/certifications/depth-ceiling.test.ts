@@ -98,7 +98,7 @@ describe("diverDepthLimit", () => {
   });
 
   describe("junior age bands", () => {
-    // The figure a booking form quotes before any card is known (#4897).
+    // The figure a booking form quotes before any card is known.
     it("quotes 12 m for a 10- or 11-year-old and 18 m from 12, the Open Water bands", () => {
       expect(juniorAgeCeiling(10)).toEqual({ meters: 12, feet: 40 });
       expect(juniorAgeCeiling(11)).toEqual({ meters: 12, feet: 40 });

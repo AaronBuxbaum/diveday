@@ -65,9 +65,10 @@ afterEach(() => {
 });
 
 /**
- * **Sending the signed doctor's form from the doctor's page** (issue #2797,
- * ADR 20261024-diver-sent-doctors-form), against a real database, on the
- * diver's own thread link (issue #2743). That link is the whole authority; every refusal happens before a byte is stored,
+ * **Sending the signed doctor's form from the doctor's page** (ADR
+ * 20261024-diver-sent-doctors-form), against a real database, on the
+ * diver's own thread link. That link is the whole authority; every refusal happens before a byte is
+ * stored,
  * and a file the write refuses anyway is queued for deletion.
  */
 describe("sendDoctorFormFromReady", () => {
@@ -85,7 +86,7 @@ describe("sendDoctorFormFromReady", () => {
     });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    // The seat's own readiness link: the only door to its doctor's page (issue #2743).
+    // The seat's own readiness link: the only door to its doctor's page.
     const readiness = await issueBookingCapability(db, {
       shopId: shop.id,
       bookingId: booking.id,

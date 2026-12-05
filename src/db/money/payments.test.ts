@@ -548,7 +548,7 @@ describe("booking_payment_events (append-only money trail)", () => {
     expect(await listBookingPaymentEvents(db, shop.id, entry.booking.id)).toEqual([]);
   });
 
-  // `booking_payments` is a view over these entries (issue #2716): the
+  // `booking_payments` is a view over these entries: the
   // booking's state is whatever its newest entry says, by write order.
   it("folds the newest entry by write order, even when two share a clock instant", async () => {
     const { db, shop, entry } = await paymentContext();

@@ -221,7 +221,7 @@ describe("pruneExpiredRecords", () => {
     ]);
   });
 
-  // H-20260916-far-deletion-promise-reach (issue #1726): booking links age out on the same clock, and the
+  // H-20260916-far-deletion-promise-reach: booking links age out on the same clock, and the
   // assertion that protects a diver is the narrow one — a row whose
   // `expires_at` is still ahead survives *whatever* its `revoked_at` or its
   // age, because a revoked link can still be inside its life and the dead-link
@@ -230,7 +230,7 @@ describe("pruneExpiredRecords", () => {
     const { db, shop, entry } = await retentionContext();
     const window = RETENTION_DAYS.booking_capabilities;
     const live = new Date(NOW.getTime() + 60 * 60 * 1000);
-    // One live row per booking, purpose and audience (issue #2711), so each
+    // One live row per booking, purpose and audience, so each
     // unrevoked row takes its own purpose; rows are told apart by id.
     type Purpose = "readiness" | "confirm" | "claim";
     const link = (purpose: Purpose, expiresAt: Date, revokedAt: Date | null = null) => ({
@@ -282,7 +282,7 @@ describe("pruneExpiredRecords", () => {
     expect(await db.select().from(bookingPaymentEvents)).toHaveLength(before.length);
   });
 
-  // The newest entry is the booking's payment state (issue #2716): pruning it
+  // The newest entry is the booking's payment state: pruning it
   // would turn a seat paid years ago into one that sailed owing.
   it("prunes old money entries but never a booking's newest one", async () => {
     const { db, shop, entry } = await retentionContext();
@@ -330,8 +330,8 @@ describe("pruneExpiredRecords", () => {
   });
 
   it("prunes a stale shift handoff and leaves this morning's alone", async () => {
-    // The catch-up strip's window (issues #1202, #1187), a per-code rule inside
-    // `activity_events` (#2701): the prune is what enforces the boundary. A
+    // The catch-up strip's window, a per-code rule inside
+    // `activity_events`: the prune is what enforces the boundary. A
     // check-in is the shop's trail first, desk-flagged or not, and keeps its years.
     const { db, shop, reef, entry } = await retentionContext();
     expect(activityRetentionDays("counter_check_in")).toBe(RETENTION_DAYS.activity_events);

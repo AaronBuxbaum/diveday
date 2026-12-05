@@ -187,7 +187,7 @@ describe("submitSetupRequestAction", () => {
   });
 
   /**
-   * "Which one?" (2026-10-22): the system a reader names is stored, named in
+   * "Which one?": the system a reader names is stored, named in
    * the onboarding mail, and carried to the thank-you page, which links its
    * guide. After any other answer a value in the field is dropped everywhere.
    */

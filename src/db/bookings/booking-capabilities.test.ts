@@ -562,7 +562,7 @@ describe("resolveRevokedBookingCapability (self-cancel confirmation, docs ADR 20
 });
 
 /**
- * **Which shop a dead link belonged to, and nothing else** (issue #801).
+ * **Which shop a dead link belonged to, and nothing else**.
  *
  * `/ready` is the link in the 24-hour trip reminder, so a diver reaching an
  * expired one is the ordinary case — and "ask your dive shop for a fresh link"
@@ -632,7 +632,7 @@ describe("staleBookingCapabilityForToken (naming the shop on a dead link)", () =
     });
     // Asserted as an exact shape: a `bookingId` creeping back in would sit one
     // line from a resolver whose `bookingId` *is* used to read a booking, and
-    // this token may be years dead (`security-reviewer`, on issue #801).
+    // this token may be years dead.
     expect(Object.keys(resolved ?? {})).toEqual(["shopId"]);
   });
 

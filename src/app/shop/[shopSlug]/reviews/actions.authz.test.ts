@@ -19,7 +19,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Reading a private pulse is owner/manager work** (issue #1410).
+ * **Reading a private pulse is owner/manager work**.
  *
  * The moderation queue on `reviews/page.tsx` is public words and stays open to
  * every staff role. The "Asked us to fix" panel above it is not: it is the

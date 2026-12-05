@@ -4,7 +4,7 @@ import type { CourseFormSignature, RequiredCourseForm } from "./course-forms";
 
 /**
  * A course form marked medical screening keeps blocking boarding whatever
- * `COURSE_FORMS_BLOCK_BOARDING` says (issue #2337, ADR 20261008-course-forms).
+ * `COURSE_FORMS_BLOCK_BOARDING` says (ADR 20261008-course-forms).
  * The switch is a module constant, so each case sets it before importing
  * readiness afresh.
  */

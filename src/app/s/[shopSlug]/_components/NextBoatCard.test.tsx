@@ -81,8 +81,8 @@ describe("what the card says", () => {
 });
 
 /**
- * **The card says which boat it is** — ADR 20260904-reef-all-the-way-down
- * (issue #1374). `nextBookableDeparture` has always skipped the full boats;
+ * **The card says which boat it is** — ADR 20260904-reef-all-the-way-down.
+ * `nextBookableDeparture` has always skipped the full boats;
  * until now the eyebrow claimed to be the next departure outright.
  */
 describe("next boat with space", () => {
@@ -115,8 +115,8 @@ describe("next boat with space", () => {
   });
 
   /**
-   * **What the card claims once the reader has narrowed the board** (issue
-   * #1391). A lens, a trip type, `?hasSpace=1` or `?canDive=…&hideAbove=1`
+   * **What the card claims once the reader has narrowed the board**. A lens, a trip type,
+   * `?hasSpace=1` or `?canDive=…&hideAbove=1`
    * removes departures, so the card's boat is the next bookable one in that
    * view and the eyebrow has to say which question it answered.
    */

@@ -315,7 +315,7 @@ describe("DateRequestForm — one way out of the form", () => {
    * only public conversion is "tell me what you want and when", and it was
    * switched off. The request lands as a date interest and staff read it on
    * the Requests page — the email only ever fed the notification, which the
-   * action already skips when there is none (issue #710).
+   * action already skips when there is none.
    */
   it("still sends when the shop has no contact details, and offers to write to nobody", async () => {
     // It **sends**: the old version passed a `vi.fn()` it never invoked and
@@ -446,7 +446,7 @@ describe("DateRequestForm — asking for a date", () => {
 
 describe("DateRequestForm — four asks at rest", () => {
   /**
-   * One convention (Aaron, 2026-11-17): the required field wears `Field`'s
+   * One convention: the required field wears `Field`'s
    * asterisk, and every other text box says "(optional)", folded or not.
    */
   it("marks the one required field and hints every other text box", () => {

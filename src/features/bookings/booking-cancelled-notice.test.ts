@@ -199,7 +199,7 @@ describe("sendBookingCancelledNotice", () => {
       email: "aboard@example.com",
     });
     if (!booking.ok) throw new Error(booking.reason);
-    // Checked in is the arrival trail, not a seat status (issue #2702): the
+    // Checked in is the arrival trail, not a seat status: the
     // seat stays `booked`, so the notice has to read the standing arrival.
     await markArrived(db, booking.bookingId);
     const cancelled = await cancelBooking(db, shop.id, booking.bookingId);

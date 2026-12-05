@@ -293,7 +293,7 @@ describe("buildAfterStateProps", () => {
   });
 
   /**
-   * **Never a seat they already hold** (fifth-loop ideas, item 37). The seat is
+   * **Never a seat they already hold**. The seat is
    * said on `/ready`, which only its holder opens; the forwardable recap link
    * says nothing about the diver's other bookings.
    */

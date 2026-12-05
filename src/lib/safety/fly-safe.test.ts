@@ -458,8 +458,9 @@ describe("flySafeMessageKey", () => {
 });
 
 /**
- * **A departure that went past no-decompression limits gets no number** (H-20260916-may-diveday-assert-about,
- * issue #1555). DAN's preflight guidance covers no-decompression diving and
+ * **A departure that went past no-decompression limits gets no number**
+ * (H-20260916-may-diveday-assert-about). DAN's preflight guidance covers no-decompression diving
+ * and
  * declines to give a figure for a dive that took stops, so the recap says
  * nothing about flying rather than quoting the recreational interval beside
  * DAN's name. Every other route to an answer is overruled by it.
@@ -500,7 +501,7 @@ describe("flySafeFrom — a departure past no-decompression limits (H-20260916-m
 });
 
 /**
- * **The planned form** (fifth-loop ideas, item 18). Read before the boat
+ * **The planned form**. Read before the boat
  * sails, so every case leans toward the longer wait the recap could still say.
  */
 describe("plannedFlySafeFrom", () => {

@@ -4,7 +4,7 @@ import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
 /**
- * **A training dive rides the dock copy** (issue #2275, build review T4/T5):
+ * **A training dive rides the dock copy** (build review T4/T5):
  * the crew boarding from a saved copy read the same two facts the live
  * manifest prints — which course the dive counts toward, with the warning when
  * no instructor is on the crew, and who cleared a mark with forms unsigned.

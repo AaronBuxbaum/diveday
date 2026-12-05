@@ -80,7 +80,7 @@ describe("the trip-prep link on a reminder that does not go", () => {
       appOrigin: ORIGIN,
     });
     // One live delivered row: the booking's link, which an earlier mail may
-    // already have carried (issue #2711). Nothing is taken back.
+    // already have carried. Nothing is taken back.
     const kept = (await capabilitiesFor(bounced.db, bounced.bookingId)).filter(
       (row) => row.revokedAt === null,
     );

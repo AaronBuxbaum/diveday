@@ -91,7 +91,7 @@ async function reserve(
   return outcome.reservation;
 }
 
-/** A counter rental row: held by a person, no booking (the 2026-08-25 amendment). */
+/** A counter rental row: held by a person, no booking. */
 async function counterRental(
   db: AppDb,
   input: { shopId: string; gearItemId: string; personId: string; from: string; until: string },
@@ -167,7 +167,7 @@ describe("listGearRentals", () => {
   });
 
   /**
-   * H-20261008-counter-rental-waiver-informs (issue #2346): the Rentals list says where each counter-rental
+   * H-20261008-counter-rental-waiver-informs: the Rentals list says where each counter-rental
    * holder stands with the waiver, read only for those holders and only when
    * the caller names the shop's zone. A trip holder's waiver is the
    * departure's business, said on the roster.

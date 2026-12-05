@@ -225,14 +225,14 @@ describe("the accent-blind name search expression", () => {
  * **The one search arm that is not an `ilike` on a column.**
  *
  * `people.phone` is free text, so search compares digits to digits — a
- * `regexp_replace(...)` expression rather than a plain column reference (issue
- * #719). The sweep above cannot see it: it reads `ilike(<table>.<column>` call
+ * `regexp_replace(...)` expression rather than a plain column reference. The sweep above cannot see
+ * it: it reads `ilike(<table>.<column>` call
  * sites, and this arm is neither.
  *
  * It lives in `src/db/people/person-search.ts`, the one predicate every staff search
  * box runs, rather than in the command palette that first needed it — four
  * copies of that predicate had drifted, and only the palette's normalised a
- * phone number at all (issue #1765).
+ * phone number at all.
  *
  * That matters more than it looks. Postgres matches a query to an expression
  * index by comparing *parsed trees*, not source text, so whitespace alone is

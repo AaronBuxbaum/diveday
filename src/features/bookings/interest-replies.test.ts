@@ -331,7 +331,7 @@ describe("sendInterestReply", () => {
   });
 
   /**
-   * **Reopen does not re-arm a lead without end** (security review of #2555):
+   * **Reopen does not re-arm a lead without end**:
    * reply, Reopen, reply again is refused past the cap in a day, whether the
    * attempts went or not, before the request is claimed or a provider reached.
    */

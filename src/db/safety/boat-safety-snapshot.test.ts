@@ -23,7 +23,7 @@ import {
 } from "./boat-safety";
 
 /**
- * **The departure log keeps the boat as it left** (#2300). The snapshot is
+ * **The departure log keeps the boat as it left**. The snapshot is
  * rewritten on every departure-checkpoint write until the boat has sailed,
  * then never again, so a paper renewed or a kit unit fixed the day after
  * cannot rewrite what the crew had in front of them.

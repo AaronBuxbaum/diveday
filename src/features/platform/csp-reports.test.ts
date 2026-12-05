@@ -72,7 +72,7 @@ describe("parsing a violation report", () => {
     // This endpoint is public and unauthenticated by necessity, so every field
     // here is also something a curl script can set to anything. Each of these
     // three is a small vocabulary in the CSP spec, so each is normalized
-    // against it rather than merely bounded (security-review finding, #718).
+    // against it rather than merely bounded (security-review finding).
 
     it("reads unknown for a directive name outside the CSP vocabulary", () => {
       const [violation] = parseCspReports({

@@ -12,7 +12,7 @@ import { commitContactImport } from "@/test/words-wiring";
 import { loadShopExportBundleInput } from ".";
 
 /**
- * **A shop exported and read straight back** (#3889). The export tests pin each
+ * **A shop exported and read straight back**. The export tests pin each
  * file's columns and the importer tests pin each importer; this runs one
  * through the other. A seeded shop's bundle goes into an empty shop through
  * every importer DiveDay has, the empty shop is exported again, and the files
@@ -39,7 +39,7 @@ const READ_BACK = {
     "emergency_contact_phone",
   ],
   // The dive-site importer reads DiveDay's own file and refuses a column it
-  // does not know (issue #1771), so everything but the minted ids survives.
+  // does not know, so everything but the minted ids survives.
   "dive_sites.csv": "all but ids",
   "dive_site_creatures.csv": "all but ids",
 } as const;

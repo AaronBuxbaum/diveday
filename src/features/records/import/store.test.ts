@@ -980,7 +980,7 @@ describe("import privilege re-check (database, not JWT)", () => {
 });
 
 /**
- * **A declined size survives the confirm** (issue #1801).
+ * **A declined size survives the confirm**.
  *
  * The original cell reached the pre-commit preview and nothing else. A shop
  * importing four hundred rows will not catch twelve warnings there, and once

@@ -1309,8 +1309,8 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
 
   describe("splitBookingIdentity (not the same person)", () => {
     /**
-     * A release on a held seat. `issueWaiverRequest` refuses a held seat now
-     * (issue #2125), so the fixture lifts the hold for the issue and puts it
+     * A release on a held seat. `issueWaiverRequest` refuses a held seat now,
+     * so the fixture lifts the hold for the issue and puts it
      * back: the split still has to handle a seat that carries one.
      */
     async function releaseBehindHold(db: AppDb, input: { shopId: string; bookingId: string }) {
@@ -1633,7 +1633,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
     });
 
     /**
-     * **Who the new record is, beyond a name** (issue #2081). A minor split
+     * **Who the new record is, beyond a name**. A minor split
      * off a parent's booking with no date of birth reads as an adult, so the
      * minimum-age check and the guardian rule both fail open on them.
      */
@@ -1679,8 +1679,8 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       });
 
       /**
-       * **A blank date never reads as an adult on its own** (H-20261007-held-seat-split-into, issue
-       * #2143). The split is for someone who is not the matched diver, and the
+       * **A blank date never reads as an adult on its own** (H-20261007-held-seat-split-into). The
+       * split is for someone who is not the matched diver, and the
        * usual one is a minor booked with a parent's email: on a plain charter
        * the date used to be optional, and a record with none passes the
        * guardian rule as an adult.
@@ -1846,7 +1846,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
 
     /**
      * **One person who booked several dives with somebody else's email is one
-     * record** (issue #2081). Each held seat used to need its own split, and
+     * record**. Each held seat used to need its own split, and
      * each split made its own duplicate.
      */
     describe("splitting every held seat booked under the same name", () => {
@@ -1971,8 +1971,8 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       });
 
       /**
-       * **Never two seats on one departure in one person** (dive-domain review
-       * 2026-10-06). Two held seats on one boat booked under one name are two
+       * **Never two seats on one departure in one person**. Two held seats on one boat booked under
+       * one name are two
        * people standing on the dock, whatever the booking form was told, and
        * merging them would put one name on the manifest for two divers.
        */
@@ -2142,7 +2142,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
 
   /**
    * **A tap on the counter's name prompt is a guess when the spelling
-   * disagrees** (issue #1556). Its candidates come from a `similarity() > 0.4`
+   * disagrees**. Its candidates come from a `similarity() > 0.4`
    * trigram match on a typed name, so it fires on genuinely different people; a
    * seat taken off it must not inherit the matched diver's certifications,
    * waiver coverage and rental fit on the strength of a near spelling.
@@ -3280,7 +3280,7 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
 /**
  * The all-or-nothing promise, stated about the *declarations* rather than the
  * seats — and the lock order that keeps two parties from deadlocking over them
- * (issue #654, split out of #612).
+ * (split out of #612).
  */
 describe("createBookingParty declaration writes", () => {
   /** Six seats' worth of room, so nothing here is refused as a full boat. */

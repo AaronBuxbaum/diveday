@@ -6,7 +6,7 @@ import type { IncidentBoatSafety } from "@/lib/safety/incident-export";
 import { BoatAtDeparture } from "./BoatAtDeparture";
 
 /**
- * The departure log's boat section (#2300): the snapshot's facts, and an
+ * The departure log's boat section: the snapshot's facts, and an
  * absence stated in words rather than a missing section.
  */
 

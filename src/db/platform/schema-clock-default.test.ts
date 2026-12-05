@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { people, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 
-// A pinned DIVEDAY_CLOCK has to reach the rows a test creates (issue #2538).
+// A pinned DIVEDAY_CLOCK has to reach the rows a test creates.
 const ctx = fileScopedShopContext();
 
 describe("created_at takes the application clock", () => {

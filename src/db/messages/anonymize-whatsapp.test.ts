@@ -22,8 +22,7 @@ import { recordStaffReply } from "./inbound-messages";
 const ctx = fileScopedShopContext();
 
 /**
- * WhatsApp at erasure (issue #1721, ADR 20260803-processor-erasure-obligations,
- * "Widened 2026-10-17").
+ * WhatsApp at erasure (ADR 20260803-processor-erasure-obligations, "Widened 2026-10-17").
  *
  * No obligation is raised for it: the Cloud API keeps a message at most 30
  * days and offers a business no view or delete, so there is nothing for an
@@ -123,7 +122,7 @@ describe("anonymizeDiver — WhatsApp (issue #1721)", () => {
       providerMessageId: wamid("d"),
       attemptedAt: new Date("2026-07-18T10:00:00.000Z"),
     });
-    // A second send of a resendable kind is its own row (issue #2728).
+    // A second send of a resendable kind is its own row.
     await db.insert(notificationDeliveries).values({
       shopId: shop.id,
       bookingId,

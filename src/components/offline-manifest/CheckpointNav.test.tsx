@@ -11,7 +11,7 @@ import { controls, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 
 /**
- * **The offline checkpoint switch asks before it goes on** (issue #2599): the
+ * **The offline checkpoint switch asks before it goes on**: the
  * live page's `CheckpointGapGuard` for a copy read with no signal. A warning,
  * never a refusal, and read off this device's own taps.
  */
@@ -99,7 +99,6 @@ describe("OfflineCheckpointNav", () => {
   });
 
   // Marked, but not back aboard: said on its own, never as "not marked"
-  // (dive-domain review, 2026-10-16).
   it("names a diver recorded not back aboard as not back aboard", () => {
     open(
       twoDiveCopy([

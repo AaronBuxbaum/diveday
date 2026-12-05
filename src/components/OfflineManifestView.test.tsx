@@ -559,7 +559,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
   });
 
   /**
-   * The marker `scripts/screenshot.mjs` waits on (issue #2235): absent while
+   * The marker `scripts/screenshot.mjs` waits on: absent while
    * the store is being opened, set once it has been read, gone on unmount.
    */
   it("marks the document settled once the store has been read, and not before", async () => {

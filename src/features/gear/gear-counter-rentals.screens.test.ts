@@ -48,7 +48,7 @@ import {
 } from "./gear-counter-rentals";
 
 // ---------------------------------------------------------------------------
-// The counter's safety rules (dive-domain review of PR #2256)
+// The counter's safety rules
 // ---------------------------------------------------------------------------
 
 describe("the card rule: life support needs a verified card", () => {
@@ -440,7 +440,7 @@ describe("counter rentals over a departure's window", () => {
 });
 
 /**
- * **The person's waiver at the counter** (issue #2261, H-20261008-counter-rental-waiver-informs): the ticket and
+ * **The person's waiver at the counter** (H-20261008-counter-rental-waiver-informs): the ticket and
  * the Rentals list say where the release stands, and the rental never waits
  * on it. Read off the person, because a release is signed once and belongs to
  * them, not to a booking.
@@ -508,7 +508,7 @@ describe("counterRentalWaiverStandings", () => {
   });
 
   /**
-   * H-20261007-after-physician-says-no as amended (issues #2158, #2195): a later clean release stands over a
+   * H-20261007-after-physician-says-no as amended: a later clean release stands over a
    * physician's "not cleared", as a warning. The counter carries the medical
    * mark so the new-rental form and the ticket can say it, never gate on it.
    */

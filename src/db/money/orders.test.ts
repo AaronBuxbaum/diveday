@@ -1783,7 +1783,7 @@ describe("resendOrderInvoice", () => {
 });
 
 /**
- * **Half a refund is what a shop actually gives** (issue #699).
+ * **Half a refund is what a shop actually gives**.
  *
  * Four ordinary things were impossible while every refund was total: a policy
  * step rather than a cliff, returning the fare and keeping the non-refundable
@@ -1931,7 +1931,7 @@ describe("orders — a partial refund", () => {
 
     // A full refund had Stripe's own over-refund rejection behind it. A
     // partial leaves refundable balance on the charge, so nothing but this
-    // stops a second real payout (issue #699 security review).
+    // stops a second real payout.
     expect(outcome).toEqual({ status: "needs_reconciliation" });
     expect(asked).toEqual([]);
     expect((await getOrder(db, shop.id, order.id))?.order).toMatchObject({
@@ -1944,7 +1944,7 @@ describe("orders — a partial refund", () => {
   it("refreshes a part-refunded order's links without undoing the refund", async () => {
     // Stripe leaves the invoice `paid` and its `amount_paid` at the full figure
     // after a refund, so a refresh used to log an illegal transition and drop
-    // the URLs it was pressed for (CodeRabbit review on #949).
+    // the URLs it was pressed for.
     const { db, shop, order } = await paidOrder();
     await refundOrder(db, shop.id, order.id, fakeInvoicing(), { amountCents: 5_000 });
     const stripeSaysPaid = fakeInvoicing({
@@ -2328,7 +2328,7 @@ describe("pagedOrdersByDay", () => {
 
 /**
  * **An order never carries the partner slug off the booking it is for**
- * (issue #1294, owner ruling 2026-09-02).
+ * (owner ruling 2026-09-02).
  *
  * The order detail page used to print "Sent by <slug>" on its quiet meta line,
  * on the stated assumption that "the slug is the shop's own, from its own embed
@@ -2562,7 +2562,7 @@ describe("counter orders", () => {
     if (!voided.ok) throw new Error("expected the void to succeed");
     expect(voided.order).toMatchObject({ status: "void", amountPaidCents: 0, totalCents: 5_000 });
     expect(voided.order.voidedAt).toBeInstanceOf(Date);
-    // The accounting integrations hear about it in the same transaction (issue #2309).
+    // The accounting integrations hear about it in the same transaction.
     const events = await db
       .select()
       .from(integrationEvents)

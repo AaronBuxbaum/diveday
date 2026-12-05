@@ -190,8 +190,8 @@ describe("packageOnSale", () => {
 });
 
 /**
- * What the roster's payment control counts before a fare is taken (issue
- * #1697): only dives this departure could actually take.
+ * What the roster's payment control counts before a fare is taken: only dives this departure could
+ * actually take.
  */
 describe("spendableCountForTrip", () => {
   const funDive = { courseId: null };

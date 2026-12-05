@@ -17,8 +17,8 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext({ history: true });
 
 /**
- * Erasure removes a person's own data only (owner, 2026-11-01, reversing issue
- * #2315): a departure title, a departure change value and a moderation note
+ * Erasure removes a person's own data only (reversing issue #2315): a departure title, a departure
+ * change value and a moderation note
  * that mention an erased diver are other people's words and survive; the notes
  * on the diver's own reviews still go.
  */

@@ -18,7 +18,7 @@ describe("tripCalendarFile", () => {
     expect(file).toContain("LOCATION:Molasses Reef\\, Key Largo");
     expect(file).toContain("Meet aboard\\nBring a towel");
     // Written at zero rather than omitted: an absent SEQUENCE and a zero are
-    // different facts to a calendar client (issue #1165).
+    // different facts to a calendar client.
     expect(file).toContain("SEQUENCE:0");
     expect(file).toMatch(/END:VCALENDAR\r\n$/);
   });

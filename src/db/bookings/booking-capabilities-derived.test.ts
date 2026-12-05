@@ -29,8 +29,8 @@ import {
 import { createBooking } from "./bookings";
 
 /**
- * **Booking links computed from their row** (issue #2711, ADR
- * 20261104-derived-booking-link-tokens): get-or-create, expiry that follows
+ * **Booking links computed from their row** (ADR 20261104-derived-booking-link-tokens):
+ * get-or-create, expiry that follows
  * the trip, rotation, the one token door, and the row's fixed identity.
  */
 

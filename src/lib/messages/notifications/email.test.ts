@@ -168,7 +168,7 @@ describe("tripInvitationEmail", () => {
     expect(email.text).toContain("https://diveday.example/s/blue-mantis/trips/trip-1");
     expect(email.html).toContain('href="https://diveday.example/s/blue-mantis/trips/trip-1"');
     expect(email.html).toContain("&lt;Reef &quot;Special&quot;&gt;");
-    // The shop speaks in the first person (ux review 2026-10-11, item 9); its
+    // The shop speaks in the first person; its
     // name rides the subject and the From, never raw markup in the body.
     expect(email.html).toContain("We’ve planned");
     expect(email.html).not.toContain("Blue Mantis & Co.");
@@ -820,7 +820,7 @@ describe("wrapEmailHtml", () => {
 });
 
 /**
- * **The guardian's copy carries no door** (issue #1453).
+ * **The guardian's copy carries no door**.
  *
  * The whole shape of this message is what it refuses: the release is already
  * signed when it sends, so a second capability URL to a third party is a

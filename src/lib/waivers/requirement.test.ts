@@ -28,7 +28,7 @@ import {
 } from "./requirement";
 
 /**
- * **The one Requirement shape, and every gate that reads it** (issue #2821).
+ * **The one Requirement shape, and every gate that reads it**.
  *
  * Cert gating is safety-critical, so this file does not trust the refactor that
  * routed the site, trip and readiness readers through `src/lib/waivers/requirement.ts`:

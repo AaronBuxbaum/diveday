@@ -11,7 +11,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
  * (`waiver_records.csv`), so it leaves what "Show answers" leaves: one
  * `medical_answers_read` line on the trail of each diver whose answers are in
  * the file, written before the ZIP is served. If the trail cannot be written,
- * the ZIP is not served (issue #2618).
+ * the ZIP is not served.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {

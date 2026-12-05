@@ -175,7 +175,7 @@ describe("waiver records (in-memory PGlite)", () => {
  * longer current, so publishing a version invalidates the whole shop's signed
  * releases at once — every booked diver on every forward departure flips to
  * blocked. A staffer who opened the editor to read the release and pressed Save
- * on the way out had done exactly that, and been told "Saved" (issue #720).
+ * on the way out had done exactly that, and been told "Saved".
  */
 describe("saving the waiver template", () => {
   const now = new Date("2026-07-20T12:00:00.000Z");
@@ -228,7 +228,7 @@ describe("saving the waiver template", () => {
    * question*): a list that changes is a new version through the same
    * materiality choice as a body edit, and one that only looks different, a
    * pasted prompt or stray spaces, is not, for the reason an identical body is
-   * not (#720).
+   * not.
    */
   it("versions a questions-only edit, through the publisher's own materiality choice", async () => {
     const { db, shop, template } = await signedContext();
@@ -449,7 +449,7 @@ describe("saving the waiver template", () => {
    * — `exención` byte-unequal to the identical-looking stored string, with
    * nothing on screen to distinguish them. A Spanish-language shop is the
    * likeliest victim, and the cost is the entire forward roster blocked
-   * (`dive-domain-expert`, after #720 shipped).
+   * (after #720 shipped).
    *
    * NFC is *canonical equivalence*, so this is not inferring materiality from a
    * diff: the rendered legal document is the same document.
@@ -507,7 +507,7 @@ describe("saving the waiver template", () => {
    * and those are different numbers: one diver can hold several standing
    * records on the current version, because `issueWaiverRequest`'s
    * `alreadyStanding` check for a booking subject only looks at records on
-   * *that* booking (issue #790).
+   * *that* booking.
    */
   it("counts a diver holding two standing records once", async () => {
     const { db, shop } = await signedContext();
@@ -541,8 +541,8 @@ describe("saving the waiver template", () => {
    * the bookings live; `getTripRoster` and `listTripsWaiverStatuses` both
    * honour that. So a soft-deleted diver holding a live seat is on the
    * manifest, is in the readiness queue, and owes a fresh signature — and a
-   * number smaller than the boat is the one direction this must not err
-   * (`dive-domain-expert`, on issue #790). A shop merging a duplicate diver
+   * number smaller than the boat is the one direction this must not err.
+   * A shop merging a duplicate diver
    * mid-season is the ordinary way it happens.
    */
   it("still counts a diver the shop deleted, because their booking is still live", async () => {
@@ -615,8 +615,7 @@ describe("saving the waiver template", () => {
    * from the table on its left, so every diver with any non-cancelled seat on
    * any departure ever was counted as boarding this week. The confirm read
    * "127 divers have signed. 127 of them board in the next 7 days", which is
-   * the alarming number restated as an operational one
-   * (`dive-domain-expert`, on issue #790).
+   * the alarming number restated as an operational one.
    *
    * Built explicitly rather than off the seed: two divers, two departures, one
    * inside the horizon and one a day past it.

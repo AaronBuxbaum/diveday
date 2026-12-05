@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { nextPublicTripInSeries, publicRunOf } from "./series-next";
 
 /**
- * **The next date of the same run** (third UX review, item 16): what the
+ * **The next date of the same run**: what the
  * canceled `/ready` page names, so a diver whose Saturday was taken away can
  * reach the next Saturday in one tap.
  */

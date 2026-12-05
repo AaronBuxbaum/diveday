@@ -10,7 +10,7 @@ import {
 } from "@/test/staff-session";
 
 /**
- * What the Orders index costs (issue #2757): the page reads through one call,
+ * What the Orders index costs: the page reads through one call,
  * `getOrdersIndex`, which fans its reads out beside each other. A ceiling, not
  * invariance, because its fan-out is fixed by construction: one page of the
  * ledger, one of imported history, three permissions, the back office for a

@@ -42,7 +42,7 @@ describe("rowReference, from the seat's facts and one drawn block", () => {
         .reference,
     );
     expect(screen.queryByTestId("emergency-block")).toBeNull();
-    // The seat's own contact stands in its place (#2145).
+    // The seat's own contact stands in its place.
     expect(screen.getByTestId("held-emergency-block")).toBeInTheDocument();
   });
 });

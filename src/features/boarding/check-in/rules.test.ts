@@ -75,7 +75,7 @@ describe("counterIsClear", () => {
    * A staffer who marks the last outstanding name "Not here" has said, in as
    * many words, that nobody is left to chase — so the accent lands. Counting
    * the released seat as outstanding would leave the counter arguing with the
-   * person who just told it (issue #1209).
+   * person who just told it.
    */
   it("is true when the only diver left was marked not here", () => {
     expect(counterIsClear([here(), seat("no_show")])).toBe(true);
@@ -147,8 +147,8 @@ describe("counterTally", () => {
   });
 
   /**
-   * **A released seat leaves `expected` and is still said out loud** (issue
-   * #1209). Both halves matter: the figure is a claim about who the boat is
+   * **A released seat leaves `expected` and is still said out loud**. Both halves matter: the
+   * figure is a claim about who the boat is
    * carrying, so "4 of 7 here" over a diver a staffer has already said is not
    * coming is a figure that can never complete — and a count that silently
    * drops a person is the other way to lie about a boat.

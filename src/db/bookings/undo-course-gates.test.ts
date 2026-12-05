@@ -16,7 +16,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * **An undo is a seat-granting write, and a course session asks it every gate
- * the sale asks** (issues #3769 and #3686). Undoing a removal
+ * the sale asks**. Undoing a removal
  * (`restoreBooking`) and undoing "Not here" (`undoBookingNoShow`) put a
  * student back on a session; until these issues they re-asked only the crew's
  * ratio, so a session that lost its instructor, a card revoked since the sale

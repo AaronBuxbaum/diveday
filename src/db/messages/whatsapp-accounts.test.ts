@@ -223,7 +223,7 @@ describe("connectShopWhatsAppAccount", () => {
   });
 
   it("refuses a held number inside a transaction without breaking the transaction", async () => {
-    // The signup completes under `claimWhatsAppNumber`'s transaction (#1769). A
+    // The signup completes under `claimWhatsAppNumber`'s transaction. A
     // 23505 there aborts the whole transaction unless the insert ran in a
     // savepoint, and the refusal would surface as "current transaction is
     // aborted" instead of the worded `phone_number_already_connected`.
@@ -310,7 +310,7 @@ describe("getShopWhatsAppAccount", () => {
 });
 
 /**
- * **Whose event is this** (H-20260916-may-dive-chain-share, issue #1767): two shops of one chain share a
+ * **Whose event is this** (H-20260916-may-dive-chain-share): two shops of one chain share a
  * WABA, and each receives only what was sent to its own number.
  */
 describe("shopIdForWhatsAppEvent", () => {
@@ -397,7 +397,7 @@ describe("shopIdForWhatsAppEvent", () => {
 });
 
 /**
- * **One Connect per number at a time** (issues #1769 and #1767, H-20260916-may-dive-chain-share).
+ * **One Connect per number at a time** (H-20260916-may-dive-chain-share).
  * Registering a number at Meta mints a PIN, and a row refused after that
  * leaves the number bound to a PIN nobody holds; recovery runs through Meta
  * support. So the pre-check, the Meta calls and the insert all run under locks

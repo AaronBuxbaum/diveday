@@ -59,7 +59,7 @@ describe("offSeason", () => {
       }
     });
 
-    // Review 3b (2026-10-12): back out on 1 February, with only a May trip
+    // Review 3b: back out on 1 February, with only a May trip
     // scheduled so far. Naming May would tell a stranger the shop is shut for
     // three months it is open.
     it("names the typed date when it comes before the first departure scheduled", () => {

@@ -18,11 +18,11 @@ const ctx = fileScopedShopContext();
 
 /**
  * **Every seat change on a departure's trail names whose seat it was by
- * record, not only by name** (security review 2026-10-16, F1). The departure
+ * record, not only by name**. The departure
  * log prints these lines; erasure reaches a line by its `subject_person_id`,
  * and a line carrying only a name in its params survived a renamed diver's
  * erasure. Each line is written with the seat change, and a held seat is
- * named as it was booked (issue #2128), never as the matched person.
+ * named as it was booked, never as the matched person.
  */
 async function seat() {
   const { db, shop } = ctx;

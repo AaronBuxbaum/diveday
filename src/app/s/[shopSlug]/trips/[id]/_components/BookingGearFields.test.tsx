@@ -324,7 +324,7 @@ describe("BookingGearFields", () => {
 });
 
 /**
- * **"As on your last trip"** (fifth-loop ideas, item 40): a known diver's own
+ * **"As on your last trip"**: a known diver's own
  * slot starts from what their last trip carried, said so, and every box stays
  * theirs to untick. Only kinds this departure offers come across.
  */
@@ -368,7 +368,7 @@ describe("BookingGearFields as on the last trip", () => {
 });
 
 /**
- * **A course whose fee includes the gear** (issue #2795): the booking form puts
+ * **A course whose fee includes the gear**: the booking form puts
  * no rental on the card. Its scuba unit is the fee's, and its sizes and the
  * suit are asked on `/ready` (`RentalFitForm`), so this step quotes no rental
  * price and no gear total. Nitrox is a fill, not a rental, and keeps its price

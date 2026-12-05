@@ -6,8 +6,8 @@ import { unseededTestDb } from "@/test/db";
 /**
  * better-auth 1.7.3 compares the Drizzle tables it was handed against the
  * models it writes, once, on the first request that reaches it — and refuses
- * to serve that request, and every request after it, while the two disagree
- * (issue #1588). A required column it never writes and a column it writes that
+ * to serve that request, and every request after it, while the two disagree.
+ * A required column it never writes and a column it writes that
  * does not exist are both fatal, so sign-in stops working the moment either
  * appears. Nothing else notices: the app compiles, every other test passes,
  * and `pnpm dev` starts happily.

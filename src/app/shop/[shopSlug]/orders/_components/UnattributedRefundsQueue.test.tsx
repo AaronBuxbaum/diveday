@@ -28,7 +28,7 @@ const t = staffTranslator("en-US");
 
 /**
  * A refund made in the Stripe dashboard on a party's checkout, held because it
- * names no seat (issue #2293): the seat that checkout paid for is offered.
+ * names no seat: the seat that checkout paid for is offered.
  */
 async function aDashboardRefundOnAParty(db: AppDb, shopId: string) {
   const [seat] = await db

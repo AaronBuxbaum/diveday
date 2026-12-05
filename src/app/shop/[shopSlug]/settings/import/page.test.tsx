@@ -112,7 +112,7 @@ function elementsOf(node: unknown, component: unknown, found: ReactElement[] = [
 }
 
 /**
- * **One Import page, a tab per kind of file** (Aaron, 2026-10-03). Divers,
+ * **One Import page, a tab per kind of file**. Divers,
  * gear history and dive sites were three Settings pages; `?what=` now picks
  * the tab, and anything it does not name is the Divers tab.
  */

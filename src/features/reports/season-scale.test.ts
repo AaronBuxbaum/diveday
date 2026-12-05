@@ -79,7 +79,7 @@ describe("seasonScale", () => {
     const { db, shopId } = await freshShop("season-before");
     const earlier = await aDeparture(db, shopId, new Date("2026-06-10T14:00:00.000Z"));
     await aSeat(db, shopId, earlier.id, "Ada Lindqvist");
-    // Checked in: a held seat with the trail's arrival (issue #2702).
+    // Checked in: a held seat with the trail's arrival.
     const hugo = await aSeat(db, shopId, earlier.id, "Hugo Marsh");
     await markArrived(db, hugo.id);
     const today = await aDeparture(db, shopId, new Date("2026-07-21T15:00:00.000Z"));
@@ -151,7 +151,7 @@ describe("seasonScale", () => {
    * The `created_at` and the ids are both forced, because **the id is the
    * confounder under test**: the alphabetically-first diver is given the
    * *higher* uuid, so the old `asc(bookings.id)` clause answers the exact
-   * opposite every time rather than half the time (issue #1753).
+   * opposite every time rather than half the time.
    */
   it("breaks a shared-instant tie on the diver's name, not on whichever uuid sorted higher", async () => {
     const { db, shopId } = await freshShop("season-uuid-tie");

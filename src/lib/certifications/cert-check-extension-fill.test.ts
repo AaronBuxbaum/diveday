@@ -480,7 +480,7 @@ describe("fillAgencyForm", () => {
 
 /**
  * **PADI DiveChek**, on the PADI Pros' Site, in the staffer's own signed-in
- * browser. The form is a best guess (#2259); what these pin is the safety the
+ * browser. The form is a best guess; what these pin is the safety the
  * signed-in page gets: search boxes only, never a sign-in or account page,
  * and no button pressed but the search's own.
  */

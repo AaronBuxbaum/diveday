@@ -31,7 +31,7 @@ describe("offlineManifestPayload", () => {
     expect(payload.snags).toBeUndefined();
     expect(payload.shop.slug).toBe("blue-mantis");
     // The epoch and revision the rows were read at, for the device to trade for a signed
-    // token when it saves; the page itself issues no snapshot (issue #4391).
+    // token when it saves; the page itself issues no snapshot.
     expect(payload.readAt).toEqual({
       erasureEpoch: 3,
       snapshotRevision: 9,

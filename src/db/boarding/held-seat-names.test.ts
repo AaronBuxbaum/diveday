@@ -14,8 +14,8 @@ import { getTripManifests, recordRollCall } from "./manifests";
 const ctx = fileScopedShopContext();
 
 /**
- * **A held seat is named as booked, everywhere the boat reads it** (issue
- * #1690, security re-review B1). The name is settled where the booking is
+ * **A held seat is named as booked, everywhere the boat reads it**. The name is settled where the
+ * booking is
  * joined to its person — the manifest assembly and every buddy-team read — so
  * this asserts the readers that used to bypass the row-level withholding: the
  * not-back-aboard alarm (the summary panel's input), a teammate's label, the

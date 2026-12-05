@@ -204,10 +204,10 @@ describe("resolveTripNotice", () => {
   /**
    * The two trip doors (`SEAT_SURFACES["trip-guests"]` and `["new-booking"]`)
    * land a held seat here — a booking attached to an existing diver on a guess,
-   * which the boarding gate refuses until someone confirms it (H-20260724-one-person-per-email, issue
-   * #1556). It used to land as the plain `diver-added`, so the staffer learned
-   * the seat was held on the next tap, at the check-in queue
-   * (`dive-domain-expert`, 2026-09-11). Distinct words, and a tone that is not
+   * which the boarding gate refuses until someone confirms it (H-20260724-one-person-per-email). It
+   * used to land as the plain `diver-added`, so the staffer learned
+   * the seat was held on the next tap, at the check-in queue.
+   * Distinct words, and a tone that is not
    * "you can walk away".
    */
   it("says a held seat is held, beside the form that seated it", () => {

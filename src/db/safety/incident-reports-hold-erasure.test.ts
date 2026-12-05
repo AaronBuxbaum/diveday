@@ -16,8 +16,8 @@ const ctx = fileScopedShopContext();
 
 describe("erasing a diver named in a report under a legal hold", () => {
   /**
-   * The erasure waits for the hold (issue #3805, Aaron's option A); once the
-   * hold is released it unlinks the diver and the report itself stays (#2391).
+   * The erasure waits for the hold (Aaron's option A); once the
+   * hold is released it unlinks the diver and the report itself stays.
    */
   it("waits for the hold, then unlinks the diver and still keeps the report", async () => {
     const { db, shop } = ctx;

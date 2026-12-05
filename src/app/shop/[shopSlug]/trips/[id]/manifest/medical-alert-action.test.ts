@@ -54,7 +54,7 @@ const waiverContext = waiverContextFor(ctx);
 const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 
 /**
- * **Opening a medical alert on the manifest** (issue #2960): the owner, a
+ * **Opening a medical alert on the manifest**: the owner, a
  * manager, or this departure's crew; each read on the diver's trail first.
  */
 async function alerted() {
@@ -214,7 +214,7 @@ describe("showSeatMedicalAlertAction", () => {
 });
 
 /**
- * **"Emergency: show the alert"** (issue #2990): a staffer the crew rule
+ * **"Emergency: show the alert"**: a staffer the crew rule
  * refuses, on the day only, every confirm on the diver's trail.
  */
 describe("emergencyShowSeatMedicalAlertAction", () => {

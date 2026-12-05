@@ -22,9 +22,9 @@ import { seededShopContext, unseededTestDb } from "@/test/db";
 import { mintASetupLink } from "@/test/shop-facts/mint-tokens";
 
 /**
- * **The one test door** (issue #2759): a shop's state is a list of named facts.
+ * **The one test door**: a shop's state is a list of named facts.
  *
- * **A trouble state lands only on the caller who asked for it** (issue #2338).
+ * **A trouble state lands only on the caller who asked for it**.
  *
  * The owed-refund state cancels a departure that carries a paid seat, which in
  * the demo is an upcoming departure every other spec and capture may expect to
@@ -144,7 +144,7 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   /**
-   * **A checked-in diver who can no longer board** (#2410): the state the
+   * **A checked-in diver who can no longer board**: the state the
    * counter must keep under "Still to clear", made through the real check-in.
    */
   it("checks a diver in and then blocks them when asked", async () => {
@@ -160,7 +160,7 @@ describe("POST /api/test/shop", () => {
     const row = (await listTripReadiness(db, shop.id, tripId)).find(
       (entry) => entry.person.fullName === personName,
     );
-    // Checked in is the arrival trail's word on a held seat (issue #2702).
+    // Checked in is the arrival trail's word on a held seat.
     expect(row?.booking.status).toBe("booked");
     if (!row) throw new Error("the checked-in diver is not on the trip");
     expect(await standingArrivalStatus(db, shop.id, tripId, row.booking.id)).toBe("arrived");
@@ -168,7 +168,7 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   /**
-   * **A concern returned onto the unit already on the bench** (#2570): the
+   * **A concern returned onto the unit already on the bench**: the
    * status card's "Returned … with a concern" line needs a unit off the wall
    * and a return whose words are not the unit's own note.
    */
@@ -206,7 +206,7 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   /**
-   * **A counter rental out to someone with no waiver** (#2570): the Rentals
+   * **A counter rental out to someone with no waiver**: the Rentals
    * list's waiver word only shows for a holder the shop has no signature for.
    */
   it("lends a mask to someone with no waiver when asked", async () => {
@@ -229,7 +229,7 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   /**
-   * **One seat the dock never counted on the finished dawn boat** (#2408), so
+   * **One seat the dock never counted on the finished dawn boat**, so
    * its record shows every outcome band.
    */
   it("leaves one seat on the finished boat with no dock result when asked", async () => {
@@ -256,7 +256,7 @@ describe("POST /api/test/shop", () => {
       .innerJoin(people, eq(people.id, bookings.personId))
       .where(and(eq(bookings.tripId, tripId), eq(people.fullName, personName)));
     // Through the desk before the boat left: a held seat the arrival trail has
-    // seen, never a seat status (issue #2702).
+    // seen, never a seat status.
     expect(seat?.status).toBe("booked");
     if (!seat) throw new Error("the uncounted seat is missing");
     expect(await standingArrivalStatus(db, shop.id, tripId, seat.id)).toBe("arrived");

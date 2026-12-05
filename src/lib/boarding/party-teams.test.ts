@@ -168,7 +168,7 @@ describe("partyLeftReason", () => {
 });
 
 /**
- * **Safety-critical: a party nobody has said is adult** (issue 2808). With no
+ * **Safety-critical: a party nobody has said is adult**. With no
  * date of birth and no "Under 18" box, a seat reads as an adult to
  * `partyLeftReason`, so two undeclared thirteen-year-olds would pass it. One
  * tap teams such a party only after a staffer confirms everyone in it is 18 or

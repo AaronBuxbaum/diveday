@@ -166,7 +166,7 @@ describe("signing in Pacific/Honolulu on the eve of the 18th birthday", () => {
 
 /**
  * **A person-scoped reader takes the booker's "Under 18" from a live seat
- * still ahead** (issue #2553, Option A, Aaron 2026-10-24). A seat that no
+ * still ahead** (Option A). A seat that no
  * longer stands, or a dive already over, says nothing about the person today.
  */
 describe("minorDeclaredOnLiveUpcomingSeat", () => {

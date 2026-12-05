@@ -220,7 +220,7 @@ describe("buildIncidentExport", () => {
   });
 
   /**
-   * **A held seat is on the document as the seat** (issue #2128). The
+   * **A held seat is on the document as the seat**. The
    * booking was matched to an existing diver by a guess, so that diver's next
    * of kin, cards and release are facts about somebody else: an investigator
    * phoning the number on this page would reach the wrong family.
@@ -956,7 +956,7 @@ describe("buildIncidentExport surface intervals", () => {
 });
 
 /**
- * The clearance as the log states it (issue #1252).
+ * The clearance as the log states it.
  *
  * The document goes to an insurer, so what it may claim is the point: DiveDay
  * records the *shop's act* and the physician's own evaluation date, and never
@@ -1000,7 +1000,7 @@ describe("physician clearance on the departure log", () => {
     // The negative finding is the one a claims reader asks for first, and it
     // must not be the weaker record of the two: stating "not cleared" with no
     // date, no clinician and no document beside it would be worse than saying
-    // nothing (issue #1283).
+    // nothing.
     const doc = buildIncidentExport(
       baseInput({
         diverEvidence: [

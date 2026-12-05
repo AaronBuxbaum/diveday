@@ -60,7 +60,7 @@ describe("party teams (fifth-loop ideas, item 50)", () => {
     expect(parties.get(c.booking.id)).toBe(c.booking.id);
 
     // The demo divers have no date of birth on file, so the staffer confirms
-    // the party is all adults (issue 2808).
+    // the party is all adults.
     const input = {
       shopId: shop.id,
       tripId: trip.id,
@@ -559,7 +559,7 @@ describe("which parties one tap leaves for the divemaster", () => {
   });
 
   /**
-   * **Safety-critical: a party nobody has said is adult** (issue 2808). Two
+   * **Safety-critical: a party nobody has said is adult**. Two
    * thirteen-year-olds booked with no date of birth and no "Under 18" box read
    * as adults to every reason above, so the tap teams such a party only when
    * the staffer confirmed that exact party is 18 or over.

@@ -327,7 +327,7 @@ describe("departure-log certification captures", () => {
       .from(rollCallEvents)
       .where(eq(rollCallEvents.id, event.id));
     // The sighting stands (ADR 20260802-diver-data-erasure); the number and the
-    // reviewer's name do not (issue #3806).
+    // reviewer's name do not.
     expect(scrubbedDiver?.certificationSnapshot).toEqual([
       expect.objectContaining({
         kind: "level",
@@ -514,7 +514,7 @@ describe("departure-log certification captures", () => {
       .from(rollCallEvents)
       .where(eq(rollCallEvents.id, boarded.eventId));
     // The seat on the merged-away shell is reached too: no number survives,
-    // the sighting does (issue #3806).
+    // the sighting does.
     expect(JSON.stringify(after?.certificationSnapshot)).not.toContain("LEFT-BEHIND-CARD");
     expect(after?.certificationSnapshot?.length).toBe(before?.certificationSnapshot?.length);
     for (const card of after?.certificationSnapshot ?? []) {

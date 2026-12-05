@@ -18,7 +18,7 @@ import { listNotificationDeliveryIssues } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 
 /**
- * **One `notification_deliveries` row per send** (issue #2728). The attempt
+ * **One `notification_deliveries` row per send**. The attempt
  * trail is the rows; a once-only kind stays one row per booking under a partial
  * unique index, and every "latest status" read takes the newest row. Message
  * data, so these are the adversarial cases first: the double insert, the

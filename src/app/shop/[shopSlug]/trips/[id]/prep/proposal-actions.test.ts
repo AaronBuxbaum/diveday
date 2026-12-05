@@ -397,7 +397,7 @@ describe("assignGearUnit", () => {
   });
 
   /**
-   * **Life support asks first** (dive-domain review of issue #2215): a
+   * **Life support asks first**: a
    * hand-picked BCD, regulator or computer that needs care is assigned only
    * once the staffer says "Assign anyway".
    */

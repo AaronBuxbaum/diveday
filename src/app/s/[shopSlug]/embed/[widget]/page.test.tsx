@@ -211,8 +211,8 @@ describe("the reviews widget", () => {
 });
 
 /**
- * **The course the frame sells is the course the page sells** (third UX
- * review, items 22 and 25). The widget printed the fee alone ("$499") where
+ * **The course the frame sells is the course the page sells**. The widget printed the fee alone
+ * ("$499") where
  * the course page charges fee and eLearning together ("$709"), and it listed
  * every agency's ladder flat, sixty cards on a shop's homepage.
  */
@@ -295,7 +295,7 @@ describe("the courses widget's catalog", () => {
 });
 
 /**
- * **A full boat has no Book button** (visual review 2026-10-24, B32). The card
+ * **A full boat has no Book button**. The card
  * says "Full" in muted text and, when the shop keeps a wait list, one link
  * offers to tell the diver; the date reads as the trip page's, zone named
  * (B33).

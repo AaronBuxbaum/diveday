@@ -11,8 +11,8 @@ import { groupRoster, waiverControls } from "./roster-model";
 import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 
 /**
- * **The record, the seat ladder and the recap agree on every seat** (issue
- * #3823). For every combination of what the dock said, what an after-dive
+ * **The record, the seat ladder and the recap agree on every seat**. For every combination of what
+ * the dock said, what an after-dive
  * checkpoint says, whether the desk released the seat and whether a roll call
  * was taken, the finished departure's band, the ladder's rung and the diver's
  * own page (left at the dock, or back from a day on the water) give one answer.

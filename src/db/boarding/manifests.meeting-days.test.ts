@@ -14,7 +14,7 @@ import {
 } from "./manifests";
 
 /**
- * **A course's second Saturday starts its count empty** (#2557). Checkpoints
+ * **A course's second Saturday starts its count empty**. Checkpoints
  * are keyed per booking, not per day, so the manifest, the desk's boarded list
  * and Today's boats-out read used to show the first Saturday's taps as the
  * second's: a crew looking at all green would never count anybody. A diver

@@ -25,8 +25,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * **A course session's students are its divers; a priced snorkeler or rider
- * may ride beside them** (issue #2226, Aaron 2026-10-13, ADR
- * 20261007-participant-types as amended).
+ * may ride beside them** (ADR 20261007-participant-types as amended).
  *
  * Adversarial throughout: every test asks whether a non-diver seat is a way
  * to get a student aboard without the course's gates, or a way for a
@@ -220,8 +219,8 @@ describe("a type change on a course session", () => {
 });
 
 /**
- * **A card lands only on the student the seat holds** (reviews G4/Y2 of
- * #2226): the roster's Certify posts a booking, and the person is read from
+ * **A card lands only on the student the seat holds**: the roster's Certify posts a booking, and
+ * the person is read from
  * that diver's seat, never from the form. Every writer refuses a person whose
  * seat on the session is a passenger's, or held over who they are.
  */
@@ -379,7 +378,7 @@ describe("the ratio beside priced passengers", () => {
 });
 
 /**
- * **One course decision, every door** (issues #2709, #3769): the sale, a staff
+ * **One course decision, every door**: the sale, a staff
  * move and both undos ask `decideCourseAdmission` the same gates, after the
  * boat's own limits.
  */

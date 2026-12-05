@@ -7,8 +7,8 @@ import { listActiveCourses, listShelfCourses, SHELF_COURSE_COUNT } from "./store
 const ctx = fileScopedShopContext();
 
 /**
- * The storefront's course shelf reads only what its cards draw (performance
- * audit 2026-11-11, item 6), and must show exactly what the whole-row read
+ * The storefront's course shelf reads only what its cards draw, and must show exactly what the
+ * whole-row read
  * showed: the same three courses, in the same order, with the same values.
  */
 describe("listShelfCourses", () => {

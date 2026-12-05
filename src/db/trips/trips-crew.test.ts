@@ -589,11 +589,11 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
 });
 
 /**
- * **What moving a departure would ask of the people on it** (issue #1310).
+ * **What moving a departure would ask of the people on it**.
  *
  * Two facts are load-bearing. **The window, not the day**: a clash is a time
  * overlap, the rule `setTripCrew` and `changeTripCrew` refuse on, so a morning
- * boat plus an afternoon boat (an ordinary double shift) is not one (#757).
+ * boat plus an afternoon boat (an ordinary double shift) is not one.
  * **The shop's zone**: these run in a shop far from UTC, because every server
  * and CI box here is UTC and a host-zone reading would differ only either side
  * of a shop-local midnight.
@@ -675,7 +675,7 @@ describe("crewMoveConflicts", () => {
    * The two other boats do not overlap *each other* (07:00-09:00, 10:00-12:00),
    * which is how the roster let one person onto both; both overlap the
    * 08:00-12:00 the move proposes. Deduping on the person alone dropped the
-   * second boat (issue #1777).
+   * second boat.
    */
   it("names both boats when the move collides one person with two departures", async () => {
     const { db, shop } = ctx;
@@ -972,7 +972,7 @@ describe("crewMoveConflicts", () => {
 });
 
 /**
- * **The clash a departure is standing in** (issue #1695), nothing proposed.
+ * **The clash a departure is standing in**, nothing proposed.
  *
  * Every setup reaches the state as a shop does: `setTripCrew` and
  * `changeTripCrew` refuse to write an overlap, so the doors in are `moveTrip`,
@@ -1067,7 +1067,7 @@ describe("crewClashes", () => {
     ]);
   });
 
-  /** The assertion most likely to be dropped when a query moves: a double shift is not a clash (#757, #1203). */
+  /** The assertion most likely to be dropped when a query moves: a double shift is not a clash. */
   it("leaves the ordinary double shift alone", async () => {
     const { db, shop } = ctx;
     await honoluluShop(db, shop.id);
@@ -1175,7 +1175,7 @@ describe("crewClashes", () => {
   });
 
   /**
-   * **Nothing once the boat is home** (dive-domain-expert review, 2026-09-12):
+   * **Nothing once the boat is home**:
    * a clash on a departure already back is permanent and unfixable, the
    * saturation failure #757 and #1203 paid for. `hasReturned` supplies the
    * buffered hour (`.claude/rules/domain.md`), asked of **each departure's own**
@@ -1246,8 +1246,7 @@ describe("crewClashes", () => {
 });
 
 /**
- * **The refusal that carries its reason** (issue #1695, dive-domain-expert
- * review 2026-09-12).
+ * **The refusal that carries its reason**.
  *
  * `changeTripCrew` answers `false` for every refusal alike, and the trip's Crew
  * panel rendered one sentence for all of them: "That didn't save. Recheck your

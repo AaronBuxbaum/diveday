@@ -15,7 +15,7 @@ import { daySpineSummaryText } from "./today-labels";
  * The two are worth having separately. The check is a grep over bundles and
  * cannot know that four fragments get joined by a template at a call site; this
  * file composes them the way the component does, so a pair that exists but is
- * wired to the wrong count still fails here (issue #778).
+ * wired to the wrong count still fails here.
  *
  * Why one: it is the value nothing in the tree ever rendered. The seeded demo
  * shop produces counts above one for almost everything, so every screenshot and

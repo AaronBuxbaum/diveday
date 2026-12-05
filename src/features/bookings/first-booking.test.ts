@@ -148,8 +148,8 @@ describe("shopFirstBooking", () => {
   });
 
   /**
-   * **The two doors do not share a boundary** (`dive-domain-expert`,
-   * 2026-09-11, on a docblock that called `no_show` unreachable here). The
+   * **The two doors do not share a boundary** (on a docblock that called `no_show` unreachable
+   * here). The
    * counter's no-show mark opens at the scheduled departure (`noShowGate`,
    * src/lib/boarding/no-show.ts) and this reader only calls the boat gone an hour after
    * it (`hasSailed`), so for that hour a shop's one booking can be written off

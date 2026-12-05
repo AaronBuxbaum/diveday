@@ -18,7 +18,7 @@ const ctx = fileScopedShopContext();
 const METRIC = /\b\d+(\.\d+)?(–\d+(\.\d+)?)? ?m\b/;
 
 /**
- * **The catalog reads in the shop's own unit** (fourth review, item 46). The
+ * **The catalog reads in the shop's own unit**. The
  * catalog is written in metres, and a feet shop's copy said "a ship's winch in
  * about 12 m" under a "20–40 ft" header. The demo shop reads feet.
  */
@@ -75,7 +75,7 @@ describe("the dive-site catalog in a feet shop's unit", () => {
 });
 
 /**
- * **A depth-unit switch follows the catalog's words** (issue #2683): a site
+ * **A depth-unit switch follows the catalog's words**: a site
  * still reading exactly what the import wrote is said again in the shop's new
  * unit, and a site the shop edited is left alone and counted.
  */

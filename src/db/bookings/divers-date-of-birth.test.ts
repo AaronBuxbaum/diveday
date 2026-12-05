@@ -9,8 +9,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
 
 /**
- * **What the diver record's date of birth says about age** (H-20261007-held-seat-split-into, issue
- * #2167). The guardian co-signature rule and the minimum-age gate read a
+ * **What the diver record's date of birth says about age** (H-20261007-held-seat-split-into). The
+ * guardian co-signature rule and the minimum-age gate read a
  * record with neither a date nor a staffer's "18 or older" as an adult, so
  * the contact-details save may not leave a known minor that way.
  */
@@ -88,7 +88,7 @@ describe("editDiver and the date of birth", () => {
   });
 
   /**
-   * Issue #2167 (Aaron, 2026-10-13, option a): emptying a stored date of
+   * Issue #2167 (option a): emptying a stored date of
    * birth used to leave the record with neither a date nor an answer, and the
    * guardian rule and the minimum-age gate then read a known minor as an
    * adult. Clearing a date now takes "They're 18 or older" in the same save,

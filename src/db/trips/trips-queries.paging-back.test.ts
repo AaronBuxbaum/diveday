@@ -6,13 +6,13 @@ import { fileScopedShopContext } from "@/test/db";
 import { createTrip, pagedUpcomingTripsWithCounts } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
-/** One PGlite for the file, a rolled-back transaction per test (issue #1244). */
+/** One PGlite for the file, a rolled-back transaction per test. */
 const ctx = fileScopedShopContext();
 
 type Page = Awaited<ReturnType<typeof pagedUpcomingTripsWithCounts>>;
 
 /**
- * **Back is the same keyset read in reverse** (issue #3359). The public
+ * **Back is the same keyset read in reverse**. The public
  * schedule used to carry every earlier cursor in a `back` URL parameter;
  * `before` replaces that history with one stateless cursor over the same
  * (start, title, id) key. The cases below hold it to the forward walk: from
@@ -82,7 +82,7 @@ describe("paged schedule, reading backward", () => {
 });
 
 /**
- * **The page is chosen before seats are counted** (issue #4394). With no seat
+ * **The page is chosen before seats are counted**. With no seat
  * filter the read picks the page's ids first and counts those rows only; with
  * `hasSpace` the count decides which rows qualify, so it counts first. Each read must walk the
  * unbounded fixture read's rows in its order, with its counts.

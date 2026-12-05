@@ -410,7 +410,7 @@ describe("roll-call results read day by day (#2557)", () => {
   });
 });
 
-/** What the breakage drills found no test noticing (#4893): each case below breaks one line. */
+/** What the breakage drills found no test noticing: each case below breaks one line. */
 describe("roll-call days — the edges the drills found", () => {
   const timed = (
     subject: string,

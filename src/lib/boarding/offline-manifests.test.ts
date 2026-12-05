@@ -145,7 +145,7 @@ describe("offline manifest policy", () => {
   // A checkpoint the snapshot does not carry at all — a trip whose planned-dive
   // count shrank after the copy was saved, or a hand-edited URL. The two
   // directions part company here, and the asymmetry is the safety property
-  // (dive-domain-expert review, 2026-08-06): boarding needs the checkpoint's own
+  //: boarding needs the checkpoint's own
   // list and refuses without it, while "this person did not come back" is true
   // regardless of which list the copy happens to hold and must never be refused
   // — a crew member who cannot log a missing diver has been silenced.
@@ -308,7 +308,7 @@ describe("offline manifest policy", () => {
    * the statement standing is somebody else's. Without that the row keeps
    * offering "Tap 'Not back aboard' again to undo" and every tap queues another
    * retraction the server refuses identically — an undo that can never succeed,
-   * under copy promising it will (dive-domain review, 2026-08-15). A crew that
+   * under copy promising it will. A crew that
    * taps the loudest row's undo three times into silence is a crew that stops
    * trusting the control.
    */
@@ -373,8 +373,8 @@ describe("offline manifest policy", () => {
   });
 
   /**
-   * The refusal at **`departure`**, where it is a different act (dive-domain
-   * review, 2026-08-15). After a dive `not_boarded` means *did not come back*
+   * The refusal at **`departure`**, where it is a different act. After a dive `not_boarded` means
+   * *did not come back*
    * and holding it keeps a count open. At the dock it means *never left*, which
    * is **accounted for** and carries forward to every later checkpoint — so a
    * refusal that leaves the dock mark standing does not hold one count open, it
@@ -1044,7 +1044,7 @@ describe("offline manifest policy", () => {
 
   /**
    * **The two medical warnings the live roll call shows, and nothing else of
-   * the medical mark** (issue #2163). A crew at the rail with no signal saw
+   * the medical mark**. A crew at the rail with no signal saw
    * neither "re-signed after a referral with no physician clearance" nor "a
    * physician did not clear this person (earlier waiver)". The copy carries the
    * two dates, never the refused record's id, the release's source or date,
@@ -1956,8 +1956,7 @@ describe("the counter, offline", () => {
    * **The refusal a device must not swallow.** `latestOfflineArrival` drops a
    * rejected event, which is right, and on its own leaves a reverted row
    * indistinguishable from a tap the tablet never registered — so the reason is
-   * read back separately and shown beside the person (domain review,
-   * 2026-09-07).
+   * read back separately and shown beside the person.
    */
   it("keeps a refused tap's reason, and forgets it once the seat has moved on", () => {
     const refused = arrival({

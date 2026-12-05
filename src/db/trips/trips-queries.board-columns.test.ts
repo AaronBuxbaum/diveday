@@ -6,7 +6,7 @@ import { pagedUpcomingTripsWithCounts } from "./trips";
 
 /**
  * The board reads a course and a dive site without the wide columns no board
- * renders (performance audit 2026-11-11, item 5). Every column it does carry
+ * renders. Every column it does carry
  * must come back with the same value the row holds, and the dropped ones must
  * not come back at all.
  */

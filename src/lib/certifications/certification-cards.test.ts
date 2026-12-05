@@ -77,7 +77,7 @@ describe("heldCardDisplayStatus", () => {
 describe("isShopIssuedCard", () => {
   it("marks only a card this shop's own instructor issued", () => {
     // Lands `verified` on the instructor's tap and never wants a confirm nudge,
-    // which is what separates it from an imported card (issue #717).
+    // which is what separates it from an imported card.
     expect(isShopIssuedCard({ issuedByShopAt: IMPORTED_AT })).toBe(true);
     expect(isShopIssuedCard({ issuedByShopAt: null })).toBe(false);
     expect(isShopIssuedCard({})).toBe(false);

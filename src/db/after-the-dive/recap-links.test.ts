@@ -9,7 +9,7 @@ import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures"
 import { openRecapLink, recapTokenFor } from "./recap-links";
 
 /**
- * **A corrected contact takes the recap link with it** (issue #3982, option A).
+ * **A corrected contact takes the recap link with it** (option A).
  * The recap link is a signed booking id that lives 180 days; it carries the
  * booking's recap epoch, and a contact change bumps the epoch of every one of
  * the person's bookings, so a link mailed to the old address opens nothing.

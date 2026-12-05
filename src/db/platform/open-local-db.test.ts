@@ -59,7 +59,7 @@ describe("openLocalDb", () => {
     // The second open proves the directory answers a query, then stops: the
     // migrations and the demo seed are the success path every other database
     // test already runs, and replaying them here on a real disk is what took
-    // this test to its time cap (issue #2520). Stopping by a throw also checks
+    // this test to its time cap. Stopping by a throw also checks
     // the second attempt cleans up after itself the same way.
     let answered: unknown;
     await expect(

@@ -8,7 +8,7 @@ import { issueAccountToken } from "./account-tokens";
 import { claimStaffInvite } from "./user-accounts";
 
 /**
- * An invitee accepting while an owner removes them, on two real connections (issue #4013).
+ * An invitee accepting while an owner removes them, on two real connections.
  * Accepting used to lock the invite's capability row and then the account; a removal locks the
  * account and then withdraws the capability, so each could wait on the other and Postgres killed
  * one with `40P01`, which reached the invitee as a 500. Both now take the account first.

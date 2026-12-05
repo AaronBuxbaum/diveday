@@ -58,7 +58,7 @@ describe("waiver domain rules", () => {
   });
 
   /**
-   * The namesake co-signature's own provider (issue #1573): the same shape and
+   * The namesake co-signature's own provider: the same shape and
    * the same two refusals as the attestation it sits beside, distinguished
    * only by the method it writes — which is the whole of what it is for, since
    * nothing branches on the value except the seal and the export bundle.
@@ -646,7 +646,7 @@ describe("a minor's co-signature", () => {
 });
 
 /**
- * **A physician clearance ends a medical hold** (issue #1252).
+ * **A physician clearance ends a medical hold**.
  *
  * The questionnaire refers a diver, the release parks in `medical_review`, and
  * readiness refuses to board them. A clearance recorded against *that record*
@@ -735,7 +735,7 @@ describe("physician clearance", () => {
       overriddenReferral: null,
       overriddenRefusal: null,
       // The record the clearance hangs on, and whether the physician's
-      // evaluation itself is stored against it (issue #1283). The URL is
+      // evaluation itself is stored against it. The URL is
       // deliberately absent: this mark travels to the boat manifest, and
       // opening the file is a permission-gated route.
       clearance: { recordId: cleared().id, documentOnFile: false },
@@ -764,8 +764,8 @@ describe("physician clearance", () => {
 });
 
 /**
- * **A physician's "no" a later clean signature stands over** (Aaron,
- * 2026-10-07, issue #2158): allowed, and warned about with the refused record.
+ * **A physician's "no" a later clean signature stands over**: allowed, and warned about with the
+ * refused record.
  */
 describe("overriddenRefusal", () => {
   const refusal = (overrides: Partial<WaiverRecord> = {}) =>
@@ -947,8 +947,7 @@ describe("overriddenRefusal", () => {
 });
 
 /**
- * **A referral nobody ever answered, with a clean signature standing over it**
- * (issue #1282).
+ * **A referral nobody ever answered, with a clean signature standing over it**.
  *
  * The hole is the symmetric half of a rule that is right in one direction: a
  * disclosure made *at or after* the last clean signature invalidates it, and a
@@ -957,8 +956,8 @@ describe("overriddenRefusal", () => {
  * and board — with no doctor anywhere in it.
  *
  * These pin the reproduction and the mark that makes it visible. It still
- * clears by decision: the owner kept the override (Aaron, 2026-10-09, issue
- * #2195, amending H-20261007-after-physician-says-no), matching what a clean release does after a
+ * clears by decision: the owner kept the override (amending H-20261007-after-physician-says-no),
+ * matching what a clean release does after a
  * physician's "no", and every surface warns with a link back to the referral.
  */
 describe("a referral a later clean signature stood over", () => {
@@ -969,7 +968,7 @@ describe("a referral a later clean signature stood over", () => {
       signedAt: new Date(SIGN_NOW.getTime() - 600_000),
       completedAt: new Date(SIGN_NOW.getTime() - 600_000),
     });
-  /** A referral a physician answered — the legitimate exit (issue #1252). */
+  /** A referral a physician answered — the legitimate exit. */
   const cleared = (overrides: Partial<WaiverRecord> = {}) =>
     completedWaiver({
       status: "medical_review",
@@ -987,7 +986,7 @@ describe("a referral a later clean signature stood over", () => {
 
   it("still clears the diver — the reproduction, kept by decision", () => {
     // Refusing this would strand a diver who mis-tapped question 3 until a
-    // doctor writes a letter. The owner ruled it stands (issue #2195); what
+    // doctor writes a letter. The owner ruled it stands; what
     // changes is that nobody has to notice it by accident.
     expect(
       shopWaiverStanding({
@@ -1148,7 +1147,7 @@ describe("a referral a later clean signature stood over", () => {
 
 /**
  * The two dates a crew reads beside a medical warning, as calendar days in the
- * shop's zone (dive-domain review of #2163): the physician's evaluation day for
+ * shop's zone: the physician's evaluation day for
  * a refusal, falling back to when staff recorded it, and the referral's day.
  */
 describe("medicalWarningDays", () => {
@@ -1205,7 +1204,7 @@ describe("medicalWarningDays", () => {
 });
 
 /**
- * **The release a rider's seat stands on** (H-20261009-rider-snorkeler-medical, issue #2212). A rider is
+ * **The release a rider's seat stands on** (H-20261009-rider-snorkeler-medical). A rider is
  * held to the shop's release and to nothing in the medical, so a signature a
  * referral parked or a physician refused is still a signature, and an older
  * clean one is not outranked by a later hold. Everything else about the
@@ -1293,8 +1292,8 @@ describe("effectiveReleaseForRiderSeat", () => {
 });
 
 /**
- * **What the crew reads for a rider boarding past a medical** (H-20261009-rider-snorkeler-medical;
- * dive-domain review of #2212): never a blocker, always a warning.
+ * **What the crew reads for a rider boarding past a medical** (H-20261009-rider-snorkeler-medical):
+ * never a blocker, always a warning.
  */
 describe("riderMedicalHold", () => {
   it("names a physician's no on the rider's own release, by the evaluation day", () => {

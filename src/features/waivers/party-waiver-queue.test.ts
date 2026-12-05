@@ -483,7 +483,7 @@ describe("party release QR handoff", () => {
       medicalAnswers: medicalReferralAnswers,
     });
     expect(signed).toMatchObject({ ok: true, status: "medical_review" });
-    // The desk can print the physician form for it (issue #3984), and its
+    // The desk can print the physician form for it, and its
     // answers never reach the paper.
     expect(await getCounterDoctorReferral(f.db, input)).toMatchObject({
       fullName: `Ana ${f.stamp}`,

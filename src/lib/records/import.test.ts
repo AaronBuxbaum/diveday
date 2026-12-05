@@ -183,7 +183,7 @@ describe("prepareContactImport — rental sizes every fit form can re-submit (#1
     // The column is named, and the value quoted back is bounded: the staffer
     // running the import is the one person who can set the size by hand, and
     // what they need is which cell on which row — the file itself is open in
-    // front of them (`security-reviewer`, issue #1754). Unbounded, four size
+    // front of them. Unbounded, four size
     // columns over sixty previewed rows was a quarter of a megabyte of warning
     // text in one table column.
     expect(row?.issues).toEqual(
@@ -547,7 +547,7 @@ describe("prepareContactImport — safety rules", () => {
    * Photography from. The outcome is the same either way (DiveDay gates on
    * neither, so nothing imports), which makes this credibility rather than
    * safety: a shop owner reading "technical rating" beside their scooter card
-   * concludes the software does not know diving (`dive-domain-expert`, #689).
+   * concludes the software does not know diving.
    */
   it("does not call a scooter card a technical rating, and still refuses a cave one", () => {
     // The abbreviation, because that is the token the list matched — a card
@@ -569,7 +569,7 @@ describe("prepareContactImport — safety rules", () => {
   });
 
   it("reads a Cavern card as the cavern specialty, never as a rung", () => {
-    // Out of the technical list since cavern became a gate (2026-10-05), so
+    // Out of the technical list since cavern became a gate, so
     // nothing but the specialty path may claim it.
     const csv =
       "full_name,certification_level,certification_number\nSpring Sue,NSS-CDS Cavern Diver,CV-1";
@@ -1093,7 +1093,7 @@ describe("IMPORT_HONESTY_TABLE", () => {
 
   /**
    * **All three card rows state what always happens and leave the status to the
-   * file** — levelled onto the nitrox row's shape on 2026-08-28 (issue #1107),
+   * file** — levelled onto the nitrox row's shape on 2026-08-28,
    * once the fact behind them was established rather than assumed.
    *
    * The fact: `prepareContactImport` resolves **one** `cardStatus` per source
@@ -1267,7 +1267,7 @@ describe("IMPORT_HONESTY_TABLE", () => {
     const specialty = row("specialtyCards");
     expect(specialty.what).toMatch(/^Specialty certifications/);
     expect(specialty.scope).toBe("included");
-    // **No longer `/verified/`, and that is the point** (issue #1107). This
+    // **No longer `/verified/`, and that is the point**. This
     // asserted the row promised the card arrives verified, which the importer
     // does not promise: one `cardStatus` serves every card kind on a row, and a
     // source file's own status column downgrades all of them together. The
@@ -1332,7 +1332,7 @@ describe("prepareContactImport — independent boot and fin sizes", () => {
 });
 
 /**
- * **Every echoed cell is bounded, not only the size ones** (issue #1808).
+ * **Every echoed cell is bounded, not only the size ones**.
  *
  * The bound was added for the size warning after a `security-reviewer` pass:
  * four size columns over sixty previewed rows, each echoing a 2,000-character

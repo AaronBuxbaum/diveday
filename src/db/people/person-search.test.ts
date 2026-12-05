@@ -16,7 +16,7 @@ const ctx = fileScopedShopContext();
  * (`phoneForStorage`), a grouped reading on the surface (`displayStoredPhone`)
  * — so what a staffer copies is never what was stored. These cases are the
  * shapes a number arrives in at a counter, and every one of them must find the
- * row (issue #1765).
+ * row.
  */
 describe("personSearchMatch", () => {
   async function seatedDiver(db: AppDb, shopId: string, fullName: string, phone: string) {
@@ -108,7 +108,7 @@ describe("personSearchMatch", () => {
   });
 
   /**
-   * **What a staffer types is matched as written** (security review of #2579).
+   * **What a staffer types is matched as written**.
    * `%` and `_` are `like` wildcards, so unescaped a lone `%` listed every
    * person in the shop and `_` stood for any one letter. They are literal
    * characters here, and a value that really holds one is still found.

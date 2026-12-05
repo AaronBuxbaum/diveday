@@ -15,10 +15,10 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **The manifest asks the writers' own question** (#2285). A cancelled trip
+ * **The manifest asks the writers' own question**. A cancelled trip
  * nobody has counted on refuses every roll-call write, so its page must draw
- * no control; one whose count has begun keeps taking writes (dive-domain
- * review, 2026-10-09), so its page must keep them. `rollCallOpenOnTrip` is the
+ * no control; one whose count has begun keeps taking writes, so its page must keep them.
+ * `rollCallOpenOnTrip` is the
  * page's reading of that gate, and every case below pairs it with what the
  * writer actually does, so the two can never disagree.
  */

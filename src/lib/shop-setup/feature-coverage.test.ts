@@ -10,7 +10,7 @@ import {
 import { ALL_SWITCHES_ON, SHOP_FEATURE_COLUMNS, SHOP_FEATURES } from "./shop-features";
 
 /**
- * **The guard** (Aaron, 2026-10-23): a feature a shop could run without gets
+ * **The guard**: a feature a shop could run without gets
  * a Features switch, on by default, or a `core` entry saying why not. Each
  * failure below names what to classify and where.
  */

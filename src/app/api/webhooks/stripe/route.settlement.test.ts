@@ -4,7 +4,7 @@ import { nowMs } from "@/lib/time/clock";
 
 /**
  * What the webhook does when Stripe reports a booking checkout paid: hand the
- * settled figure to the completion, and (#2566) tell a group's lead the total
+ * settled figure to the completion, and tell a group's lead the total
  * exactly once. Dispatch only, every handler mocked; the sibling
  * `route.test.ts` covers the rest of the route, and
  * `src/features/money/party-payment-receipt.test.ts` covers the receipt itself.

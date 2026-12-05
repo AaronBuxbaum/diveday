@@ -16,7 +16,7 @@ import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { type ReportedSettlement, sendPartyPaymentReceipt } from "./party-payment-receipt";
 
 /**
- * **The lead hears the group total once Stripe says it is paid** (#2566). The
+ * **The lead hears the group total once Stripe says it is paid**. The
  * confirmation goes out before the payment exists, so this is the one message
  * that names what Stripe settled. The webhook sends it only on the delivery
  * that completes the checkout (`firstCompletion`), so these tests drive the

@@ -304,7 +304,7 @@ describe("gear items", () => {
     expect((await listGearItems(db, shop.id, { todayLocal: TODAY })).rows).toHaveLength(0);
     // …but the row and its care history are still there, which is the point —
     // and its own record still reads them back, carrying the stamp that tells
-    // the surface to render read-only (issue #614). Reading a deleted unit's
+    // the surface to render read-only. Reading a deleted unit's
     // service history must not cost a restore onto the live register.
     expect(await listGearServiceEvents(db, shop.id, item.id)).toHaveLength(1);
     const record = await getGearItemDetail(db, shop.id, item.id);

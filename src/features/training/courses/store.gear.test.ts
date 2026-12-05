@@ -7,7 +7,7 @@ import { editCourse, getCourseBySlug } from "./store";
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-/** **The rental kinds a course fee includes** (fifth-loop ideas, item 16; issue #2796). */
+/** **The rental kinds a course fee includes**. */
 describe("a course's included rental kinds", () => {
   it("keeps the kinds the shop ticks and preserves them across unrelated edits", async () => {
     const { db, shop } = ctx;

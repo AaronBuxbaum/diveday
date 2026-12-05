@@ -14,8 +14,8 @@ import { getTodayWork } from "./index";
 const ctx = fileScopedShopContext();
 
 /**
- * **A turned-away seat leaves every head count and Today's work** (issue
- * #2907), read through the real loaders: the manifest keeps her row and the
+ * **A turned-away seat leaves every head count and Today's work**, read through the real loaders:
+ * the manifest keeps her row and the
  * reason category, and counts her nowhere; Today neither counts her blocked
  * nor offers to send her a waiver.
  */

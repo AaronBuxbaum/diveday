@@ -238,7 +238,7 @@ describe("the address card with a geocoder", () => {
    * Every fire is a *billed* Amazon Location request against an hourly budget,
    * and the budget running out looks, from this box, exactly like the geocoder
    * being down — which is how the card came to be reported as simply not
-   * working (2026-08-06 review). These three keep the spend honest and the two
+   * working. These three keep the spend honest and the two
    * states apart.
    */
   it("does not re-ask the same question, however many times the typist pauses", async () => {
@@ -440,7 +440,7 @@ describe("the address card with a geocoder", () => {
 });
 
 /**
- * The reason this card mutates through a hidden `<form>` at all (issue #629).
+ * The reason this card mutates through a hidden `<form>` at all.
  *
  * `saveAddressAction` redirects back to `/shop/<slug>/settings` on its
  * validation-failure branch, and `PreserveFormScroll` remembers the viewport by

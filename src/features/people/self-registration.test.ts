@@ -24,7 +24,7 @@ const walkIn = (overrides: Partial<Parameters<typeof registerDiverAtShop>[1]> = 
 });
 
 /**
- * **The counter's QR** (issue #1236).
+ * **The counter's QR**.
  *
  * The property everything else here serves: a visitor learns nothing about
  * anyone. The write matches a returning diver by email — right, and the reason
@@ -56,7 +56,7 @@ describe("self-registration", () => {
   });
 
   /**
-   * **A phone is enough to get the release** (issue #2092). The form asks for
+   * **A phone is enough to get the release**. The form asks for
    * an email *or* a phone and promises the release either way; before this the
    * send always took the email channel and a phone-only diver got nothing.
    */
@@ -314,8 +314,7 @@ describe("self-registration", () => {
    * **Matching a returning diver is what makes this form dangerous.** Anyone
    * holding a diver's email address can submit as them, so every write that
    * runs on a *matched* person is a write a stranger controls. These are the
-   * two the shop would otherwise find out about at the dock
-   * (`security-reviewer`, #1236).
+   * two the shop would otherwise find out about at the dock.
    */
   describe("a person the shop already knows", () => {
     it("never overwrites the fit a returning diver already has", async () => {

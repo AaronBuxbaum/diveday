@@ -19,8 +19,8 @@ vi.mock("@/db/certifications/certification-evidence", async (importOriginal) => 
 });
 
 /**
- * **The recap never points a diver at a boat they cannot board** (D35, issue
- * #1195) — and the rest of what this reader has to be true about the board it
+ * **The recap never points a diver at a boat they cannot board** — and the rest of what this reader
+ * has to be true about the board it
  * reads: public, live, still ahead of the one-hour buffer, and holding a seat.
  *
  * The rules that pick *which* of the survivors wins live in
@@ -232,7 +232,7 @@ describe("nextDiveForBooking", () => {
 });
 
 /**
- * **Never a seat they already hold** (fifth-loop ideas, item 37). A recap that
+ * **Never a seat they already hold**. A recap that
  * offers "Back to the reef" on a departure the diver is already booked on reads
  * as the shop not knowing its own book.
  */

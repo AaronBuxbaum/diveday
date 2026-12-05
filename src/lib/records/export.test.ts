@@ -161,7 +161,7 @@ describe("export bundle", () => {
       expect(notIncluded.toLowerCase()).toContain(family);
     }
     // Medical answers, messages and found items ride in the diver's bundle
-    // (Aaron, 2026-11-05), so the README must not say they were left out.
+    //, so the README must not say they were left out.
     for (const shipped of ["medical", "messages", "lost-and-found"]) {
       expect(notIncluded.toLowerCase()).not.toContain(shipped);
     }

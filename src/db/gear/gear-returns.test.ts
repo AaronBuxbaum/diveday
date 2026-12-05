@@ -89,7 +89,7 @@ describe("gear register readers: due back and overdue", () => {
 });
 
 /**
- * **The evening's rental-fit question** (issue #1174, D14). A `fit_adjusted`
+ * **The evening's rental-fit question**. A `fit_adjusted`
  * return is the desk saying at the counter that the unit which went out was
  * not the one the fit named, so nothing new has to be flagged for the
  * evening to know a swap happened.
@@ -241,10 +241,10 @@ describe("listFitAdjustedReturns", () => {
   });
 
   /**
-   * **A drysuit teaches the evening exactly as a BCD does** (issue #1724).
+   * **A drysuit teaches the evening exactly as a BCD does**.
    *
    * The drysuit became a sized fit kind with `drysuit_size` and a scale of
-   * its own (issue #1414), and `sizedRentalKindOfGearKind` kept returning
+   * its own, and `sizedRentalKindOfGearKind` kept returning
    * null for the register's `drysuit` units for a while after — so a suit
    * that came home a size up asked the shop nothing.
    *
@@ -355,7 +355,7 @@ describe("listFitAdjustedReturns", () => {
   it("carries an off-grid drysuit size through verbatim", async () => {
     // `drysuit_size` is the one size field whose free text is load-bearing
     // beyond the size itself: a neoprene-sock fleet records the rock-boot
-    // size in it, and both fit forms hold such a value (issue #1728). A
+    // size in it, and both fit forms hold such a value. A
     // reader that tidied it to a clean letter here would lose the boot.
     const { db, shop } = await gearShopContext(ctx);
     const { reservationId, personId } = await aDrysuitOut(db, shop.id, "ML, rock boot 9");
@@ -393,8 +393,8 @@ describe("listFitAdjustedReturns", () => {
 });
 
 /**
- * **What the evening's one tap is allowed to write** (`security-reviewer`,
- * issue #1453). `keepRentalFitAction` is open to every staff role because it
+ * **What the evening's one tap is allowed to write**. `keepRentalFitAction` is open to every staff
+ * role because it
  * writes down what the desk already decided; this lookup is the whole of
  * that claim, so a reservation it does not own, or one nobody recorded a
  * `fit_adjusted` return against, has to come back as nothing to write.

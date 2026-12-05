@@ -19,7 +19,7 @@ describe("dockRiderDoorOpen", () => {
   });
 
   /**
-   * **A cancelled departure takes nobody** (#2394). The server refuses the
+   * **A cancelled departure takes nobody**. The server refuses the
    * seat, but the form used to show, so a captain filled it in first.
    */
   it("is shut on a cancelled departure", () => {

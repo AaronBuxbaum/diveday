@@ -10,7 +10,7 @@ const ctx = fileScopedShopContext();
 const HOUR = 3_600_000;
 
 /**
- * **A staff record refuses a merge, whichever side holds it** (issue #4600).
+ * **A staff record refuses a merge, whichever side holds it**.
  * `assessMerge` asks every staff table in one query for both records; these
  * cases hold a staff-history arm on the merged-away and the kept side, and a
  * clean pair beside them. The capability arm is held in `capabilities.test.ts`.

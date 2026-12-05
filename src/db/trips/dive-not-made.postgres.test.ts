@@ -17,8 +17,8 @@ import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } fro
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
 
 /**
- * **"Dive 2 not made" against the first count of dive 2, at once** (issue
- * #4681). Both writers take the trip row's lock, so one waits for the other;
+ * **"Dive 2 not made" against the first count of dive 2, at once**. Both writers take the trip
+ * row's lock, so one waits for the other;
  * whichever goes first, the count stands. Said first, the record is written
  * and the count still lands, and the count then refuses the record again (and
  * wins at every reader, `waterStanding`). Counted first, the record is

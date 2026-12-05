@@ -12,8 +12,8 @@ const WED = 3;
 const at = (iso: string) => new Date(iso);
 
 /**
- * **A run's apply-to-every-date ledgers each moved date** (issue #3060,
- * decided 2026-10-25). Each later date whose run of sites moves tells its own
+ * **A run's apply-to-every-date ledgers each moved date**. Each later date whose run of sites moves
+ * tells its own
  * divers once, naming who applied it; a date already running those sites
  * gains nothing.
  */

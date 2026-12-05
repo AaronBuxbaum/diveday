@@ -150,7 +150,7 @@ describe("diverRowState's gate", () => {
 });
 
 /**
- * **The desk's check-in on the dock row** (fourth review, item 15). The
+ * **The desk's check-in on the dock row**. The
  * gangway's question is who is still to come; the desk already answered it for
  * the divers it checked in. Only at the dock, only until the crew records its
  * own word, and never for a seat the desk wrote off.

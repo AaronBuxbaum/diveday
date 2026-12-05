@@ -33,8 +33,8 @@ afterEach(() => {
 });
 
 /**
- * **The medical alert for the crew** (glossary *Medical alert for the crew*,
- * issue #2960). Stored and sealed with the signature; it informs and never
+ * **The medical alert for the crew** (glossary *Medical alert for the crew*). Stored and sealed
+ * with the signature; it informs and never
  * gates: no status, medical review or readiness moves with what it says.
  */
 describe("the medical alert for the crew on the waiver", () => {
@@ -62,7 +62,7 @@ describe("the medical alert for the crew on the waiver", () => {
     return row;
   }
 
-  /** The alert this door's own draft holds (issue #4130); null with no draft. */
+  /** The alert this door's own draft holds; null with no draft. */
   async function draftAlertFor(
     db: Awaited<ReturnType<typeof waiverContext>>["db"],
     token: WaiverKey,
@@ -115,7 +115,7 @@ describe("the medical alert for the crew on the waiver", () => {
   });
 
   /**
-   * Adversarial (issue #2960): the questionnaire bypass. A heart condition in
+   * Adversarial: the questionnaire bypass. A heart condition in
    * the alert with every standard answer No completes as `completed`, with no
    * medical review, and readiness clears exactly as it would without it.
    */

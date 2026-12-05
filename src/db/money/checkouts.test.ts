@@ -88,7 +88,7 @@ function retrieved(session: Partial<CheckoutSessionSnapshot>): CheckoutSessionLo
       amountTotalCents: null,
       taxAmountCents: null,
       // Null by default for the same reason: Stripe creates a Customer only
-      // `if_required`, so a session nobody paid never has one (issue #1621).
+      // `if_required`, so a session nobody paid never has one.
       stripeCustomerId: null,
       expiresAt: null,
       ...session,
@@ -471,7 +471,7 @@ describe("startBookingCheckout", () => {
   // The boundary that actually charges money asks for itself. Until now the
   // only thing standing between a diver and a second full charge was `canPay`
   // on the /ready page — a UI boolean, on a page reached by a capability URL
-  // that is shared by design (issue #699 security review).
+  // that is shared by design.
   it.each([
     ["paid", "paid"],
     ["a part-refunded seat still holding money", "partly_refunded"],
@@ -526,7 +526,7 @@ describe("startBookingCheckout", () => {
     // What an erasure leaves behind: the row stays `pending` and unexpired, and
     // covers exactly this party, but its hosted page is gone because it was
     // minted with an address a diver asked to have destroyed
-    // (`anonymizeDiver`, src/features/records/anonymize.ts, issue #1722). Reuse must not
+    // (`anonymizeDiver`, src/features/records/anonymize.ts). Reuse must not
     // resurrect it — there is nothing to hand back — and must not refuse the
     // party either.
     await db
@@ -1865,7 +1865,7 @@ describe("refreshCheckoutFromStripe", () => {
   it("records the Customer id the direct read carries, paid or not", async () => {
     // The webhook-less path must learn the same fact the webhook does, or a
     // diver whose settlement never produced a delivery is erased with a
-    // `cus_...` nobody knows about (issue #1621).
+    // `cus_...` nobody knows about.
     const paid = await pendingCheckout();
     await refreshCheckoutFromStripe(
       paid.db,

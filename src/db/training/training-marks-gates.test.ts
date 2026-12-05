@@ -231,8 +231,8 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       siteAttributionUnknown: true,
     });
     // Read from the crew at read time. An instructor who does not teach the
-    // session is not the course's (issue #2731); once they teach it, they are,
-    // rostered by somebody else (review 2026-10-17).
+    // session is not the course's; once they teach it, they are,
+    // rostered by somebody else.
     const rostered = { personId: ctx.instructor, tripRole: "instructor" as const };
     await ctx.db
       .insert(tripAssignments)

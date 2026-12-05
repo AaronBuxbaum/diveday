@@ -103,9 +103,8 @@ describe("the embed grammar", () => {
   });
 
   /**
-   * **One course, on the same attribute** (issue #1284, completing ADR
-   * 20260901-diveday-reimagined decision 2's "what it shows": everything, one
-   * departure, one course, a named set).
+   * **One course, on the same attribute** (completing ADR 20260901-diveday-reimagined decision 2's
+   * "what it shows": everything, one departure, one course, a named set).
    *
    * The value is a course slug rather than a trip id, and the two are told
    * apart by the kind alone — which is what makes this additive. The attribute

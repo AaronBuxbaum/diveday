@@ -14,7 +14,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **The five editors that left the hub keep the hub's gates** (#1854). Each
+ * **The five editors that left the hub keep the hub's gates**. Each
  * page is invoked directly, outside Next's request scope, so the db handle,
  * better-auth, request headers and Next's two refusals are stubbed — the
  * refusals throw a readable error, as Next's own do, so the test can say

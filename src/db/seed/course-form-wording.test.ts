@@ -11,7 +11,7 @@ import { DEMO_SHOP_TIMEZONE } from "./clock";
 import { guardianNameFor } from "./course-form-wording";
 
 /**
- * **The demo's course forms are worded and signed** (fourth review, item 53):
+ * **The demo's course forms are worded and signed**:
  * no "Needs your text", no "courses need their agency form wording", and no
  * seeded student left owing a form the seed just put words into.
  */

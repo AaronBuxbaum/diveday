@@ -10,7 +10,7 @@ import { getShopDayDepartures, todaysDepartures } from "./today-departure-reads"
 import { getTodayWork } from "./today-reader";
 
 /**
- * **A two-day course under 24 hours is still two days** (#2557): Saturday
+ * **A two-day course under 24 hours is still two days**: Saturday
  * 14:00-18:00 and Sunday 08:00-10:00 New York is 20 hours end to end, and
  * Sunday's card, readiness and boat must not vanish for being short.
  */

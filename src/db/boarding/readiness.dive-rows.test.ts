@@ -12,7 +12,7 @@ import {
   listTripsReadiness,
 } from "./readiness";
 
-/** One PGlite for the file, a rolled-back transaction per test (issue #1244). */
+/** One PGlite for the file, a rolled-back transaction per test. */
 const ctx = fileScopedShopContext();
 const { withSecondSiteRequirement, verifiedOpenWaterCard } = readinessFixturesFor(ctx);
 

@@ -122,7 +122,7 @@ describe("Table", () => {
 
 /**
  * **A clipping cell bounds its `RowLink` overlay; `clip={false}` lets it reach
- * the row** (issue #1989). The overlay is `absolute`, and CSS clips an
+ * the row**. The overlay is `absolute`, and CSS clips an
  * absolute box only by an `overflow` ancestor at or inside its containing
  * block. With every `Td` static that block was the `tr`, so the cell's
  * `overflow-hidden` clipped nothing and the overlay covered the Orders index's

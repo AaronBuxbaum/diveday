@@ -18,7 +18,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-ac
 
 /**
  * The Stripe completion webhook against a writer that expires the same
- * checkout at the same instant (issue #2219).
+ * checkout at the same instant.
  *
  * `markCheckoutPaidBySessionId` decides from the checkout's status whether a
  * completion may record money. Every writer that retires a pending checkout
@@ -32,7 +32,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-ac
  *
  * The gate below locks the checkout row, then expires it. Without the fix the
  * webhook's plain read does not block at all: it reads `pending`, its
- * unconditional `UPDATE ... WHERE id = $1` parks on the gate's lock, and when
+ * unconditional `UPDATE... WHERE id = $1` parks on the gate's lock, and when
  * the gate commits Postgres re-checks only `id`, so `completed` overwrites
  * `expired` and the booking is recorded paid at the retired session's price.
  * Measured: with the `.for("update")` and the `status = 'pending'` condition

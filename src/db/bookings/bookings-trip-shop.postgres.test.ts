@@ -10,7 +10,7 @@ import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createBooking } from "./bookings";
 
 /**
- * **A booking's shop is its trip's shop, in the database** (issue #3285).
+ * **A booking's shop is its trip's shop, in the database**.
  *
  * `liveBookingJoin` joins a seat to its departure by `trip_id` alone, and about
  * fifteen readers (the schedule, the week board, capacity counts) trust it to

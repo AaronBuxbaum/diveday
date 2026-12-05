@@ -23,7 +23,7 @@ vi.mock("@/db/messages/notifications", async (importActual) => {
 const ctx = fileScopedShopContext();
 
 /**
- * **A pass that throws part-way takes no link back** (issue #2711). The link
+ * **A pass that throws part-way takes no link back**. The link
  * is the booking's one live delivered link, which an earlier email may carry;
  * revoking it because this pass died would strand the diver.
  */

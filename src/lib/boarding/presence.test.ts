@@ -10,7 +10,7 @@ describe("hasArrived", () => {
 });
 
 /**
- * Checked in is two records read together (issue #2702): the seat word says
+ * Checked in is two records read together: the seat word says
  * the shop still holds the seat, and the trail says the desk saw the person.
  * Either alone is not a check-in.
  */

@@ -16,8 +16,8 @@ import { liveTrip } from "./trips-live";
 const ctx = fileScopedShopContext();
 
 /**
- * **A boat stays live until its after-dive roll call is resolved** (loop 5,
- * row 4; issue #2404). The clock alone never finishes a departure while a
+ * **A boat stays live until its after-dive roll call is resolved**. The clock alone never finishes
+ * a departure while a
  * diver who went out has no word at the last count: a night boat out past
  * midnight with somebody unmarked must not read as finished. The crew's own
  * Home still does, as it did.
@@ -122,8 +122,8 @@ describe("readDepartureStage: an after-dive count still open", () => {
 });
 
 /**
- * **The record names a seat no started after-dive count included** (issue
- * #3895). Once Home finishes the departure, a diver boarded at the dock with
+ * **The record names a seat no started after-dive count included**. Once Home finishes the
+ * departure, a diver boarded at the dock with
  * no mark at a started after-dive checkpoint is not filed under Sailed as if
  * counted: the record says "Not counted after dive N". A seat recorded not
  * back aboard stays in its own group.
@@ -194,8 +194,8 @@ describe("readDepartureStage: who the record says was not counted after a dive",
 });
 
 /**
- * **Home keeps how many the record names as not counted** (issues #3895,
- * #3896, review fixes). Home is never refused; the event stores the count of
+ * **Home keeps how many the record names as not counted**. Home is never refused; the event stores
+ * the count of
  * seats and crew no started after-dive count included, read by the rule the
  * record names them by, so the number and the names agree when Home is said.
  */

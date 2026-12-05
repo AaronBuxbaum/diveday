@@ -595,7 +595,7 @@ describe("unanswered messages", () => {
       dueAt: null,
       href: `/shop/${shop.slug}/inbox`,
     });
-    // The demo shop also holds seven open date requests (issue #2658).
+    // The demo shop also holds seven open date requests.
     expect(rows[0]?.subject).toBe("3 messages and 7 date requests are waiting on an answer.");
   });
 

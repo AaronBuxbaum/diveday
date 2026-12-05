@@ -13,7 +13,7 @@ import {
 import { drainNotificationRetries } from "./notifications";
 
 /**
- * **Held sends on the one send queue** (issue #2730): the adversarial half.
+ * **Held sends on the one send queue**: the adversarial half.
  * A held send may write to many divers, so the two failures this file hunts
  * are a send that leaves twice and a send that never leaves. The executor is
  * replaced by a counter, so "twice" is a number, not a guess.

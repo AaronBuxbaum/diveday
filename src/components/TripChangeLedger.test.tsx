@@ -5,7 +5,7 @@ import type { TripChangeEvent } from "@/db/trips/trip-change-events";
 import { TripChangeLedger } from "./TripChangeLedger";
 
 /**
- * **What changed** (visual review 2026-10-24, B21): only the facts that moved,
+ * **What changed**: only the facts that moved,
  * each "{fact}: {new value}" once, with one muted "Changed by the shop|crew on
  * {date, zone}" line: no source chip, but the source word stays (ADR
  * 20260904-reef-all-the-way-down, Budget rule 5). No sentence about the card,

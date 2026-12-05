@@ -19,7 +19,7 @@ function kindBoxes() {
     }));
 }
 
-/** **What the course fee includes** (issue #2796): one box, and the kinds under it. */
+/** **What the course fee includes**: one box, and the kinds under it. */
 describe("CourseSwitches — the gear the fee includes", () => {
   it("leaves the box unticked on a course that includes nothing, with the scuba unit preset beneath", () => {
     render(

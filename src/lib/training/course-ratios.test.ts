@@ -259,8 +259,8 @@ describe("courseCrewGap", () => {
   });
 
   /**
-   * **Past 12 per instructor, only an instructor closes it** (dive-domain
-   * review of #1677). Assistants raise the entry-level cap 2 at a time, but
+   * **Past 12 per instructor, only an instructor closes it**. Assistants raise the entry-level cap
+   * 2 at a time, but
    * never past the per-instructor ceiling, so a chip that says "add a
    * divemaster" there names a fix that buys no seat.
    */
@@ -441,7 +441,7 @@ describe("courseCrewGap", () => {
 });
 
 /**
- * Issue #4633 (Aaron, 2026-11-16, option A): a pool session of an intro course
+ * Issue #4633 (option A): a pool session of an intro course
  * takes the Instructor Manual's confined-water DSD figure (HD-6), 4 per
  * instructor with no assistant bonus. Every open-water cap stays as it was,
  * and so does the pool half of an Open Water course.

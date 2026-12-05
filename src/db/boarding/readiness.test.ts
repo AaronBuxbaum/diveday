@@ -54,7 +54,7 @@ async function activeSpecialtyCertificationIds(
 }
 
 /**
- * File-scoped database (issue #1244): one PGlite for the whole file, and a
+ * File-scoped database: one PGlite for the whole file, and a
  * transaction per test that is rolled back afterwards. Readiness is computed
  * from committed certification, waiver and payment rows the seed already
  * carries; these tests read them and write requirement rows they read back,
@@ -249,7 +249,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     // Without the stamp a row a diver typed on their readiness link is
     // byte-for-byte a staff transcription, so this tap would promote an
     // invented number to `verified` — the state that clears a depth gate past
-    // 18 m (`security-reviewer`, 2026-08-20).
+    // 18 m.
     const { db, shop, rosterEntry } = await readinessContext();
     const typed = await createSpecialtyCertification(db, {
       shopId: shop.id,
@@ -842,7 +842,7 @@ describe("site cert gate across the whole itinerary (DOM-C1)", () => {
 });
 
 /**
- * The public schedule's own read (issue #695). Asserted against the demo shop
+ * The public schedule's own read. Asserted against the demo shop
  * rather than a hand-built fixture on purpose: these three departures are the
  * ones whose *descriptions* used to carry the requirement in prose, so this is
  * also the proof that deleting those sentences lost nothing.
@@ -1138,8 +1138,8 @@ describe("issueShopCertification (issue #717)", () => {
 });
 
 /**
- * **A shop-issued specialty or nitrox card is attested, not verified** (issue
- * #975, ADR 20260827-shop-issued-specialty-cards-are-attested).
+ * **A shop-issued specialty or nitrox card is attested, not verified** (ADR
+ * 20260827-shop-issued-specialty-cards-are-attested).
  *
  * The level card's twin above lands `verified` on the instructor's tap. These
  * land `pending` and clear nothing, and the difference is the whole decision:

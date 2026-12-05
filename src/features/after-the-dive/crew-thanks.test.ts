@@ -66,7 +66,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
 
   const since = new Date(0);
 
-  /** The staff's tap in the review moderation queue (issue #4261). */
+  /** The staff's tap in the review moderation queue. */
   async function rule(bookingId: string, ruling: "passed" | "held", ownerId: string) {
     const { db, shop } = ctx;
     const [row] = await db
@@ -93,7 +93,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
       crewThanks: "Dana made my first wreck easy",
       crewThanksChoice: crewThanksChoice(tripId, crewId),
     });
-    // Nothing reaches the crew until staff pass it on (issue #4261).
+    // Nothing reaches the crew until staff pass it on.
     expect(await readCrewThanks(db, shop.id, crewId, since)).toEqual([]);
     expect(await rule(bookingIds[0], "passed", ownerId)).toBe(true);
     expect(await readCrewThanks(db, shop.id, crewId, since)).toEqual([
@@ -275,7 +275,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
     expect((await getReviewForBooking(db, bookingIds[0]))?.crewThanks).toBeNull();
   });
 
-  // Aaron, 2026-11-05 (#3913, option B): the words are the diver's. Erasing the
+  // Aaron, 2026-11-05 (option B): the words are the diver's. Erasing the
   // crew member they name removes that person's own data and leaves the diver's
   // line and its pointer where they are.
   it("keeps the diver's words when the crew member they thank is erased (issue #3913)", async () => {

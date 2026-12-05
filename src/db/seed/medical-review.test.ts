@@ -89,7 +89,7 @@ describe("seeded medical-review training scenario", () => {
  * signature log orders by `signedAt` then `id`, so with `defaultRandom()` ids
  * the two rows swapped on every re-seed, and `staff-waivers`,
  * `staff-waivers-record` and `waiver-materiality-choice` reported 8 changed
- * captures on pull requests that touched no rendering code (#1376). Nothing
+ * captures on pull requests that touched no rendering code. Nothing
  * failed: a visual difference never fails the build, so this cost a reviewer's
  * attention on every unrelated branch instead.
  *

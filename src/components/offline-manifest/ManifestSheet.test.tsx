@@ -20,7 +20,7 @@ vi.mock("@/lib/time/clock", async (importOriginal) => ({
 }));
 
 /**
- * **The saved copy's paper** (issue #2745). The sheet a crew boards from when
+ * **The saved copy's paper**. The sheet a crew boards from when
  * a phone is the only copy, so every case asks what reaches paper: every
  * person aboard, how old the list is, nothing a pen could mistake for a box,
  * and never the words a medical alert or a held seat keeps off a printed page.

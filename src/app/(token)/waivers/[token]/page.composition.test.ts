@@ -30,12 +30,12 @@ function component(file: string): string {
 
 /**
  * The signing form's two acts, which moved out of the page into the route's
- * `signing.ts`: shared by the waiver link and the diver's thread (issue #2743).
+ * `signing.ts`: shared by the waiver link and the diver's thread.
  */
 const ACTIONS = component("signing.ts");
 /** The form both doors draw (`waiverSigningForm`). */
 const FORM = component("WaiverSigningForm.tsx");
-/** The thread's own door onto the same form (issue #2743). */
+/** The thread's own door onto the same form. */
 const THREAD = routeSource(`${import.meta.dirname}/../../ready/[token]/waiver`, "page.tsx");
 const RELEASE = component("WaiverRelease.tsx");
 const COMPLETED = component("WaiverCompleted.tsx");
@@ -114,7 +114,7 @@ describe("what this slice was forbidden to touch", () => {
 });
 
 /**
- * **A held seat's link names nobody** (issue #2125). The signer hint is the
+ * **A held seat's link names nobody**. The signer hint is the
  * matched person's full name and the guardian section says whether they are a
  * minor, so no key reaches a held seat's release and the thread redirects
  * before either is read.
@@ -134,15 +134,15 @@ describe("a held seat's release", () => {
 });
 
 /**
- * **A refused submit records nothing about the person** (security review of
- * issue #2125). The diver's own language is first-hand evidence only once the
+ * **A refused submit records nothing about the person**. The diver's own language is first-hand
+ * evidence only once the
  * writer accepted the form; recorded before it, a held or dead link wrote a
  * locale onto the matched person's record. The held branch returns before any
  * form renders, so the page keeps no held-seat branches of its own.
  */
 describe("the diver's own locale", () => {
   it("is recorded only after the draft or the signature is taken", () => {
-    // Both draft saves (Save and finish later, and each step's, issue #3985) go through one core.
+    // Both draft saves (Save and finish later, and each step's) go through one core.
     const draft = ACTIONS.slice(ACTIONS.indexOf("async function recordDraftFrom"));
     expect(draft.indexOf('if (!savedDraft) return { status: "unavailable" };')).toBeGreaterThan(-1);
     expect(draft.indexOf("recordDiverOwnLocale(")).toBeGreaterThan(

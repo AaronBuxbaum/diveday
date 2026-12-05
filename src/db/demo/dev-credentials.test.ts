@@ -11,7 +11,7 @@ import credentials from "./dev-credentials.json";
  * `demo-shop.json`), so
  * a `.mjs` script that cannot import TypeScript still cannot drift from the
  * seed: a copy that fell behind signed the contact sheet in as nobody and
- * photographed the sign-in page for every route (issue #2339).
+ * photographed the sign-in page for every route.
  */
 const SCRIPTS = path.join(process.cwd(), "scripts");
 

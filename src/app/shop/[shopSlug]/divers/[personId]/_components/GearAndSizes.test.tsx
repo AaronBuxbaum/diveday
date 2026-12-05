@@ -187,7 +187,7 @@ describe("GearAndSizes", () => {
 
   /**
    * Staff-side the drysuit size is free text, not the diver form's select: the
-   * counter is where a size off the proposed grid gets recorded (issue 1414).
+   * counter is where a size off the proposed grid gets recorded.
    */
   it("asks for a drysuit size only when the shop's catalog has one, prefilled", () => {
     renderGear(makeRentalFit({ rentsDrysuit: true, drysuitSize: "MT" }), ["drysuit"]);

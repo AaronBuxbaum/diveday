@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 /**
- * **The first question of the gear step** (Aaron, 2026-11-11, #4337): the full set stays the
+ * **The first question of the gear step**: the full set stays the
  * default, and one tap says otherwise.
  */
 describe("RentalFitForm gear source", () => {

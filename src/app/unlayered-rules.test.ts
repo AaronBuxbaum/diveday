@@ -3,7 +3,7 @@ import { baseLayerRules, readGlobalsCss, unlayeredRules } from "@/test/styleshee
 
 /**
  * **An element rule written outside a layer beats every utility, so one has
- * to say why it is out there** (#1990).
+ * to say why it is out there**.
  *
  * Tailwind v4 emits every utility inside `@layer utilities`, and an unlayered
  * declaration beats every layered one whatever its specificity. A bare

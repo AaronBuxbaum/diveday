@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 /**
- * Erasure reaches the bookkeeper's address (fifth loop, item 35), as it does
+ * Erasure reaches the bookkeeper's address, as it does
  * the shore contact's: a diver whose address a shop also set as its month-end
  * recipient asks to be forgotten, and the month stops leaving for it, and
  * the owners are told why without the address (second-pass N3). An address
@@ -61,7 +61,7 @@ describe("anonymizeDiver — the bookkeeper's address", () => {
     vi.mocked(tellOwnersAboutBookkeeper).mockClear();
     const erase = () =>
       anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: owner.id });
-    // The month-end email's stop link, a capability bound to the address (issue #3721).
+    // The month-end email's stop link, a capability bound to the address.
     const claimed = await claimBookkeeperMonth(db, {
       shopId: shop.id,
       email: bookkeeper,

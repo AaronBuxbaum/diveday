@@ -585,7 +585,7 @@ describe("calculateReadiness", () => {
    * real money against that seat, exactly as with `deposit_paid`. Had the new
    * status been added to the column without being added here, every diver a
    * shop showed that kindness to would have turned up blocked at the next
-   * roll call (issue #699).
+   * roll call.
    */
   it.each(["paid", "deposit_paid", "partly_refunded", "waived"] as const)(
     "clears payment when %s",
@@ -752,8 +752,8 @@ describe("hasVerifiedCertificationAtLeast", () => {
   });
 
   /**
-   * **The rule the dropped column used to break** (issue #630, ADR
-   * 20260821-a-card-does-not-expire). A recreational certification does not
+   * **The rule the dropped column used to break** (ADR 20260821-a-card-does-not-expire). A
+   * recreational certification does not
    * expire, so a card sighted in 2019 clears a 2026 departure exactly as one
    * sighted yesterday does — and this is stated positively rather than left as
    * the absence of a check, because an absence is what somebody reinstates by
@@ -811,7 +811,7 @@ describe("hasVerifiedCertificationAtLeast", () => {
 /**
  * **What a shop may demand of a paying diver, versus what a person may hold.**
  *
- * Two different sets since 2026-08-21 (issue #630). The distinction is a named
+ * Two different sets since 2026-08-21. The distinction is a named
  * constant rather than a filter at the two `<select>`s, because a filter at one
  * call site is a rule the other call site does not have.
  */
@@ -930,7 +930,7 @@ describe("combineSiteRequirements", () => {
  * `BLOCKER_CATEGORY` answers "which requirement family", which is right for a
  * checklist and wrong at the rail: once a diver is on the boat the gate is
  * behind them and the only question is what happens before *they* get in the
- * water. The card said "the fix is in the list below" to all of it (#791).
+ * water. The card said "the fix is in the list below" to all of it.
  */
 describe("aboardBlockerKind", () => {
   it("calls a medical hold a medical hold, though its family is waiver", () => {
@@ -950,7 +950,7 @@ describe("aboardBlockerKind", () => {
    * aboard may not be the human whose cards are on file (H-20260724-one-person-per-email),
    * `readiness_unavailable` is a failed lookup this module refuses to treat as
    * a pass, and `requirements_not_configured` means nobody's cards were
-   * checked against anything (`dive-domain-expert`, on issue #791).
+   * checked against anything.
    */
   it.each([
     "waiver_not_sent",
@@ -1079,7 +1079,7 @@ describe("unreviewedCardState", () => {
 });
 
 /**
- * The boarding gate's half of the physician-clearance change (issue #1252).
+ * The boarding gate's half of the physician-clearance change.
  * `src/lib/waivers/waivers.test.ts` pins the resolution rules; this pins the only thing
  * that matters at the rail — whether the diver may board.
  */
@@ -1136,8 +1136,9 @@ describe("physician clearance and the medical block", () => {
 });
 
 /**
- * A medical answer is a fact about the diver, not about the trip (H-20261006-medical-holds-every-departure,
- * issue #2096): a departure that does not require the release still holds a
+ * A medical answer is a fact about the diver, not about the trip
+ * (H-20261006-medical-holds-every-departure): a departure that does not require the release still
+ * holds a
  * diver whose questionnaire referred them to a physician, or whose physician
  * said no. Only the release's own blockers follow the departure's setting.
  */
@@ -1170,7 +1171,6 @@ describe("the medical block on a departure that does not require the waiver", ()
 
   // Raised ahead of the requirements, like identity_unconfirmed: a departure
   // nobody has configured yet still holds a diver a physician has to see
-  // (dive-domain review of #2096).
   it.each([
     ["an open referral", { status: "medical_review" }, "medical_review"],
     [
@@ -1267,7 +1267,7 @@ describe("the medical block on a departure that does not require the waiver", ()
 
 /**
  * `identity_unconfirmed` has two raisers — the by-email reuse and the counter's
- * name-match prompt (issue #1556) — and `src/db/bookings/bookings/` documents both
+ * name-match prompt — and `src/db/bookings/bookings/` documents both
  * where it sets the flag. The module that turns the flag into a boarding
  * blocker described only the by-email one, which is the doc a staffer's
  * question ("how did a tap at the counter produce this?") lands on
@@ -1368,7 +1368,7 @@ describe("calculateReadiness — participant types (ADR 20261007-participant-typ
 });
 
 /**
- * **A rider is never held on a medical** (H-20261009-rider-snorkeler-medical, issue #2212): someone who
+ * **A rider is never held on a medical** (H-20261009-rider-snorkeler-medical): someone who
  * stays on the boat is not blocked by a referral or a physician's "no", while
  * a snorkeler keeps the dive medical exactly as a diver does. The rider still
  * signs the release, and a held record is a signed one.

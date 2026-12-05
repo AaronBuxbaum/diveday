@@ -75,7 +75,7 @@ describe("a request seen from a day it did not name first", () => {
     expect(screen.queryByRole("link", { name: "Create a booking" })).toBeNull();
   });
 
-  // A23 (visual review 2026-10-24): the day that holds the full record is
+  // A23: the day that holds the full record is
   // named in plain words, a label rather than a destination, so the page's
   // only link on the row is its act.
   it("names the group holding the full record in words, not a link", () => {

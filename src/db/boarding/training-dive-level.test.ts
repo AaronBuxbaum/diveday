@@ -33,8 +33,7 @@ import { crewSubject } from "./roll-call-subject";
 
 /**
  * **A marked training dive takes the course's own minimum level when the
- * course's instructor is aboard** (issue #2731, decided by Aaron 2026-10-17;
- * domain review 2026-10-17). The charter here asks Advanced; the student holds
+ * course's instructor is aboard**. The charter here asks Advanced; the student holds
  * a verified Open Water card and is enrolled on an Advanced course whose own
  * minimum is Open Water. Only a mark that stands counts, only as far down as
  * the course certifies, never for an intro session, and only with someone who
@@ -241,7 +240,7 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: siteA.id });
     expect(await markable()).toHaveLength(1);
     // Two planned dives on that one site: which one is the training dive? The
-    // mark reaches only the default there (issue #3910), so the sale is offered
+    // mark reaches only the default there, so the sale is offered
     // the course but reads the site's Open Water unlowered.
     await setPlanned(2);
     expect(await markable()).toHaveLength(1);

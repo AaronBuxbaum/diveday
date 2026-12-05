@@ -659,7 +659,7 @@ describe("the /ready/ registration's fetch", () => {
   });
 
   /**
-   * Security review 2026-10-24 (#2979, finding 1): a self-cancel is a server
+   * Security review 2026-10-24: a self-cancel is a server
    * action whose redirect a hydrated page follows without a navigation, so the
    * worker's fetch listener never sees the `?cancelled=` landing. The landing
    * itself asks the worker to forget its copy.
@@ -753,7 +753,7 @@ describe("the /ready/ registration's fetch", () => {
   });
 
   /**
-   * The diver's registration never fetches the staff shell (issue #2693): a
+   * The diver's registration never fetches the staff shell: a
    * page under `/ready/` that posts the staff worker's message gets a refusal,
    * and nothing is asked of the network.
    */

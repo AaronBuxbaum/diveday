@@ -111,7 +111,7 @@ describe("askForDeparture (in-memory PGlite)", () => {
 
   /**
    * **The same full/not-full decision the booking door makes** — `seatHeld`,
-   * not "every status but cancelled" (issue #1209).
+   * not "every status but cancelled".
    *
    * The counter can release a seat from the dock call onwards, which is inside
    * the window this form is still open in. Counting the released row as held
@@ -136,7 +136,7 @@ describe("askForDeparture (in-memory PGlite)", () => {
 });
 
 /**
- * **The desk picks a diver on file for the wait list** (Aaron, 2026-10-23):
+ * **The desk picks a diver on file for the wait list**:
  * the record is reused, never typed again, under the same full/not-full
  * decision the typed door makes.
  */
@@ -240,8 +240,8 @@ describe("askForDepartureAsKnownDiver", () => {
 });
 
 /**
- * **A wait-list party** (fourth UX review, item 34; ADR 20260719-trip-waitlist,
- * amended): a couple waits together for the full Saturday as one entry of two,
+ * **A wait-list party** (ADR 20260719-trip-waitlist): a couple waits together for the full Saturday
+ * as one entry of two,
  * and a boat with one seat left is still full for them.
  */
 describe("askForDeparture for a party", () => {
@@ -441,8 +441,8 @@ describe("listDepartureInterests / getDepartureInterestForTrip cross-tenant isol
 });
 
 /**
- * **A course session full at its instructor ratio takes the wait list**
- * (issue #2679). The sale refuses a student beyond the ratio
+ * **A course session full at its instructor ratio takes the wait list**.
+ * The sale refuses a student beyond the ratio
  * (`course_ratio_full`) while hull seats stand empty, so a join that measured
  * hull seats alone answered "there is room, book it" and the diver was bounced
  * between two doors. The join now measures a seat the way the sale and the

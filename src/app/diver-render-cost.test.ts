@@ -30,8 +30,8 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 /**
  * **What the diver pages whose reads live in `src/app` cost** — the public
  * schedule, `/recap/[token]`, and `/ready` before the dive (where every
- * confirmation lands) and once the boat is home (code review 2026-10-13, items
- * 11 and 29). The same instruments as the staff renders and the public
+ * confirmation lands) and once the boat is home. The same instruments as the staff renders and the
+ * public
  * booking page (`src/app/shop/[shopSlug]/staff-render-cost.test.ts`, whose header says what a
  * ceiling means); here because the replays call the page's own reader
  * (`readSchedulePage`) and the after-state's (`buildAfterStateProps`), which
@@ -194,8 +194,8 @@ async function readyAfterTheDiveReads(db: AppDb, token: string) {
 }
 
 /**
- * **`/recap/[token]`, the recap email's link** (code review 2026-10-13b, item
- * 32): what the page body awaits once the signature verifies, which reads no
+ * **`/recap/[token]`, the recap email's link**: what the page body awaits once the signature
+ * verifies, which reads no
  * row. The recap state, then the after-state's wave; a recap link never mints
  * a handoff, so that write is not here. `generateMetadata` asks for the same
  * state through `recapPageStateCached`, which React answers once per request.
@@ -225,8 +225,8 @@ async function recapPageReads(db: AppDb, bookingId: string) {
 
 /**
  * **The public schedule** (`src/app/s/[shopSlug]/page.tsx`), the shop's
- * most-visited page and the one hot page the tripwire did not measure (code
- * review 2026-10-13, item 11). What its body waits for before it flushes: the
+ * most-visited page and the one hot page the tripwire did not measure. What its body waits for
+ * before it flushes: the
  * shop, `readSchedulePage`'s one batch, and — when the diver has reached the
  * board's last month — the runs that keep going past it. The month's
  * sightings, the reviews and "Our year" each stream behind a boundary of their
@@ -234,12 +234,12 @@ async function recapPageReads(db: AppDb, bookingId: string) {
  *
  * Three open-ended runs are made public first, so the board's-end read has
  * series to look at: it is the one read on the page whose cost grew with the
- * shop (code review 2026-10-13, item 29).
+ * shop.
  */
 async function withRunningSeries(plain: AppDb, shopId: string) {
   // Three open-ended daily runs, each materialized over the whole horizon:
   // the board's-end read used to ship every one of their future dates to
-  // keep one line per run (code review 2026-10-13b, item 40), and a replay
+  // keep one line per run, and a replay
   // with one date per run could not see it.
   for (const title of ["Dawn reef", "Midday wreck", "Night dive"]) {
     const created = await createTripSeries(plain, {
@@ -413,12 +413,12 @@ const READY_AFTER_PHASE_CEILING = 7;
 // field-guide `dive_site_creatures` read (src/db/sites/dive-sites.ts, which returns
 // before sending when no dive names a site) used to be skipped for them and now
 // runs, one statement.
-// 32 → 36 (issue #4328): the after-state's one "what's next" row reads the
+// 32 → 36: the after-state's one "what's next" row reads the
 // catalog, the diver's level cards and their course seats in one wave beside
 // the next-dive pick, then the chosen course's next session. No new phase.
 // 36 → 37 (this recap's dive chart): one read of the diver's and the crew's computer dives for
 // the trip day, in the after-state's one wave. No new phase.
-// 37 → 38 (issue #4307): the dives the crew said this diver sat out, one read in the
+// 37 → 38: the dives the crew said this diver sat out, one read in the
 // after-state's one wave. No new phase.
 const RECAP_CEILING = 38;
 const RECAP_PHASE_CEILING = 5;

@@ -15,7 +15,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
  * **The diver record is honest about a declared minor with no date of birth**
- * (issue #2553, Option A, Aaron 2026-10-24). The seat's own roster already
+ * (Option A). The seat's own roster already
  * asks for a guardian when the booker ticked "Under 18"; the diver record and
  * a counter rental read the person with no seat in hand, and used to say
  * "Signed" over the same solo signature. While any live seat still ahead

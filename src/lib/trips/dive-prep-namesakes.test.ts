@@ -40,7 +40,7 @@ const seat = (bookingId: string): PrepDiver => ({
   lastDivedBand: null,
 });
 
-/** Two divers who share a name are two seats on the packing list (issue #3049). */
+/** Two divers who share a name are two seats on the packing list. */
 describe("buildDivePrepChecklist with namesakes", () => {
   it("keeps two namesakes on one line as two seats, each with their own booking", () => {
     const checklist = buildDivePrepChecklist({

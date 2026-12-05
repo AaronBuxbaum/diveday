@@ -24,7 +24,7 @@ import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**
- * **A broken seal someone has looked into** (#3891). The nightly check stays
+ * **A broken seal someone has looked into**. The nightly check stays
  * red for a broken release until a manager records that they investigated it:
  * who, when and a note, appended outside `waiver_records` so the edited row
  * cannot write it. An acknowledgement covers the release as it stood when it

@@ -11,7 +11,7 @@ import { writeTargetPersonId } from "./people";
 
 /**
  * A staffer with a diver's record open in another tab keeps saving after the
- * desk merges it away (issue #3808). The note or fit must land on the kept
+ * desk merges it away. The note or fit must land on the kept
  * record, where the shop reads it, never on the shell.
  */
 const ctx = fileScopedShopContext();

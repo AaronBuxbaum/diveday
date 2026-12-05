@@ -58,7 +58,7 @@ describe("searchShop", () => {
    * **The tag is what a wet hand reaches for.** `gear_items.label` carries a
    * schema comment saying so in as many words — and it was the one identifier
    * the shop's own search box could not find, because `searchShop` queried five
-   * tables and gear was not among them (issue #719).
+   * tables and gear was not among them.
    */
   it("finds a gear unit by its tag, its serial and its brand, with the status", async () => {
     const { db, shop } = ctx;
@@ -124,7 +124,7 @@ describe("searchShop", () => {
   /**
    * **Digits to digits.** `people.phone` is free text — the seed holds
    * `"+1 305 555 0142"` — so a staffer typing what caller ID showed them
-   * matched nothing at all (issue #719).
+   * matched nothing at all.
    */
   it("finds a diver by the bare digits of a formatted phone number", async () => {
     const { db, shop } = ctx;
@@ -247,8 +247,8 @@ describe("searchShop", () => {
    * is a forward-looking table, so ordering the search's trips group by
    * `desc(startsAt)` returned the eight furthest-future matches and truncated
    * everything nearer — today's boat, the single most likely thing a staffer
-   * opening the palette is looking for, was never in the results at all
-   * (issue #772). It also hid the past, so nobody could reach last Tuesday's
+   * opening the palette is looking for, was never in the results at all.
+   * It also hid the past, so nobody could reach last Tuesday's
    * departure to write up its log.
    *
    * Its own shop with **more than `PER_GROUP`** matching trips on both sides of
@@ -453,7 +453,7 @@ describe("CR-018 trigram search indexes", () => {
       "courses_title_trgm_idx",
       "dive_sites_location_trgm_idx",
       "dive_sites_name_trgm_idx",
-      // The shop's own gear, by the tag written on the unit (issue #719).
+      // The shop's own gear, by the tag written on the unit.
       "gear_items_brand_model_trgm_idx",
       "gear_items_label_trgm_idx",
       "gear_items_serial_trgm_idx",

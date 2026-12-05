@@ -21,7 +21,7 @@ import { recordRollCall } from "./manifests";
 import { getBookingReadiness } from "./readiness";
 
 /**
- * **How a dock sighting is measured** on a real server (issue #4474 review):
+ * **How a dock sighting is measured** on a real server:
  * waiting sightings never hold places from one another, an automatic pass
  * never seats a diver on a boat that has left, a turned-away seat's own
  * sighting is not counted against its boarding, a closed reason releases its

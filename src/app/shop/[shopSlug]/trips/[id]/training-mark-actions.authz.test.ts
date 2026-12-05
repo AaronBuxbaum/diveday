@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
- * **The training-mark actions' gate, read off their bodies** (issue #2275),
+ * **The training-mark actions' gate, read off their bodies**,
  * the rule `actions.authz.test.ts` holds for the rest of the trip page: each
  * export of `training-mark-actions.ts` refuses anyone who may not configure
  * trips through the `requireTripConfig` preamble, and nothing new lands in

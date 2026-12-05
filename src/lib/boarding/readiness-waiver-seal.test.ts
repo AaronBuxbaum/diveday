@@ -3,8 +3,8 @@ import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
 import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "./readiness";
 
 /**
- * **A release whose seal failed is not a release the boat can lean on**
- * (issue #3885). The nightly seal check writes `integrity_valid = false` when
+ * **A release whose seal failed is not a release the boat can lean on**.
+ * The nightly seal check writes `integrity_valid = false` when
  * a signed release no longer matches its seal: a medical "yes" turned to "no"
  * in the database after signing still reads as a clean completion, so the
  * status alone would board the diver. The verdict holds them instead, and the

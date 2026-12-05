@@ -172,7 +172,7 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
    * request here arrives on `http://localhost`; whatever host a download
    * happens to be made through — a preview deployment, a proxy, a forged
    * `Host` — must not be what a diver's saved file points at, because nobody
-   * can correct a printed page afterwards (`security-reviewer`, issue #1600).
+   * can correct a printed page afterwards.
    */
   it("links the trip on the canonical origin, never the request's host", async () => {
     const { shop, trip, token } = await bookedDiver();
@@ -185,7 +185,7 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
   });
 
   /**
-   * **The paper names the dock call** (issue #2034): the minute `/ready`'s
+   * **The paper names the dock call**: the minute `/ready`'s
    * masthead gives, `startsAt - dockCallMinutes` in the shop's zone — unless
    * the diver is being collected from their hotel, or the shop asks for no
    * lead time.

@@ -110,7 +110,7 @@ describe("seeded crew — every shop role × trip role combination", () => {
 });
 
 /**
- * **The pair the Move panel's clash capture lands on** (issue #1688).
+ * **The pair the Move panel's clash capture lands on**.
  *
  * The board's move preview draws its loudest line — one `role="alert"` per
  * person who would be on two boats at once — only when the target hours overlap
@@ -155,7 +155,7 @@ describe("seeded charters share their crew", () => {
  * `seed-cert-gates`), and none of them can see what the others rostered. Every
  * constraint `setTripCrew` enforces is therefore one the fixture can violate
  * without anybody noticing until a reader is built that looks — and crew
- * overlap was the first such reader (`crewClashes`, issue #1695), which found
+ * overlap was the first such reader (`crewClashes`), which found
  * ten standing clashes across seven seeded departures the day it shipped.
  *
  * A prospective customer opening the demo met ten warnings about physically
@@ -164,7 +164,7 @@ describe("seeded charters share their crew", () => {
  * away at a real shop too.
  *
  * This walks the whole board rather than the three days that were wrong, so the
- * eleventh cannot arrive silently (issue #1781).
+ * eleventh cannot arrive silently.
  */
 describe("the seeded board holds no standing crew clash", () => {
   it("rosters nobody onto two overlapping departures", async () => {
@@ -190,8 +190,8 @@ describe("the seeded board holds no standing crew clash", () => {
 });
 
 /**
- * **Every seeded crew is one `setTripCrew` would write (issue #1813).** The
- * five seed modules insert `trip_assignments` directly, and Aaron ruled (2026-09-16) that the
+ * **Every seeded crew is one `setTripCrew` would write.** The
+ * five seed modules insert `trip_assignments` directly, and Aaron ruled that the
  * question of routing them through the product writer be measured before
  * anything was converted. Measured on 2026-10-12: `setTripCrew` accepted all
  * twelve of `seed-trips`' crews unchanged, at no measurable cost to the
@@ -244,7 +244,7 @@ describe("every seeded crew passes the product's own crew writer", () => {
 });
 
 /**
- * B42 (visual review 2026-10-24): the course page's date row names who leads
+ * B42: the course page's date row names who leads
  * the Open Water class and where it dives, as plain words. The demo is where
  * that row is seen, so the seeded session carries both: a site on the
  * session, and an instructor of record who agreed to be named to divers.

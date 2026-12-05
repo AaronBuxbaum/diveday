@@ -176,7 +176,7 @@ async function cardAt(db: AppDb, shopId: string, bookingId: string, level: "adva
 }
 
 /**
- * **Joining the dive at sea** (issue #2225, Aaron 2026-10-13): the partner
+ * **Joining the dive at sea**: the partner
  * who rode dive 1 dives the second tank. The time on the board no longer
  * refuses it; the same card check does, and only "Change anyway" writes past
  * it, and the trail says the change was made after departure.

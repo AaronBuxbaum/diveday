@@ -8,8 +8,8 @@ import { dateAt } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 
 /**
- * **The finished dawn boat's departure log has its papers on file** (issue
- * #3650): the demo's one sailed departure with a roll call used to read "No
+ * **The finished dawn boat's departure log has its papers on file**: the demo's one sailed
+ * departure with a roll call used to read "No
  * record of the boat's papers and safety kit was kept".
  */
 describe("the seeded dawn boat's safety snapshot", () => {

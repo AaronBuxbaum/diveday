@@ -48,8 +48,7 @@ afterEach(() => {
 });
 
 /**
- * **"Missing diver, alert owners now"** (issue #2694, decided by Aaron
- * 2026-10-17; domain and security reviews 2026-10-17). Safety-critical, so
+ * **"Missing diver, alert owners now"**. Safety-critical, so
  * the failure paths lead: a double tap, a send that reached nobody, a tap
  * synced late from an offline tablet, another shop's caller, staff who may
  * not, a diver missing again after Found, and a roll call that has them back

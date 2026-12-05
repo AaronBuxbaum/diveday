@@ -7,7 +7,7 @@ import { crewAwayByTrip } from "./crew-away";
 const ctx = fileScopedShopContext();
 
 /**
- * **Away and rostered, joined once** (fourth review, item 12). The staffing
+ * **Away and rostered, joined once**. The staffing
  * week said Marcus was away the weekend he taught both Sunday sessions; the
  * board, Today and his own session card read from this instead of saying
  * nothing.

@@ -12,7 +12,7 @@ import { PreDepartureCheckList, type PreDepartureCheckListCopy } from "./PreDepa
 import { PrintedStage } from "./PrintedStage";
 
 /**
- * **The packet's paper** (visual review 2026-10-24, B03, B55): the trip
+ * **The packet's paper**: the trip
  * packet composes the manifest as paper, and its screen view is then the
  * sheet. Adversarial on the three things a safety sheet must never do when it
  * is reorganized: lose a soul, lose a recorded mark or who made it, or lose a

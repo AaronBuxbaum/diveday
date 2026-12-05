@@ -114,7 +114,7 @@ function attested() {
 
 /**
  * The action is a `useActionState` reducer now, so every call carries the
- * previous state (issue #1674). Success still redirects; a refusal answers with
+ * previous state. Success still redirects; a refusal answers with
  * a state carrying what the staffer typed, which is what the two refusal tests
  * below read.
  */
@@ -215,7 +215,7 @@ describe("recording a paper waiver from the diver record", () => {
 
     const state = await recordPaper(shop.slug, personId, new FormData());
 
-    // In the form, not down a redirect (issue #1674): the tick is the one thing
+    // In the form, not down a redirect: the tick is the one thing
     // the staffer has to go back and do, and the form has to still be there.
     expect(state).toEqual({
       status: "refused",
@@ -226,7 +226,7 @@ describe("recording a paper waiver from the diver record", () => {
   });
 
   /**
-   * **The regression this issue is about** (issue #1674).
+   * **The regression this issue is about**.
    *
    * A staffer recording a paper release for a minor types three things — the
    * medical attestation, the co-signer's name, the relationship. Every refusal
@@ -267,7 +267,7 @@ describe("recording a paper waiver from the diver record", () => {
   });
 
   /**
-   * **The last door before somebody writes something untrue** (issue 1539).
+   * **The last door before somebody writes something untrue**.
    *
    * A family who share a legal name are refused online, take the paper release
    * instead, and hand it to the front desk — which until now answered "that
@@ -276,8 +276,8 @@ describe("recording a paper waiver from the diver record", () => {
    * itself does not move: it is what stops a minor signing as their own
    * guardian. Only what the staffer is told about it.
    *
-   * And what they are left holding. The three typed values come back with it
-   * (issue #1674), which matters most here of all three refusals: on the two
+   * And what they are left holding. The three typed values come back with it,
+   * which matters most here of all three refusals: on the two
    * surfaces that offer the namesake confirmation it appears only on this
    * second pass, so retyping the lot was the price of reaching the one new box.
    */

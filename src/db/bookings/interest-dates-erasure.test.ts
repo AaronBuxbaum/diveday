@@ -139,7 +139,7 @@ describe("erasing a diver who asked for a date", () => {
 
     await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: actor });
 
-    // The child never carries the person (security review of #2656, MAJOR 2):
+    // The child never carries the person (MAJOR 2):
     // it holds the request's snapshot, and the erasure blanks it with its parent.
     const children = await db
       .select()

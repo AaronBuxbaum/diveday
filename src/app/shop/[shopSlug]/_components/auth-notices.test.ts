@@ -7,7 +7,7 @@ import { LANDED_REFUSAL_NOTICES, TODAY_REFUSAL_NOTICES } from "@/lib/platform/st
 import { AUTH_NOTICES } from "./auth-notices";
 
 /**
- * **A staff refusal code always has words** (issue #2708). `requireShopSurface`
+ * **A staff refusal code always has words**. `requireShopSurface`
  * types `refusal.notice` to `TodayRefusalNotice | LandedRefusalNotice`; these
  * tests are the runtime half of that promise, so a code added to either list
  * without a sentence fails here rather than rendering a blank banner.

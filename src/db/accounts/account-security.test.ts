@@ -269,7 +269,7 @@ describe("step-up grants", () => {
     expect(await asked("money", crypto.randomUUID())).toBe(false);
   });
 
-  /** One challenge a shift (#4063): a refund at closing does not ask again. */
+  /** One challenge a shift: a refund at closing does not ask again. */
   it("lasts twelve hours", async () => {
     const { db, shop, account } = await seededAccount();
     const session = await sessionFor(db, account, shop);
@@ -413,7 +413,7 @@ describe("account-security across a key rotation", () => {
     );
   });
 
-  /** The deploy's check (`scripts/check-sealing-keys.ts`, issue #2999) against this database. */
+  /** The deploy's check (`scripts/check-sealing-keys.ts`) against this database. */
   async function deployCheck(db: Awaited<ReturnType<typeof seededAccount>>["db"]) {
     const key = secretKeyFromEnvironment();
     if (key.status !== "ok") throw new Error("the check runs with a sealing key");

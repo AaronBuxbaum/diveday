@@ -353,7 +353,7 @@ describe("a message from somebody with a boat to catch", () => {
     });
     expect(mark).toHaveTextContent("Mark running late");
     // The message and the chosen seat are posted: the server finds the person
-    // and refuses any seat the message was not about (issue #2551).
+    // and refuses any seat the message was not about.
     const fields = [...(mark.closest("form")?.querySelectorAll("input") ?? [])].map((input) => [
       input.name,
       input.value,
@@ -580,7 +580,7 @@ describe("an Ask to move from the booking page (H-20261014-ask-to-move)", () => 
   });
 
   /**
-   * **What the roster's Move will refuse, said first** (issue #2668): a party
+   * **What the roster's Move will refuse, said first**: a party
    * lead's seat and a buddy-teamed seat are refused by Move, so the row says so
    * before the desk opens the roster.
    */

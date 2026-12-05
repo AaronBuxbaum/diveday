@@ -11,8 +11,8 @@ import { getTripManifest } from "./manifests";
 const ctx = fileScopedShopContext();
 
 /**
- * **Switching hotel pickups off withdraws the offer, never a promise**
- * (safety review, 2026-10-23). A diver whose seat already holds a pickup is
+ * **Switching hotel pickups off withdraws the offer, never a promise**.
+ * A diver whose seat already holds a pickup is
  * still collected, so every place the crew accounts for divers still says it:
  * the manifest (and its print, drawn from the same rows), Prep's pickup run and
  * the diver's arrival card.

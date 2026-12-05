@@ -6,7 +6,7 @@ import { routeSource } from "@/test/route-source";
 
 /**
  * **The medical-inclusive trip packet**, the departure's `?print=1`
- * state (#2736), is a Server Component over the
+ * state, is a Server Component over the
  * whole trip packet, so these read its source: who it checks, that it records
  * before it renders, and that no other print ever carries the words. The
  * check and the recording themselves are `readMedicalAlertsForPrint`'s and `recordMedicalAlertsPrint`'s tests
@@ -37,7 +37,7 @@ describe("the print with medical alerts", () => {
       /\/\*[\s\S]*?\*\//g,
       "",
     );
-    // A sheet is one face: its rows are on screen as on paper (issue #2745),
+    // A sheet is one face: its rows are on screen as on paper,
     // so this packet keeps its sheets off the screen altogether.
     expect(css).not.toContain("[data-print-only]");
     expect(SOURCE).toContain("printOnly={");

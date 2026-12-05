@@ -19,7 +19,7 @@ const { saveStaffProfileAction } = await import("./staff-profile-actions");
 const { saveCrewPublicConsentAction } = await import("./profile-actions");
 const ctx = fileScopedShopContext();
 
-// The seeded demo crew already carry public profiles (#4928); these cases start from none.
+// The seeded demo crew already carry public profiles; these cases start from none.
 beforeEach(async () => {
   await ctx.db
     .update(people)

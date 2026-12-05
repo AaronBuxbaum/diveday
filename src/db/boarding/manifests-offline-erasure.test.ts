@@ -96,9 +96,9 @@ async function fixture() {
 }
 
 /**
- * Erasure removes the erased person's own data (ADR 20260802-diver-data-erasure,
- * amendment 2026-11-01), so a stale offline note is dropped only when it is
- * that person's own: their roll-call note, or their own crew row (issue #3569).
+ * Erasure removes the erased person's own data (ADR 20260802-diver-data-erasure), so a stale
+ * offline note is dropped only when it is
+ * that person's own: their roll-call note, or their own crew row.
  */
 describe("offline roll-call notes after erasure", () => {
   it("refuses a withheld-note check by an inactive actor and needs no token for an empty note", async () => {

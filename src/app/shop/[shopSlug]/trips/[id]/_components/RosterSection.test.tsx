@@ -79,15 +79,15 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
 
 describe("the guests ledger (slice 5d)", () => {
   /**
-   * **The bands are the Trip page's second level** (UX review 2026-10-13,
-   * item 39). The departure page draws the roster under its own H1 with no
+   * **The bands are the Trip page's second level**. The departure page draws the roster under its
+   * own H1 with no
    * summary heading, and the bands were H3: a screen reader moving by level
    * found nothing at 2 on the page the desk uses most.
    */
 
   /**
-   * **A blocker is said on its own diver, however many share it** (Aaron,
-   * 2026-10-05). "1 blocker shared with other divers, listed above" named
+   * **A blocker is said on its own diver, however many share it**. "1 blocker shared with other
+   * divers, listed above" named
    * neither the problem nor the fix, and there is no batched action for a
    * blocker that a shared line could stand for.
    */
@@ -121,8 +121,8 @@ describe("the guests ledger (slice 5d)", () => {
   });
 
   /**
-   * **A finished departure's Trip page is its record** (UX review
-   * 2026-10-10, item 10): "Sailed" and "Didn't sail", never "Still to clear",
+   * **A finished departure's Trip page is its record**: "Sailed" and "Didn't sail", never "Still to
+   * clear",
    * "Ready" or a Blocked capsule on a boat that is home.
    */
   it("files a finished departure as who sailed and who did not, with nothing to clear", () => {
@@ -400,8 +400,8 @@ describe("the roster's place on the departure page", () => {
 });
 
 /**
- * **Every seat is one line, and the line says why** (owner, 2026-10-05;
- * dive-domain review the same day). The fixes fold behind the row; the facts a
+ * **Every seat is one line, and the line says why** (dive-domain review the same day). The fixes
+ * fold behind the row; the facts a
  * crew must read before boarding never do, and a row filed under "Still to
  * clear" always says what keeps it there.
  */
@@ -465,7 +465,7 @@ describe("the one-line row", () => {
 
 /**
  * **A snorkeler held on a medical is told how to board them riding only**
- * (H-20261009-rider-snorkeler-medical, issue #2382). Staff switch the seat to rider; the rider chip carries
+ * (H-20261009-rider-snorkeler-medical). Staff switch the seat to rider; the rider chip carries
  * the warning. No new clearance exists, so the hint is only a pointer, and only
  * on a seat that is in the water on a medical hold.
  */
@@ -598,7 +598,7 @@ describe("the guest folio workflow", () => {
 });
 
 /**
- * **Paper passes the day before** (issue #4683): in Getting ready, a guest
+ * **Paper passes the day before**: in Getting ready, a guest
  * readiness clears carries the door to their pass when opened; a blocked guest
  * never does, and Filling has none.
  */

@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 /**
- * Where the root 404 sends a staffer (UX audit 2026-10-07, item 13): their
+ * Where the root 404 sends a staffer: their
  * own shop's Today, never the slug a refused URL claimed, and never anyone
  * who is not staff.
  */

@@ -23,8 +23,8 @@ import {
 } from "./checkouts-paid-after-close";
 
 /**
- * A diver's card charged on a session DiveDay had already closed (issue
- * #2335). The money is captured; nothing marks any seat paid from it; it waits
+ * A diver's card charged on a session DiveDay had already closed. The money is captured; nothing
+ * marks any seat paid from it; it waits
  * on the Orders index until it is refunded, from there or from Stripe.
  */
 

@@ -30,8 +30,8 @@ describe("personNamesMatch — a different person, flagged", () => {
   });
 
   /**
-   * **The father-and-son line, and the two edits a front desk is told about**
-   * (issue 1539). A minor's paper release is refused when its co-signer's name
+   * **The father-and-son line, and the two edits a front desk is told about**.
+   * A minor's paper release is refused when its co-signer's name
    * reads as the diver's own, and the staff notice tells the shop what does and
    * does not make a difference. That advice is only worth giving if this is
    * where the line actually sits: a suffix is two characters and survives, a
@@ -63,7 +63,7 @@ describe("personNamesMatch — a different person, flagged", () => {
    * The suffix pair is Sr./Jr. deliberately. A suffix does distinguish two
    * people, but the error does not tell a same-named father to add one: by
    * convention the *son* is Jr., so that advice would have him print his
-   * child's name on the child's release (dive-domain review, 2026-09-08).
+   * child's name on the child's release.
    */
   it("does not match a parent who writes more of their own name", () => {
     expect(personNamesMatch("John Smith", "John Michael Smith")).toBe(false);

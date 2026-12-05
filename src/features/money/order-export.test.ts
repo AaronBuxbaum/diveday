@@ -45,7 +45,7 @@ async function orderFor(
 
 /**
  * The Orders ledger as a file holds what the ledger's filter holds, one row per
- * line, and nothing of another shop's (third UX review, item 34).
+ * line, and nothing of another shop's.
  */
 describe("listOrderLinesForExport", () => {
   it("writes one row per line of every order the filter finds", async () => {

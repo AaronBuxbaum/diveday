@@ -39,7 +39,7 @@ async function divemaster() {
   return person.person.id;
 }
 
-/** Crew moves on the day board (issue #4474), one connection; the races are the postgres file's. */
+/** Crew moves on the day board, one connection; the races are the postgres file's. */
 describe("moveTripCrewMember", () => {
   it("moves a crew member and their job in one step", async () => {
     const personId = await divemaster();

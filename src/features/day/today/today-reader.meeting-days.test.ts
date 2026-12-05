@@ -15,7 +15,7 @@ import {
 import { getTodayWork } from "./today-reader";
 
 /**
- * **A course on two Saturdays is today's departure on both** (#2557). The
+ * **A course on two Saturdays is today's departure on both**. The
  * departure's one `starts_at`..`ends_at` window spans the fortnight between
  * them, so reading it as the boat's day makes the second Saturday not today's
  * and the days between a boat on the water. Today's departure is the one with a

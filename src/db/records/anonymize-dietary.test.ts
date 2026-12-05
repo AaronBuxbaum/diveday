@@ -5,7 +5,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { seededShopContext } from "@/test/db";
 
 /**
- * Erasure reaches the dietary note (fifth-loop ideas, item 56). A diver's
+ * Erasure reaches the dietary note. A diver's
  * lunch preference is their own words, said for one boat's galley; a diver who asks
  * to be forgotten takes it back, like the welcome consent beside it.
  */

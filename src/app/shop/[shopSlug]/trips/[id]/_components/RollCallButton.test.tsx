@@ -384,7 +384,7 @@ describe("RollCallButton", () => {
     });
 
     /**
-     * **The refusal shows on the control and is said aloud** (issue #2328),
+     * **The refusal shows on the control and is said aloud**,
      * and the guard still holds: nothing is posted, and nothing is posted
      * later on the crew's behalf either.
      */

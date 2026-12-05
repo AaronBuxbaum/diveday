@@ -78,7 +78,7 @@ describe("the five stages", () => {
 
 /**
  * A stage was a display word — five taps DiveDay repeated on four surfaces —
- * until the close-out started reading one (issue #1480): a live `home` is now
+ * until the close-out started reading one: a live `home` is now
  * part of whether a day may close. A word the day's end depends on is a domain
  * concept, and AGENTS.md gives a new domain concept a glossary entry; this one
  * had two passing mentions and no definition (`dive-domain-expert`, the RFH-07

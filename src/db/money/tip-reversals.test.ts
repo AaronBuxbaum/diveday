@@ -15,8 +15,8 @@ import { insertTip } from "@/test/tips";
 import { recordStripeChargeRefund } from "./refunds";
 
 /**
- * A refund or dispute of a tip at Stripe reaches the crew's figures (issue
- * #3736). Built on a bare shop so every figure is exact.
+ * A refund or dispute of a tip at Stripe reaches the crew's figures. Built on a bare shop so every
+ * figure is exact.
  */
 const ACCOUNT = "acct_tips";
 const WINDOW = { from: new Date("2026-10-05T00:00:00Z"), to: new Date("2026-10-12T00:00:00Z") };

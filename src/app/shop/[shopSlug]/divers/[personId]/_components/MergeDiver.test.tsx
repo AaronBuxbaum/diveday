@@ -211,7 +211,7 @@ describe("the possible duplicates panel", () => {
    * `people.phone` holds E.164 since #1547, and this list is where an owner
    * decides two records are the same person by reading their numbers off the
    * screen. Ungrouped, that decision is taken between two unbroken runs of
-   * eleven digits (#1712).
+   * eleven digits.
    */
   it("groups a candidate's stored number for the eye comparing them", () => {
     renderPanel();

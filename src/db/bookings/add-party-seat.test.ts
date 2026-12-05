@@ -30,7 +30,7 @@ async function soloBooking() {
 }
 
 /**
- * **"Add a seat" from `/ready`** (UX review 2026-10-11, item 13): a diver who
+ * **"Add a seat" from `/ready`**: a diver who
  * booked alone brings a friend. The seat joins their party with a claim link,
  * through the same gates as booking one.
  */
@@ -65,7 +65,7 @@ describe("addPartySeat", () => {
     expect(latest).toMatchObject({
       code: "seat_added_from_trip_link",
       params: { actor: "Nora Quinn", diver: "Milo Quinn" },
-      // Whose seat, by record (security review 2026-10-16, F1).
+      // Whose seat, by record.
       subjectPersonId: seat?.personId,
     });
   });

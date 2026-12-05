@@ -411,7 +411,7 @@ describe("listOfflineManifests", () => {
   // record through, so *opening the shell* is enough to clear a past-ceiling
   // record: no session, no network, no purge pass, nobody signing in. That is
   // what makes the bound hold on the tablet the original shop never touches
-  // again (security review, 2026-08-06, F3).
+  // again.
   it("drops a past-ceiling pending record on an ordinary read, with no session involved", async () => {
     await saveOfflineManifest(payload);
     await saveOfflineManifest(earlierPayload);
@@ -541,7 +541,7 @@ describe("purgeOfflineManifestsExceptShop", () => {
     expect(preserved?.events[0].syncStatus).toBe("pending");
   });
 
-  // The other half of that reprieve (security review, 2026-08-06, F3). The
+  // The other half of that reprieve. The
   // preserved record above belongs to a shop that may never sign into this
   // tablet again, and `/offline-manifest` has no auth gate — so "preserved
   // until they come back" was, for that device, "readable by whoever is
@@ -719,7 +719,7 @@ describe("appendOfflineRollCall", () => {
   // Past the ceiling the record is not "expired", it is gone — so the refusal
   // a captain's tap produces changes too. `OfflineManifestView` is what turns
   // that into something readable: it repaints instead of leaving a roster on
-  // screen whose buttons all raise this (security review, 2026-08-06, F5).
+  // screen whose buttons all raise this.
   it("refuses with unavailable, not expired, once the ceiling has discarded the record", async () => {
     const tripId = payload.manifests[0].trip.id;
     await saveOfflineManifest(payload);

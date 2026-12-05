@@ -29,7 +29,7 @@ vi.mock("next/navigation", async () => {
 afterEach(resetScheduleBuilderFixtures);
 
 /**
- * **The move panel's impact preview** (issue #1203, D43).
+ * **The move panel's impact preview**.
  *
  * The whole feature is a read: the panel says what moving this departure will
  * cost — who has already been told the date, the crew rostered onto it, the kit
@@ -182,7 +182,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * **The clash is not a footnote** (issue #1345). Every other line here is a
+   * **The clash is not a footnote**. Every other line here is a
    * cost of going ahead — letters to write, kit to re-reserve. The clash is a
    * state `setTripCrew`/`changeTripCrew` refuse outright and the manifest
    * prints twice, so it is announced and carries the blocked line's weight
@@ -420,8 +420,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * **The two crew lines, and the re-read that makes them possible** (issue
-   * #1310).
+   * **The two crew lines, and the re-read that makes them possible**.
    *
    * Every other line in this preview is a property of the departure and is the
    * same wherever it lands, so the panel could — and did — fetch once on
@@ -495,7 +494,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry, issue #1780): the hull's own
+   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry): the hull's own
    * overlap is announced at the clash's weight, above the crew line.
    */
   it("announces the hull already out at those hours, ahead of the crew", async () => {

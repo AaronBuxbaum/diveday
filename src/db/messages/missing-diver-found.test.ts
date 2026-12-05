@@ -50,8 +50,7 @@ afterEach(() => {
 });
 
 /**
- * **Found: one quiet all-clear** (issue #2694; domain and security reviews
- * 2026-10-17). One wrong tap must not silence a live disappearance, so Found
+ * **Found: one quiet all-clear**. One wrong tap must not silence a live disappearance, so Found
  * is refused while the roll call still has the person not back aboard; any
  * of the departure's crew may tap it once they are back, and the all-clear
  * goes at most once, honest about whether it reached every owner.

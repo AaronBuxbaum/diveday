@@ -341,7 +341,7 @@ describe("capacity against the hull's certificate", () => {
  * no route out from the diver's side, and only one from the shop's: marking
  * each person paid by hand, on a departure that never asked anyone for money.
  *
- * The demo shop was publicly selling one (issue #692). This is the details
+ * The demo shop was publicly selling one. This is the details
  * form's half of the trap — clearing the price off a gated departure; the
  * requirements form refuses the other direction.
  */

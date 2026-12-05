@@ -7,7 +7,7 @@ import { raceShop, shopCounterLock } from "@/test/postgres-shop";
 import { attachStandardCourseForms } from "./course-forms";
 
 /**
- * Two courses synced at once in one shop (fourth review, rows 16 and 33).
+ * Two courses synced at once in one shop.
  *
  * Each caller has just inserted its course, so it already holds the `KEY SHARE`
  * that insert's foreign key takes on the shop row, and then

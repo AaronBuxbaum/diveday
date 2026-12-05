@@ -24,7 +24,7 @@ const ORIGIN = "https://diveday.example";
  * A shop with an address on file, which is what a set-up shop looks like — and
  * what the Event needs to be eligible at all. This fixture carried five nulls
  * until 2026-08-22, so every `tripPageJsonLd` case below was silently asserting
- * against an Event Google rejects (issue #703). `addresslessShop` is the state
+ * against an Event Google rejects. `addresslessShop` is the state
  * that used to be the default; it now has one test rather than all of them.
  */
 const shop: ShopForStructuredData = {
@@ -302,7 +302,7 @@ describe("tripPageJsonLd", () => {
    * availability, offer and all — is dropped from the rich result. Every
    * departure this app has published was in that state, and this file never
    * caught it because it asserted `location.name` and nothing else, against a
-   * fixture that had no address (issue #703).
+   * fixture that had no address.
    */
   it("gives the venue the shop's postal address, keeping the dive site's name", () => {
     const graph = eventFor(tripPageJsonLd(shop, trip, ORIGIN));
@@ -441,7 +441,7 @@ describe("scheduleJsonLd", () => {
   it("falls back to the bare shop when no departure can carry an address", () => {
     // With no address every Event is omitted, and an ItemList of zero is the
     // same noise an empty schedule is — the shop node already says "this
-    // operator exists, with nothing on the books" (issue #703).
+    // operator exists, with nothing on the books".
     const graph = scheduleJsonLd(addresslessShop, [trip, { ...trip, id: "trip-2" }], ORIGIN);
     expect(graph["@type"]).toBe("SportsActivityLocation");
     expect(graph.itemListElement).toBeUndefined();

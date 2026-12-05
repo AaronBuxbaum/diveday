@@ -47,7 +47,7 @@ vi.mock("@/app/s/[shopSlug]/trips/[id]/_components/PackingSection", () => ({
   },
   PackingLists: () => null,
 }));
-// The day sheet is drawn under the screen for the printer (issue #2745); it
+// The day sheet is drawn under the screen for the printer; it
 // has its own tests, so here it only says it was asked for, and with what.
 vi.mock("./ReadyDaySheet", () => ({
   ReadyDaySheet: (props: Record<string, unknown>) => {

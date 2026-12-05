@@ -18,8 +18,8 @@ import { recordInPersonWaiver } from "./waivers-in-person";
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**
- * **Which door signed a release** (issue #4045). A counter code and a link
- * mailed to the contact on file can both sign one release (#4008), and an
+ * **Which door signed a release**. A counter code and a link
+ * mailed to the contact on file can both sign one release, and an
  * erasure deletes the link rows, so the release itself says which kind of
  * door its signature came through, inside its seal.
  */

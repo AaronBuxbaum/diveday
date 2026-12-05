@@ -192,7 +192,7 @@ describe("a held seat is announced as held", () => {
   });
 });
 
-/** A name is enough: email and phone are optional on a boat (Aaron, 2026-11-05). */
+/** A name is enough: email and phone are optional on a boat. */
 describe("adding a diver to a boat", () => {
   it("seats a diver typed with a name alone, as an ordinary add", async () => {
     vi.mocked(seatDiver).mockResolvedValue({

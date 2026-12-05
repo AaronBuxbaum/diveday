@@ -32,7 +32,7 @@ const ctx = fileScopedShopContext();
  * widening: a national governing body with a full ISO-aligned ladder, and the
  * most common non-listed card on a Florida or Caribbean boat. NSS-CDS, NACD and
  * IANTD followed once Cavern became a gating specialty, since they issue most
- * Florida cavern cards (issue #2091). It is still not an exhaustive list — SEI,
+ * Florida cavern cards. It is still not an exhaustive list — SEI,
  * ANDI, ACUC, PSAI and NASE remain `other`, and the honest fix for those is a
  * free-text companion to `other`, not an ever-longer enum (glossary, "Other
  * agency").
@@ -52,7 +52,7 @@ const ADDED_AGENCIES = [
   "raid",
   "gue",
   "bsac",
-  // The three that issue most Florida Cavern cards (issue #2091).
+  // The three that issue most Florida Cavern cards.
   "nss_cds",
   "nacd",
   "iantd",

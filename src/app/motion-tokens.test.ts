@@ -11,7 +11,7 @@ import { MOTION_RUNGS } from "@/lib/platform/motion";
  * utilities from `@theme`, so there was no `ease-out-soft` class to reach for,
  * and `--default-transition-timing-function` was left at Tailwind's own curve.
  * An author writing the obvious thing got a fourth curve nobody chose: 31 of
- * the app's 35 transitions were on it (issue #833).
+ * the app's 35 transitions were on it.
  *
  * That failure is invisible from the source — `:root` is a perfectly good
  * place for a custom property and the hand-written keyframes always resolved

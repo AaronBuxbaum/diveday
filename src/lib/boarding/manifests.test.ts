@@ -111,7 +111,7 @@ describe("buildTripManifest", () => {
 
   /**
    * **The blocked figures the head count says, and the ones it leaves out**
-   * (UX audit 2026-10-07, item 16; dive-domain review of it). `blocked` is the
+   * (dive-domain review of it). `blocked` is the
    * roster's readiness; the count beside "N of M aboard" may only carry the
    * blocked divers inside that total. A blocked diver the crew left ashore or
    * the desk released as not here is settled: counting them read "5 of 5
@@ -415,7 +415,7 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
   const allAboard = (assigned: number) => crewOf({ assigned });
 
   it("answers the same as `crewIsAccountedFor` on every crew shape", () => {
-    // **The extraction cannot regress** (issue #1346). The evening's homecoming
+    // **The extraction cannot regress**. The evening's homecoming
     // line calls the extracted predicate and the manifest calls this function;
     // two answers to "is the crew accounted for" is exactly the drift that let
     // the shop home say every boat was home over a boat whose manifest said
@@ -882,7 +882,7 @@ describe("rollCallRecordedTone", () => {
 
 /**
  * **A seat the counter released is still a row, and must not read like a diver
- * who is merely late** (#1209, `dive-domain-expert` review 20260911).
+ * who is merely late** (`dive-domain-expert` review 20260911).
  */
 describe("a seat the counter released", () => {
   const seat = (
@@ -956,7 +956,7 @@ describe("a seat the counter released", () => {
 });
 
 /**
- * **"Running late" changes nothing the head count reads** (#2319). The line is
+ * **"Running late" changes nothing the head count reads**. The line is
  * the diver's own word, carried for the captain to read; it must never
  * become a roll-call result, close or open a checkpoint, or move a count.
  */

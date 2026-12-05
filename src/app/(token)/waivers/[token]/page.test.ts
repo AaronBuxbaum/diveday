@@ -326,7 +326,7 @@ describe("the actual completed waiver branch", () => {
     expect(html).toMatch(/value="yes"[^>]*checked=""|checked=""[^>]*value="yes"/);
     expect(html).toContain("Stent placed in June");
     cookieJar.clear();
-    // Another phone on the same code opens the form, without those answers (issue 4064).
+    // Another phone on the same code opens the form, without those answers.
     const elsewhere = await renderToken(link.token);
     expect(elsewhere).toContain(t("waiver.signButton"));
     expect(elsewhere).not.toMatch(/value="yes"[^>]*checked=""|checked=""[^>]*value="yes"/);

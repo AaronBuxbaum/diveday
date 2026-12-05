@@ -377,8 +377,7 @@ describe("buddy teams (in-memory PGlite)", () => {
    * upper-casing a booking id in a checkbox value: Postgres matched the row
    * (uuids compare canonically) while the name lookup, keyed on the caller's
    * spelling, missed, and an `as string` cast carried the `undefined` through a
-   * size check that could not tell a miss from a match (security review,
-   * 2026-08-04).
+   * size check that could not tell a miss from a match.
    */
   it("resolves a re-spelled member id to the real name rather than a null", async () => {
     const { db, shop, trip, a, b, staff } = await buddyContext();
@@ -482,7 +481,7 @@ describe("buddy teams (in-memory PGlite)", () => {
    * `buildIncidentExport` builds its `teamNumberById` the same way — so the
    * number printed beside a diver on the document handed to authorities came
    * off this order. The tie-break used to be `asc(buddy_team_members.pair_id)`,
-   * a writer-minted uuid with no parent row (issue #1753).
+   * a writer-minted uuid with no parent row.
    *
    * The tie above it needs no forcing: `formBuddyTeam` stamps `created_at`
    * from `input.now ?? nowDate()`, and the clock is frozen for the unit fleet,
@@ -540,7 +539,7 @@ describe("buddy teams (in-memory PGlite)", () => {
 
   /**
    * **"Recorded by" named whoever wrote the last row, not whoever built the
-   * team** (issue #1796).
+   * team**.
    *
    * Both `createdAt` and `recordedByName` used to come off the first member
    * row the reader saw, and a member added later carries the `recorded_by` of
@@ -938,7 +937,7 @@ describe("the buddy-team recorder must be live staff (defense in depth)", () => 
 });
 
 /**
- * The export's team order (H-20260916-tiebreaker-user-visible-list, issue #1795), on plain rows. The database
+ * The export's team order (H-20260916-tiebreaker-user-visible-list), on plain rows. The database
  * path is pinned in `export/index.test.ts`; these are the two last resorts it cannot
  * cheaply reach.
  */

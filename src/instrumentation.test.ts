@@ -81,8 +81,8 @@ describe("register", () => {
 });
 
 /**
- * **Errors only, and only the integrations that serves** (code review
- * 2026-10-11, item 22). The SDK is imported when a DSN is set and not before,
+ * **Errors only, and only the integrations that serves**. The SDK is imported when a DSN is set and
+ * not before,
  * and it starts without its default integrations: no OpenTelemetry HTTP or
  * fetch instrumentation, console breadcrumbs or local variables for a server
  * whose traces sample rate is 0.

@@ -95,8 +95,8 @@ async function requireOneForm(ctx: Awaited<ReturnType<typeof courseContext>>) {
 }
 
 /**
- * **A form asked only of the youngest students** (issue #2265, Aaron
- * 2026-10-13): an optional age on a course's form requirement, measured on
+ * **A form asked only of the youngest students**: an optional age on a course's form requirement,
+ * measured on
  * the session's first day in the shop's zone. PADI's Youth Diving
  * acknowledgment (10615) is the case, at 11.
  */
@@ -292,8 +292,8 @@ describe("course forms — a form bound to an age (in-memory PGlite)", () => {
 });
 
 /**
- * **A shop already on Open Water version 2 is offered 10615** (reviews G2/H5
- * of #2265): the youth acknowledgment came with version 3, so a course that
+ * **A shop already on Open Water version 2 is offered 10615**: the youth acknowledgment came with
+ * version 3, so a course that
  * follows version 2 sees an update, and pulling it sets the form up with its
  * age.
  */

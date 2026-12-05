@@ -99,7 +99,7 @@ describe("tripPhaseOf", () => {
 });
 
 /**
- * **One stage vocabulary** (UX review 2026-10-10, item 1). Today's card, the
+ * **One stage vocabulary**. Today's card, the
  * departure header and the manifest strip all print this, so a captain never
  * reads "Aboard" on Today and opens a boat nobody has boarded.
  */
@@ -274,7 +274,7 @@ describe("a night boat across midnight", () => {
 });
 
 /**
- * A boat out 22:00 to 02:00 whose crew never taps Home (#2409). Its scheduled
+ * A boat out 22:00 to 02:00 whose crew never taps Home. Its scheduled
  * return falls on the next shop day, but it is still one sailing: the word
  * holds through the hour's buffer and then lets go, not at the end of the
  * shop day the return falls on.
@@ -344,7 +344,7 @@ describe("a night boat back after midnight, Home never tapped", () => {
 });
 
 /**
- * **A departure with a diver not back aboard is not finished** (issue #2404).
+ * **A departure with a diver not back aboard is not finished**.
  * The clock and a stale tap call a boat Back; the roll call may still hold a
  * diver the crew have not counted onto it. The page then keeps its desk and
  * does not file the boat as a record, unless the crew said Home.
@@ -480,7 +480,7 @@ describe("a two-day course", () => {
 });
 
 /**
- * **A boat at sea reads as at sea** (fourth review, item 16). The seats chip
+ * **A boat at sea reads as at sea**. The seats chip
  * and the dock's prep prompts stop once the boat has left, and "Left aboard"
  * waits for "Heading in".
  */
@@ -574,7 +574,7 @@ describe("departureSailed and leftAboardOpen", () => {
 });
 
 /**
- * **A multi-day run whose nightly window crosses midnight** (issue #2406): 22:00
+ * **A multi-day run whose nightly window crosses midnight**: 22:00
  * to 02:00 local for three nights. `trips.starts_at`/`ends_at` bound the whole
  * run, and `trip_schedule_days` holds the three real windows.
  */
@@ -671,7 +671,7 @@ describe("a three-night 22:00 to 02:00 run", () => {
 
 /**
  * **A course on two Saturdays is not a boat on the water for the fortnight
- * between** (#2557). `starts_at`/`ends_at` bound the whole run; the meeting
+ * between**. `starts_at`/`ends_at` bound the whole run; the meeting
  * days say when anybody is aboard.
  */
 describe("a course on two Saturdays", () => {

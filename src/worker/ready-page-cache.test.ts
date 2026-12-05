@@ -158,7 +158,7 @@ describe("saveReadyPage and readyPageFallback", () => {
   });
 
   /**
-   * **The stored bytes are the snapshot, never the page** (issue #3225). The
+   * **The stored bytes are the snapshot, never the page**. The
    * live page here carries every capability the old rewriter hunted for, and
    * none of it may reach Cache Storage or the document served from it.
    */
@@ -328,7 +328,7 @@ describe("saveReadyPage and readyPageFallback", () => {
   });
 
   /**
-   * Security review 2026-10-24 (#2979, finding 2): on a slow link a keep
+   * Security review 2026-10-24: on a slow link a keep
    * request's fetch can start before the cancel and answer after it. What it
    * brings back is the pre-cancel page, and it must not revive the copy.
    */

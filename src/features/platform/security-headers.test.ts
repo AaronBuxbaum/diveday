@@ -16,7 +16,7 @@ const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app")
  * `(public)`, and the test would demand a header rule for `/(public)/:token`,
  * which is not a URL any request can have. No route group exists today; this is
  * the walkers' model of Next routing being correct in advance rather than a
- * live failure (CodeRabbit review on PR #951).
+ * live failure.
  */
 function isUrllessFolder(name: string): boolean {
   return (name.startsWith("(") && name.endsWith(")")) || name.startsWith("_");
@@ -51,7 +51,7 @@ function tokenRouteDirectories(dir = APP_DIR, trail: string[] = []): string[] {
  * it was structurally unable to notice the one route that was not covered.
  * `src/app/(token)/unsubscribe/[token]/one-click/route.ts` is real and reachable, and
  * `"/unsubscribe/:token"` matches exactly one segment, so it matched nothing in
- * the list and fell back to the baseline policy (issue #946).
+ * the list and fell back to the baseline policy.
  *
  * Nothing leaked — that endpoint returns a null body, so no document exists to
  * send a `Referer` from. This asserts the invariant rather than a live fix, and
@@ -129,7 +129,7 @@ describe("securityHeaderRules (specialist-optimization-audit-20260731.md §5)", 
     // Deduplicated: one prefix can legitimately appear at two places on disk
     // — a route group splitting `unsubscribe` across `(marketing)/` and the
     // root would list it twice — and the rule set holds one entry per prefix,
-    // not one per directory (CodeRabbit review on PR #951).
+    // not one per directory.
     const tokenSources = [...new Set(tokenRouteDirectories())].map(
       (prefix) => `/${prefix}/:token/:rest*`,
     );

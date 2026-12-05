@@ -291,7 +291,7 @@ describe("trip records (in-memory PGlite)", () => {
    * `getTripWithBooked` reads `seatHeld`; while the floor read every
    * non-cancelled row, a trip showing "9 booked" refused capacity 9 and blamed
    * a tenth diver — a seat the desk had already released, which the staffer
-   * could neither see nor cancel (`dive-domain-expert` review, 2026-09-11).
+   * could neither see nor cancel.
    */
   it("counts a released seat as room, so the floor matches the number on the page", async () => {
     const { db, shop } = ctx;
@@ -571,7 +571,7 @@ describe("trip records (in-memory PGlite)", () => {
 });
 
 /**
- * **The departure's own three, editable after creation** (issue #681).
+ * **The departure's own three, editable after creation**.
  *
  * `boat_id`, `dive_mode` and `is_private` were writable only at the insert. So
  * the commonest real edit — the boat that was going to run this is in for
@@ -658,7 +658,7 @@ describe("editing a departure's boat, mode and public sale", () => {
 });
 
 /**
- * **What counts as a calendar revision** (issue #1165).
+ * **What counts as a calendar revision**.
  *
  * `trips.revision` ships as RFC 5545 `SEQUENCE`, and both directions of
  * getting it wrong are silent. Under-bumping strands a diver at the dock at
@@ -752,7 +752,7 @@ describe("editTrip and the calendar revision", () => {
 });
 
 /**
- * **A site change on the diver's ledger** (issue #3060, decided 2026-10-25):
+ * **A site change on the diver's ledger**:
  * one edit that moves the day's sites writes one `site_change` entry, naming
  * who made it and when, in the same transaction as the dives; a save that
  * leaves the run as the diver reads it writes none.

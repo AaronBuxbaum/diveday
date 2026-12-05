@@ -10,7 +10,9 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
 const ctx = fileScopedShopContext();
 
 /**
- * **A nitrox or specialty card certified by the agency's own page** (H-20261008-cert-check-extension, issue #2592), in a file of its own so the level-card tests stay under the file-length limit.
+ * **A nitrox or specialty card certified by the agency's own page**
+ * (H-20261008-cert-check-extension), in a file of its own so the level-card tests stay under the
+ * file-length limit.
  *
  * The extension hands back whatever text the agency's page showed; the verdict
  * is the server's, from the card and the diver as the database holds them.
@@ -102,8 +104,8 @@ async function _cardRow(db: AppDb, id: string) {
 }
 
 /**
- * **A nitrox or specialty card certified by the agency's own page** (issue
- * #2592). The same server-side verdict as a level card, by the closed wording
+ * **A nitrox or specialty card certified by the agency's own page**. The same server-side verdict
+ * as a level card, by the closed wording
  * for the kind, with its own Undo; and nothing a page says reaches a card that
  * needs a sighting, or a card of another table.
  */

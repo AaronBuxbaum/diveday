@@ -71,7 +71,7 @@ async function lena(db: AppDb, shopId: string) {
       .returning({ id: bookings.id });
     if (!seat) throw new Error("seat not created");
     // Seen at the desk that day: a held seat plus the trail's arrival, since
-    // checked in is no longer a seat status (issue #2702).
+    // checked in is no longer a seat status.
     await markArrived(db, seat.id);
     return seat.id;
   };

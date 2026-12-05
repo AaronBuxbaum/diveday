@@ -11,8 +11,7 @@ import {
 /**
  * The channel's two facts, pinned: it does not exist on an iPhone, and it can
  * be turned off. Both used to be true only by accident — the call sites
- * feature-detected inline and nothing could be switched off at all (issue
- * #817).
+ * feature-detected inline and nothing could be switched off at all.
  */
 const withVibrate = (impl?: (pattern: number | number[]) => boolean) => {
   if (impl) Object.defineProperty(navigator, "vibrate", { value: impl, configurable: true });

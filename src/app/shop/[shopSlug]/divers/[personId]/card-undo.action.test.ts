@@ -238,7 +238,7 @@ describe("undoing a one-tap card review", () => {
   });
 
   /**
-   * **A stale Undo wipes nothing** (issue #2612). Mark certified, the toast
+   * **A stale Undo wipes nothing**. Mark certified, the toast
    * stays on screen, the card is re-reviewed through the agency check, then the
    * first toast's Undo (or a replayed post) arrives: the agency-checked review
    * and its evidence must survive.

@@ -997,7 +997,7 @@ describe("pagedCourses pagination (in-memory PGlite)", () => {
 });
 
 /**
- * **55 courses, findable in one line** (third UX review, item 35): a title
+ * **55 courses, findable in one line**: a title
  * search, and views for a course with a session ahead, one on the catalog with
  * none, and one hidden from divers. The count narrows with the rows.
  */
@@ -1252,7 +1252,7 @@ describe("course content and public pages (in-memory PGlite)", () => {
    * **Two writers, one page, and the second must not silently revert the
    * first.** `editCourseContent` writes every field it is given, so the loss
    * is the whole page — nine sections, pricing, photos, the day-by-day plan and
-   * the FAQ — not one field (issue #820).
+   * the FAQ — not one field.
    */
   it("refuses a save whose generation has moved on", async () => {
     const { db, shop } = ctx;

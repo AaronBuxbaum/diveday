@@ -25,7 +25,7 @@ describe("calculateReadiness — a snorkeler's switch to rider and back", () => 
 
   /**
    * **The way aboard for a held snorkeler is a rider's seat, and it is not a
-   * one-way door** (issue #2382). The same release, read as a snorkeler, a
+   * one-way door**. The same release, read as a snorkeler, a
    * rider, then a snorkeler again, must hold again: nothing about riding clears
    * the hold on the record.
    */

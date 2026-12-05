@@ -341,7 +341,7 @@ describe("readSeatRequest", () => {
 });
 
 /**
- * **A rebook link preselects its diver by id** (issue #3742). `?person=` is
+ * **A rebook link preselects its diver by id**. `?person=` is
  * read in this shop only, so another shop's id reads exactly like none, and a
  * diver already on the boat is not offered a second seat.
  */

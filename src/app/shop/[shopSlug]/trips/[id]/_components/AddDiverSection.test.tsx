@@ -290,7 +290,7 @@ describe("AddDiverSection", () => {
 });
 
 /**
- * The counter prompt (issue #1556). A list of five names answers nothing — the
+ * The counter prompt. A list of five names answers nothing — the
  * name is what the staffer just typed — so each candidate carries the last day
  * this shop had them on a boat, and picking one is marked as the guess it is.
  */
@@ -336,7 +336,7 @@ describe("AddDiverSection name-match prompt", () => {
 
   /**
    * `people.phone` holds E.164 since #1547, so the number beside a candidate's
-   * name is grouped for the staffer reading it against what they typed (#1712).
+   * name is grouped for the staffer reading it against what they typed.
    */
   it("groups a candidate's stored number", () => {
     renderPrompt([match({ email: "nadia@example.test", phone: "+13055550142" })]);
@@ -355,7 +355,7 @@ describe("AddDiverSection name-match prompt", () => {
   });
 
   /**
-   * H-20260916-unconfirmed-identity-withhold-cost (issue #1698): the date of birth tells two people with one name
+   * H-20260916-unconfirmed-identity-withhold-cost: the date of birth tells two people with one name
    * apart, and a record with none prints nothing at all.
    */
   it("prints a candidate's date of birth beside the contact line, and nothing where none is on file", () => {
@@ -391,7 +391,7 @@ describe("AddDiverSection name-match prompt", () => {
   });
 
   it("names the candidate with no dive day once a sibling has one", () => {
-    // The finding (`dive-domain-expert`, 2026-09-11): a blank beside a date
+    // The finding: a blank beside a date
     // reads as "the one with the date is the real diver", which biases the tap
     // toward the record that already has cards — the wrong way round when the
     // namesake at the counter is the first-timer.
@@ -504,7 +504,7 @@ describe("AddDiverSection spacing", () => {
 });
 
 /**
- * **A band opened from a date request** (#2737): what the retired
+ * **A band opened from a date request**: what the retired
  * pick-the-diver page carried. Every seat the band can make posts the
  * request, so the seat closes it; a search keeps it; a request from somebody
  * not on file prefills the new diver.

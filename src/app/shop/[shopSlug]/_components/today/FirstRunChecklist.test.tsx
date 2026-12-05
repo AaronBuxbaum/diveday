@@ -138,7 +138,7 @@ describe("FirstRunChecklist", () => {
  * **A derived default nobody looked at is the same failure with extra steps.**
  *
  * Onboarding now starts a shop on the currency and depth unit its timezone
- * implies (issue #712). Both are expensive to get wrong later: `price_cents`
+ * implies. Both are expensive to get wrong later: `price_cents`
  * counts the *current* currency's minor unit, so a `usd → mxn` switch turns
  * ninety-five dollars into ninety-five pesos with no migration, and a depth
  * typed under the wrong unit was converted on the way in. So the guess is put
@@ -168,7 +168,7 @@ describe("the share row", () => {
     expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
   });
 
-  /** The path is a door a thumb can hit (#2405): the 44px floor, the line unmoved. */
+  /** The path is a door a thumb can hit: the 44px floor, the line unmoved. */
   it("gives the schedule's path the 44px floor", () => {
     render(
       <FirstRunChecklist
@@ -198,8 +198,8 @@ describe("the step count", () => {
    * **The progress counts the steps, so something has to hold it to them.**
    *
    * The subtitle read "Five steps and divers can start booking" while the list
-   * grew a sixth (issue #712), and later sat under a page intro that said
-   * "Three things" (UX review 2026-10-10, item 29). The subtitle counts nothing
+   * grew a sixth, and later sat under a page intro that said
+   * "Three things". The subtitle counts nothing
    * now; "0 of 5 done" is the one number, and this stops the constant behind it
    * drifting from the list it describes.
    */
@@ -224,7 +224,7 @@ describe("the step count", () => {
   });
 });
 
-/** desk-ops-01 and -03 (#5068, #5070): the steps a shop with a boat on day one still has. */
+/** desk-ops-01 and -03: the steps a shop with a boat on day one still has. */
 describe("the departure, divers and team steps", () => {
   const renderWith = (more: Partial<Parameters<typeof FirstRunChecklist>[0]> = {}) =>
     render(
@@ -559,7 +559,7 @@ describe("the release step", () => {
 });
 
 /**
- * **The emergency card before the first departure** (fifth loop, item 3). The
+ * **The emergency card before the first departure**. The
  * numbers ride on every manifest, offline too, and DiveDay writes none of them,
  * so the step holds the primary after the release and before the departure.
  */

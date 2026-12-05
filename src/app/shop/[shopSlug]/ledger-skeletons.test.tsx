@@ -14,7 +14,7 @@ import StaffingLoading from "./staffing/loading";
 afterEach(cleanup);
 
 /**
- * **No skeleton row stands under a ledger row's floor** (#1993).
+ * **No skeleton row stands under a ledger row's floor**.
  *
  * Nine skeletons stood in for lists of `LedgerRow`s, whose floor is 52px
  * (`min-h-13`), with 48px rows, so every list grew as it arrived and

@@ -11,7 +11,7 @@ import { readBoatWork } from "./store";
 const ctx = fileScopedShopContext();
 
 /**
- * **Nitrox asked for with no card that authorizes a fill** (issue #2549), read
+ * **Nitrox asked for with no card that authorizes a fill**, read
  * live through the fill gate's own predicate. The warning on a departure's band
  * and Today's row both read this count, so each way a card can fail to count is
  * pinned here against a real database: pending, an import nobody confirmed, a

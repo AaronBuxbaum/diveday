@@ -11,7 +11,7 @@ import {
 } from "./waivers";
 
 /**
- * **A seat names its waiver as the diver record does** (issue #3775). Each case
+ * **A seat names its waiver as the diver record does**. Each case
  * drives the real resolvers into `seatWaiverStanding`, the way the readiness
  * engine does, and pins the answer beside `shopWaiverStanding`'s for the same
  * diver: the roster and the diver record may not call one release two things.
@@ -177,8 +177,8 @@ describe("a retired refusal", () => {
 });
 
 /**
- * **A changed release never reads "Signed" on the roster** (dock review of
- * #3885): its own word, and the desk's next step is a fresh signature, or the
+ * **A changed release never reads "Signed" on the roster**: its own word, and the desk's next step
+ * is a fresh signature, or the
  * link already out.
  */
 describe("seatWaiverStanding: a release whose seal failed", () => {

@@ -7,8 +7,8 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **"Can't find your link?" is an anonymous capability-minting endpoint**
- * (issue #723), so its whole security design is one requirement: the response
+ * **"Can't find your link?" is an anonymous capability-minting endpoint**,
+ * so its whole security design is one requirement: the response
  * must never vary with whether the address has a booking here. These tests
  * pin that at the level a diver or an attacker can actually observe — the
  * `useActionState` result — not at the level of internal function calls,

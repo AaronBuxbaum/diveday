@@ -16,7 +16,7 @@ import { recordNotificationDelivery } from "./notifications";
 import { recordSmsKeyword } from "./sms-opt-outs";
 
 /**
- * **Whether a seat can be texted** (issue #4039). A number on file is not
+ * **Whether a seat can be texted**. A number on file is not
  * enough: the shop has to have a way to text (its own WhatsApp, or platform
  * SMS), and the number must not be on the STOP list, which holds on both. A
  * seat that cannot be texted is offered the counter instead of a text that
@@ -123,7 +123,7 @@ describe("can be texted (issue #4039)", () => {
   });
 
   // A failed SNS receipt for the seat's ready-link text takes the seat off "textable", so the
-  // roster offers the counter QR instead of "Waiver sent" (issue #4958).
+  // roster offers the counter QR instead of "Waiver sent".
   it("is not, once the carrier reports the seat's ready-link text failed", async () => {
     configureSms();
     const { db, shop, bookingId } = await phoneOnlySeat();

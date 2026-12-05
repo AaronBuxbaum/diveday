@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { seatsGivenUpInWindow } from "./seats-given-up";
 
 /**
- * **The seats the month lost** (loop 5, row 12): no-shows, and a diver's own
+ * **The seats the month lost**: no-shows, and a diver's own
  * cancel inside the departure's stated window. A turned-away diver is neither,
  * and a departure that states no window has no late cancel.
  */

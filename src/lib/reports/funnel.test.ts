@@ -62,7 +62,7 @@ describe("eventSource", () => {
   });
 
   // The concierge offer's door on every switching page became the set-up form
-  // (2026-10-22); it sits a band above the closing pair, so it reads apart.
+  //; it sits a band above the closing pair, so it reads apart.
   it("keeps the concierge's set-up door distinct on every switching page", () => {
     expect(guideSource("eve", "concierge")).toBe("switching-eve-concierge");
     expect(eventSource("switching-eve-concierge")).toBe("switching-eve-concierge");
@@ -108,7 +108,7 @@ describe("eventSource", () => {
 
 describe("switchingHref", () => {
   it("keeps the records band's two doors apart", () => {
-    // The question the second door was added to answer (2026-08-15) is which
+    // The question the second door was added to answer is which
     // one a spreadsheet shop takes: the hub, which forks, or the guide direct.
     // One tag across both would answer it with a number that cannot be split.
     expect(switchingHref("/switching", "home-records")).toBe("/switching?from=home-records");

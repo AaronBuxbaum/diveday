@@ -133,7 +133,7 @@ describe("sms webhook route — replies to the texting number", () => {
     expect(markPhoneRunningLate).toHaveBeenCalledWith(FAKE_DB, {
       phone: "+13055550134",
       now: new Date("2026-10-07T00:00:00.000Z"),
-      // The shared sender names no shop (issue 2320).
+      // The shared sender names no shop.
       shopId: null,
     });
     expect(shopForSmsSender).toHaveBeenCalledWith(FAKE_DB, "+18335550100");

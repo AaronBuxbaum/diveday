@@ -6,8 +6,8 @@ import { fakeEmail, fakeSms } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
 
 /**
- * **A shared inbox's other diver is reminded at the inbox that booked them**
- * (Aaron 2026-11-06). Their record holds no email, since the address belongs
+ * **A shared inbox's other diver is reminded at the inbox that booked them**.
+ * Their record holds no email, since the address belongs
  * to the diver already on file; the seat keeps it (`bookings.delivery_email`).
  */
 const ctx = fileScopedShopContext();

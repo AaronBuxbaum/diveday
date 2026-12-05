@@ -3,7 +3,7 @@ import { DIVER_LOCALES } from "./settings";
 import { STAFF_MESSAGES } from "./staff-messages";
 
 /**
- * **What "Private charter" actually buys a shop** (issue #1465).
+ * **What "Private charter" actually buys a shop**.
  *
  * The box writes one column, `trips.is_private`, and every public *listing*
  * honours it — `src/features/trips/trip-stages.ts`, `src/db/sites/dive-sites.ts` and

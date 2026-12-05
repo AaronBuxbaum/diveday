@@ -264,7 +264,7 @@ describe("unclosed roll call (DOM-H3)", () => {
 
     /**
      * The rule `listUnaccountedForByTrip` and `homewardCheckpointGap` keep: the
-     * latest after-dive checkpoint speaks for a seat (issue #2404). Missing after
+     * latest after-dive checkpoint speaks for a seat. Missing after
      * dive 1 and counted aboard after dive 2 is back, so Today does not keep the
      * loudest row in the app up for a diver the crew have since counted. Still
      * missing after dive 2, or nobody has counted them since, stays the row.

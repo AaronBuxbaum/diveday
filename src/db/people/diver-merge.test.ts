@@ -277,7 +277,7 @@ describe("diver record merge", () => {
 });
 
 /**
- * **A seat that is already over does not block a merge** (issue #2177). A
+ * **A seat that is already over does not block a merge**. A
  * cancelled seat, or any seat on a deleted departure, cannot be resolved any
  * further — there is no way to remove a cancelled booking — so refusing on it
  * blocked two records that both once sat on one departure forever: a walk-in
@@ -349,7 +349,7 @@ describe("diver record merge, a seat that is already over", () => {
     expect(await holder(f, survivorSeat.id)).toBe(f.survivor.id);
   });
 
-  // Fail closed (review of #2177): only the seat's own status says it is over.
+  // Fail closed: only the seat's own status says it is over.
   // A departure being deleted does not, whatever `deleteTrip` refuses today.
   it("still refuses two live seats on a deleted departure", async () => {
     const f = await mergeFixtures();
@@ -692,7 +692,7 @@ describe("what the merge derives from the person-column registry", () => {
 
   /**
    * `activity_events.subject_person_id` has always stayed put, and the case at
-   * the top of this file pins it. A desk line in the same table (issue #2701)
+   * the top of this file pins it. A desk line in the same table
    * takes the same answer, said out loud here: a trail records who a thing
    * happened to at the time, and the catch-up strip reads it by `trip_id`, so
    * nothing is lost from the survivor's page by leaving it. The actor beside

@@ -24,7 +24,7 @@ export const EXCLUDED_TABLES = [
   // Stripe's own record of money it moved to the shop's bank, mirrored so
   // Reports can name it, and exported from the shop's Stripe dashboard.
   "stripe_payouts",
-  // Failed refunds (issue #2291): Stripe's record of a refund that bounced,
+  // Failed refunds: Stripe's record of a refund that bounced,
   // mirrored so the Orders index can say who is owed. The money it moved is
   // already on orders.csv and booking_checkouts.csv (`refunded_cents`).
   "stripe_refund_failures",
@@ -43,7 +43,7 @@ export const EXCLUDED_TABLES = [
   // these rows are the per-channel mechanics behind it, so they are out as
   // plumbing, not a shop record.
   "waiver_deliveries",
-  // What a door typed into a release before signing (issue #4130): unsubmitted
+  // What a door typed into a release before signing: unsubmitted
   // draft state, never a signed record, out like the draft columns it replaces.
   "waiver_drafts",
   "notification_send_queue", // operational retry state, not shop records
@@ -143,7 +143,7 @@ export const EXCLUDED_TABLES = [
   "integration_sync_records",
   // Per-staff read state for the manifest's shift catch-up (issues #1202,
   // #1187): it has no meaning without the desk lines, which the export leaves
-  // out of `activity_events.csv` (#2701), and is not portable to another system.
+  // out of `activity_events.csv`, and is not portable to another system.
   "trip_read_marks",
   "offline_manifest_snapshot_revisions", // monotone device-snapshot ordering machinery, not a shop record
   "offline_review_refusals", // internal no-write receipt fence, not portable shop data
@@ -165,7 +165,7 @@ export const EXCLUDED_TABLES = [
 /**
  * Tables whose `seq` is a database-wide identity, used only as a
  * same-instant tiebreak: its gaps count every other shop's rows written in
- * between, so no export carries it (#3898; layer-2 security review S3). Every
+ * between, so no export carries it (layer-2 security review S3). Every
  * file still orders its rows by it server-side.
  */
 export const GLOBAL_SEQ_TABLES = [

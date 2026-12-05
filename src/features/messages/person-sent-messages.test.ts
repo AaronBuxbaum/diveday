@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { personSentMessages } from "./person-sent-messages";
 
 /**
- * **What the shop sent a diver** (issue #3660): one line per send, newest first,
+ * **What the shop sent a diver**: one line per send, newest first,
  * through the person's own bookings and the shop's scope.
  */
 const ctx = fileScopedShopContext();

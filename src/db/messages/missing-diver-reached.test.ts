@@ -35,8 +35,8 @@ afterEach(() => {
 });
 
 /**
- * **The all-clear goes to exactly the owners the alarm reached** (issue
- * #2828). An owner who never saw the alarm is not cleared of it, and one who
+ * **The all-clear goes to exactly the owners the alarm reached**. An owner who never saw the alarm
+ * is not cleared of it, and one who
  * did is never left believing a diver is still missing: not after a partial
  * send, not after the owner list changed, and not when the alarm's last send
  * crosses the all-clear. At most one all-clear per owner, whatever retries.

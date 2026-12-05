@@ -10,7 +10,7 @@ import { routeSource } from "@/test/route-source";
  */
 const SOURCE = routeSource(import.meta.dirname, "page.tsx");
 const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-/** The page's one reader (issue #2757): where the ticket's reads now live. */
+/** The page's one reader: where the ticket's reads now live. */
 const READER = readFileSync(
   join(process.cwd(), "src/features/gear/counter-rental-ticket-page.ts"),
   "utf8",
@@ -43,12 +43,12 @@ describe("the counter-rental ticket", () => {
     expect(screen).toBeGreaterThan(-1);
     expect(CODE.indexOf("<CounterRentalWaiverLine")).toBeGreaterThan(screen);
     expect(line).toContain("personId={ticket.personId}");
-    // The send is a counter send from this ticket (issue #2346).
+    // The send is a counter send from this ticket.
     expect(line).toContain("ticketId={ticket.ticketId}");
   });
 
   /**
-   * **Paper is one face** (issue #2745): the slip is a sheet behind
+   * **Paper is one face**: the slip is a sheet behind
    * `SheetDocument`, and the counter's acts sit above it on the screen alone,
    * so nothing on this page is hidden from paper by a class.
    */

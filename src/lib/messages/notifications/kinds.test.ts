@@ -72,7 +72,7 @@ function branches(): { kind: string; email: string[]; phone: string[] }[] {
  * **The guard that keeps the two subject handles honest.**
  *
  * Legal erasure can only match handles lifted into real columns — the payload
- * is sealed, so no `->>` reaches inside it (issue #1297). `to` is one handle;
+ * is sealed, so no `->>` reaches inside it. `to` is one handle;
  * `subject_email` and `subject_phone` are the others, populated from
  * `notificationSubjectEmail` and `notificationSubjectPhone`, which are two
  * `switch` statements somebody has to remember to extend.
@@ -81,7 +81,7 @@ function branches(): { kind: string; email: string[]; phone: string[] }[] {
  * non-recipient contact field a *distinct* value, and the test asserts every
  * one of those values comes back out of one of the two functions. So it fails
  * not only when a new kind carries an unsurfaced handle — the bug it was
- * written for, `interest_received`'s `inquirerEmail` (issue #1298) — but also
+ * written for, `interest_received`'s `inquirerEmail` — but also
  * when a kind already covered *grows a second one*, which a "returns something
  * truthy" assertion would have waved through.
  */
@@ -105,7 +105,6 @@ describe("every handle a notification carries is reachable by the erasure sweep"
     // Addressed to the guardian and carrying no address for the minor at all:
     // this kind is never queued (`notificationIsQueueable`), so there is no row
     // for an erasure sweep to reach and nothing to lift into a column for it
-    // (issue #1453).
     guardian_release_copy: {
       kind: "guardian_release_copy",
       waiverRecordId: "00000000-0000-4000-8000-000000000007",
@@ -189,7 +188,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
   /**
    * **The shop's own published number, not a person's** — out of scope for
    * the same reason `sender.replyTo` is. A date request's acknowledgment tells
-   * the diver how to reach the shop sooner (third UX review, item 13); the
+   * the diver how to reach the shop sooner; the
    * number is `shops.contact_phone`, resolved server-side, and erasing a diver
    * never reaches it. Listed by kind and field, so a second phone on the same
    * kind is still caught.
@@ -308,8 +307,8 @@ describe("operator_alert setup_request", () => {
 });
 
 /**
- * **A long trip title shortens a notification, it never fails one** (issue
- * #2603). `trips.title` is unbounded text, so every kind that carries a
+ * **A long trip title shortens a notification, it never fails one**. `trips.title` is unbounded
+ * text, so every kind that carries a
  * `tripTitle` shares one schema that clips it. Found by walking the union, so
  * a kind added later with its own `max(200)` is caught here.
  */
@@ -603,7 +602,7 @@ describe("fly-safe correction queue identity", () => {
 });
 
 /**
- * **No queue key carries a way to reach a person** (issue #3314).
+ * **No queue key carries a way to reach a person**.
  *
  * `idempotency_key` is the one column of a `notification_send_queue` row that
  * no finishing write clears: a sent or failed row drops its payload and every

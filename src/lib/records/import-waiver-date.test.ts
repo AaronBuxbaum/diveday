@@ -3,7 +3,7 @@ import { prepareContactImport } from "@/test/import-fixture";
 
 describe("prepareContactImport — a waiver signed after the shop's today (issue #3781)", () => {
   /**
-   * A signing date the shop's day has not reached (issue #3781): a dd/mm
+   * A signing date the shop's day has not reached: a dd/mm
    * system's `2026-12-03` for 12 March, or a date typed on purpose. Dating it
    * today instead would invent a signature; the claim is refused and the row's
    * other evidence still comes in.

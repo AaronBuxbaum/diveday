@@ -206,7 +206,7 @@ describe("agencyCheckForm", () => {
   });
 });
 
-/** A nitrox or specialty card's check (issue #2592) words "not this certification", never "not at this level". */
+/** A nitrox or specialty card's check words "not this certification", never "not at this level". */
 describe("a nitrox or specialty card's check", () => {
   it("says the diver is there and the certification is not", () => {
     const result = {

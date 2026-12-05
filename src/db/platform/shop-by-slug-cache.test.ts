@@ -5,7 +5,7 @@ import process from "node:process";
 import { describe, expect, it } from "vitest";
 
 /**
- * **What `shopBySlugCached` actually saves, measured** (issue #1737).
+ * **What `shopBySlugCached` actually saves, measured**.
  *
  * The reader exists so a diver-facing `/s/**` render resolves its shop slug
  * once instead of five times. The part worth measuring rather than assuming is
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * `src/app/s/[shopSlug]/_components/PublicShopShell.tsx` sit behind three
  * *separate* `<Suspense>` boundaries, and this repository has already measured
  * one place where React's `cache()` does **not** bridge a gap that looks just
- * like it — `inHorizonReadiness` (`src/features/boarding/blockers.ts`, issue #1121), where the
+ * like it — `inHorizonReadiness` (`src/features/boarding/blockers.ts`), where the
  * staff shell and the page under it turned out to be two scopes and a memo
  * bought nothing. Shipping a second memo on that evidence without checking
  * which kind of gap this one is would be guessing.

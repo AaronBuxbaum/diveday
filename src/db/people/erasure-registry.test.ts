@@ -79,7 +79,7 @@ const NEVER_PLAIN_DELETED = [
 ];
 
 /**
- * The registry's `erase` column (`./person-columns`, issue #2724) against the
+ * The registry's `erase` column (`./person-columns`) against the
  * code it describes. A fate is a claim, and these make each kind of claim
  * fail on the day it stops being true: a named sweep that is gone or no longer
  * writes the table, a `keep` on a table the erasure does write with no word

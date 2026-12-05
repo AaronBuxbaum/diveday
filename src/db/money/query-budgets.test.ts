@@ -197,11 +197,11 @@ describe("what the assembly readers cost", () => {
 });
 
 /**
- * The departure page's tripwire (issue #2757, measured when its reads moved
- * behind `getTripManifest`). Raising it is a decision about the page the desk
+ * The departure page's tripwire (measured when its reads moved behind `getTripManifest`). Raising
+ * it is a decision about the page the desk
  * works a departure from.
  */
 const TRIP_PAGE_QUERY_CEILING = 143;
 
-/** The diver record's tripwire (issue #2757, measured when its reads moved behind `getDiverRecord`). */
+/** The diver record's tripwire (measured when its reads moved behind `getDiverRecord`). */
 const DIVER_RECORD_QUERY_CEILING = 76; // 75 + the file's Computer dives count

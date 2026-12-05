@@ -16,8 +16,8 @@ import { issueWaiverOnJoin } from "./waiver-issue";
 import { threadWaiverKey } from "./waivers";
 
 /**
- * **A claimed seat signs in its thread** (issue #2743, ADR
- * 20261105-waiver-folds-into-the-thread). An adult party member is mailed
+ * **A claimed seat signs in its thread** (ADR 20261105-waiver-folds-into-the-thread). An adult
+ * party member is mailed
  * their seat's release on their own thread link, as any booker is. Claiming
  * the seat sends the claimant one confirmation whose Sign step carries the
  * release on the claimant's own readiness link.

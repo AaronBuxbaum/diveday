@@ -736,7 +736,7 @@ describe("waiver integrity over the door a release was signed through (issue #40
 });
 
 /**
- * **A physician's answer is outside every seal** (Aaron, 2026-11-06): it is the
+ * **A physician's answer is outside every seal**: it is the
  * shop's later act, recorded with the staffer and the date, and a recorded
  * clearance counts. Recording one never re-seals the signature, and the
  * signature's verdict never turns on it.

@@ -10,7 +10,7 @@ const MINTED = {
   recap:
     "cmVjYXA6MGI5ZDZmM2UtMWMyYS00ZDRlLThhNWItNmM3ZDhlOWYwYTFiOjA6MTc4NDY0MDYwMA.30VSGVOWzikRFWozbVWSrP8Hce0o-hTZJmVZ_DXOmAY",
   buddy: "C51vPhwqTU6KW2x9jp8KGw.mrcKxb4Uzf_4yf8N",
-  // v3 (#3777): the gate also signs its notice, its seat and when it was minted.
+  // v3: the gate also signs its notice, its seat and when it was minted.
   gate: "nitrox_missing.tro8w0.OjobgHczkfTQubZaIQbjcl-Sn-BSqiYHCFUvtFA6gJE",
   epoch: "3.2.chedpM2MpU5HmuVTgGjG6kXVU4lcQgEtqH0Kljg6lhM",
   preview: "1800000600000.ESwgziOoL_4ex9mIyStw-Ca2tEV1fMIuCozTfXuImRg",

@@ -258,7 +258,7 @@ describe("a level the diver does not hold", () => {
         },
       },
     ]);
-    // One fact on the row, the card they hold one tap in (Aaron, 2026-10-23).
+    // One fact on the row, the card they hold one tap in.
     expect(screen.getByText("Not certified for this trip.")).toBeInTheDocument();
     expect(
       screen.getByText("Advanced Open Water or higher. Their highest verified card is Open Water."),

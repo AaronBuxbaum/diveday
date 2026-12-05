@@ -43,8 +43,8 @@ describe("noShowSalvageCopy", () => {
   });
 
   /**
-   * **The second offer names the person it is for** (dive-domain-expert review,
-   * 2026-09-11). A departure cannot take a seat on a different departure, so
+   * **The second offer names the person it is for**. A departure cannot take a seat on a different
+   * departure, so
    * this branch is a rebooking for the diver who just missed — not a list of
    * boats with room, which on a shared desk tablet read as either "rebook them"
    * or "go and find a stranger" with nothing on screen to settle it.
@@ -58,7 +58,7 @@ describe("noShowSalvageCopy", () => {
   /**
    * And the link seats *them*: the shipped booking door for that departure with
    * the diver preselected by id (`?person=`), never a name search that could
-   * list a namesake (issue #3742). A link to the departure's staff page would put a
+   * list a namesake. A link to the departure's staff page would put a
    * staffer on a screen with nothing about this diver on it.
    */
   it("links to seating that diver on the day, not to the day's staff page", () => {
@@ -75,7 +75,7 @@ describe("noShowSalvageCopy", () => {
   });
 
   /**
-   * **And the same day can go to the diver** (UX review 2026-10-11, item 14):
+   * **And the same day can go to the diver**:
    * one tap emails them the offer for the person the line names, so the desk
    * does not have to reach them by hand to say what it already knows.
    */
@@ -127,7 +127,7 @@ describe("noShowSalvageCopy", () => {
       { kind: "rebook", departures: [departure] },
       { kind: "none" },
     ] as const) {
-      // A link, not a sentence telling the desk where to go (#2907): it opens
+      // A link, not a sentence telling the desk where to go: it opens
       // the row's own Move panel.
       expect(copyFor(offer, true).money).toEqual({
         line: "Nothing was charged or refunded.",

@@ -201,7 +201,7 @@ describe("the waiver group", () => {
   });
 
   /**
-   * **A release changed after signing never reads "Signed"** (issue #3953).
+   * **A release changed after signing never reads "Signed"**.
    * The departure's blocker holds the seat while the record's own word said
    * "Signed · Good until …" and offered no way on. The door takes the seal's
    * word, and the routes to a fresh signature are open beneath it.
@@ -262,8 +262,8 @@ describe("the waiver group", () => {
   });
 
   /**
-   * **One status line, then the ways to fix it** (Aaron, 2026-10-03: "This is
-   * quite confusing!"). The open group used to say "Not signed" under the
+   * **One status line, then the ways to fix it** (2026-10-03: "This is quite confusing!"). The open
+   * group used to say "Not signed" under the
    * door's own "Not signed", add "Not sent", and hide the four routes behind a
    * "Send options" button. An unsigned release keeps the diver off the boat,
    * so the group opens on its own, onto the routes and nothing else.
@@ -307,8 +307,8 @@ describe("the waiver group", () => {
   });
 
   /**
-   * **The signed form the diver sent, where the answer is recorded** (issue
-   * #2797): a link to its own staff route, never the stored address, for any
+   * **The signed form the diver sent, where the answer is recorded**: a link to its own staff
+   * route, never the stored address, for any
    * reader who sees the recording control.
    */
   it("offers the doctor's form a held diver sent, by its route", () => {
@@ -396,8 +396,8 @@ describe("the waiver group", () => {
   });
 
   /**
-   * **A referral the current signature replaced instead of answering** (issue
-   * #1282). The standing is "Signed · Good until …" and the record is, on its
+   * **A referral the current signature replaced instead of answering**. The standing is "Signed ·
+   * Good until …" and the record is, on its
    * face, a clean one — so a closed muted door is the one way a staffer never
    * learns a physician was asked and never answered. The door says it, in
    * warning ink, and opens on it the way a held review does.
@@ -432,8 +432,8 @@ describe("the waiver group", () => {
   });
 
   /**
-   * **The override stands, and the warning links back** (Aaron, 2026-10-09,
-   * issue #2195, amending H-20261007-after-physician-says-no): a clean release that replaced an unresolved
+   * **The override stands, and the warning links back** (amending
+   * H-20261007-after-physician-says-no): a clean release that replaced an unresolved
    * referral clears the diver, and the record's warning opens the referral.
    */
   it("links the unanswered referral's warning to the referral itself", () => {
@@ -474,7 +474,7 @@ describe("the waiver group", () => {
 
   /**
    * **A physician refused an earlier release, and a clean new one cleared the
-   * diver anyway** (Aaron, 2026-10-07, issue #2158). Allowed; the door says so
+   * diver anyway**. Allowed; the door says so
    * in warning ink, and the refused record is one tap away.
    */
   it("carries an earlier physician refusal on the door, with a link to it", () => {
@@ -618,7 +618,7 @@ describe("the waiver group", () => {
   });
 
   /**
-   * **The door to the physician's evaluation** (issue #1283), and the two
+   * **The door to the physician's evaluation**, and the two
    * reasons it is not drawn.
    *
    * The link is offered only when there is a file *and* this reader may open

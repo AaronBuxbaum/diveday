@@ -9,8 +9,8 @@ const lena = {
 } as const;
 
 /**
- * **A pending nitrox or specialty card, checked on the agency's page** (issue
- * #2592). It certifies only when the diver's own record lists the card in the
+ * **A pending nitrox or specialty card, checked on the agency's page**. It certifies only when the
+ * diver's own record lists the card in the
  * agency's words, under the card's number. The adversarial cases are the
  * point: a kind the page does not list, another number, a neighbour's record,
  * a professional rating that contains the card's name, and a limited row.

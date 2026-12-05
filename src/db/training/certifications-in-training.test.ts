@@ -15,7 +15,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 
 /**
- * **A diver booked on the course that gets them there** (Aaron, 2026-10-04):
+ * **A diver booked on the course that gets them there**:
  * a fun dive the morning after an Open Water course is something a shop sells
  * every week, and the card it needs does not exist until the course ends.
  *

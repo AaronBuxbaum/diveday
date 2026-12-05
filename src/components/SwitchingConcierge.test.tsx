@@ -6,7 +6,7 @@ import { SwitchingConcierge } from "./SwitchingConcierge";
 afterEach(cleanup);
 
 /**
- * One way to ask for a shop (2026-10-22): the offer's door is the set-up form,
+ * One way to ask for a shop: the offer's door is the set-up form,
  * carrying the page's concierge tag, where it was a mail link.
  */
 describe("the concierge's door", () => {

@@ -138,7 +138,7 @@ describe("threadNextKey", () => {
     waiver_lapsed: ["Next: sign a fresh waiver", "Siguiente: firma una exención nueva"],
     waiver_runs_out: ["Next: sign a fresh waiver", "Siguiente: firma una exención nueva"],
     waiver_pending: ["Next: sign your waiver", "Siguiente: firma tu exención"],
-    // Changed after signing (#3885): a new release comes from the shop, and
+    // Changed after signing: a new release comes from the shop, and
     // the sentence never says the record changed.
     waiver_seal_failed: [
       "Next: ask the shop for your waiver",

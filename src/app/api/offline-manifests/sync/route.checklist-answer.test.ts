@@ -64,8 +64,8 @@ beforeEach(() => {
 });
 
 /**
- * **The departure log's checklist answer, after an offline sync** (issue 2725,
- * review 2 B1/B2). The dock has no signal: the crew checks lines and counts
+ * **The departure log's checklist answer, after an offline sync**. The dock has no signal: the crew
+ * checks lines and counts
  * heads offline, and the tablet syncs after the boat has left. The log's
  * "checked at the departure roll call" answer must read the taps made at or
  * before the count, whatever order they reach the server in: this route
@@ -246,7 +246,7 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
     );
 
     // A checklist note is nobody's own data, so an erasure since the snapshot
-    // does not discard it (issue #3569); an unauthenticated snapshot still does.
+    // does not discard it; an unauthenticated snapshot still does.
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       // The departure's snapshot revision as of the answer, 0 before any copy

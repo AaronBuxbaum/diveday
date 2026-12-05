@@ -7,7 +7,7 @@ import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support"
 import { nowMs } from "@/lib/time/clock";
 import { RetryReturningDiverMemory } from "./RetryReturningDiverMemory";
 
-// A derived booking link (issue #2711): the path match must accept its dots.
+// A derived booking link: the path match must accept its dots.
 const readinessToken = `c2.${"r".repeat(22)}.${"t".repeat(43)}`;
 let pathname = `/ready/${readinessToken}`;
 const prepare = vi.fn();

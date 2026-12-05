@@ -386,7 +386,7 @@ describe("boatSafetyNotices", () => {
 });
 
 /**
- * **Total persons, crew included** (#2302, Aaron 2026-10-13): beside the
+ * **Total persons, crew included**: beside the
  * passenger check, never instead of it. Some certificates print only this one
  * number (Spain among them), so it must work alone too.
  */

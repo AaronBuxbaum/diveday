@@ -10,7 +10,7 @@ import { staffTranslator } from "./staff-messages";
  * carry the sentences. A code with no sentence renders as a raw key on a shop's
  * screen, and a sentence with no code is copy nobody will ever read — so both
  * directions are checked here, in both languages, which is the whole reason the
- * column can be `text` rather than an enum (issue #1655).
+ * column can be `text` rather than an enum.
  */
 describe("activity lines", () => {
   const NAMES = {

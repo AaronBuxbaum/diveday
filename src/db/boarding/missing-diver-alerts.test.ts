@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 /**
- * H-20261016-missing-diver-report-alerts (issue #2598): a filed incident report of kind "missing diver" tells
+ * H-20261016-missing-diver-report-alerts: a filed incident report of kind "missing diver" tells
  * the owners at once, once per report. Safety-critical, so the failure paths
  * lead: another kind, a draft, a rehearsal, a demo shop, a second filing, a
  * send that reached nobody, a send that threw, and a recipient who is no
@@ -268,7 +268,7 @@ describe("filing a report of a missing diver", () => {
       alerted: 1,
     });
     // Only the owner the first send missed: who it reached is on the report
-    // now (#2828), so nobody is paged twice.
+    // now, so nobody is paged twice.
     expect(retry.sent.map((notification) => notification.to)).toEqual([account.email]);
     expect(await sentAtOf(target.reportId)).toBeInstanceOf(Date);
     const done = recorder();

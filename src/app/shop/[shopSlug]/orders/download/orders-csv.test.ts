@@ -23,7 +23,7 @@ const ORDER: Omit<OrderExportLine, "line"> = {
 
 /**
  * One row per order line, the money as numbers, and each order's own figures
- * counted once (third UX review, item 34).
+ * counted once.
  */
 describe("ordersCsv", () => {
   it("writes a line per row and the order's figures on its first line only", () => {

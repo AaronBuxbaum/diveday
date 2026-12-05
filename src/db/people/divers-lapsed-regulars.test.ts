@@ -5,7 +5,7 @@ import { createDiver, listDiverSummaries } from "@/features/people/divers/store"
 import { unseededTestDb } from "@/test/db";
 
 /**
- * The roster's "Lapsed regulars" view (issue #4246): three or more dive days
+ * The roster's "Lapsed regulars" view: three or more dive days
  * with the shop, merged with imported visits, and none in twelve months.
  */
 

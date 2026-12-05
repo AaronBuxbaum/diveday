@@ -9,7 +9,7 @@ import { demoStageTaps } from "./trip-stage";
 
 /**
  * **The demo's taps sit where a crew would have made them, relative to the
- * departure** (UX review 2026-10-10, item 4). The seed used to stamp
+ * departure**. The seed used to stamp
  * "boarding" at the instant it ran, so a 6:30 PM boat read "Boarding since
  * 1:18 PM" all afternoon and the trip header said Aboard five hours early.
  */
@@ -113,7 +113,7 @@ describe("seedTripStage", () => {
 
   it("names the departure's captain on every stamp, never a deckhand", async () => {
     // A demo visitor reads "Home · Keiko Tanaka" on a boat whose captain is
-    // Sal Moretti as a deckhand confirming the boat is home (issue #2503).
+    // Sal Moretti as a deckhand confirming the boat is home.
     const { db, shop } = await seededShopContext();
     const taps = await db
       .select({ tripId: tripStageEvents.tripId, by: tripStageEvents.recordedByPersonId })
@@ -136,7 +136,7 @@ describe("seedTripStage", () => {
   });
 
   /**
-   * **The dawn boat's evening reads calm** (issue #2501). It is back, its stage
+   * **The dawn boat's evening reads calm**. It is back, its stage
    * says Home, and every diver and crew member was counted at every checkpoint
    * by the seed (`seedCompletedRollCall`), so Today raises no "No roll call
    * recorded" row for it. `listRollCallGaps` is not what changed.

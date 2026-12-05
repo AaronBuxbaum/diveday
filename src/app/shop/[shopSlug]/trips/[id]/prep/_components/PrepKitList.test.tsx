@@ -59,8 +59,8 @@ describe("snorkel vests", () => {
  * measured wrong; the probe re-measures the pixels.
  */
 /**
- * **The tab says what is short on the piece, not in a sentence about the list**
- * (UX review 2026-10-10, item 26). Grace rents weights and gave no weight:
+ * **The tab says what is short on the piece, not in a sentence about the list**.
+ * Grace rents weights and gave no weight:
  * her weights line carries "Size missing" in the warning ink, by item and by
  * diver.
  */

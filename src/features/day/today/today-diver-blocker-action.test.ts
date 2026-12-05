@@ -91,7 +91,7 @@ describe("diverBlockerAction", () => {
 
   it("says the headline blocker in a few words, and nothing about the rest", () => {
     // The record the row opens lists every blocker in full; the row names the
-    // one the tap fixes (Aaron, 2026-10-05: "reduce the amount of copy").
+    // one the tap fixes (2026-10-05: "reduce the amount of copy").
     const result = diverBlockerAction(
       {
         ...input,
@@ -160,7 +160,7 @@ describe("diverBlockerAction", () => {
   it("says a medical hold aboard as a doctor's call, to the boat roles too", () => {
     // Deliberate: the departure card said "a medical hold" by name to every
     // Today viewer before this row replaced it, and the person at the rail is
-    // who needs to know (dive-domain-expert and security-reviewer, 2026-10-05).
+    // who needs to know.
     const result = diverBlockerAction(
       { ...input, blockers: [blocker("medical_review")], aboard: true },
       "blue-reef",

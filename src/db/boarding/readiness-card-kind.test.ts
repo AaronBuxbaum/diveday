@@ -19,8 +19,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **An id from a form is not proof of which kind of card it names** (issue
- * #2722). Every card lives in one `cards` ledger, so a level action handed a
+ * **An id from a form is not proof of which kind of card it names**. Every card lives in one
+ * `cards` ledger, so a level action handed a
  * nitrox card's id, or a specialty action handed a level card's, must match no
  * row: a level review must never verify the card that authorizes an
  * enriched-air fill, and a delete keyed on the wrong kind must leave the

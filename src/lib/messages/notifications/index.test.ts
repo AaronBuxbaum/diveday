@@ -552,7 +552,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
     });
   });
 
-  // **No SES prose is kept** (security review of issue #2531). A rejection can
+  // **No SES prose is kept**. A rejection can
   // name the recipient, and an AccessDeniedException in the sandbox names a
   // pre-verified recipient's own identity, so the failure row would hold an
   // address in a column built for diagnosis. The AWS error's name and status
@@ -791,7 +791,7 @@ describe("email rendering", () => {
     });
 
     expect(email.html).toContain("&lt;Reef &quot;Special&quot;&gt;");
-    // The shop speaks as "we" now (ux review 2026-10-11, item 9), so its name
+    // The shop speaks as "we" now, so its name
     // is not in this body at all, and never raw.
     expect(email.html).not.toContain("Blue Mantis & Co.");
   });
@@ -802,7 +802,7 @@ describe("publicAppUrl", () => {
     expect(publicAppUrl({ APP_HOST: "https://diveday.example/" })).toBe("https://diveday.example");
   });
 
-  // The origin is compiled in now (issue #517 follow-up): an absent APP_HOST
+  // The origin is compiled in now: an absent APP_HOST
   // means "nobody overrode DiveDay's own", where it used to leave every
   // bearer-token link relative. Only an explicit empty value still means off.
   it("falls back to DiveDay's own origin when nothing overrides it", () => {

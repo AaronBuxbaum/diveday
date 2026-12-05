@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { shopNameNeedsReview } from "./shop-name-review";
 
 /**
- * **A shop name that could pass for someone else in a From column** (issue
- * #2450, Aaron's option 2): mail leads with "{Shop} via DiveDay", so a shop
+ * **A shop name that could pass for someone else in a From column** (Aaron's option 2): mail leads
+ * with "{Shop} via DiveDay", so a shop
  * called "PayPal Security" would send as that from DiveDay's own domain. A
  * match is flagged for a human; until one clears it the shop's mail goes out
  * under the plain "DiveDay" name. Two lists below: the obvious cases it must
@@ -72,7 +72,7 @@ describe("shopNameNeedsReview", () => {
     expect(shopNameNeedsReview(name)).toBe(false);
   });
 
-  // The second review's bypasses (security review, 2026-10-16): look-alike
+  // The second review's bypasses: look-alike
   // letters in a sans-serif From column, a brand run into the next word, and
   // brands the list lacked.
   it.each([

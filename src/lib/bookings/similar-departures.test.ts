@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { similarDepartures } from "./similar-departures";
 
 /**
- * The restraint is the feature (issue #1166, D06). A full boat already links
+ * The restraint is the feature. A full boat already links
  * to the whole schedule, so a list of *vaguely* similar departures is that
  * page with extra steps — and D06's boundary says relevant or nothing.
  */

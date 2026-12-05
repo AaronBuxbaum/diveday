@@ -13,8 +13,7 @@ import { fakeEmail } from "@/test/fakes";
 import { cancelBooking, createBooking } from "./bookings";
 
 /**
- * **A queued conditions-hold retry is the seat's, never the address's**
- * (issue #3314).
+ * **A queued conditions-hold retry is the seat's, never the address's**.
  *
  * The notice used to be keyed `trip-conditions-hold/<trip>/<published>/<to>`
  * and carried no seat, so its queue row had no person, trip or booking handle:

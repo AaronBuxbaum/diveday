@@ -246,7 +246,7 @@ describe("buildDiverChecklist", () => {
     expect(items[0]?.state).toBe("waiting");
   });
 
-  // H-20260724-minimum-age-gate-fail (2026-07-25): the age blocker names the real reason, unlike the
+  // H-20260724-minimum-age-gate-fail: the age blocker names the real reason, unlike the
   // still-generic identity blocker it used to be word-for-word identical to.
   it("names the real reason for an under-age diver whose identity isn't in question", () => {
     const items = buildDiverChecklist(requirement(), {

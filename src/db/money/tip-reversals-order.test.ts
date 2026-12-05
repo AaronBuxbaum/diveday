@@ -12,7 +12,7 @@ import { recordStripeChargeRefund } from "./refunds";
 
 /**
  * Refund, failure and lost-dispute events reach a tip in any order and leave
- * the same money counted (issues #3835, #3736).
+ * the same money counted.
  */
 const ACCOUNT = "acct_tips";
 

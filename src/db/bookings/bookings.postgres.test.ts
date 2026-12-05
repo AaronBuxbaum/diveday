@@ -233,9 +233,9 @@ const personRowLock = (personId: string) =>
   sql`select id from people where id = ${personId} for update`;
 
 /**
- * The party booking's `people` lock order (issue #654).
+ * The party booking's `people` lock order.
  *
- * `recordSelfDeclaredCards` opens with `SELECT ... FOR UPDATE` on the diver, and
+ * `recordSelfDeclaredCards` opens with `SELECT... FOR UPDATE` on the diver, and
  * a lock taken inside a transaction is held to commit — so a six-member party
  * holds six of them. While the declaration was written from inside the per-seat
  * path, they were taken in the order the form posted its fieldsets, and two
@@ -358,15 +358,15 @@ describePostgres("createBookingParty under real concurrency", () => {
 /**
  * **How long an atomic party holds the trip row, and how that scales.**
  *
- * The public form's party cap was six, with no ADR and no comment saying why
- * (issue #725). Six is below several ordinary group sizes — a dive club books
+ * The public form's party cap was six, with no ADR and no comment saying why.
+ * Six is below several ordinary group sizes — a dive club books
  * eight or ten, a family is seven — and a group that has to book twice becomes
  * two unrelated parties: two lead bookers, two `party_lead_booking_id` chains,
  * two seat-claim sets, two checkouts, two refunds, and nothing in the data
  * saying those people are together.
  *
  * The reason to be careful about raising it is not the row count, it is the
- * **lock**. `createBookingRecord` opens with `SELECT ... FOR UPDATE` on the
+ * **lock**. `createBookingRecord` opens with `SELECT... FOR UPDATE` on the
  * trip row, and `createBookingParty` loops every request inside one
  * transaction, so the first seat takes that lock and the last seat releases
  * it: hold time is the whole party's work, and every other booking on that

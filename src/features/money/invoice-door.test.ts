@@ -12,7 +12,7 @@ import { canRaiseInvoiceFor } from "./invoice-door";
  * **Collect** row carries an act, because with no order raised that act's only
  * destination *is* that link. Before this predicate the story gated on three
  * facts and the ledger gated on none, so the ledger offered a fix whose target
- * the story had already removed (issue #1926, the loose end of #1920).
+ * the story had already removed (the loose end of #1920).
  */
 const diver = (person: Partial<DiverProfile["person"]> = {}) =>
   ({ person: { id: "person-1", fullName: "Grace Mensah", ...person } }) as DiverProfile;

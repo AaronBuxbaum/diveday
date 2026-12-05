@@ -63,7 +63,7 @@ describe("an activity line's names read back from jsonb", () => {
 });
 
 /**
- * **Desk lines are activity codes with a flag** (issue #2701): the catch-up
+ * **Desk lines are activity codes with a flag**: the catch-up
  * strip reads a line by its code, and the #1202 boundary holds by audience.
  */
 describe("a desk line read back from the table", () => {

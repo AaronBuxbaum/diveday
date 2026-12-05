@@ -8,7 +8,7 @@ import { createTrip } from "./trips-create";
 const ctx = fileScopedShopContext();
 
 /**
- * **A departure may only sail on a hull its own shop owns** (issue #679).
+ * **A departure may only sail on a hull its own shop owns**.
  *
  * `createTrip` refused a `diveSiteId` and a `courseId` belonging to another
  * shop, and wrote `boatId` straight through unread. `trips.boat_id`'s foreign

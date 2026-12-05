@@ -118,7 +118,7 @@ describe("seeded history manifests", () => {
   });
 
   /**
-   * **The demo's "Our year" names its sites** (#2552). The shopfront prints a
+   * **The demo's "Our year" names its sites**. The shopfront prints a
    * site count only from two sites up (`MIN_SITES_TO_PUBLISH`); the rule is
    * right and the data must carry it, so every sailed back-fill departure
    * holds `trip_dives` rows on the shop's own sites, and the year reads more
@@ -140,7 +140,7 @@ describe("seeded history manifests", () => {
   });
 
   /**
-   * **The completed dawn boat boards nobody the gate would refuse** (#2415).
+   * **The completed dawn boat boards nobody the gate would refuse**.
    * Its roll call is written by direct insert, past `recordRollCall`, and it
    * used to board every seat, including divers with no card or a card nobody
    * verified: "boarded" in a state the product forbids, on the boat the demo

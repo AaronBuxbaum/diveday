@@ -15,7 +15,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { paymentEntries } from "./payments";
 
 /**
- * **A departure's net is the month figure's own money** (fifth loop, item 26).
+ * **A departure's net is the month figure's own money**.
  * Kept beside `reporting.test.ts` rather than in it, which is at its length.
  */
 

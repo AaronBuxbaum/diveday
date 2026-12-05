@@ -12,7 +12,7 @@ import {
 } from "./incident-export";
 
 /**
- * **A retired refusal governing a seat prints as the refusal** (issue #3774).
+ * **A retired refusal governing a seat prints as the refusal**.
  * `retireMedicalRefusal` supersedes the refused record so the seat can take a
  * fresh link; until the diver signs one, the refusal still governs
  * (`effectiveWaiverForBooking`), and readiness, the roster and the diver
@@ -165,8 +165,8 @@ describe("a superseded hold on the departure log (issue #3774)", () => {
 
 /**
  * The flag is unsealed, so a body that carries it on a row it does not
- * describe must not change what versions 1 to 3 hash (security-reviewer,
- * issue #3774): only a seat printing a hold is rewritten to the absence.
+ * describe must not change what versions 1 to 3 hash: only a seat printing a hold is rewritten to
+ * the absence.
  */
 describe("an injected superseded-hold flag", () => {
   it.each([1, 2, 3, 4] as const)("never rewrites a signed seat under version %i", (version) => {

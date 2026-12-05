@@ -51,7 +51,7 @@ describe("the card number", () => {
    * Four of eighteen certification lines split their number at a hyphen on a
    * phone — "PADI-12-" on one line and "3456" on the next — on the document an
    * investigator reads a number aloud from (K-355, DEPARTURE-4-05). The number
-   * is set whole, the rule the emergency phone already takes (issue #1035),
+   * is set whole, the rule the emergency phone already takes,
    * and never rewritten with non-breaking hyphens: a copied number has to
    * match the card.
    */

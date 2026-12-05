@@ -14,7 +14,7 @@ import { departureCounts } from "./departure-counts";
 const ctx = fileScopedShopContext();
 
 /**
- * **One departure's head count** (issue #2785). A safety read, so the cases are
+ * **One departure's head count**. A safety read, so the cases are
  * the ones that could send a diver home in the count while they are still in
  * the water (a missing diver, one nobody has named yet, a retracted word), and
  * the ones that could invent a diver (a no-show, a cancelled seat, a diver who

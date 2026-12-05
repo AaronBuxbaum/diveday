@@ -120,7 +120,7 @@ describe("the diver record's notice", () => {
 });
 
 /**
- * **A refused merge names the departure it is about** (issue #2333). The
+ * **A refused merge names the departure it is about**. The
  * departure is read by the page from the shop's own trips, never from words in
  * the URL, and a refusal with none to name keeps the general sentence.
  */

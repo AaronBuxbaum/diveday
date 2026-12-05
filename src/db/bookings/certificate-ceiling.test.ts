@@ -379,8 +379,8 @@ describe("each path that writes a departure from another ends unable to sell abo
 });
 
 /**
- * **Every count a diver reads measures seats on sale, not seats stated**
- * (#2321). An over-limit departure that the booking transaction refuses at
+ * **Every count a diver reads measures seats on sale, not seats stated**.
+ * An over-limit departure that the booking transaction refuses at
  * the certificate must not be shown — on the schedule, the trip page, the
  * site and course pages, the availability document, the recap's next-dive
  * card or the staff picker — as having a seat past it.
@@ -574,7 +574,7 @@ describe("every reader counts seats against the certificate", () => {
 });
 
 /**
- * The paths H-20261009-certificate-caps-seats's first pass did not pin (#2323): handing a released seat
+ * The paths H-20261009-certificate-caps-seats's first pass did not pin: handing a released seat
  * back, a party that crosses the line partway, and a boat whose non-divers
  * fill the certificate while the divers-only limit still looks open.
  */

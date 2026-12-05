@@ -8,8 +8,8 @@ import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/pos
 import { createTrip, createTripOrRefusal, editTripSection } from "./trips";
 
 /**
- * **The builder's add and the details save read the yard window under a lock**
- * (issue #4009), as the roll, a series, a move and a copy already do. Each
+ * **The builder's add and the details save read the yard window under a lock**,
+ * as the roll, a series, a move and a copy already do. Each
  * decides from the boat's window and then writes, so a window saved in that
  * gap would leave a departure in a yard week. With the share lock, a save
  * still open when the write starts holds it at the read; it then sees the

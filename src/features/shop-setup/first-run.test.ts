@@ -86,7 +86,7 @@ describe("loadFirstRunFacts", () => {
   });
 });
 
-/** desk-ops-01 (#5068): the group goes when every step is done, not when a trip exists. */
+/** desk-ops-01: the group goes when every step is done, not when a trip exists. */
 describe("firstRunFrom", () => {
   const ALL_SET = {
     id: "shop",
@@ -136,7 +136,7 @@ describe("firstRunFrom", () => {
   });
 });
 
-/** The release step outlives first run on Today (fourth UX review, item 21). */
+/** The release step outlives first run on Today. */
 describe("liveReleaseIsSample", () => {
   it("is true while divers sign the sample, and false once the shop's own words are live", async () => {
     const { db, shop } = ctx;

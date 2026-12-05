@@ -156,7 +156,7 @@ describe("priorVisitStanding", () => {
  * crew logged dives on — and since issue #1694 all three readers carry it
  * through one predicate, `diveDay()`. A `no_show` has none in any of the
  * three: the escape it once had let an earlier desk sighting beat a later
- * staffer's release (`dive-domain-expert`, 2026-09-11), and the entry has to
+ * staffer's release, and the entry has to
  * say so or the next session reads the older shape as the settled one. The
  * fly-safe reader's roll-call escape is the one way the readers still differ,
  * and the entry has to say that too, or a session "fixes" it by accident.

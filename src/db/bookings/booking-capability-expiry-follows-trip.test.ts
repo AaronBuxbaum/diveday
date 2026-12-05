@@ -12,8 +12,8 @@ import { issueBookingCapability } from "./booking-capabilities";
 import { createBooking, moveBooking } from "./bookings";
 
 /**
- * **Every live link of a moved departure follows its new end** (issue #2711,
- * code security review finding 4). A link lives until its trip's end plus the
+ * **Every live link of a moved departure follows its new end**. A link lives until its trip's end
+ * plus the
  * grace, so when the boat moves, the confirm, claim, browser and mailed links
  * all move with it — not only the one the reschedule notice re-sends. Moved
  * earlier, a link left behind would outlive its trip; moved later, the

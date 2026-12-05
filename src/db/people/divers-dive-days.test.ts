@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 /**
  * **Which of a diver's seats are dive days**, asked of each seat by the
  * profile read with the one rule (`numberedDiveDay()`), so the record's
- * standing line counts what the milestone and the recap count (issue 2809).
+ * standing line counts what the milestone and the recap count.
  */
 const ctx = fileScopedShopContext();
 

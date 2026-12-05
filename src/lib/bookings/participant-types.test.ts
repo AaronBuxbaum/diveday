@@ -211,7 +211,7 @@ describe("joinPassengerSplit", () => {
 
 describe("seatRentalAnswer", () => {
   it("leaves a piece the seat cannot rent unsaid, so a snorkel trip keeps the dive kit", () => {
-    // Regression (dive-domain review, PR #2224): a snorkeler's fit form hides
+    // Regression: a snorkeler's fit form hides
     // the BCD, and its silence must not be stored as "does not rent a BCD".
     expect(seatRentalAnswer("snorkeler", "bcd", undefined)).toBeUndefined();
     expect(seatRentalAnswer("snorkeler", "fins", undefined)).toBe(false);
@@ -223,7 +223,7 @@ describe("seatRentalAnswer", () => {
 
 describe("seatRentalItems", () => {
   it("offers a snorkeler surface kit only, never nitrox or a BCD, and a rider nothing", () => {
-    // Regression (dive-domain review, PR #2224): trip prep showed a snorkeler
+    // Regression: trip prep showed a snorkeler
     // the whole dive catalog, nitrox and tanks included.
     const catalog = ["bcd", "regulator", "wetsuit", "fins", "nitrox", "gopro"];
     expect(seatRentalItems("diver", catalog)).toEqual(catalog);

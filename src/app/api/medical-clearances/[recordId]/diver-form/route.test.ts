@@ -65,8 +65,8 @@ afterEach(() => {
 });
 
 /**
- * **Who may open the doctor's form a diver sent** (issue #2797, ADR
- * 20261024-diver-sent-doctors-form), against a real database: every live
+ * **Who may open the doctor's form a diver sent** (ADR 20261024-diver-sent-doctors-form), against a
+ * real database: every live
  * staff role, because every live staff role may record the answer; never
  * another shop, a diver, an erased record or a stale token's roles; and every
  * open on the diver's trail.

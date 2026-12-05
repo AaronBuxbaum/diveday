@@ -283,8 +283,8 @@ describe("who came together (item 50)", () => {
 });
 
 /**
- * **"Team up each party" asks before teaming a party nobody has said is adult**
- * (issue 2808): one tick box per such party, carrying its exact seats, and the
+ * **"Team up each party" asks before teaming a party nobody has said is adult**:
+ * one tick box per such party, carrying its exact seats, and the
  * button stands even when that party is the only one to team.
  */
 describe("the one-tap party teams", () => {

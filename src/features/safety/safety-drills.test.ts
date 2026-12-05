@@ -30,7 +30,7 @@ const daysAgo = (days: number, zone: string) =>
   calendarDateInTimezone(new Date(nowMs() - days * DAY_MS), zone);
 
 /**
- * **The drill log's writer and readers** (loop 5, row 2). A record an
+ * **The drill log's writer and readers**. A record an
  * insurer reads, so the refusals come first: a drill on somebody else's
  * books, in the future, of a kind that does not exist, or naming a person who
  * is not this shop's staff is never written.

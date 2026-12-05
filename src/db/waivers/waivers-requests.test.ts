@@ -182,7 +182,7 @@ describe("waiver records (in-memory PGlite)", () => {
   });
 
   /**
-   * **The thread signs by record, not by token** (issue #2743): minting over a
+   * **The thread signs by record, not by token**: minting over a
    * live record would kill the link a staffer just sent and the draft typed
    * into it, so the thread keeps the live record.
    */
@@ -223,8 +223,8 @@ describe("waiver records (in-memory PGlite)", () => {
   });
 
   /**
-   * **A release opened for the thread outlives a week** (reviews of #2743, D1
-   * and A1): it is signed on the readiness link, which the mail never gave a
+   * **A release opened for the thread outlives a week**: it is signed on the readiness link, which
+   * the mail never gave a
    * deadline. On day 8 it still reads awaiting a signature, and the thread
    * keeps the same release.
    */
@@ -296,7 +296,7 @@ describe("waiver records (in-memory PGlite)", () => {
 });
 
 /**
- * **A release changed after signing stands for nothing** (issue #3885): the
+ * **A release changed after signing stands for nothing**: the
  * door that refuses "already completed" must not count a record whose seal
  * failed, on either scope, or the diver could never be asked to sign again.
  */

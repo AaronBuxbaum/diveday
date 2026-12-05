@@ -66,15 +66,15 @@ afterEach(() => {
 });
 
 /**
- * **The doctor's page, against a real database** (fifth-loop ideas, item 17;
- * H-20261014-physician-form-for-referral, ADR 20261016-doctor-referral-page). The diver's readiness link is
- * its whole authority (issue #2743), so every case is the seat's record deciding
+ * **The doctor's page, against a real database** (H-20261014-physician-form-for-referral, ADR
+ * 20261016-doctor-referral-page). The diver's readiness link is
+ * its whole authority, so every case is the seat's record deciding
  * what renders.
  */
 /**
- * **The doctor's page, against a real database** (fifth-loop ideas, item 17;
- * H-20261014-physician-form-for-referral and ADR 20261016-doctor-referral-page, amended by the layer r5-3
- * reviews), on the diver's own thread link (issue #2743). The readiness link is
+ * **The doctor's page, against a real database** (H-20261014-physician-form-for-referral and ADR
+ * 20261016-doctor-referral-page, amended by the layer r5-3 reviews), on the diver's own thread
+ * link. The readiness link is
  * its whole authority for the page; the answers need the diver's date of birth
  * as well.
  */
@@ -94,7 +94,7 @@ describe("the doctor's page", () => {
       medicalAnswers,
       now,
     });
-    // The seat's own readiness link: the only door to its doctor's page (issue #2743).
+    // The seat's own readiness link: the only door to its doctor's page.
     const readiness = await issueBookingCapability(db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -131,7 +131,7 @@ describe("the doctor's page", () => {
     expect(html).not.toContain("Mar 9");
     expect(html).not.toContain("Question 3");
     expect(html).not.toContain("moderate exercise");
-    // The upload leads; the shop's email is the fallback (issue #2797).
+    // The upload leads; the shop's email is the fallback.
     expect(html).toContain(
       "Send a photo or PDF of the signed form here, with the physician’s signature and date in it.",
     );

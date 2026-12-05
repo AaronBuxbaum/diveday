@@ -316,7 +316,7 @@ describe("getMovePreflight", () => {
   });
 
   /**
-   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry, issue #1780). The boat line
+   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry). The boat line
    * crosses the same seam the crew lines do, and leads them.
    */
   it("carries the boat clash for the hours it is being moved into, ahead of the crew", async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { errorCauseTokens, errorClassToken, errorCodeToken, thrownErrorToken } from "./error-token";
 
 /**
- * **A thrown error, reduced to words a log or a column may hold** (issue #2334).
+ * **A thrown error, reduced to words a log or a column may hold**.
  * A message can quote whatever the failing call was handed: an address, a
  * name, a bound parameter. A class name and a driver's own code cannot, so
  * those are all that come out, and only when they look like one.

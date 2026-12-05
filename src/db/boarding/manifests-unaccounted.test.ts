@@ -16,7 +16,7 @@ import { listUnaccountedForByTrip } from "./manifests";
 const ctx = fileScopedShopContext();
 
 /**
- * **Who the crew have not counted back aboard** (issue #2404): the seats that
+ * **Who the crew have not counted back aboard**: the seats that
  * keep a departure from reading as finished. A safety read, so the cases are
  * the ones that could hide a diver (a later count, a retraction, a correction,
  * the dock) and the ones that could invent one (a cleared mis-tap, a

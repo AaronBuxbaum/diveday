@@ -9,11 +9,11 @@ import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./today-reader";
 
-/** Today's `crew_away` row (fourth review, item 12; issue #2678), apart from `today.test.ts`. */
+/** Today's `crew_away` row, apart from `today.test.ts`. */
 const ctx = fileScopedShopContext();
 
 /**
- * **Rostered and away, on Today** (fourth review, item 12). The staffing week
+ * **Rostered and away, on Today**. The staffing week
  * said Marcus was away the weekend he taught both Sunday sessions; the owner's
  * Today had no row. One `crew_away` row per departure ahead, naming the person
  * and the days, pointing at the crew editor, and kept open on that person's
@@ -67,12 +67,12 @@ describe("crew rostered while away", () => {
     expect(rows[0]?.detail).toContain(`${instructor.fullName} is away`);
     expect(rows[0]?.href).toBe(`/shop/${shop.slug}/trips/${trip.id}?view=edit#crew`);
     expect(rows[0]?.staffPersonId).toBe(instructor.id);
-    // The week line counts the people these rows name (issue #2671).
+    // The week line counts the people these rows name.
     expect(rows[0]?.crewAway?.people).toEqual([
       { personId: instructor.id, fullName: instructor.fullName },
     ]);
 
-    // "Working it anyway" (issue #2678) takes the row off Today.
+    // "Working it anyway" takes the row off Today.
     // Said by someone else, never the person about themself (security review).
     const owner = staff.find((entry) => entry.roles.includes("owner"))?.person;
     if (!owner) throw new Error("seeded owner missing");

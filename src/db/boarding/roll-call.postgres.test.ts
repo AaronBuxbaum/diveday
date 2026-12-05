@@ -210,8 +210,7 @@ async function crewMemberWithASeat(db: AppDb) {
 }
 
 /**
- * **The same race, on the other half of the head count** (dive-domain-expert
- * review, issue #1686).
+ * **The same race, on the other half of the head count**.
  *
  * `noShowGate` reads `onTheWaterByRollCall`, which answers from the diver trail
  * *and* the crew trail. The act that undoes a release read only the diver
@@ -506,8 +505,7 @@ describePostgres("a resent offline sync overlapping the request it gave up on", 
 });
 
 /**
- * **A crew tap behind a stuck trip lock gives up in five seconds** (issue
- * #2983).
+ * **A crew tap behind a stuck trip lock gives up in five seconds**.
  *
  * The crew half of the head count takes the trip row `FOR NO KEY UPDATE`
  * before anything else it locks. The diver half reaches the same row through

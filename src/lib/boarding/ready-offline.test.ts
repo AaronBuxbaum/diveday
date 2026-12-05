@@ -25,7 +25,7 @@ describe("readyCopyKeepUntil", () => {
 });
 
 /**
- * **"Remove saved copy", and every staff sign-out** (issue #2693): the copy's
+ * **"Remove saved copy", and every staff sign-out**: the copy's
  * cache goes, and so does the diver's `/ready/` registration (first, so no
  * save lands after the delete), so nothing on this browser keeps the page
  * again until the link is next opened. The staff
@@ -149,8 +149,7 @@ describe("forgetReadyPageCopy", () => {
 });
 
 /**
- * **The cancelled landing tells the worker** (issue #2979, security review
- * 2026-10-24, finding 1): a self-cancel's redirect is not a navigation the
+ * **The cancelled landing tells the worker**: a self-cancel's redirect is not a navigation the
  * worker sees, so the card asks it to forget this page's copy.
  */
 describe("forgetThisReadyPage", () => {

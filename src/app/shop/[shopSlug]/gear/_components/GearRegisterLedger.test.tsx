@@ -191,7 +191,7 @@ describe("the overdue rows", () => {
   });
 
   /**
-   * The distinction the dive-domain review insisted on (2026-08-20): a unit
+   * The distinction the dive-domain review insisted on: a unit
    * that left the counter comes home with a *return*; one that never left is
    * *released*, because a fabricated return is a false record.
    */

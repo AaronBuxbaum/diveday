@@ -485,7 +485,7 @@ describe("refreshCheckoutFromStripe", () => {
   it("records the Customer id the direct read carries, then settles the tip", async () => {
     // The recap page's webhook-less fallback is the only path that runs when a
     // delivery never arrives, so it has to learn the Customer id too — the
-    // erasure ledger has no other source for it (issue #1621).
+    // erasure ledger has no other source for it.
     const { db, shop, bookingId } = await tipContext();
     const started = await startTipCheckout(db, tipInput(bookingId), fakeCheckout());
     if (!started.ok) throw new Error("expected ok");

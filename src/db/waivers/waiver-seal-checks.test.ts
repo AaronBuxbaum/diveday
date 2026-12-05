@@ -14,7 +14,7 @@ import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**
- * **The seal's cached verdict** (issue #2562): written beside every seal,
+ * **The seal's cached verdict**: written beside every seal,
  * re-written by the nightly re-check, and read by the signature log's
  * "Unsealed or changed" view. Signed legal evidence, so each way the cache could
  * lie is a case: an edit after the seal, a forged "valid", a verdict gone
@@ -146,7 +146,7 @@ describe("recheckWaiverSeals", () => {
   it("re-checks a verdict dated in the future, which would otherwise never come due", async () => {
     const { db, shop, recordId } = await signedRelease();
     await tamper(db, recordId);
-    // A forged "valid" stamped far ahead (security review of #2562).
+    // A forged "valid" stamped far ahead.
     await db
       .update(waiverRecords)
       .set({ integrityValid: true, integrityCheckedAt: new Date("9999-01-01T00:00:00.000Z") })
@@ -213,7 +213,7 @@ describe("recheckWaiverSeals", () => {
   });
 
   /**
-   * **Pre-marked as failing** (attacker review, finding 2): "already broken"
+   * **Pre-marked as failing** (attacker review): "already broken"
    * comes from a column the tamperer can write, so the alarm reads every
    * broken release, not only a newly broken one.
    */
@@ -230,7 +230,7 @@ describe("recheckWaiverSeals", () => {
   });
 
   /**
-   * **A seal removed rather than broken** (attacker review, finding 1): the
+   * **A seal removed rather than broken** (attacker review): the
    * cheapest tamper nulls the hash. A row that carries a verdict was sealed,
    * so losing its seal is a broken seal.
    */

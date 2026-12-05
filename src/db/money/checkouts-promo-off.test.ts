@@ -10,7 +10,7 @@ import { createShopPromoCode } from "./shop-promos";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
- * **What a percent code took off, recorded per checkout** (#4863). The
+ * **What a percent code took off, recorded per checkout**. The
  * promotions report reads this one figure, so it must match what Stripe was
  * told: the seats alone when a fixed coupon spares the park fee, the gross when
  * the coupon fails and the percent code goes out as it is.

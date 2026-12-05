@@ -90,7 +90,7 @@ describe("createStaffCredential", () => {
 
   it("offers the save form every kind the column holds, so no kind renders and then refuses", () => {
     // The form's list was once written out by hand, and a kind added to the
-    // enum alone rendered in the picker and could not be saved (issue #1850).
+    // enum alone rendered in the picker and could not be saved.
     expect([...STAFF_CREDENTIAL_KINDS]).toEqual([...staffCredentialKind.enumValues]);
     expect(STAFF_CREDENTIAL_KINDS).toContain("assistant_instructor_rating");
   });

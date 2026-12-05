@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **The gate on the most sensitive file the product holds** (issue #1283).
+ * **The gate on the most sensitive file the product holds**.
  *
  * #1252 shipped the write before the read on purpose: a read path needs a
  * permission gate and an IAM grant that did not exist. This is that gate, so
@@ -186,7 +186,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
   });
 
   /**
-   * **The read is attributed** (issue #1283). Every other act of comparable
+   * **The read is attributed**. Every other act of comparable
    * weight in this app leaves a row — the incident export stamps its generator
    * into the document, seating a diver appends to this same trail. Without one
    * here, an owner or manager could read any cleared diver's physician letter,
@@ -233,7 +233,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
 
   it("does not hand the file over when the trail could not name who opened it", async () => {
     // `recordDiverActivity` answers false, writing nothing, for a removed actor
-    // or diver: the bytes do not go out unaudited (security review of #2797, 1).
+    // or diver: the bytes do not go out unaudited.
     everythingInPlace();
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
     const response = await GET(request(), params());

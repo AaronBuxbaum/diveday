@@ -140,7 +140,7 @@ describe("crewWeekFor", () => {
   });
 
   /**
-   * **Said once** (fourth review, item 14): an instructor's Today lists their
+   * **Said once**: an instructor's Today lists their
    * sessions above, so "Your week" leaves those out before it counts three,
    * and still names the boat they crew.
    */

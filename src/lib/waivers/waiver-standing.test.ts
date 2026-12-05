@@ -12,7 +12,7 @@ import {
 } from "./waivers";
 
 /**
- * **A waiver's standing is derived once** (issue #2705), attacked from the
+ * **A waiver's standing is derived once**, attacked from the
  * outside: every record shape the stored columns can take, and every pair of
  * them as a diver's signed evidence, is read through the one derivation and
  * then checked against the gates that decide who boards. A word that ever

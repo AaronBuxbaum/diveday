@@ -208,7 +208,7 @@ describe("what one request says", () => {
     const email = screen.getByRole("link", { name: "tomas.ferreira@example.com" });
     expect(email.getAttribute("href")).toBe("mailto:tomas.ferreira@example.com");
     // Left exactly as the diver typed it: this column is their own text, not a
-    // normalised `people.phone` (#1712). A tap calls it (third UX review, item 13).
+    // normalised `people.phone`. A tap calls it.
     const number = screen.getByRole("link", { name: /\+1-305-555-0433/ });
     expect(number.getAttribute("href")).toBe("tel:+13055550433");
   });

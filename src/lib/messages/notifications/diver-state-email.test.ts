@@ -298,10 +298,10 @@ describe("diverStateEmail: home (the recap)", () => {
     );
   });
 
-  // The earlier-day route (issue #1439) reaches two more keys, one per anchor,
+  // The earlier-day route reaches two more keys, one per anchor,
   // and nothing else in this file renders them — a lead-in swap applied to the
   // plain pair and missed on these two would ship a recap whose voice depended
-  // on whether the diver had dived the day before (issue #1433). What the
+  // on whether the diver had dived the day before. What the
   // clause states is the fact the lookback actually establishes: a dive day on
   // this shop's own record inside two local days. It said "this was not your
   // first day diving", which is true of every certified diver alive and reads

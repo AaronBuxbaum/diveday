@@ -17,7 +17,7 @@ import { routeSource } from "@/test/route-source";
  */
 
 const SOURCE = component("page.tsx");
-/** The after-dive reads the page asks first (code review 2026-10-13, item 29). */
+/** The after-dive reads the page asks first. */
 const AFTER_DIVE_READS = component("after-dive-reads.ts");
 /** The afterglow, asked before the thread's loader once the boat is home. */
 const AFTER_THE_DIVE = component("AfterTheDive.tsx");
@@ -61,8 +61,8 @@ function threadCountOf(marker: string): number {
 }
 
 /**
- * **The confirmation in the first paint** (UX audit #5, then UX review
- * 2026-10-10, item 7). After a booking POST the diver used to land on a
+ * **The confirmation in the first paint** (UX audit #5). After a booking POST the diver used to
+ * land on a
  * whole-page skeleton while the page's reads ran, at the one moment they were
  * waiting to be told it worked. The masthead and the moment once moved above
  * the thread's boundary, but still waited on the full loader, which reads the
@@ -86,7 +86,7 @@ describe("the confirmation paints before the thread", () => {
 });
 
 /**
- * **No terminal card nests inside the booked shell** (#2429). Under the booked
+ * **No terminal card nests inside the booked shell**. Under the booked
  * header the stream may only render what sits under it; a terminal card (it
  * paints its own `<main>`) would stack a second main beneath "You've got a
  * seat". Every such return must go through `alone(...)`, or the cancelled
@@ -173,7 +173,7 @@ describe("after the dive", () => {
   });
 
   it("asks the crew's own roll call before it says anybody dived", () => {
-    // The switch was the clock alone until a review caught it (2026-08-28): a
+    // The switch was the clock alone until a review caught it: a
     // diver who never boarded — overslept, or held at the desk on a medical
     // hold — opened the durable link already in their inbox an hour after the
     // boat was back and got "Welcome back", a printable dive record for the
@@ -188,7 +188,7 @@ describe("after the dive", () => {
     const rollCall = AFTER_DIVE_READS.indexOf("readDockEvidence(db, [candidate])");
     expect(rollCall).toBeGreaterThan(-1);
     // And the crew's silence about this diver, on a departure they did count
-    // (issue #3822), is read from the same evidence and handed to the same question.
+    //, is read from the same evidence and handed to the same question.
     expect(AFTER_DIVE_READS).toContain("dockWordForSeat(await dock, bookingId)");
     expect(AFTER_DIVE_READS).toContain("uncountedAtRollCall: word?.uncounted ?? false");
     expect(rollCall).toBeLessThan(AFTER_DIVE_READS.indexOf("isAfterTheDive({\n      endsAt,"));
@@ -306,7 +306,7 @@ describe("the sign step's actions", () => {
 });
 
 /**
- * **A held seat is greeted as booked** (issue #2125). The matched person's
+ * **A held seat is greeted as booked**. The matched person's
  * name would tell the booker whose record their email reached. Readiness may
  * retry only the explicit shop-scoped opt-in receipt; it never creates global
  * remembered identity from the greeting.
@@ -327,8 +327,8 @@ describe("a held seat's greeting", () => {
 });
 
 /**
- * **After the dive, a held seat is not called a no-show** (security review
- * of issue #2125). The recap reads nothing for a held seat, and the null it
+ * **After the dive, a held seat is not called a no-show**. The recap reads nothing for a held seat,
+ * and the null it
  * returns used to fall through to "marked as a no-show": a false fact about
  * somebody who may have dived. The held seat gets its own neutral card,
  * decided before the recap is read.

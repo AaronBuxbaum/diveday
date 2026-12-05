@@ -9,7 +9,7 @@ import { raceShop, withinOrParked } from "@/test/postgres-shop";
 import { recordNotificationDelivery } from "./notifications";
 
 /**
- * Two writers racing on one booking's message (issue #2728). A once-only kind
+ * Two writers racing on one booking's message. A once-only kind
  * is held to one row by the partial unique index, so the second writer waits
  * on the first and lands on the same row; a resendable kind takes two rows and
  * neither waits.

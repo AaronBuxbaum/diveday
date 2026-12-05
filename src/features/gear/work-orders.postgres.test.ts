@@ -6,7 +6,7 @@ import { insertInFlight, raceShop, shopCounterLock, withinOrParked } from "@/tes
 import { createWorkOrder } from "./work-orders";
 
 /**
- * Work-order numbers under real concurrency (fourth review, rows 16 and 33).
+ * Work-order numbers under real concurrency.
  *
  * `createWorkOrder` reads the shop's highest ticket number and inserts the next
  * under a lock on the shop row. PGlite is single-connection and cannot race

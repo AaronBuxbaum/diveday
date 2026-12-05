@@ -33,7 +33,7 @@ import { unseededTestDb } from "@/test/db";
 import { weatherCallsInWindow } from "./blowouts";
 
 /**
- * The owner's numbers (fifth loop, items 26, 32, 34 and section 6): the reads
+ * The owner's numbers (34 and section 6): the reads
  * Reports gained beside `getMonthlyReport` and `getShopYear`, each over an
  * unseeded database so every row is the test's own.
  */

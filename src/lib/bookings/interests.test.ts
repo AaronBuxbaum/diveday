@@ -52,8 +52,9 @@ function requires(
 }
 
 /**
- * **H-20261006-staff-trip-invitation-service's test, "did the diver ask for this?"** (Aaron, H-20261005-one-interest-table-names D-2 option b,
- * 2026-10-17). Service mail reaches a diver whatever their courtesy setting and
+ * **H-20261006-staff-trip-invitation-service's test, "did the diver ask for this?"**
+ * (H-20261005-one-interest-table-names D-2 option b). Service mail reaches a diver whatever their
+ * courtesy setting and
  * carries no way out, so only what the diver asked for, where they asked it,
  * may be service; everything the shop chose stays commercial.
  */
@@ -445,7 +446,7 @@ describe("isRecipientEligibleForDeal & filterEligibleLastMinuteRecipients", () =
 
   it("keeps a diver without the departure's specialty or nitrox card out of a level-less charter's deal", () => {
     // A 30 m wreck charter whose site asks for Deep and nobody typed a rung
-    // (dive-domain review of #2656, m1): an Open Water diver without Deep does not fit.
+    //: an Open Water diver without Deep does not fit.
     const deep = requires(null, { specialties: ["deep"] });
     expect(isRecipientEligibleForDeal(ow, deep)).toBe(false);
     expect(isRecipientEligibleForDeal({ ...ow, specialties: ["deep" as const] }, deep)).toBe(true);

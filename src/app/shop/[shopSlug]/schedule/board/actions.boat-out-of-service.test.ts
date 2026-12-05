@@ -17,7 +17,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Every builder door refuses a hull in the yard** (issue #3915), with the
+ * **Every builder door refuses a hull in the yard**, with the
  * add path's own `builder=boat-out-of-service` notice: a drag to another day,
  * a copy, and a weekly series whose later week lands in the window. The
  * board's warning was the only thing that caught these before.

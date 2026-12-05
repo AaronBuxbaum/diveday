@@ -227,7 +227,7 @@ describe("discarded offline roll-call notes", () => {
     expect(sameEpoch.checklistEvents[0]?.note).toBe("Applied checklist note naming Nora Quinn.");
 
     // Somebody else was erased: the fresh copy still names Nora and Sal, so
-    // their notes and the checklist note are not erased data (issue #3569).
+    // their notes and the checklist note are not erased data.
     const refreshed = await saveOfflineManifest(
       epochPayload(13, 3, "77777777-7777-4777-8777-777777777777"),
     );

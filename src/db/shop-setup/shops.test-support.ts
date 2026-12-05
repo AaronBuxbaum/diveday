@@ -13,7 +13,7 @@ export async function setShopTaxEnabled(db: AppDb, shopId: string, taxEnabled: b
 }
 
 /**
- * **A human clears a flagged shop name** (issue #2450): the shop's mail goes
+ * **A human clears a flagged shop name**: the shop's mail goes
  * back to "{Shop} via DiveDay". Stamps the clearing rather than erasing the
  * flag, so a later rename that matches again (a newer flag) holds again. Null
  * for a shop that does not exist; clearing a shop that was never flagged is

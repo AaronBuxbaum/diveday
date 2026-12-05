@@ -70,8 +70,8 @@ describe("DiveSiteMap's route ends", () => {
 });
 
 /**
- * **A map that is not loading says so, quietly, and keeps its ground** (issue
- * issue 2013). The frame paints over a sunken surface, and the line naming the site
+ * **A map that is not loading says so, quietly, and keeps its ground**. The frame paints over a
+ * sunken surface, and the line naming the site
  * is in the document but shown only while the frame marks itself failed.
  */
 describe("DiveSiteMap when the map does not load (issue 2013)", () => {

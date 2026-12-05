@@ -106,7 +106,7 @@ describe("requireActiveStaffId", () => {
 });
 
 /**
- * The person-scoped sibling `requireStaffSession()` calls (issue #701). The
+ * The person-scoped sibling `requireStaffSession()` calls. The
  * one behavior that distinguishes it from `loadActiveStaffRoles` above: it
  * must not care whether the caller's own claimed shop id is right, only
  * whether the account itself is still real — a stale shop claim is a 404 for

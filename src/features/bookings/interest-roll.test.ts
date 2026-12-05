@@ -10,7 +10,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { carryInterests, rollSailedSeriesInterests } from "./interest-roll";
 
 /**
- * **The wait list rolls forward** (third UX review, item 12). Interests copy, never
+ * **The wait list rolls forward**. Interests copy, never
  * move; each keeps the time it first asked; a diver already seated on the
  * target is left alone; and a second run adds nobody twice.
  */
@@ -260,8 +260,8 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
 });
 
 /**
- * **A date request attached to a departure never rolls** (dive-domain review of
- * #2656, M1). On main only the wait list rolled; a request the builder attached
+ * **A date request attached to a departure never rolls**. On main only the wait list rolled; a
+ * request the builder attached
  * was a contact the shop works by hand, and the roll would otherwise email an
  * uncertified asker a seat on an AOW boat in the shop's name.
  */
@@ -334,7 +334,7 @@ describe("rollSailedSeriesInterests and attached date requests", () => {
 });
 
 /**
- * **A wait-list party rolls and is invited whole** (fourth UX review, item 34):
+ * **A wait-list party rolls and is invited whole**:
  * a couple is one interest of two, invited only when two seats are free, and an
  * invitation out to a party holds its whole party's seats.
  */

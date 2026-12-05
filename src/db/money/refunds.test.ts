@@ -669,7 +669,6 @@ describe("refundBookingOnShopCancellation", () => {
     // answered `unpaid` — and `shopCancellationPaymentStory` turned that into
     // "none", telling a diver who had paid $180 and been handed $30 back that
     // they were never charged, while the other $150 stayed with the shop
-    // (issue #699 security review).
     const { db, shop, bookingId, capturedCents } = await paidBookingContext(48);
     const heldCents = REEF_PRICE_CENTS - 3_000;
     await setBookingPayment(db, {
@@ -958,7 +957,7 @@ describe("owed shop-cancellation refunds", () => {
 });
 
 /**
- * The booking-level refund claim (issue #950), from the ordering side.
+ * The booking-level refund claim, from the ordering side.
  *
  * PGlite is single-connection, so the `FOR UPDATE` in `claimBookingRefund`
  * never actually blocks here and deleting it would leave every test below
@@ -1084,7 +1083,7 @@ describe("the booking refund claim", () => {
     // The refund went out and the answer never came back: a timeout, a reset
     // connection. Stripe may well have reversed the money. Recording that as
     // `failed` let the next press mint a fresh intent, so a fresh idempotency
-    // key, and Stripe reversed the seat a second time (fifth review, row 17).
+    // key, and Stripe reversed the seat a second time.
     const first = await refundBookingOnCancellation(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },

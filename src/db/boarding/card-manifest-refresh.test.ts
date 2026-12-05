@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **A card's Delete and its Undo tell the open manifests** (issue #3839). Either
+ * **A card's Delete and its Undo tell the open manifests**. Either
  * changes readiness on every departure the diver is on, and a roll call cached
  * on a crew device must not keep showing a deleted card as a cleared diver, or
  * keep blocking one that is back. Mocked at the seam, as the other writers'

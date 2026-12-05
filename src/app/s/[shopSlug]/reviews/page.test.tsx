@@ -111,8 +111,8 @@ describe("a shop that switched reviews off", () => {
 });
 
 /**
- * **A distribution with empty bars reads as fabricated** (UX review
- * 2026-10-10, item 17): "83 reviews" over three zero bars and four written
+ * **A distribution with empty bars reads as fabricated**: "83 reviews" over three zero bars and
+ * four written
  * reviews. A bar shows once it has a count, and the line names ratings and
  * written reviews apart.
  */

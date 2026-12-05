@@ -18,8 +18,8 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 const ctx = fileScopedShopContext();
 
 /**
- * **A diver nobody counted, on a departure whose roll call was taken** (issue
- * #3822). The crew stood at the dock and counted everyone else; this seat has
+ * **A diver nobody counted, on a departure whose roll call was taken**. The crew stood at the dock
+ * and counted everyone else; this seat has
  * no word at any checkpoint. No clock says they dived, so the recap page and
  * the recap send stay shut, as for a diver left at the dock. A departure with
  * no roll call at all keeps sending to everyone (`recap.test.ts`).

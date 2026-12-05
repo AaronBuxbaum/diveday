@@ -23,7 +23,7 @@ import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
- * **Recording a planned dive as not made** (issue #4681), the safety contract
+ * **Recording a planned dive as not made**, the safety contract
  * Aaron accepted 2026-11-19, against a real database. The failure paths come
  * first: who may not record it, when it may not be recorded, and that a
  * refusal writes nothing. Then that the record is append-only, its undo

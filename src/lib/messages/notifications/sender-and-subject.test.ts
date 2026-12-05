@@ -5,7 +5,7 @@ import { fromAddressFor } from "./shop-voice";
 
 /**
  * **The sender line and subject of the three emails layer 5 of the UX review
- * stack built or reworded** (issue #2513): the reschedule notice, the booking
+ * stack built or reworded**: the reschedule notice, the booking
  * confirmation and the Monday digest. The suite has no email capture, so a
  * pixel check is not on offer; what a diver reads in their inbox before they
  * open anything is the sender and the subject, and those are pinned here, in

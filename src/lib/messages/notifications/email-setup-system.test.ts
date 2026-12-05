@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { setupRequestAlertEmail } from "./platform-alert-emails";
 
 /**
- * "Which one?" (2026-10-22): the onboarding mail names the system a requester
+ * "Which one?": the onboarding mail names the system a requester
  * uses when they named one, so the first reply can start from the right guide.
  * A sibling of `email.test.ts`, which is at its length baseline.
  */

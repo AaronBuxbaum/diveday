@@ -9,7 +9,7 @@ import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/pos
 import { createTripSeriesOrRefusal, isSeriesBoatOutOfService, rollSeriesForward } from "./trips";
 
 /**
- * **The nightly roll reads the yard window under a lock** (issue #3988). The
+ * **The nightly roll reads the yard window under a lock**. The
  * roll decides which weeks to put on a hull from the boat's window and then
  * writes them, so a window saved in that gap would leave a departure in a yard
  * week. With the share lock, a save still open when the roll starts holds the

@@ -173,7 +173,7 @@ describe("a course run as two departures", () => {
   /**
    * A pool weekend and an open-water weekend a month later are one
    * enrollment: ticked on the first, the student is done on the second, and
-   * taking it back clears both (dive-domain-expert review of PR #2260).
+   * taking it back clears both.
    */
   async function twoDepartures() {
     const base = await courseContext();

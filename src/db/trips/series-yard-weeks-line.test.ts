@@ -15,8 +15,8 @@ import {
 } from "./trips";
 
 /**
- * **The desk can read which yard weeks the nightly roll left off** (issue
- * #3988, Aaron's decision: a read-time line, not a stored skip), and since
+ * **The desk can read which yard weeks the nightly roll left off** (Aaron's decision: a read-time
+ * line, not a stored skip), and since
  * #4010 which hull, until when, and which weeks are still on the board inside
  * the window. The line is asked of the boat's window and the board as they
  * stand, so a week the window has since released is no longer named.

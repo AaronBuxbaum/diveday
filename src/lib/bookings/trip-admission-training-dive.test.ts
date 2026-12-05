@@ -24,7 +24,7 @@ const aow: TrainingDiveCourse = {
 };
 const dsd: TrainingDiveCourse = { minimumLevel: null, certifiesLevel: null, intro: true };
 
-/** A course seat a training mark could name (issue #2731); the rest is in `trip-admission.test.ts`. */
+/** A course seat a training mark could name; the rest is in `trip-admission.test.ts`. */
 function certification(overrides: Partial<Certification> = {}): Certification {
   return { status: "verified", level: "open_water", ...overrides } as Certification;
 }
@@ -185,7 +185,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
   });
 
   /**
-   * The two gates on one grid (issue #3776): a trip level, a site level, the
+   * The two gates on one grid: a trip level, a site level, the
    * diver's card and the course seat. Wherever readiness clears the level once
    * the seat is marked, admission sells it; wherever readiness still refuses
    * the level, admission refuses it too, so a mark lowers a level in both
@@ -259,7 +259,7 @@ describe("trainingSiteAttributionKnown (issue #3839)", () => {
 });
 
 /**
- * **A default level nobody chose** (issue #3872, Aaron on #3839 2026-11-04).
+ * **A default level nobody chose**.
  * `insertTripInstance` writes Open Water on every non-course departure and
  * flags it `minimumCertificationIsDefault`. Both gates read that level as the
  * site side of the requirement, so a training mark may lower it exactly as it
@@ -362,13 +362,13 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     const { minimumCertificationIsDefault: _dropped, ...unflagged } = defaultTrip;
     const decide = () =>
       decideTripAdmission({
-        // @ts-expect-error the flag is required (issue #3872)
+        // @ts-expect-error the flag is required
         requirement: unflagged,
         siteRequirement: openWaterSite,
         evidence: evidence(),
       });
     expect(decide().admitted).toBe(true);
-    // @ts-expect-error the flag is required (issue #3872)
+    // @ts-expect-error the flag is required
     expect(trainingDiveAsksNoCardForSite(unflagged, openWaterSite, openWaterCourse)).toBe(false);
   });
 
@@ -492,8 +492,8 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
 });
 
 /**
- * **A training mark on a charter of two or more dives** (issue #3910, Aaron
- * 2026-11-05, option B). The mark cannot name the training dive, so it lowers
+ * **A training mark on a charter of two or more dives** (option B). The mark cannot name the
+ * training dive, so it lowers
  * only the trip-wide default nobody chose; every site keeps its own stated
  * level, unlowered. Readiness and the sale read the same reach.
  */
@@ -531,7 +531,7 @@ describe("a training mark on a multi-dive charter lowers only the default (issue
     expect(trainingDiveReach(1, 1)).toBe("site");
     expect(trainingDiveReach(2, 1)).toBe("default");
     expect(trainingDiveReach(2, 2)).toBe("default");
-    // No site entered: nobody knows where the boat goes (dock review of #3910).
+    // No site entered: nobody knows where the boat goes.
     expect(trainingDiveReach(3, 0)).toBeNull();
     expect(trainingDiveReach(2, 0)).toBeNull();
     expect(trainingDiveReach(1, 0)).toBeNull();

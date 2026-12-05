@@ -29,7 +29,7 @@ describe("parseDiveSiteDifficulty", () => {
 });
 
 /**
- * Issue #2214 (Aaron 2026-10-13): a warning, never a refusal, and only when
+ * Issue #2214: a warning, never a refusal, and only when
  * every planned site is marked unsuitable. The quiet cases are the ones that
  * matter: a warning that fires on unrated sites trains staff to ignore it.
  */

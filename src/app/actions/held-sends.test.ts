@@ -63,7 +63,7 @@ function dealForm(tripId: string, recipient: string): FormData {
 
 /**
  * ADR 20260906-before-you-ask, decision 2. Discounting is money work wherever
- * the button sits (issue #714): the gate the immediate deal action carried
+ * the button sits: the gate the immediate deal action carried
  * moved here with the send, and a captain is refused before a row is written.
  */
 describe("holdSendAction", () => {
@@ -215,7 +215,7 @@ describe("holdSendAction", () => {
 
 /**
  * Issue #2134: Today shows the wait-list row to owners and managers only, and
- * the action behind it holds the same line (decided 2026-10-13).
+ * the action behind it holds the same line.
  */
 describe("holdSendAction wait-list invite", () => {
   const waitlistForm = (tripId: string) => {

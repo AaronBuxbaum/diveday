@@ -719,7 +719,7 @@ describe("retention", () => {
 
 describe("a held seat in a report", () => {
   it("is named as booked, never as the person it was matched to", async () => {
-    // Domain re-review 2026-10-16, item 5 (issue #2128): a held seat's matched
+    // Domain re-review 2026-10-16, item 5: a held seat's matched
     // person may be somebody else entirely, so their name is not this diver's.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);

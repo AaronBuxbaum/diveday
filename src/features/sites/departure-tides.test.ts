@@ -90,7 +90,7 @@ describe("tideWindowsForDeparture", () => {
    * **The provenance is the footnote; the sentence is the product.** Nothing
    * in this feature has ever let a failed lookup remove a line, and a station
    * endpoint that is down while the predictions endpoint is up must not be the
-   * first thing that does (issue #1732).
+   * first thing that does.
    */
   it("leaves the tide sentence standing when the station lookup answers nothing", async () => {
     const fetcher = vi

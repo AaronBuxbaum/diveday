@@ -80,7 +80,7 @@ describe("turnAwayReasons", () => {
   });
 
   /**
-   * A held seat (security review 2026-10-16, F1): every blocker but the
+   * A held seat: every blocker but the
    * identity question and the seat's payment is measured against the matched
    * person's record, so offering "medical" would print a stranger's hold on
    * this seat. One allow-list with `heldSeatBlockers`.

@@ -33,7 +33,7 @@ describe("surveySaturday", () => {
 });
 
 /**
- * **The demo has a weekly boat** (fourth review, item 51): one open-ended
+ * **The demo has a weekly boat**: one open-ended
  * Saturday run with a standing crew and a skipped Saturday, so a prospect sees
  * "Repeats weekly on Sat · keeps going" rather than only one-time departures.
  */
@@ -45,7 +45,7 @@ describe("guideSeats", () => {
 
   it("sells nothing on a date no guide is free for, rather than a zero-seat trip", () => {
     // A zero capacity breaks trips_capacity_range and fails the whole seed,
-    // which is how the build's sitemap export died (PR #2920).
+    // which is how the build's sitemap export died.
     expect(guideSeats(0, 6)).toBeNull();
   });
 });

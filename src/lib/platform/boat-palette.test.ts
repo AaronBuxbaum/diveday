@@ -93,7 +93,7 @@ describe.each([
   });
 
   /**
-   * **A selected row is not a warning** (#2401). Every `bg-primary-tint` means
+   * **A selected row is not a warning**. Every `bg-primary-tint` means
    * selected or info; yellow is the deck's warning. The wash leans navy (more
    * blue than red), where the warning wash leans the other way.
    */
@@ -103,7 +103,7 @@ describe.each([
     const [red = 0, , blue = 0] = channels(token("primary-tint"));
     expect(blue, "--primary-tint leans blue").toBeGreaterThan(red);
     // The accent wash is the one-action colour's tint; yellow on the boat is
-    // the warning (#2569), so it leans navy too.
+    // the warning, so it leans navy too.
     const [accentRed = 0, , accentBlue = 0] = channels(token("accent-tint"));
     expect(accentBlue, "--accent-tint leans blue").toBeGreaterThan(accentRed);
     const [warnRed = 0, , warnBlue = 0] = channels(token("warning-tint"));
@@ -134,7 +134,7 @@ describe("the two Boat palettes", () => {
 });
 
 /**
- * **A token `:root` derives is redeclared on `.boat-mode`** (issue #1988). A
+ * **A token `:root` derives is redeclared on `.boat-mode`**. A
  * custom property's `var()` is substituted on the element that declares it,
  * and `.boat-mode` is a descendant wrapper on the manifest, so a ring or a
  * strong ink derived once on `:root` reached the roll call in the office

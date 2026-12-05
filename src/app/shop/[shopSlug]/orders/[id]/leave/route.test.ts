@@ -39,8 +39,8 @@ function post(init: { origin?: string; heldId?: string; slug?: string } = {}) {
 }
 
 /**
- * **The order page left inside a counter payment's hold** (review of #3061,
- * dde-a F2): recorded as the page goes, behind the release action's own gate.
+ * **The order page left inside a counter payment's hold** (dde-a F2): recorded as the page goes,
+ * behind the release action's own gate.
  */
 describe("POST orders/[id]/leave", () => {
   it("records the hold for a staffer of this shop with the money step-up", async () => {

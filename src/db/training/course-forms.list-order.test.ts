@@ -8,7 +8,7 @@ import { createCourseForm, listCourseForms } from "./course-forms";
 const fileCtx = fileScopedShopContext();
 
 /**
- * **The course-forms list reads in one order** (issue #2512). The seed stamps
+ * **The course-forms list reads in one order**. The seed stamps
  * every form with the same instant and a form's id is random, so a list that
  * broke ties on the id alone reordered on every reseed: the staff waivers
  * captures moved between two CI runs of the same code.

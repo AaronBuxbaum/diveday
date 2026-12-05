@@ -25,7 +25,7 @@ import {
 
 /**
  * **A change to a diver's readiness evidence tells every manifest they are on
- * to re-read** (issue #2613). A manifest open on the dock tablet, or primed
+ * to re-read**. A manifest open on the dock tablet, or primed
  * offline, otherwise keeps showing a diver as cleared after the review that
  * cleared them is undone, and the crew boards from that screen. The event
  * carries nothing about readiness; it only says "re-read", once per live,
@@ -253,7 +253,7 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       unreviewCertification(db, {
         shopId: shop.id,
         certificationId: card.id,
-        // Not the review on the row: a stale Undo (issue #2612).
+        // Not the review on the row: a stale Undo.
         reviewedAt: new Date(0),
       }),
     );

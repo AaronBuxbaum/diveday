@@ -24,8 +24,7 @@ describe("recap tokens", () => {
   });
 
   /**
-   * **A signature that is not base64url is refused, never thrown at** (security
-   * review, finding 3).
+   * **A signature that is not base64url is refused, never thrown at**.
    * `timingSafeEqual` compares *bytes* and throws on unequal lengths, so a
    * 43-*character* signature carrying a multibyte character used to reach it
    * and raise `RangeError`, which on a bearer page is a 500 where "this link

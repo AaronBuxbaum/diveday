@@ -292,7 +292,7 @@ describe("isRehearsalTrip and shopRehearsalIds", () => {
 });
 
 /**
- * **A held send is not a failed one** (#2395). Every email about a rehearsal is
+ * **A held send is not a failed one**. Every email about a rehearsal is
  * held at the chokepoint and recorded `failed / rehearsal_departure`; read as a
  * delivery issue, it put "confirmation failed" on Today for a message nobody
  * was ever meant to receive. A real failure on the same kind still shows.

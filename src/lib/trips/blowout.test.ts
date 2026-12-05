@@ -247,7 +247,7 @@ describe("qualifyingAlternatives — ordering and cap", () => {
 
 describe("qualifyingAlternatives — the seat's own type (ADR 20261007-participant-types)", () => {
   it("never offers a diver a boat whose diver seats are all taken", () => {
-    // Regression (dive-domain review, PR #2224): the offer read only the boat's
+    // Regression: the offer read only the boat's
     // capacity, so a diver was sent to a departure that would refuse them.
     const diversFull = candidate({
       capacity: 8,

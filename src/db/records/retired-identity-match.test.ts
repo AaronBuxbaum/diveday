@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * **The shared-inbox match record is gone from the database** (#4113). A held
+ * **The shared-inbox match record is gone from the database**. A held
  * seat has one way in, the counter's name prompt, so `bookings.identity_booked_as`
  * says everything `identity_matched_by` did. One release stopped declaring the
  * column; this one drops it and its enum type.

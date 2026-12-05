@@ -23,7 +23,7 @@ const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
 
 /**
- * **Undo and early release of a counter payment ask no step-up** (#4063).
+ * **Undo and early release of a counter payment ask no step-up**.
  * Money coming in is not money going out: the tap asks none, so neither does
  * taking it back inside the hold or recording it sooner.
  */

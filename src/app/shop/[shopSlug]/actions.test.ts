@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 /**
  * The shop home's actions, by the one that used to be an inline closure in
  * `page.tsx` and so could not be imported: "Got it" on the first-week
- * orientation (2026-10-11 review, item 34) — and by the trip id every
+ * orientation — and by the trip id every
  * evening act takes, which is a claim and is shape-checked before any query.
  */
 

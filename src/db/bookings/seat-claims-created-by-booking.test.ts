@@ -11,8 +11,8 @@ import { createBookingParty } from "./bookings";
 
 /**
  * The parent's door opens only on a person this booking made, and the record
- * says so: `people.created_by_booking_id` (issue #2665, decided by Aaron
- * 2026-10-17). The rest of the parent-signs layer is in `seat-claims.test.ts`.
+ * says so: `people.created_by_booking_id`. The rest of the parent-signs layer is in
+ * `seat-claims.test.ts`.
  */
 const ctx = fileScopedShopContext();
 

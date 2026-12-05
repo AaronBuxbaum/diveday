@@ -68,7 +68,7 @@ import {
 import { DATE_INTEREST, saved, standingSeatEvidence } from "./store.test-support";
 
 /**
- * File-scoped database (issue #1244): one PGlite for the whole file, and a
+ * File-scoped database: one PGlite for the whole file, and a
  * transaction per test that is rolled back afterwards. The roster is a read
  * surface — thirty tests that seat, search, page and filter, each reading back
  * what it just wrote — so nothing here needs its rows committed.
@@ -93,7 +93,7 @@ describe("person-first diver records", () => {
   });
 
   /**
-   * **The email finds the person it belongs to** (issue #2234): the lookup the
+   * **The email finds the person it belongs to**: the lookup the
    * staff search's "Add diver" falls back on when `createDiver` refuses a second
    * row. It matches whatever case was typed, stays inside the shop, and never
    * hands back a removed person, whose email no longer names anyone here.
@@ -122,7 +122,7 @@ describe("person-first diver records", () => {
   });
 
   /**
-   * **A stored phone is E.164** (issue #1547), read against the shop's own
+   * **A stored phone is E.164**, read against the shop's own
    * `address_country`, so an inbound SMS or WhatsApp can find the record it
    * belongs to by equality rather than by a suffix rule that only described
    * North America. The odd shapes matter more than the ordinary one: nothing a
@@ -705,7 +705,7 @@ describe("roster search and pagination", () => {
    * grouped reading of it (`displayStoredPhone`), so the most natural gesture
    * there is — select the number off a diver's record, paste it into the search
    * box — compared `%+1 305 555 0651%` against `+13055550651` and returned an
-   * empty list (issue #1765). Both sides are normalised to digits now
+   * empty list. Both sides are normalised to digits now
    * (`personSearchMatch`).
    */
   it("finds a diver by the grouped phone number the surfaces print", async () => {
@@ -1038,7 +1038,7 @@ describe("listBookableDivers (returning-diver picker)", () => {
   });
 
   /**
-   * The picker's own copy of the roster's defect (issue #1765): the panels that
+   * The picker's own copy of the roster's defect: the panels that
    * drive it print `displayStoredPhone(match.phone)` beside each candidate
    * (`AddDiverSection`), so the number a staffer sees there is
    * the grouped one too.
@@ -1129,7 +1129,7 @@ describe("diver erasure", () => {
       .where(eq(bookings.id, bookingId));
 
     // A last-minute deal that went out to her, and the recipient log's copy of
-    // the address it was sent to (issue #1607). Inserted by hand because
+    // the address it was sent to. Inserted by hand because
     // `sendLastMinutePromo` would send real messages; the row is what matters.
     const [promo] = await db
       .insert(deals)
@@ -1340,7 +1340,7 @@ describe("diver erasure", () => {
       sendError: "bounce for elena@example.com",
       attemptedAt: erasureNow,
     });
-    // A second send of the same link is its own row (issue #2728), quoting
+    // A second send of the same link is its own row, quoting
     // the same address the row above does.
     await db.insert(notificationDeliveries).values({
       shopId: shop.id,
@@ -1356,7 +1356,7 @@ describe("diver erasure", () => {
         shopId: shop.id,
         idempotencyKey: "erasure-elena-by-address",
         // The payload is sealed and unreadable to a sweep, so the erasure
-        // matches on the handles beside it (issue #1297). Cased differently on
+        // matches on the handles beside it. Cased differently on
         // purpose: the match lowercases both sides.
         recipientEmail: "Elena@example.com",
         bookingId: "00000000-0000-4000-8000-0000000000aa",
@@ -1379,7 +1379,7 @@ describe("diver erasure", () => {
         // **A `interest_received`**: addressed to the shop's own front desk, about
         // her. It carries her name, address, phone and free-text message inside
         // the sealed blob, so before `subject_email` existed neither handle
-        // could see it and a live one outlived the erasure (issue #1298). No
+        // could see it and a live one outlived the erasure. No
         // booking either — a public interest is written before any seat is.
         recipientEmail: "desk@blue-mantis.example",
         subjectEmail: "ELENA@example.com",
@@ -1393,7 +1393,7 @@ describe("diver erasure", () => {
         // **The interest that left a number and no address.** The public composer
         // takes one or the other, so this row carries her name, her number and
         // her message and no address handle at all — the hole the first
-        // version of this fix shipped (`security-reviewer`, issue #1298).
+        // version of this fix shipped.
         recipientEmail: "desk@blue-mantis.example",
         subjectEmail: null,
         // As typed into the public composer, not as stored on the record — see
@@ -1470,7 +1470,7 @@ describe("diver erasure", () => {
         name: "Erasure Elena",
         email: "ELENA@example.com",
         // Spelt the way a diver types it into the public composer, which is
-        // *not* the E.164 now on her record (issue #1547). The erasure sweeps
+        // *not* the E.164 now on her record. The erasure sweeps
         // compare digits for exactly this reason; a string comparison would
         // leave this interest standing and read green.
         phone: "+1 305 555 0142",
@@ -2261,8 +2261,7 @@ describe("diver erasure", () => {
      * characters, which is exactly what `\y` anchors onto. A diver who types
      * their name as `Diver` on a public booking form and then asks to be
      * forgotten would have taken the shop's entire trail with them: every
-     * seating, check-in and note carries a `diver` key (`security-reviewer`,
-     * 2026-09-10).
+     * seating, check-in and note carries a `diver` key.
      */
     it.each(["Diver", "Actor", "Crew", "Self"])(
       "does not let a name matching a payload key (%s) redact the shop's history",
@@ -2296,7 +2295,7 @@ describe("diver erasure", () => {
      * match against the serialized object. That matters because the fuzzy pass
      * is the *only* handle on a `recordTripActivity` row: those carry no
      * booking and no subject, so a seated diver's name would have stood in the
-     * trail after their own erasure (`security-reviewer`, 2026-09-10).
+     * trail after their own erasure.
      */
     it.each(['Bea "Bee" Ochoa', "Ana\\Sofia Ruiz"])(
       "reaches a name whose spelling JSON has to escape (%s)",
@@ -2716,7 +2715,8 @@ describe("findSimilarDivers name similarity and exact matching", () => {
   });
 
   /**
-   * H-20260916-unconfirmed-identity-withhold-cost (issue #1698): the date of birth is the fact that tells two people
+   * H-20260916-unconfirmed-identity-withhold-cost: the date of birth is the fact that tells two
+   * people
    * with one name apart, so it rides on every candidate, and a record nobody
    * has dated stays null rather than inventing one.
    */
@@ -2745,11 +2745,11 @@ describe("findSimilarDivers name similarity and exact matching", () => {
 });
 
 /**
- * **The evidence half of the counter's prompt** (issue #1556). Five names is
+ * **The evidence half of the counter's prompt**. Five names is
  * not an answer — the name is what the staffer just typed, which is why every
  * candidate is on the list. The day the shop last had that person on a boat is
  * what makes "is this the same Nadia who dived yesterday?" answerable, and it
- * is the day `diveDay()` counts (`src/db/trips/dive-days.ts`, issue #1694), the rule
+ * is the day `diveDay()` counts (`src/db/trips/dive-days.ts`), the rule
  * the recap's own count reads too, so the counter can never name a day the
  * diver's keepsake refuses.
  *

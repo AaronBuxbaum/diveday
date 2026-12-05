@@ -86,7 +86,7 @@ const seatingArm = { surface: "departure", tripId: TRIP_ID, confirmName: "Nadia 
 const waitlistArm = { ...seatingArm, waitlist: "true" };
 
 /**
- * The third door onto the counter prompt (issue #1556), and the only one where
+ * The third door onto the counter prompt, and the only one where
  * the flag is behind a ternary: `isWaitlist` picks the arm, so one flipped
  * character either stops marking a guessed seat or starts marking every
  * wait-list entry. The sibling prompts are pinned in `SeatDiverPanel.test.tsx`
@@ -132,9 +132,9 @@ describe("AddDiverPanel name-match prompt", () => {
   });
 
   /**
-   * The stored column is E.164 (#1547). The line the staffer reads is grouped,
+   * The stored column is E.164. The line the staffer reads is grouped,
    * and the form beside it still posts the stored value the action matches on —
-   * a display concern that must not reach the write (#1712).
+   * a display concern that must not reach the write.
    *
    * The candidate is a Mexican number, so since #1764 the national part reads
    * unbroken: DiveDay groups only where it knows the rule, which is North
@@ -151,7 +151,7 @@ describe("AddDiverPanel name-match prompt", () => {
 
   it("names the candidate with no dive day once a sibling has one", async () => {
     // The third door renders its own dive-day line, so it gets its own pin
-    // (`dive-domain-expert`, 2026-09-11): a blank beside a dated sibling reads
+    //: a blank beside a dated sibling reads
     // as "the one with the date is the real diver" and biases the tap toward
     // the record that already has cards. With no date anywhere on the list the
     // line says nothing and is not rendered — `noDiveDayNeedsSaying`.
@@ -167,7 +167,7 @@ describe("AddDiverPanel name-match prompt", () => {
   });
 
   it("prints a candidate's date of birth, and nothing where none is on file", async () => {
-    // H-20260916-unconfirmed-identity-withhold-cost (issue #1698). The translator echoes keys here, so the line shows
+    // H-20260916-unconfirmed-identity-withhold-cost. The translator echoes keys here, so the line shows
     // as its key; the undated sibling must add nothing beside its contact line.
     await renderPage(seatingArm, [
       { ...MATCH, dateOfBirth: "1984-03-09" },

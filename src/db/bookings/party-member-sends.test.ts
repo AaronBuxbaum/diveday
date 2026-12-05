@@ -15,11 +15,11 @@ import { issueBookingCapability } from "./booking-capabilities";
 import { createBookingParty } from "./bookings";
 
 /**
- * **An adult party member gets the links any booker gets** (ux-over-hardening,
- * 2026-11-06): the address the lead typed is trusted, so staff Send waivers, a
+ * **An adult party member gets the links any booker gets** (ux-over-hardening): the address the
+ * lead typed is trusted, so staff Send waivers, a
  * re-sent confirmation, the reminders and find-my-booking all carry the seat's
  * own readiness link. **A seat declared Under 18 whose address the lead typed
- * gets none** (issue #4003): that inbox cannot prove a guardian, so the lead
+ * gets none**: that inbox cannot prove a guardian, so the lead
  * signs the release on their own link, or the desk does with a guardian there.
  */
 

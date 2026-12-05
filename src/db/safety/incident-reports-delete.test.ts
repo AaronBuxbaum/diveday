@@ -17,8 +17,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A discarded draft stays on the departure log** (domain review 2026-10-16,
- * captain frame, finding 3). An owner discards a mistaken draft
+ * **A discarded draft stays on the departure log** (captain frame). An owner discards a mistaken
+ * draft
  * (`discardIncidentDraft`, ADR 20261015-incident-draft-discard-and-hold); it
  * leaves every working list and Today's line, and the log still lists it as a
  * deleted draft, and by whom.
@@ -36,7 +36,7 @@ describe("discarding an unfiled draft", () => {
 
   it("records who discarded it, and the log still lists it by them", async () => {
     const { db, shop, input, reportId, owner, trip } = await draft();
-    // Owner only: not even the draft's own writer (issue #2530).
+    // Owner only: not even the draft's own writer.
     expect(await discardIncidentDraft(db, { ...input, reportId })).toEqual({
       ok: false,
       reason: "not_allowed",

@@ -5,8 +5,8 @@ import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
 /**
- * **The demo's EANx warning tells tanks apart** (issue #2719, domain review
- * 3A). With no O2-clean record on any seeded tank, every EANx fill on the demo
+ * **The demo's EANx warning tells tanks apart** (domain review 3A). With no O2-clean record on any
+ * seeded tank, every EANx fill on the demo
  * warned, which teaches staff to ignore the warning and never shows a clean
  * tank staying quiet.
  */

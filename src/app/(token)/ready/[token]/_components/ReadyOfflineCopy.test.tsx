@@ -38,7 +38,7 @@ describe("ReadyOfflineCopy", () => {
   });
 
   /**
-   * **The diver can take the copy off this device** (issue #2693): the copy is
+   * **The diver can take the copy off this device**: the copy is
    * kept silently on any browser that opens the link, a hotel PC or a shop
    * tablet among them. The control shows only once a copy is actually kept.
    */

@@ -166,7 +166,7 @@ it("hides a selected crew member's buddy reference when buddy planning is disabl
 });
 
 /**
- * **A cancelled departure nobody counted on is closed, not missing** (#2285).
+ * **A cancelled departure nobody counted on is closed, not missing**.
  * Every person on it used to read "Missing or conflicting reports remain open",
  * a missing-diver phrase about people who never left the dock. Only recorded
  * evidence says missing or conflicting; the rest are simply not counted.

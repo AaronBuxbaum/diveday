@@ -5,8 +5,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { createTrip, editTripSection, listStaff, listTripScheduleDays } from "./trips";
 
 /**
- * **A meeting day that already has a roll call stays where it is** (#2557
- * review). Results are filed to a meeting day by when they were taken, so
+ * **A meeting day that already has a roll call stays where it is**. Results are filed to a meeting
+ * day by when they were taken, so
  * moving or removing a counted day would re-file its count onto another day,
  * or onto none. Refused like a dive count below the recorded history.
  */

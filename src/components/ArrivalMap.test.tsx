@@ -10,7 +10,7 @@ vi.mock("./map/ArrivalMapCanvas", () => ({
 import { ArrivalMap } from "./ArrivalMap";
 
 /**
- * **"Where to go" never opens on an empty block** (fourth UX review, item 4).
+ * **"Where to go" never opens on an empty block**.
  * The phone reporting itself online is not enough: one bar at the marina or a
  * network that blocks the map host still drew a gray 16:9 block. The map
  * takes no space until the host answers the same probe the dive-site map uses.
@@ -93,7 +93,7 @@ describe("ArrivalMap", () => {
   });
 
   /**
-   * **A failed probe is asked again** (issue #2669): once the signal comes back
+   * **A failed probe is asked again**: once the signal comes back
    * or the page is looked at again, never on a timer, and never after a success.
    */
   it("asks again when the signal comes back after a failed probe, then draws the map", () => {

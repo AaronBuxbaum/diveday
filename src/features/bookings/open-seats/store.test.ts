@@ -12,7 +12,7 @@ import {
 } from "./store";
 
 /**
- * The db half of the open-seats debrief (issue #1207, D47); the rules are
+ * The db half of the open-seats debrief; the rules are
  * `src/features/bookings/open-seats/rules.test.ts`'s. This file pins which departure counts as
  * the comparable one, and that every read stays inside one shop.
  */

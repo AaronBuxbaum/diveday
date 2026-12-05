@@ -40,7 +40,7 @@ const systems = [
 ];
 
 /**
- * "Which one?" (2026-10-22): asked after a booking system or dive-shop
+ * "Which one?": asked after a booking system or dive-shop
  * software and nothing else, and already answered for a reader who came from
  * a switching guide's door.
  */

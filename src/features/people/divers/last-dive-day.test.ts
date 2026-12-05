@@ -15,7 +15,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { createDiver, findSimilarDivers, lastDiveDaysHere } from "./store";
 
 /**
- * File-scoped database (issue #1244): one PGlite for the whole file, and a
+ * File-scoped database: one PGlite for the whole file, and a
  * transaction per test that is rolled back afterwards. The roster is a read
  * surface — thirty tests that seat, search, page and filter, each reading back
  * what it just wrote — so nothing here needs its rows committed.
@@ -234,7 +234,7 @@ describe("findSimilarDivers last dive day", () => {
   });
 
   /**
-   * A held seat's "Same person" confirm reads the same fact (issue #1789),
+   * A held seat's "Same person" confirm reads the same fact,
    * minus the departure the seat sits on: that seat is the claim being
    * checked, so it can never be the evidence for it.
    */

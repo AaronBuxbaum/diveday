@@ -22,7 +22,7 @@ import {
 import { recordRollCall } from "./manifests";
 
 /**
- * **Dock sightings and day-board moves on a real server** (issue #4474).
+ * **Dock sightings and day-board moves on a real server**.
  *
  * The bug this exists for: the desk's "They're here" took the departure's lock,
  * so a move, a sale or a crew edit holding that departure made the tap wait,

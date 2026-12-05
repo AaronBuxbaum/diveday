@@ -42,7 +42,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-// `bookSpot` reads the partner-referral cookie (issue #1285); an empty jar is
+// `bookSpot` reads the partner-referral cookie; an empty jar is
 // the ordinary booking nobody referred.
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: () => undefined })),
@@ -270,8 +270,8 @@ describe("the booking form's certification fields", () => {
 });
 
 /**
- * **The two optional questions are not asked here** (ADR
- * 20260904-reef-all-the-way-down, D12 and D18; moved 2026-09-06).
+ * **The two optional questions are not asked here** (ADR 20260904-reef-all-the-way-down, moved
+ * 2026-09-06).
  *
  * "What's this dive for?" and the three offers under it were posted from this
  * form and written onto the lead's row until both moved to `/ready/<token>`,
@@ -297,7 +297,7 @@ describe("what this dive is for, and what would help", () => {
 });
 
 /**
- * **"Under 18", per member** (decision 2026-10-13, after H-20260730-minimum-age-gate-data): the box beside
+ * **"Under 18", per member** (after H-20260730-minimum-age-gate-data): the box beside
  * a member's name reaches that member's seat and no other.
  */
 describe("the Under 18 box", () => {
@@ -317,7 +317,7 @@ describe("the Under 18 box", () => {
   });
 });
 
-/** The age beside "Under 18" informs the crew; no value of it refuses a booking (issue #4897). */
+/** The age beside "Under 18" informs the crew; no value of it refuses a booking. */
 describe("the age beside Under 18", () => {
   async function bookKid(age: string | null, ticked = true) {
     const { db, shop } = ctx;
@@ -353,8 +353,8 @@ describe("the age beside Under 18", () => {
 });
 
 /**
- * **The wait list takes a name and an email, nothing else** (visual review
- * 2026-10-24, B57; security review of layer 2, F2). The panel asks no phone,
+ * **The wait list takes a name and an email, nothing else** (security review of layer 2). The panel
+ * asks no phone,
  * so a number posted by hand was never given under the SMS consent's words
  * (H-20260724-channel-sends-booking-waiver) and must not reach the person row staff text from.
  */
@@ -409,7 +409,7 @@ describe("joining the wait list", () => {
  * the confirmation email's own link, which only the inbox on file receives.
  */
 describe("the handoff a booking was opened through", () => {
-  // A derived link carries dots (issue #2711); a shape check written for the
+  // A derived link carries dots; a shape check written for the
   // old dotless token silently skipped the consume, leaving it reusable.
   it("is consumed by the booking it carried", async () => {
     const { db, shop } = ctx;

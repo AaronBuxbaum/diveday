@@ -201,8 +201,7 @@ describe("upsertExecutedDive", () => {
 });
 
 /**
- * **One species the crew saw, from the site's own field guide** (issue #1190,
- * delight report D30).
+ * **One species the crew saw, from the site's own field guide**.
  *
  * The boundary is the feature: `dive_site_creatures` is what a reef *may* show
  * you, a standing claim the shop makes about a place; this column is somebody
@@ -273,7 +272,7 @@ describe("upsertExecutedDive — the observed species", () => {
     // are what `buildIncidentExport` seals for an investigator or a treating
     // physician, and a decorative field must never be able to open a hole in
     // that document — which an early return did, on a form filled in at the
-    // rail (dive-domain review, 2026-09-04).
+    // rail.
     const { db, shop, owner, trip } = await logFixture();
     const saved = await upsertExecutedDive(db, {
       shopId: shop.id,
@@ -326,7 +325,7 @@ describe("upsertExecutedDive — the observed species", () => {
 });
 
 /**
- * The plan-change door (issue #1184, delight report D24). Its boundary is that
+ * The plan-change door. Its boundary is that
  * the record says what *happened* and never rewrites what was *planned*, so one
  * case here asserts `trip_dives` outright rather than trusting that two tables
  * cannot touch.
@@ -476,7 +475,7 @@ describe("upsertExecutedDive — the plan change", () => {
 
 /**
  * `peopleWhoDivedBefore` answers the "multiple days of diving" half of DAN's
- * 18-hour preflight clause for a whole boat at once (issue #1439). Every case
+ * 18-hour preflight clause for a whole boat at once. Every case
  * below is a row it must *not* count — the false positives are the ones that
  * matter, because each hands a diver a longer wait for a day they did not
  * spend in the water.
@@ -588,7 +587,7 @@ describe("peopleWhoDivedBefore", () => {
 
   /**
    * **A decompression boat earlier in the day silences the later one's figure**
-   * (H-20260916-may-diveday-assert-about; dive-domain review of #1555). DAN gives no preflight number after a
+   * (H-20260916-may-diveday-assert-about). DAN gives no preflight number after a
    * dive that took stops, so a morning boat the shop marked past
    * no-decompression limits leaves the afternoon recap with nothing to quote,
    * even though the afternoon boat is not marked itself.
@@ -736,8 +735,8 @@ describe("peopleWhoDivedBefore", () => {
   }
 
   /**
-   * **A released seat is not a dive day, whatever the trail says** (issue
-   * #1558, inverted by a `dive-domain-expert` review on 2026-09-11).
+   * **A released seat is not a dive day, whatever the trail says** (inverted by a
+   * `dive-domain-expert` review on 2026-09-11).
    *
    * This case used to pin the opposite. A standing tokenless `arrived` row
    * outranked `bookings.status = "no_show"`, on the reasoning that a
@@ -922,8 +921,8 @@ describe("peopleWhoDivedBefore", () => {
   });
 
   /**
-   * **The roll call outranks a status word written later at a desk** (issue
-   * #1836). Both cancel doors check neither the clock nor the roll call, and
+   * **The roll call outranks a status word written later at a desk**. Both cancel doors check
+   * neither the clock nor the roll call, and
    * the no-show tap expires, so "Remove from trip" is what tidies yesterday's
    * boat. A crew member's standing statement at the rail is the better
    * evidence; being wrong this way costs six hours ashore, the other way hands

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { prepareContactImport as prepareContactImportOn } from "./import";
 
 /**
- * **Seats sold in the old system are not visits** (market sheet 2026-10-22,
- * item 3; ADR 20260725-import-prior-visits, amended 2026-10-22). A sibling of
+ * **Seats sold in the old system are not visits** (market sheet 2026-10-22, ADR
+ * 20260725-import-prior-visits). A sibling of
  * `import.test.ts`, which holds the rest of the importer's rules.
  */
 describe("prepareContactImport — bookings after today", () => {

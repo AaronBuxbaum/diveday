@@ -80,7 +80,7 @@ async function activityLines(db: AppDb, bookingId: string, code: string) {
 }
 
 /**
- * **Mark the party paid** (issue #2605). One payment across a lead's party,
+ * **Mark the party paid**. One payment across a lead's party,
  * each seat taking its balance owed first. The split is the server's, and no
  * seat is ever written off by it, so a captain may take it. Who may run each
  * action is filed in `actions.authz.test.ts`'s roster of intent.

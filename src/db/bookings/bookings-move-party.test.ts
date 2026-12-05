@@ -13,8 +13,8 @@ import { fakeEmail, fakeSms } from "@/test/fakes";
 import { createBooking, moveParty } from "./bookings";
 
 /**
- * **A whole party moves between departures in one step** (#2556, ADR
- * 20261104-move-a-party-as-one). The lead and its live
+ * **A whole party moves between departures in one step** (ADR 20261104-move-a-party-as-one). The
+ * lead and its live
  * followers land together, keep their party link, are measured against the
  * combined head count, and a refusal anywhere moves nobody.
  */

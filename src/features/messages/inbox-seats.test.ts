@@ -193,7 +193,7 @@ describe("inboxSeats", () => {
   });
 
   /**
-   * **What the roster's Move will refuse** (issue #2668): an Ask to move on a
+   * **What the roster's Move will refuse**: an Ask to move on a
    * party lead's seat names the party's live seats, and one on a buddy team says
    * so, by `moveBooking`'s own predicates. Only an Ask to move carries it.
    */

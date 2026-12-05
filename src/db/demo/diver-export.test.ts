@@ -215,7 +215,7 @@ describe("one diver's own record export (issue #726)", () => {
       recordedByPersonId: owner,
       // An imported record's re-stored source documents (ADR
       // 20260724-import-waiver-acceptance): the general release and the
-      // scanned medical form both go back to the diver (Aaron, 2026-11-05).
+      // scanned medical form both go back to the diver.
       importSourceDocumentUrl:
         "https://diveday-media.s3.us-east-1.amazonaws.com/waivers/signed-release.pdf",
       importSourceMedicalDocumentUrl:
@@ -227,7 +227,7 @@ describe("one diver's own record export (issue #726)", () => {
     const records = input.tables.find((t) => t.file === "waiver_records.csv");
     if (!records) throw new Error("waiver_records.csv missing");
 
-    // Medical text is not treated specially in an export (Aaron, 2026-11-05).
+    // Medical text is not treated specially in an export.
     expect(records.header).toContain("medical_answers");
     expect(serialize(input)).toContain("secret-clinic-referral");
 
@@ -354,7 +354,7 @@ describe("one diver's own record export (issue #726)", () => {
    *
    * Every row of this bundle is the *same* person, so the `people.full_name`
    * key `bookings.csv` uses in the shop bundle is a constant here and settles
-   * nothing (issue #1753). The tie above the last key is real — `created_at`
+   * nothing. The tie above the last key is real — `created_at`
    * is stamped from the application clock, frozen for the unit fleet and for
    * e2e, so two seats written in one run share an instant — and it used to
    * fall through to `asc(bookings.id)`, a `defaultRandom()` uuid.

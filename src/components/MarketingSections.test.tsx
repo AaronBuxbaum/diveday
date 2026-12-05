@@ -189,7 +189,7 @@ describe("FeatureDirectory", () => {
   });
 
   // On the hub each row's checklist says "What’s in it" under the link that
-  // names the page, and counts nothing (visual review 2026-10-24, B44). Read
+  // names the page, and counts nothing. Read
   // as a list of controls out of context, twelve of those would name nothing,
   // so each is named by its page first.
   it("names each page's checklist on the hub by its page, with no count", () => {

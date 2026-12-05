@@ -202,7 +202,7 @@ describe("CertificationEntries", () => {
     expect(screen.queryByRole("button", { name: t("ready.certNotYetButton") })).toBeNull();
   });
 
-  // B26 (visual review 2026-10-24): the step's one action at rest is a filled
+  // B26: the step's one action at rest is a filled
   // primary, as Sign and Gear are; the other cards stay quiet disclosure rows,
   // and the form's own save is primary once it opens.
   it("makes the card's resting action the step's filled primary", () => {

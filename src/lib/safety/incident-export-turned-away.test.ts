@@ -11,8 +11,8 @@ import {
 import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
 
 /**
- * **A turned-away seat on the checkpoint warning and the departure log**
- * (issue #2907). Eleven booked, Priya turned away for her waiver before the
+ * **A turned-away seat on the checkpoint warning and the departure log**.
+ * Eleven booked, Priya turned away for her waiver before the
  * first dock count, the other ten marked aboard at every count: the warning
  * says nothing is unmarked, and the log lists ten passengers and one line
  * saying she was turned away, with the category and nothing behind it.

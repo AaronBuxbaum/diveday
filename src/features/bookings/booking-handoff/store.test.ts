@@ -182,7 +182,7 @@ describe("booking handoff", () => {
 });
 
 /**
- * **"As on your last trip"** (fifth-loop ideas, item 40). The last sailed
+ * **"As on your last trip"**. The last sailed
  * diver seat's paid gear comes across; its nitrox only while the diver's card
  * still authorizes a fill, because a ticked box must never stand in for one.
  */

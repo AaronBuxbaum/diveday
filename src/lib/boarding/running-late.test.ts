@@ -104,7 +104,7 @@ describe("runningLateShown", () => {
 });
 
 /**
- * **The captain's half** (#2319): the same statement on the manifest and its
+ * **The captain's half**: the same statement on the manifest and its
  * offline copy, so the rail does not call missing a diver who said they are on
  * the way. A quiet line and nothing more — every case below that answers null
  * is a row where the line would now be wrong or a distraction.

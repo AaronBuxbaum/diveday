@@ -86,7 +86,7 @@ function readListPersonColumns(): string[] {
 }
 
 /**
- * The registry's `export` column (`./person-columns`, issue #2724) against the
+ * The registry's `export` column (`./person-columns`) against the
  * diver's own bundle (`loadDiverExportBundleInput`, ADR
  * 20260824-diver-record-export). Each person column says whether that bundle
  * reads a diver's rows by it as theirs, and these hold the claim to the code
@@ -245,7 +245,7 @@ describe("the registry's export fates", () => {
   });
 
   /**
-   * Aaron, 2026-11-05 (#3881): a staffer who asks for their own data gets
+   * Aaron, 2026-11-05: a staffer who asks for their own data gets
    * their pro cards and their roles, and the cards of a colleague stay out.
    */
   it("carries a staffer's own credentials and roles, and nobody else's", async () => {

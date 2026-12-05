@@ -700,8 +700,7 @@ describe("what Today asks about the bench", () => {
 
 /**
  * Money taken at the counter for a bench job or an invoice already sent
- * (fourth UX review, item 19; ADR 20261009-counter-payments, amended
- * 2026-10-14).
+ * (ADR 20261009-counter-payments).
  */
 describe("recording a payment taken at the counter", () => {
   it("records cash at pickup as the ticket's paid bill, by any staff, once", async () => {

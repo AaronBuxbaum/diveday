@@ -64,7 +64,7 @@ describe("course template display titles", () => {
 });
 
 /**
- * **The course forms' dates come off the frozen clock** (issue #2297). The
+ * **The course forms' dates come off the frozen clock**. The
  * waivers page prints each form's "version N · {date}" from its version row's
  * `created_at`, a `defaultNow()` column that Postgres stamps from the wall
  * clock, which `DIVEDAY_CLOCK` does not reach. So three visual captures of

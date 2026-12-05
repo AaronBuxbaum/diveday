@@ -204,7 +204,7 @@ describe("buddyReferredSeatsForWindow", () => {
 });
 
 /**
- * **Who brings their friends** (fifth-loop ideas, items 36 and 41): the
+ * **Who brings their friends**: the
  * referring diver is the shop's own, so staff may see them named. People are
  * counted, not seats, and a seat that left the boat counts nothing.
  */

@@ -14,8 +14,8 @@ import { recordStripeChargeRefund } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
- * **A fare's refund history does not depend on webhook order** (issue #3835,
- * the fare half; the tip half is `tip-reversals-order.test.ts`). A
+ * **A fare's refund history does not depend on webhook order** (the fare half, the tip half is
+ * `tip-reversals-order.test.ts`). A
  * `charge.refunded` stamped before a refund failure the order has since
  * recorded still counts the refund that failed; delivered late, it must not
  * put that refund back on the books.

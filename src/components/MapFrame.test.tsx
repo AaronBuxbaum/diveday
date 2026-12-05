@@ -10,7 +10,7 @@ vi.mock("./map/RouteFrameMap", () => ({
 }));
 
 /**
- * **A map that cannot load fails silently** (UX review 2026-10-10, item 20).
+ * **A map that cannot load fails silently**.
  * A tile layer paints whatever arrives, so it is the probe image that decides;
  * until it answers, the frame keeps its box and shows nothing.
  */

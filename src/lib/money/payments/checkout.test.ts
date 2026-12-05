@@ -306,7 +306,7 @@ describe("stripe checkout provider", () => {
   it("reads the Customer id whether Stripe sends it bare or expanded", async () => {
     // `paymentIntentIdOf`'s twin: a `?expand[]=customer` read returns the whole
     // Customer object where an ordinary read returns the id, and erasure needs
-    // the id either way (issue #1621).
+    // the id either way.
     const bare = providerWith(
       { STRIPE_SECRET_KEY: "sk_test" },
       vi.fn().mockResolvedValue(

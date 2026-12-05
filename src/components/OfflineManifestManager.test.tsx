@@ -570,8 +570,8 @@ describe("OfflineManifestManager", () => {
   /**
    * The freshness pill arrives when the mount's save lands, which is whenever
    * the service worker answers. The visual suite shot `manifest-running-late`
-   * with "Online" alone on one run and "Online · Fresh copy" on the next
-   * (#2509), so the card says when that first save has settled, and the
+   * with "Online" alone on one run and "Online · Fresh copy" on the next,
+   * so the card says when that first save has settled, and the
    * capture waits for it.
    */
   it("says the device copy is pending until the mount's save settles, then settled", async () => {

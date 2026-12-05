@@ -24,7 +24,7 @@ describe("PrintedSoulsOnBoard", () => {
   });
 
   it("never offers the overlap as a reason after a dive, or once the crew member is tapped", () => {
-    // Adversarial review (#2745): a divemaster also rostered elsewhere and
+    // Adversarial review: a divemaster also rostered elsewhere and
     // marked not back aboard after dive 2 sat under "confirm who sails".
     const clash = crewMember({ clashes: [{ tripId: "other" }] as never });
     const sentence = t("manifest.soulsOnBoardCrewToConfirm", { count: 1 });
@@ -66,7 +66,7 @@ describe("PrintedSoulsOnBoard", () => {
 });
 
 /**
- * **The figure read over the radio counts everyone aboard** (#2508): divers,
+ * **The figure read over the radio counts everyone aboard**: divers,
  * snorkelers and riders are all passengers, and the crew add to them. One of
  * each passenger and two crew is five souls, and nothing else pins that.
  */

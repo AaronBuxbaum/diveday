@@ -36,7 +36,7 @@ type SeedRoute = {
    * time. A row used to carry its own `handler:`, and nothing tied the two
    * together: `slug: "seed-arrival-code", handler: seedRecapPulse.POST` would have gone
    * green while `seed-arrival-code` was never called, and `check:e2e-fixtures` reads
-   * the slug, so the guard would have agreed (`security-reviewer`, 2026-09-13).
+   * the slug, so the guard would have agreed.
    */
   slug: string;
   /** Optional query for routes whose post-guard path requires a named fixture. */
@@ -320,7 +320,7 @@ describe("POST /api/test/shop — the caller-supplied slug", () => {
 });
 
 /**
- * **One demo-fixture gate, one refusal** (issue #2751). Every fact, and every
+ * **One demo-fixture gate, one refusal**. Every fact, and every
  * route that reads a shop, reaches it through `requireDemoTenant`
  * (`src/features/platform/e2e-test-routes/rules.ts`; `check:e2e-fixtures` refuses one that does
  * not): past the bearer guard, a real shop and a missing one get the same

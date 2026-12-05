@@ -85,7 +85,7 @@ describe("diveDeclarationSchema", () => {
 });
 
 /**
- * **The card beside the rung** (issue #630, from #609).
+ * **The card beside the rung**.
  *
  * Two optional fields that give the verify queue something to work with before
  * the dive date, where until now it had a level and nothing else. Neither gates

@@ -85,7 +85,7 @@ describe("the course preview capability", () => {
   });
 
   /**
-   * **The one that fails open if it is wrong** (security review, issue #1735).
+   * **The one that fails open if it is wrong**.
    *
    * `timingSafeEqual` throws on buffers of unequal length, and the guard in
    * front of it compared `signature.length` — UTF-16 code units — while

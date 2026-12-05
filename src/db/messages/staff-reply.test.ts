@@ -114,7 +114,7 @@ describe("answering by email", () => {
   });
 
   /**
-   * **Regression (security review of #1509).** `staffReplySchema.inReplyTo`
+   * **Regression.** `staffReplySchema.inReplyTo`
    * enforces four rules — trimmed, at least 3 characters, at most 998, no
    * control characters — and this call site passed the stored `Message-ID` on a
    * bare truthiness check. The two arrived on this branch from different sides

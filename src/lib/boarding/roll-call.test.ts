@@ -149,8 +149,8 @@ describe("the bundling constraint", () => {
 });
 
 /**
- * **Where readiness still speaks on a roll-call row** (domain review of #2123;
- * issue #2286): at the dock always, and after a dive only for someone whose
+ * **Where readiness still speaks on a roll-call row**: at the dock always, and after a dive only
+ * for someone whose
  * `boarded` there would be their first. The live manifest and the offline copy
  * both read this one predicate.
  */
@@ -316,7 +316,7 @@ describe("medicalHoldAfterDive", () => {
   });
 
   /**
-   * **A missing mark is not carried, so the hold comes back** (#2380 review).
+   * **A missing mark is not carried, so the hold comes back**.
    * Only the dock's not-boarded carries forward; a not-back at after_dive_1
    * leaves after_dive_2 awaiting. That awaiting row is no alarm, and the diver
    * boarded at the dock, so it wears the hold again. Pinned as it stands.

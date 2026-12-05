@@ -12,7 +12,7 @@ import { CrewAwayWorkingList } from "./CrewAwayWorkingList";
 afterEach(cleanup);
 
 /**
- * **"No longer working it"** (issue #2678, dock review S2): each person a
+ * **"No longer working it"**: each person a
  * staffer said is working it anyway, with the way to take it back.
  */
 describe("CrewAwayWorkingList", () => {

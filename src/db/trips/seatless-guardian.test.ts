@@ -20,7 +20,7 @@ import { getTripRoster } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
- * **Copy link on a minor's release with no seat** (issue #4019). Signed, that
+ * **Copy link on a minor's release with no seat**. Signed, that
  * release covers every seat the diver holds, so the counter link Copy link
  * hands over asks the desk the question #3986 asks for a seat's counter QR:
  * is a parent or legal guardian here to co-sign? The answer goes on the

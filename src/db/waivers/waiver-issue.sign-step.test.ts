@@ -45,8 +45,8 @@ async function seededBooking() {
 }
 
 /**
- * **One booking, one email, one link** (UX review 2026-10-11, item 7; issue
- * #2743). The lead's release is opened on their seat for the confirmation to
+ * **One booking, one email, one link**. The lead's release is opened on their seat for the
+ * confirmation to
  * carry as the thread's Sign step, with no waiver link handed to anyone, and
  * settled by how that confirmation went: recorded as emailed when it left,
  * mailed on its own on the same record when it did not.

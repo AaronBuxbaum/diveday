@@ -363,7 +363,7 @@ describe("CourseSchedule's day marks", () => {
 });
 
 /**
- * **The header carries one number** (visual review 2026-10-24, layer 7): the
+ * **The header carries one number** (layer 7): the
  * group-size line reads with how the course runs, never beside the session
  * row's seat count.
  */
@@ -485,7 +485,7 @@ describe("CourseSessions featured date", () => {
     expect(screen.queryByRole("link", { name: "Enroll on this date" })).not.toBeInTheDocument();
   });
 
-  // B42 (visual review 2026-10-24): a later date's row is one link, and who
+  // B42: a later date's row is one link, and who
   // leads it and where are plain words inside it, never links of their own.
   it("makes a later date's row one link naming its instructors and site as text", () => {
     const { container } = render(

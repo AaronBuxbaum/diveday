@@ -401,7 +401,7 @@ describe("listOpenDateInterests", () => {
 });
 
 /**
- * **A date interest closes** (third UX review, item 13): booked from, or marked
+ * **A date interest closes**: booked from, or marked
  * done, it leaves the open list and the day lookups and sits under Done until
  * someone reopens it.
  */

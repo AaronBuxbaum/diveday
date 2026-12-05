@@ -22,7 +22,7 @@ const waiverContext = waiverContextFor(ctx);
 
 /**
  * **A physician's letter from before the latest referral, from the diver's own
- * record** (issue #2616). The form's tick is the staff confirmation that the
+ * record**. The form's tick is the staff confirmation that the
  * physician evaluated the diver's current condition; the action passes it
  * through as typed and the domain refuses the earlier letter without it.
  */
@@ -118,7 +118,7 @@ describe("recording an earlier physician letter", () => {
 });
 
 /**
- * **The signed form the diver sent, used as the evaluation** (issue #2797).
+ * **The signed form the diver sent, used as the evaluation**.
  * The checkbox carries the release that holds it; the action narrows it to an
  * id and the domain decides whether it is still this diver's to use.
  */

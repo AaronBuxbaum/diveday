@@ -8,7 +8,7 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
  * The eleven sentences the CSV import wizard composes on the client, rendered
  * from the **real bundles** at a singular and a plural count, in every locale.
  *
- * These were reported (issue #649) as printing ICU source to a shop mid-import.
+ * These were reported as printing ICU source to a shop mid-import.
  * They were not: `ImportWizard.tsx` shadowed the shared `fill()` with a
  * hand-rolled ICU-subset parser of its own that resolved plurals correctly. The
  * defect underneath the report was the second implementation, not a leak — and
@@ -83,7 +83,7 @@ describe("the import wizard's client-composed copy", () => {
         // The sentence around the list agrees with the **total** across the
         // three fragments, not with any one of them: `{cards}` holds a
         // formatted list, so the number a Spanish reader hears is how many
-        // cards arrived altogether (issue #778).
+        // cards arrived altogether.
         const total = count * CARD_FRAGMENTS.length;
         const rendered = fill(
           pluralForm(total, {

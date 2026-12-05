@@ -383,7 +383,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
       await raceSelfReviewBoardingWithErasure("boarding");
     expect(boardResult).toMatchObject({ ok: true });
     expect(eraseResult).toMatchObject({ ok: true });
-    // ADR 20260802-diver-data-erasure (#3806): the sighting stands, the number
+    // ADR 20260802-diver-data-erasure: the sighting stands, the number
     // and the reviewer who is this diver do not.
     const card = events
       .flatMap((event) => event.certificationSnapshot ?? [])

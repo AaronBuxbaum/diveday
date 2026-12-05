@@ -6,7 +6,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { createBooking, moveParty } from "./bookings";
 
 /**
- * The edges of `moveParty` (#2556) the family tests do not reach: a lead that
+ * The edges of `moveParty` the family tests do not reach: a lead that
  * is nowhere, and a failure that is not a refusal, which must surface rather
  * than be read as one.
  */

@@ -82,7 +82,7 @@ async function printTree(roles: Role[], searchParams: { month?: string; year?: s
 }
 
 /**
- * **The Safety record as a sheet** (issue #2745). It is safety evidence a
+ * **The Safety record as a sheet**. It is safety evidence a
  * broker or an inspector reads, so it must carry every figure the screen does.
  */
 describe("the Safety sheet", () => {

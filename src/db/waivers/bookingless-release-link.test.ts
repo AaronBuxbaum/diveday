@@ -32,7 +32,7 @@ import {
 import { openWaiverInThread } from "./waivers-requests";
 
 /**
- * **A release with no seat, and the two links that open it** (issue #3983).
+ * **A release with no seat, and the two links that open it**.
  * Once signed it covers every seat the diver holds, so its link is bounded the
  * way a seat's is: Copy link is a counter link (to the end of the day, any
  * phone), and an email or a text carries a week's release link that goes only
@@ -653,7 +653,7 @@ describe("a dead release link", () => {
     const stale = await staleWaiverRecordForToken(ctx.db, old, later);
     expect(stale).toMatchObject({ personId: person.id, bookingId: null });
 
-    // A live counter link stands beside a mailed one (#4008), so it is no
+    // A live counter link stands beside a mailed one, so it is no
     // reason to turn the rescue away, and the rescue leaves it live.
     const copied = await issueAndDeliverPersonWaiver(ctx.db, ctx.shop.id, person.id, {
       channel: "link",

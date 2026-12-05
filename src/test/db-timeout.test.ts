@@ -6,7 +6,7 @@ import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 /**
  * The judgement this makes is invisible from a green run — a file either gets
  * 20s or 60s and nothing on screen says which — so it is pinned here rather
- * than left to be re-derived the next time a db test times out (issue #1306).
+ * than left to be re-derived the next time a db test times out.
  */
 describe("needsDatabaseTimeout", () => {
   it.each([
@@ -43,7 +43,7 @@ describe("needsDatabaseTimeout", () => {
   it("gives a test that builds its own database through the factory the longer ceiling", () => {
     // The `createTestDb` factory straight from `@/db/client`, no fixture: it runs
     // the whole migration chain, and timed out at 20s on a loaded box
-    // (2026-10-12) while the `db` project, which matches the factory call,
+    // while the `db` project, which matches the factory call,
     // already counted it as db-backed.
     expect(needsDatabaseTimeout(resolve("src/lib/accounts/auth-schema.test.ts"))).toBe(true);
   });
@@ -67,7 +67,7 @@ describe("needsDatabaseTimeout", () => {
   it("leaves room for several cold hydrations and still fails a hung test", () => {
     // A `seededShopContext()` call costs ~1.2s on a contended runner, and a
     // file-scoped context pays its one in `beforeAll` under the same ceiling.
-    // It is not the remedy for a file that outgrows it (issue #1820). The
+    // It is not the remedy for a file that outgrows it. The
     // ceiling has to leave room for the work *after* setup, and still fail a
     // genuinely hung test in
     // under a CI job's patience.

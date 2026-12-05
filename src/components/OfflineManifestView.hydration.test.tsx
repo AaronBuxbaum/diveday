@@ -39,7 +39,7 @@ afterEach(() => {
 /**
  * The server has no device language and renders the default; a phone set to
  * Spanish hydrated Spanish words over that English, and React threw the
- * server's markup away (#418), which the offline roll-call capture in Spanish
+ * server's markup away, which the offline roll-call capture in Spanish
  * caught. The server and the hydrating render have to draw the same thing.
  */
 describe("OfflineManifestView — hydrating on a phone in another language", () => {

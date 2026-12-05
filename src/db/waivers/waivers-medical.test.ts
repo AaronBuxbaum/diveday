@@ -33,7 +33,7 @@ const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
 /**
- * **The one door out of a medical hold** (issue #1252).
+ * **The one door out of a medical hold**.
  *
  * A referral parks the release in `medical_review` and readiness refuses to
  * board the diver. Before this the only lift was `recordInPersonWaiver`, whose
@@ -200,7 +200,7 @@ describe("physician medical clearance", () => {
   });
 
   /**
-   * **The read path's own query** (issue #1283). #1252 shipped the write
+   * **The read path's own query**. #1252 shipped the write
    * before the read: the document went in and nothing ever came out, so a shop
    * bought retention liability with no retrieval value. What this pins is that
    * the reader is shop-scoped in its *own* SQL rather than trusting the route

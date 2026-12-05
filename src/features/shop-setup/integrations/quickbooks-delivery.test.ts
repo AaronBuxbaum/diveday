@@ -97,8 +97,8 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
   });
 
   /**
-   * `partly_refunded -> partly_refunded` is a supported transition (issue
-   * #699), so an order can be refunded in slices, and `refundOrder` emits one
+   * `partly_refunded -> partly_refunded` is a supported transition, so an order can be refunded in
+   * slices, and `refundOrder` emits one
    * event per slice carrying that slice's delta. The delivery guard used to be
    * keyed on the order, so the second slice matched the first slice's sync
    * record and was closed as "delivered" with no API call and no error --
@@ -303,7 +303,7 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
 });
 
 /**
- * A voided order takes its sale back off the books (issue #2309). QuickBooks
+ * A voided order takes its sale back off the books. QuickBooks
  * voids a sales receipt in place: read its SyncToken, then post
  * `operation=void`.
  */

@@ -176,7 +176,7 @@ describe("buildThreadSteps", () => {
  * for the one fact.
  */
 describe("a seat that is not diving (ADR 20261007-participant-types)", () => {
-  // Regression (dive-domain review, PR #2224): a rider was asked for gear sizes
+  // Regression: a rider was asked for gear sizes
   // and "When did you last dive?", and the thread could not finish without them.
   it("gives a rider no gear step, first-timer or returning, and a settled day-of", () => {
     for (const carriedFacts of [false, true]) {
@@ -350,7 +350,7 @@ describe("partyIsAllSet", () => {
  * the page, because a page cannot be asked this without a database, a shop and
  * a live capability token.
  *
- * It was the clock alone until a review caught it (2026-08-28), and the whole
+ * It was the clock alone until a review caught it, and the whole
  * point of the block below is that a clock can say *the day is over* and can
  * never say *this person dived it*.
  */

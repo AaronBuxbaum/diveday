@@ -18,7 +18,7 @@ import { draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 const ctx = fileScopedShopContext();
 
 /**
- * **The release signed as the thread's Sign step** (issue #2743): the readiness
+ * **The release signed as the thread's Sign step**: the readiness
  * link opens, drafts and signs the seat's own release in place, against a real
  * record, and no second credential is minted along the way.
  */

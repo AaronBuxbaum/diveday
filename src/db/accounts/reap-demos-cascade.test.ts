@@ -29,7 +29,7 @@ import { issueAccountToken } from "./account-tokens";
 /**
  * Each FK regression of `deleteDemoShopCascade`: the exact dependent row the
  * cascade once tripped on, inserted into a freshly minted lean demo, then the
- * cascade. Split out of reap-demos.test.ts (2026-10-24), and on one database for
+ * cascade. Split out of reap-demos.test.ts, and on one database for
  * the file: every case mints and deletes its own shop inside its own rolled-back
  * transaction (`fileScopedShopContext`), so the cases cannot see each other's
  * rows, and the file pays one hydration instead of one per case. Its assertions
@@ -398,7 +398,7 @@ describe("deleteDemoShopCascade", () => {
    * The same finding one table over, written before it can bite. A provider
    * login references `user_accounts` and carries no `ON DELETE CASCADE`, so a
    * demo owner who had ever signed in with a provider would strand their shop
-   * past the reaper's TTL on a 23503 (issue #1594). Nothing writes the table
+   * past the reaper's TTL on a 23503. Nothing writes the table
    * today — no provider is configured — so the row here is inserted by hand,
    * which is the only way to exercise the ordering before the feature that
    * fills it exists.

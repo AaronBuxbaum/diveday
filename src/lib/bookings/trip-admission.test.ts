@@ -734,7 +734,7 @@ describe("admission is monotone with respect to readiness", () => {
   it("lets an unconfirmed identity past the sale-time gate only because readiness re-decides it closed", () => {
     // The pair, asserted in one place. Read alone, `decideTripAdmission`
     // returning ADMITTED on `identityUnconfirmed` looks backwards — the weaker
-    // door skipping the stricter gate (security review 2026-09-11). It is not:
+    // door skipping the stricter gate. It is not:
     // the cards on that record are evidence about *somebody*, so refusing on
     // them would judge one human by another's, and admitting is H-20260724-certification-levels-agency-rules's ordinary
     // fail-open on absence of evidence. The line that stops the seat is
@@ -809,7 +809,7 @@ describe("decideTripAdmission — participant types (ADR 20261007-participant-ty
  * the sale.** Admission takes no release at all: whether a diver's waiver
  * stands is something they can fix before the boat leaves, so it is
  * readiness's question. The seat sells three weeks out to a diver whose
- * release readiness blocks today (measured at the departure, #2611): admission
+ * release readiness blocks today (measured at the departure): admission
  * must still admit, or it refuses someone who can re-sign in time.
  */
 describe("decideTripAdmission — a release that lapses before the departure", () => {

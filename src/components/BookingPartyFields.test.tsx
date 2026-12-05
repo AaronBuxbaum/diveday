@@ -109,13 +109,13 @@ describe("BookingPartyFields", () => {
     fireEvent.click(screen.getByRole("radio", { name: "2 people" }));
     expect(screen.queryByText("Bringing more than 3? Contact the shop.")).not.toBeInTheDocument();
     // The address and number stand once in the page's "Questions?" line and
-    // once in the footer, not a third time here (visual review 2026-10-24, B23).
+    // once in the footer, not a third time here.
     expect(screen.queryByRole("link", { name: /contact the shop/i })).toBeNull();
   });
 
   it("hides the big-group escape hatch when the full party size is still selectable", () => {
     // Against the constant, not a literal: the cap moved from 6 to 20 once
-    // `createBookingParty`'s cost was measured (issue #725), and a test that
+    // `createBookingParty`'s cost was measured, and a test that
     // hard-codes it stops testing the thing it names the moment it moves again.
     renderDiver(<BookingPartyFields maxPartySize={MAX_PUBLIC_PARTY_SIZE} />);
     expect(screen.queryByText(/bringing more than/i)).not.toBeInTheDocument();
@@ -344,7 +344,7 @@ describe("BookingPartyFields — the party-count control", () => {
 });
 
 /**
- * **The SMS consent arrives with the number** (visual review 2026-10-24, B22).
+ * **The SMS consent arrives with the number**.
  * The paragraph's words never change (H-20260724-channel-sends-booking-waiver) and are always in the server
  * HTML, so a form posted before hydration, or with scripts off, carried them;
  * CSS hides them while the box is empty (`:placeholder-shown`), so they show

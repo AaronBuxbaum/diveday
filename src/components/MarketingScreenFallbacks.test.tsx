@@ -320,7 +320,7 @@ describe("MarketingScreenFallbacks", () => {
 
     // The demo shop is in Key Largo and its own recap reads Fahrenheit and
     // feet; the mock read "27°C · 24 m" and "Saturday · Jun 14", a Sunday in
-    // 2026 (the market sheet of 2026-10-22, item 7).
+    // 2026 (the market sheet of 2026-10-22).
     it("pictures a Florida shop on a Saturday that is one", () => {
       render(<RecapPageFallback locale="en-US" />);
       expect(screen.getByText("81°F")).toBeInTheDocument();
@@ -389,7 +389,7 @@ describe("MarketingScreenFallbacks", () => {
     /**
      * **The row counts are numbers, and the message formats them.**
      *
-     * `fallback.export.rowCount` became an ICU plural (issue #778) while these
+     * `fallback.export.rowCount` became an ICU plural while these
      * three mock figures were still pre-grouped *strings* — and `"1,204"` is
      * not a number, so ICU rendered **NaN rows** on the pricing page. Nothing
      * failed: no test read the figure, and it took the pricing page's own

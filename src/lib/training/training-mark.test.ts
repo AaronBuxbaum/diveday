@@ -46,7 +46,7 @@ describe("trainingMarkProblem — whether a training mark stands", () => {
     expect(trainingMarkProblem(seat, { ...enrollment, sessionEndsAt: departs })).toBeNull();
   });
 
-  // A checked-in course seat is a `booked` one (arrival is a trail, issue #2702),
+  // A checked-in course seat is a `booked` one (arrival is a trail),
   // which the first case already stands on.
   it("still stands for a checked-in or no-show course seat: neither unenrolls the diver", () => {
     expect(trainingMarkProblem(seat, { ...enrollment, status: "booked" })).toBeNull();

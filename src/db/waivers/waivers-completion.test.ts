@@ -410,7 +410,7 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
 describe("an emergency contact on a held seat", () => {
   // Issue #2082: a held seat may be a different human from the matched person,
   // so its bearer links must neither read nor overwrite that person's contact.
-  // Staff write the seat's own contact instead (issue #2145).
+  // Staff write the seat's own contact instead.
   async function heldSeat(given?: Awaited<ReturnType<typeof waiverContext>>) {
     const ctx = given ?? (await waiverContext());
     await ctx.db
@@ -473,7 +473,7 @@ describe("an emergency contact on a held seat", () => {
         actor: "staff",
       }),
     ).toBe(true);
-    // Staff write the seat's own contact (issue #2145), never the matched
+    // Staff write the seat's own contact, never the matched
     // person's: they may be somebody else's next of kin.
     await expect(contactOnFile(db, booking.personId)).resolves.toEqual({
       name: "Kept Contact",
@@ -489,7 +489,7 @@ describe("an emergency contact on a held seat", () => {
     expect(seat).toEqual({ name: "Staff Entered", phone: "555-0124" });
   });
 
-  // A held seat is issued no link and signs nothing now (issue #2125), so a
+  // A held seat is issued no link and signs nothing now, so a
   // release on one is a record signed before the seat was held; the readers
   // below still treat it as the seat's, not the matched person's.
   async function signedThenHeld(medicalAnswers: typeof clearAnswers) {
@@ -539,7 +539,7 @@ describe("an emergency contact on a held seat", () => {
 
   it("does not land a contact typed into the waiver onto the matched person", async () => {
     // A key made before the seat was held: the signature is refused whole,
-    // contact and all (issue #2125), and the release no longer opens.
+    // contact and all, and the release no longer opens.
     const ctx = await waiverContext();
     const issued = await issueWaiverRequest(ctx.db, {
       shopId: ctx.shop.id,

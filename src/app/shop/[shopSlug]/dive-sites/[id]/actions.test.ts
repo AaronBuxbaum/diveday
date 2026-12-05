@@ -92,7 +92,7 @@ describe("pulling a template update", () => {
 });
 
 /**
- * **Only an owner or manager edits the dive-site library** (Aaron, 2026-11-13):
+ * **Only an owner or manager edits the dive-site library**:
  * the level, specialties, nitrox and max depth of a site decide who may buy a
  * seat. A hidden control is not a gate, so these post straight to the actions
  * as a captain and read the row back.

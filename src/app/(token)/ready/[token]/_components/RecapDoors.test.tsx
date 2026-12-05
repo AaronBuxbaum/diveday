@@ -33,8 +33,8 @@ function PhotoDoorOf({
 }
 
 /**
- * **A door shows only the controls that can do something** (2026-09-17 design
- * review). The photo door rested on three standing controls — "Add a photo", a
+ * **A door shows only the controls that can do something**. The photo door rested on three standing
+ * controls — "Add a photo", a
  * caption box and "Add to my recap" — and two of them could do nothing until a
  * file existed.
  *

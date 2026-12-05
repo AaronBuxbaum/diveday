@@ -135,7 +135,7 @@ describe("parseDiveSiteForm", () => {
   });
 
   /**
-   * The box the distance prompt is answered with (issue #1731). A checkbox is
+   * The box the distance prompt is answered with. A checkbox is
    * absent from the post when it is unchecked, which must read as "no" rather
    * than as a malformed submission — and it is the *writers* in
    * `src/db/sites/dive-sites.ts` that decide whether a yes may reach the row, so the

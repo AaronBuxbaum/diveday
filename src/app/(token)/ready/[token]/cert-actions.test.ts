@@ -10,7 +10,7 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * **"I'm not certified yet" on `/ready`** (third UX review, item 23), against a
+ * **"I'm not certified yet" on `/ready`**, against a
  * real database: the diver's word lands as the stamp the public join writes,
  * never as a card, it is refused over a card the shop holds, and a seat that is
  * not a diver's cannot say it.

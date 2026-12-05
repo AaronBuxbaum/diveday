@@ -279,7 +279,7 @@ describe("BookSpotSection — under the button", () => {
  * The requirement note was a sunken bordered panel inside this raised card (a
  * box inside a box), then a line of the page's floating above the card, away
  * from the party-size control it governs. It is the form's first line now:
- * one sentence, no box (UX audit #25).
+ * one sentence, no box.
  */
 describe("BookSpotSection — no box inside the box", () => {
   it("states who the trip is for as the form's first line, unboxed", () => {
@@ -523,7 +523,7 @@ describe("BookSpotSection tax disclosure", () => {
 });
 
 /**
- * **A full boat stops being the end of the conversation** (issue #1166, D06).
+ * **A full boat stops being the end of the conversation**.
  *
  * The restraint is the half worth guarding hardest: this surface already links
  * to the whole schedule, so a list of vaguely-similar departures would be that

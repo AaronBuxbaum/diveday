@@ -49,7 +49,7 @@ async function activityLines(db: AppDb, tripId: string) {
 }
 
 /**
- * **A family in one pass** (fifth loop, item 9): every member seated
+ * **A family in one pass**: every member seated
  * on one transaction, the "Under 18" tick on that seat's own row, each seat
  * past the first led by the first, and nothing seated when the boat cannot
  * take them all.

@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 /**
- * **Paper is one face** (issue #2745).
+ * **Paper is one face**.
  *
  * Every printed document is a run of `PaperSheet`s, and a sheet wears its own
  * face on screen and on paper alike: its tokens are ink on white, and nothing

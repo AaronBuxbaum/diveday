@@ -157,7 +157,7 @@ describe("EditCoursePage template update panel", () => {
 });
 
 /**
- * **One form, no rail** (visual review 2026-10-24, A11): the sections the
+ * **One form, no rail**: the sections the
  * writer works in every time stand open, the rest are closed rows under them,
  * and the refusal anchors still land on a section of the form.
  */

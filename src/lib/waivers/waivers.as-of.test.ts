@@ -29,8 +29,8 @@ function completedWaiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
 }
 
 /**
- * **A reading as of a past instant sees only what existed then** (issue
- * #3002). The departure log reads each seat at the boat's cutoff; a release
+ * **A reading as of a past instant sees only what existed then**. The departure log reads each seat
+ * at the boat's cutoff; a release
  * signed after the boat left must never be named as the one she sailed on,
  * and one a later re-sign superseded still stood when she did.
  */
@@ -151,7 +151,7 @@ describe("a release read as of a past instant (#3002)", () => {
 });
 
 /**
- * **A live reader never hides a fresh hold** (domain review of #3002). Only
+ * **A live reader never hides a fresh hold**. Only
  * the departure log passes `asOf`; a live `now` captured a moment before a
  * hold was written still sees it.
  */
@@ -178,7 +178,7 @@ describe("a live reading with no asOf", () => {
 
 /**
  * **A release the shop received after the boat left did not exist when it
- * sailed**, whatever date it claims (dive-domain-expert review of issue #3781).
+ * sailed**, whatever date it claims.
  * An import run in November, dated September, must not turn an October seat
  * that read "not sent" into "signed" on a reprinted departure log.
  */

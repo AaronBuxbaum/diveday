@@ -358,12 +358,10 @@ async function pendingTipContext() {
 
 /**
  * The dead-link tier, decided in `src/features/after-the-dive/recap/store.ts` rather than in the page, so
- * no branch up there can widen what a dead recap URL discloses (ADR
- * 20260827-first-light, decision 3; issue #1119).
+ * no branch up there can widen what a dead recap URL discloses (ADR 20260827-first-light).
  */
 /**
- * **A recap never implies a credential nobody issued** (issues #1196 and
- * #1205, delight reports D36 and D45).
+ * **A recap never implies a credential nobody issued** (delight reports D36 and D45).
  *
  * The reader may print a certification only for a row this shop issued, from
  * *this* departure, standing as verified. The four negatives below are the
@@ -587,7 +585,7 @@ describe("getRecapPageState", () => {
  * A diver the crew marked **not boarded at departure** never left the dock
  * (`src/lib/boarding/roll-call.ts`): they turned up, so nobody marks a no-show, and the
  * boat left without them. "Here's what you dived" that evening would thank them
- * for a day they did not have (issue #2105). The departure result is the test,
+ * for a day they did not have. The departure result is the test,
  * read the way the manifest reads it — newest event wins, `cleared` drops out —
  * and any after-dive result that says they sailed outranks it.
  */
@@ -695,7 +693,7 @@ describe("a diver who never left the dock", () => {
 
   it("gives the recap back after an observed departure correction", async () => {
     const { db, ashore, record, afterTrip } = await dockContext();
-    await record(ashore, "cleared"); // unsaid on a counted departure: still shut (issue #3822)
+    await record(ashore, "cleared"); // unsaid on a counted departure: still shut
     expect(await getRecapPageData(db, ashore)).toBeNull();
 
     await record(ashore, "not_boarded");
@@ -743,7 +741,7 @@ describe("a diver who never left the dock", () => {
 });
 
 /**
- * **The recap waits while somebody is "not back aboard"** (issue #2123). A
+ * **The recap waits while somebody is "not back aboard"**. A
  * diver counted back after dive one and then marked "not back aboard" after
  * dive two read as sailed, and four hours after the boat was due home the cron
  * emailed them "welcome back, here's your dive log". If that word is a real
@@ -929,7 +927,7 @@ describe("a departure with somebody not back aboard", () => {
   });
 
   it("stops waiting once a later dive's boarding settles an earlier not-back word", async () => {
-    // The latest checkpoint speaks (#2404): counted back after dive two settles
+    // The latest checkpoint speaks: counted back after dive two settles
     // dive one's word, as Today's row and the manifest already read it.
     const { db, missing, record, afterTrip } = await missingContext();
     await record(missing, "not_boarded", "after_dive_1", true);
@@ -1516,8 +1514,8 @@ describe("sendDueRecaps", () => {
   });
 
   /**
-   * The email carries the same fly-safe instant the after-state renders
-   * (issue #1425): counted from the last exit the crew recorded, by the
+   * The email carries the same fly-safe instant the after-state renders:
+   * counted from the last exit the crew recorded, by the
    * fixed hours (`DEFAULT_FLY_SAFE_HOURS`) — and nothing at all when nothing was recorded and the
    * scheduled return is what the clock would have to guess from.
    */
@@ -1564,7 +1562,7 @@ describe("sendDueRecaps", () => {
 
   /**
    * **A departure past no-decompression limits gets no flying sentence**
-   * (H-20260916-may-diveday-assert-about, issue #1555): the email and the page both say nothing, rather
+   * (H-20260916-may-diveday-assert-about): the email and the page both say nothing, rather
    * than the recreational interval beside DAN's name.
    */
   it("says nothing about flying after a departure the shop marked past no-decompression limits", async () => {
@@ -1595,7 +1593,7 @@ describe("sendDueRecaps", () => {
   });
 
   /**
-   * **The regression test the per-booking memo exists for** (issue #1439).
+   * **The regression test the per-booking memo exists for**.
    *
    * "Dived on an earlier day" is a fact about a *person*, so two divers on one
    * boat may honestly read different hours. `flySafeByTrip` — one entry per
@@ -2077,7 +2075,7 @@ describe("sendDueRecaps", () => {
  * The demo shop's own board carries a 7:30–11:00 PM night dive, so this is not
  * an edge case some market avoids — it is any shop that dives after dark. And
  * the daily reminder batch was worse: a fixed 14:00 UTC pass reached Singapore
- * at 22:00, Sydney at midnight, and Fiji at 03:00, every day (issue #697).
+ * at 22:00, Sydney at midnight, and Fiji at 03:00, every day.
  *
  * Held, never dropped. A recap is due from `endsAt + 4h` onwards with no upper
  * bound, so the condition stays true until the hourly pass next runs inside the

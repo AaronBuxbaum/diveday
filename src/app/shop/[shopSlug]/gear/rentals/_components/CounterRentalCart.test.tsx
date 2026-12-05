@@ -570,7 +570,7 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
 });
 
 /**
- * **The warning follows how the shop fills nitrox** (issue 3004). A blending
+ * **The warning follows how the shop fills nitrox**. A blending
  * shop puts pure oxygen into the tank at any mix, so it is warned above air; a
  * membrane or premix shop is warned only above 40%, which the menu never
  * offers. Advisory either way: the rental still goes.

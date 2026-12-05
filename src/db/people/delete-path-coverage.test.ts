@@ -54,7 +54,7 @@ import { PERSON_COLUMNS } from "./person-columns";
  * `auth_provider_accounts` is what made the cost visible: it reaches a shop
  * only as `user_account_id` -> `person_id` -> `shop_id`, so it sat with no
  * delete path in either ordering from the day it was added, and neither guard
- * could say so (issue #1594). The sweep now starts at the `shop_id` carriers
+ * could say so. The sweep now starts at the `shop_id` carriers
  * and follows foreign keys outward, which catches that table and any sibling
  * added the same way.
  *
@@ -115,7 +115,7 @@ function shopScopedTableNames(): string[] {
   // declares the foreign key: the registry holds a `person_id` without
   // `.references(...)` as firmly as one with it (`person-columns.test.ts`), and
   // the declared graph alone would leave that table for `UNSCOPED_REASONS` to
-  // excuse in prose (issue #2724, the reap slice).
+  // excuse in prose (the reap slice).
   const personTables = personColumnTables();
   const scoped = new Set(
     [...tables]
@@ -270,7 +270,7 @@ const RESET_KEEPS: Record<string, string> = {
   shop_integrations: "provider credentials and linkage, outside the resettable schedule",
   // Kept for the same reason the connection above is: this is the map from a
   // DiveDay record to the provider's own, and it is what stops a second
-  // QuickBooks Customer being created for a diver already synced (issue #1015).
+  // QuickBooks Customer being created for a diver already synced.
   // Clearing it on a schedule reset would recreate the duplicate the table
   // exists to prevent -- and it is shop-and-provider scoped now, so it outlives
   // any one connection rather than any one schedule.
@@ -301,7 +301,7 @@ const RESET_KEEPS: Record<string, string> = {
   // Crew news waiting to be told (ADR 20261009-crew-hear-about-their-boats):
   // it hangs off a departure, so the reset's trip delete clears it.
   crew_notices: "ON DELETE CASCADE from trips clears it",
-  // "Working it anyway" (issue #2678) hangs off a departure's crew.
+  // "Working it anyway" hangs off a departure's crew.
   crew_away_acknowledgements: "ON DELETE CASCADE from trips clears it",
   trip_read_marks: "ON DELETE CASCADE from trips clears it",
   offline_manifest_snapshot_revisions: "ON DELETE CASCADE from trips clears it",

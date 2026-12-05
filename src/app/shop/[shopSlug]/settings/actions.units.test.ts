@@ -97,7 +97,7 @@ describe("teen buddy policy", () => {
 });
 
 /**
- * **A depth-unit switch carries the catalog's words with it** (issue #2683), as
+ * **A depth-unit switch carries the catalog's words with it**, as
  * the settings action sees it: one transaction, one tenant, one authorization.
  */
 describe("saving the depth unit and the catalog prose", () => {

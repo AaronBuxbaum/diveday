@@ -298,7 +298,7 @@ describe("actions behind a switched-off feature", () => {
       title: "Switched-off asks",
       startsAt,
       endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-      // Open seats: the seat answer comes before the switch (review item 7).
+      // Open seats: the seat answer comes before the switch.
       capacity: 4,
     });
     if (!trip) throw new Error("trip not created");

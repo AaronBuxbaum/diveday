@@ -42,7 +42,7 @@ function pinnedCard(bottom: number) {
 }
 
 /**
- * The words that go with a refused roll-call press (issue #2328): said in a
+ * The words that go with a refused roll-call press: said in a
  * polite status line when the guard refuses a press, and nowhere otherwise.
  */
 describe("the roll call's touch cue", () => {
@@ -73,7 +73,7 @@ describe("the roll call's touch cue", () => {
   });
 
   /**
-   * **Clear of the head count** (dive-domain review of #2328): the line sits
+   * **Clear of the head count**: the line sits
    * just under the pinned count card, and at the top only where there is no
    * card on screen or the press was inside the person sheet, whose backdrop
    * covers the card.
@@ -99,7 +99,7 @@ describe("the roll call's touch cue", () => {
   });
 
   /**
-   * **Heard inside the open sheet** (#2534). The sheet is `aria-modal`, so a
+   * **Heard inside the open sheet**. The sheet is `aria-modal`, so a
    * screen reader confined to it never reached a status line painted outside
    * it. The words go into the sheet as well; the pill painted over it is then
    * hidden from assistive tech, so nobody hears them twice.
@@ -127,7 +127,7 @@ describe("the roll call's touch cue", () => {
   });
 
   /**
-   * **In the boat palette when raised from a boat-mode page** (#2534). The
+   * **In the boat palette when raised from a boat-mode page**. The
    * pill is portalled to `body`, outside the manifest's `.boat-mode` wrapper,
    * so it painted in the office palette. It carries the class itself, with
    * the wrapper's own ground left transparent so no band crosses the screen.
@@ -152,8 +152,8 @@ describe("the roll call's touch cue", () => {
   });
 
   /**
-   * **One line per refusal, however many manifests are on the page**
-   * (dive-domain review of #2328): the paper-day page draws one per departure.
+   * **One line per refusal, however many manifests are on the page**:
+   * the paper-day page draws one per departure.
    */
   it("answers once per document, and hands over when the answering one goes", () => {
     const first = render(<RollCallTouchCue message={LINE} />);

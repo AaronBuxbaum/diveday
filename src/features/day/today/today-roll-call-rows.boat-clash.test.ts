@@ -13,8 +13,8 @@ const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;
 
 /**
- * **A boat clash on the surface a shop starts its morning on** (H-20260916-may-one-hull-carry, issue
- * #2135). Two live departures on one hull at overlapping hours; Today says it
+ * **A boat clash on the surface a shop starts its morning on** (H-20260916-may-one-hull-carry). Two
+ * live departures on one hull at overlapping hours; Today says it
  * once, as a warning, on the earlier departure, naming the hull and the other
  * departure. Information only: nothing here gates a booking or a move.
  */

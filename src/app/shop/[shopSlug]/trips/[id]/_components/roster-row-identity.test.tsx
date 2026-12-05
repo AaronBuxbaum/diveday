@@ -24,10 +24,10 @@ import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooki
 afterEach(cleanup);
 
 /**
- * H-20260724-one-person-per-email's flag gates **disclosure** as well as boarding (security review
- * 2026-09-11). A seat attached to an existing person on a guess — a reused
+ * H-20260724-one-person-per-email's flag gates **disclosure** as well as boarding. A seat attached
+ * to an existing person on a guess — a reused
  * email under a different name, or a name tapped off the counter's trigram
- * prompt (issue #1556) — used to render that person's whole record under a
+ * prompt — used to render that person's whole record under a
  * name nobody had verified. The row still says what the *seat* is; the
  * *person's* particulars wait for the confirmation.
  */
@@ -93,7 +93,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   ]) as ReadinessByBooking;
 
   // The matched person's own blockers are facts about them, not the person at
-  // the counter (dive-domain review 2026-10-05): a held row says only its
+  // the counter: a held row says only its
   // identity question and its payment.
   it("says none of the matched person's own blockers under a held seat", () => {
     renderRoster({
@@ -122,7 +122,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 
   it("withholds on the booking's own flag when readiness could not be read", () => {
     // Fails closed: the read raised no identity blocker, but the booking
-    // still says it is held (security review 2026-10-06).
+    // still says it is held.
     const heldRow = entry("u", "Marisol Vega", {
       dateOfBirth: "2012-05-04",
       emergencyContactName: "Pilar Vega",
@@ -145,7 +145,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 
   it("measures no depth advisory against the matched person, alone or shared with the boat", () => {
     // `junior_age` would say the matched person is a minor, and a ceiling or
-    // `no_card` what card they hold (security re-review, issue #1690). Two
+    // `no_card` what card they hold. Two
     // confirmed seats share the same sentence, so the held seat must neither
     // wear the capsule nor be counted into the shared line.
     const juniorDeep = {
@@ -247,8 +247,9 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   });
 
   /**
-   * **The armed "Same person" carries the fact it turns on** (issue #1789,
-   * H-20260916-unconfirmed-identity-withhold-cost): the matched diver's last dive day here, the same line the
+   * **The armed "Same person" carries the fact it turns on**
+   * (H-20260916-unconfirmed-identity-withhold-cost): the matched diver's last dive day here, the
+   * same line the
    * name-match prompt showed the staffer when the seat was taken. Said every
    * time, including "none": this is one question about one person.
    */
@@ -288,7 +289,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   });
 
   /**
-   * **"Different person" asks who the new diver is** (issue #2081): a date of
+   * **"Different person" asks who the new diver is**: a date of
    * birth or a "They're 18 or older" tick (H-20261007-held-seat-split-into), the date itself on a course
    * with a minimum age, and an optional email or
    * phone. Every box but the name starts empty: nothing of the matched
@@ -557,7 +558,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   });
 
   // A medical hold is cleared by a doctor in writing, never by a word on the
-  // boat (issue #2065): the sentence names who clears it.
+  // boat: the sentence names who clears it.
   it("says a medical hold needs a doctor's sign-off", () => {
     renderRoster({
       roster: [matched],
@@ -643,12 +644,12 @@ describe("rowIdentity, from the seat's facts alone", () => {
 });
 
 /**
- * **A held seat's paid-for gear** (dive-domain review of issue #2144): "Same
+ * **A held seat's paid-for gear**: "Same
  * person" is where what the checkout kept on the booking can reach the fit.
  */
 describe("a held seat's paid-for gear", () => {
   it("offers to carry the gear a held seat paid for to the fit, ticked", () => {
-    // The checkout kept it on the booking (dive-domain review of issue #2144);
+    // The checkout kept it on the booking;
     // "Same person" is where it can reach the fit, and the staffer may decline.
     const held = entry("w", "Wen Ito", { identityBookedAs: "Wen I." });
     Object.assign(held.booking, {

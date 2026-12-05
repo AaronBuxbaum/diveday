@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 /**
- * **A saved copy that cannot be opened** (issue 2637). A captain with no
+ * **A saved copy that cannot be opened**. A captain with no
  * signal reads the heading first. When the store read throws, a copy may well
  * exist; "nothing saved" would send them to memory instead of a reload or the
  * printed manifest.

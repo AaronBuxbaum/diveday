@@ -12,7 +12,7 @@ import { createBookingParty } from "./bookings";
 
 /**
  * **A called-off day never tells a declared minor's family their solo
- * signature was kept** (issue #2553, domain review). The seat booked "Under
+ * signature was kept**. The seat booked "Under
  * 18" was on the departure that was called off; that is the seat this card
  * is about, so its stamp still speaks.
  */

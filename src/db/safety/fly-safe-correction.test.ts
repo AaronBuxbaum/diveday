@@ -23,8 +23,8 @@ import {
 import { openFlySafeExposures } from "./fly-safe-exposures";
 
 /**
- * **A diver told a fly-safe wait hears once that it no longer applies**
- * (issue #2927). The night-before email said "fly no earlier than 24 hours";
+ * **A diver told a fly-safe wait hears once that it no longer applies**.
+ * The night-before email said "fly no earlier than 24 hours";
  * the departure was then marked as decompression diving. Each diver who was
  * told a figure gets one correction, and nobody else gets anything.
  */

@@ -16,7 +16,7 @@ import { listTripUnitsToCheckIn, returnTripGearUnit } from "./gear-returns";
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
-/** Kit comes back by boat, not by date (fifth-loop ideas, item 5). */
+/** Kit comes back by boat, not by date. */
 describe("units back from the boat", () => {
   it("lists every unit that went out on the departure, and none still on the wall", async () => {
     const { db, shop } = await gearShopContext(ctx);

@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 /**
- * H-20261008-counter-rental-waiver-informs (issues #2261, #2346): the counter is told where the person stands
+ * H-20261008-counter-rental-waiver-informs: the counter is told where the person stands
  * with the waiver and offered the link, and nothing waits on it.
  */
 describe("CounterRentalWaiverLine", () => {

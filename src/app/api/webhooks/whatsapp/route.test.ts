@@ -20,7 +20,7 @@ vi.mock("@/features/messages/desk-pings", () => ({ pingDeskAfterHoursSafely: vi.
 vi.mock("@/features/ai/inbox-assists", () => ({
   triageInboundMessagesSafely: vi.fn(),
 }));
-// The ping runs after the response (#2311); the test runs what was deferred.
+// The ping runs after the response; the test runs what was deferred.
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
@@ -152,7 +152,7 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
       providerMessageId: "wamid.in1",
       senderAuthenticated: true,
     });
-    // After the webhook has answered (#2311): Meta retries a slow 200 too.
+    // After the webhook has answered: Meta retries a slow 200 too.
     expect(pingDeskAfterHoursSafely).not.toHaveBeenCalled();
     await runDeferred();
     expect(pingDeskAfterHoursSafely).toHaveBeenCalledWith(FAKE_DB, {
@@ -242,8 +242,7 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
    * across every shop's rows — deliberate for SES, where a bounce genuinely
    * arrives without a tenant, and wrong here, where the WABA is simply absent
    * from the entry. Meta names it on every real event, so failing closed costs
-   * nothing and stops one shop's "delivered" landing on another's row
-   * (security review, 2026-09-12).
+   * nothing and stops one shop's "delivered" landing on another's row.
    */
   it("drops a delivery status whose entry names neither a number nor a WABA", async () => {
     const payload = JSON.stringify({
@@ -271,7 +270,7 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
   });
 
   /**
-   * **Two shops of one chain share a WABA** (H-20260916-may-dive-chain-share, issue #1767): one delivery
+   * **Two shops of one chain share a WABA** (H-20260916-may-dive-chain-share): one delivery
    * can carry changes for both numbers, and each shop gets only its own.
    */
   it("files each message on a shared WABA under the shop its own number belongs to", async () => {

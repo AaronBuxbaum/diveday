@@ -14,7 +14,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * `getShopDayDepartures` replaced a whole second `getTodayWork` on the shop
- * home, kept only for its `departures` (app audit 2026-10-07, item 2). The
+ * home, kept only for its `departures`. The
  * contract is that nothing a card shows moved: for any shop-day the cards are
  * the ones `getTodayWork` would have drawn for that day, field for field.
  */

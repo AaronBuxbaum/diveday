@@ -7,7 +7,7 @@ import {
 } from "./incident-export";
 
 /**
- * **The boat at the departure checkpoint** (issue 2300): the departure log
+ * **The boat at the departure checkpoint**: the departure log
  * carries the snapshot verbatim, states its absence as null, and a log
  * printed before snapshots existed keeps its integrity code.
  */

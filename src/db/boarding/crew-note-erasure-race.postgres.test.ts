@@ -335,7 +335,7 @@ describePostgres("crew note writes ordered with erasure", () => {
     }
 
     // The epoch moved, but the crew member is not the person erased: their
-    // own row's note is not erased data (issue #3569).
+    // own row's note is not erased data.
     expect(await erasure).toMatchObject({ ok: true });
     const written = await offlineWrite;
     expect(written).toMatchObject({ ok: true });

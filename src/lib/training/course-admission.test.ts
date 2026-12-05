@@ -40,7 +40,7 @@ const qualified: CourseDiver = {
 const oneInstructor = { instructorCount: 1, assistantCount: 0 };
 const noCrew = { instructorCount: 0, assistantCount: 0 };
 
-/** Every door asks the same gates (issues #3769, #3686), a sale and an undo alike. */
+/** Every door asks the same gates, a sale and an undo alike. */
 const seat = (over: Partial<CourseAdmissionInput> = {}): CourseAdmissionInput => ({
   actor: "staff",
   course: openWater,

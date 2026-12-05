@@ -125,7 +125,7 @@ describe("recordRentalFit / getRentalFit", () => {
     // A shop that has turned weights off in its rental catalog renders no
     // weight box, so its form posts no `weightPreference` key at all. The
     // save must go through, and must not blank what the diver already gave
-    // -- re-adding the item would otherwise show an empty box (issue #1062).
+    // -- re-adding the item would otherwise show an empty box.
     const { weightPreference: _dropped, ...withoutWeights } = baseFitInput(shopId, personId);
     const saved = await recordRentalFit(db, { ...withoutWeights, bcdSize: "L" });
     expect(saved).not.toBeNull();
@@ -166,7 +166,7 @@ describe("recordRentalFit / getRentalFit", () => {
   /**
    * The drysuit size is the diver's own answer, so it has to survive the save
    * *and* the diver-facing projection — a column that stops at the boundary
-   * would come back blank on the form that wrote it (issue 1414).
+   * would come back blank on the form that wrote it.
    */
   it("round-trips the drysuit size, including out to the diver's own projection", async () => {
     const { db, shopId, tripId } = await context();
@@ -239,7 +239,7 @@ describe("recordRentalFit / getRentalFit", () => {
   });
 
   /**
-   * **The other half of the absent-key rule** (issue #1755). The sizes have
+   * **The other half of the absent-key rule**. The sizes have
    * been defended since issue #1062; the `rents_*` booleans were recomputed
    * from the post regardless, so a shop dropping an item from its catalog
    * turned its flag off on the next save of any diver's fit while the size was
@@ -248,7 +248,7 @@ describe("recordRentalFit / getRentalFit", () => {
    */
   describe("an item the shop no longer offers", () => {
     const withoutDrysuit = (items: readonly string[]) => items.filter((k) => k !== "drysuit");
-    // The demo catalog does not rent drysuits (Aaron, 2026-10-03), so each
+    // The demo catalog does not rent drysuits, so each
     // case starts from one that does.
     const withDrysuit = (items: readonly string[]) => [...withoutDrysuit(items), "drysuit"];
 
@@ -368,7 +368,7 @@ describe("recordRentalFit / getRentalFit", () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Nora Quinn");
       // Straight past every writer, which is the only way to read the schema's
-      // own opinion. Five of these defaulted to `true` (issue #1793) and two
+      // own opinion. Five of these defaulted to `true` and two
       // separate defences existed to stop that reaching a packing list; this is
       // the assertion that lets both of them go.
       await db.insert(rentalFitProfiles).values({ shopId, personId });
@@ -416,7 +416,7 @@ describe("recordRentalFit / getRentalFit", () => {
 });
 
 /**
- * **One diver, one suit** (H-20260916-rental-fit-describe-shop, issues #1752 and #1800). Held in the writer,
+ * **One diver, one suit** (H-20260916-rental-fit-describe-shop). Held in the writer,
  * because four surfaces write these columns and a rule only the forms keep is
  * the one the next caller forgets; the table's check constraints refuse what
  * the writer does not resolve.
@@ -566,7 +566,7 @@ describe("recordRentalFit: one suit", () => {
 /**
  * The diver's own words to the crew, saved on their own. The note used to ride
  * along with the gear form's sizes and checkboxes; it is its own question on
- * `/ready` now (issue 627), so it needs a writer that touches nothing else —
+ * `/ready` now, so it needs a writer that touches nothing else —
  * a diver adding "titanium hip, I run heavy" must not blank the sizes they set
  * last week.
  */
@@ -1041,7 +1041,7 @@ describe("rental fit completeness over a stored profile", () => {
   });
 
   /**
-   * **The evening's "Keep it"** (issue #1174, delight report D14): the size a
+   * **The evening's "Keep it"**: the size a
    * unit actually went out in, written down because a human at the counter
    * already confirmed the swap.
    */
@@ -1097,7 +1097,7 @@ describe("rental fit completeness over a stored profile", () => {
       // No `recordRentalFit` first: the evening's tap is a door onto this table
       // of its own, and it stamps `fit_stated_at`. Without the all-false
       // baseline the row it creates claimed the five `default(true)` pieces
-      // beside the one size a human actually confirmed (issue #1755).
+      // beside the one size a human actually confirmed.
       expect(
         await confirmRentalFitSize(db, {
           shopId,
@@ -1156,7 +1156,7 @@ describe("rental fit completeness over a stored profile", () => {
 });
 
 /**
- * **The count the rental-catalog page shows** (issue #1792, H-20260916-rental-fit-describe-shop): divers
+ * **The count the rental-catalog page shows** (H-20260916-rental-fit-describe-shop): divers
  * whose fit still asks for a piece the shop has dropped. Visible, never
  * cleared, so it only ever reads.
  */

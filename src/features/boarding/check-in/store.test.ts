@@ -322,8 +322,7 @@ describe("counter check-in", () => {
   });
 
   /**
-   * **The queue row that decides whether "Did not dive?" is drawn**
-   * (dive-domain-expert review, issue #1704).
+   * **The queue row that decides whether "Did not dive?" is drawn**.
    *
    * The badge above is the dock, and it is right to be: it says the crew
    * counted this diver onto the boat. The gate asks a wider question, and for
@@ -500,7 +499,7 @@ describe("counter check-in", () => {
  * find nothing — it files a diver who is booked today under the heading for
  * divers who are not, beside a button offering to seat them again.
  *
- * That is what a phone number did (issue #1765): the queue matched name and
+ * That is what a phone number did: the queue matched name and
  * email only, the other lookup matched `people.phone` raw, and the page printed
  * a grouped reading of it that matched neither.
  */
@@ -1015,7 +1014,7 @@ describe("a counter arrival queued with no signal", () => {
    * **The ordinary bad morning**: somebody is checked in at the desk with no
    * signal, and cancels before the tablet finds a bar. Readiness is not the
    * only thing that can refuse a queued arrival, and this is the refusal a
-   * shop meets most often (domain review, 2026-09-07).
+   * shop meets most often.
    */
   it("refuses a queued arrival for a seat canceled while the device was dark", async () => {
     const { db, shop, staff, booking } = await readySeat();
@@ -1069,7 +1068,7 @@ describe("a counter arrival queued with no signal", () => {
   /**
    * **Two devices greeting the same diver.** Distinct idempotency keys, so the
    * `client_event_id` dedup cannot see the second one; the standing `arrived`
-   * row (issue #2702) catches it instead and answers success without writing.
+   * row catches it instead and answers success without writing.
    *
    * That is the sentence the ADR now carries rather than the one it used to:
    * every tap that *changes the seat* writes a row, and a tap that changes

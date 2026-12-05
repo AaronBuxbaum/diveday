@@ -442,7 +442,7 @@ describe("attempting the Stripe customer delete", () => {
     expect(await rowById(db, obligation.id)).toMatchObject({ status: "owed", attempts: 0 });
   });
 
-  // A tip's or a booking checkout's Checkout Session (issue #1621). Stripe can
+  // A tip's or a booking checkout's Checkout Session. Stripe can
   // expire a session but exposes no delete, and expiring rewrites neither
   // `customer_email` nor `customer_details` — so a call here could only be a
   // call that cannot do the job.

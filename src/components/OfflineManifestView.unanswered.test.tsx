@@ -257,7 +257,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
 
     await openDetails();
     expect(await screen.findByText(/The saved manifest is current/)).toBeVisible();
-    // One chip says both (visual review 2026-10-24, B51): fresh, and online.
+    // One chip says both: fresh, and online.
     expect(
       screen.getByText(t("shared.offlineManifest.freshnessPill.currentOnline")),
     ).toBeInTheDocument();

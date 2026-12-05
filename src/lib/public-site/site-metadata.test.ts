@@ -26,8 +26,8 @@ describe("openGraphSite", () => {
 describe("sharedLinkCardImage", () => {
   /**
    * The card is a route handler rather than `src/app/opengraph-image.tsx`, so
-   * that Next does not attach a `next/og` import to every page entry in the app
-   * (issue #1709). The trade is that nothing generates these fields any more:
+   * that Next does not attach a `next/og` import to every page entry in the app.
+   * The trade is that nothing generates these fields any more:
    * the route draws the bitmap, this constant describes it, and a disagreement
    * between them unfurls wrong with nothing on screen to show it.
    */

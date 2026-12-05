@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { STAFF_ROUTES, type StaffRouteKey, staffRouteAt, wayUpHref } from "./staff-routes";
 
 /**
- * **Every staff page is a node** (issue #2748). This replaces a scan of each
+ * **Every staff page is a node**. This replaces a scan of each
  * page's sources for a back-link marker, which carried exemptions: a header
  * that derives its parent from the URL cannot omit it, so the one thing left
  * to hold is that the tree and the file system list the same pages.

@@ -373,7 +373,7 @@ describe("the gates a non-diver is not asked to clear", () => {
     expect(await codesOnB()).not.toContain("waiver_lapsed");
 
     // The rider signs the fresh link clean. A later clean release stands over
-    // the referral by decision (#2195), and the seat warns about it.
+    // the referral by decision, and the seat warns about it.
     const now = nowDate();
     await db
       .update(waiverRecords)
@@ -954,7 +954,7 @@ describe("what a type change leaves behind", () => {
       .from(gearReservations)
       .where(and(eq(gearReservations.bookingId, diver.bookingId), openGearReservation()));
     expect(none).toHaveLength(0);
-    // Let go with a stamp, not deleted (issue #2258): both holds are still on record.
+    // Let go with a stamp, not deleted: both holds are still on record.
     const all = await db
       .select()
       .from(gearReservations)
@@ -1128,7 +1128,7 @@ describe("the manifest counts everyone", () => {
 
 describe("the manifest packs each seat its own kit", () => {
   it("names a snorkeler's surface kit only, never the dive kit on file", async () => {
-    // Regression (dive-domain review, PR #2224): every manifest copy read the
+    // Regression: every manifest copy read the
     // rental line straight off the person's fit, so a snorkeler was packed a
     // BCD and a regulator.
     const { db, shop, trip } = await benwood();

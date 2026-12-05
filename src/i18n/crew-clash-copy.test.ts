@@ -4,7 +4,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
 
 /**
  * **Every sentence about a crew clash states the fact — scheduled on both —
- * and never an impossibility** (H-20260916-may-one-hull-carry, issue #1780).
+ * and never an impossibility** (H-20260916-may-one-hull-carry).
  *
  * This guard used to require the opposite. Issue #1345 found the Move panel's
  * line stating a coincidence ("is already on {departure} at that time") in the
@@ -56,7 +56,7 @@ describe("crew-clash copy, on every surface that says it", () => {
       // itself is also what the offline viewer and the printed sheet show, so
       // it carries the hours and never reads like an ordinary two-boat day.
       ["the boat manifest", messages.manifest.crewClashDetail, ["{departures}"]],
-      // Today's queue, before the boat sails and after (issues #1776, #1814).
+      // Today's queue, before the boat sails and after.
       ["Today, before it sails", messages.today.detail.crewClash, ["{names}", "{departure}"]],
       ["Today, once it sails", messages.today.detail.crewClashSailed, ["{names}", "{departure}"]],
     ];

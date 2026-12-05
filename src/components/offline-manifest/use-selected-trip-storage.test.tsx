@@ -277,7 +277,7 @@ describe("selected-trip storage invalidation", () => {
         // A worker has no window event to dispatch; the shared channel reaches
         // this mounted page after the IDB write commits.
         // Nora herself was erased: the fresh copy shows her seat under the
-        // erased name, so her own note goes (issue #3569).
+        // erased name, so her own note goes.
         const erased = tripPayload(2);
         await saveOfflineManifest({
           ...erased,

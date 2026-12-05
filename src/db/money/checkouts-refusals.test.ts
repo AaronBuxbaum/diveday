@@ -10,8 +10,8 @@ import { startBookingCheckout } from "./checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
- * **What a checkout refuses before it asks Stripe for anything** (issue
- * #3832): no seats, a rehearsal departure, and a departure with no price. Each
+ * **What a checkout refuses before it asks Stripe for anything**: no seats, a rehearsal departure,
+ * and a departure with no price. Each
  * answers with a refusal and opens no session.
  */
 const ctx = fileScopedShopContext();

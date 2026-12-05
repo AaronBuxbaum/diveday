@@ -44,8 +44,8 @@ const ctx = fileScopedShopContext({ history: true });
  * that goes: `auth_provider_accounts` had no erasure delete from the day it was
  * added and was found by a `security-reviewer` pass on an unrelated change,
  * `auth_verifications` beside it by a second pass on the fix for the first, and
- * running this sweep by hand before writing it down found five more (issue
- * #1607). The asymmetry was the wrong way round: an incomplete demo reap
+ * running this sweep by hand before writing it down found five more. The asymmetry was the wrong
+ * way round: an incomplete demo reap
  * strands a shop behind a foreign-key violation, while an incomplete erasure
  * reports success.
  *
@@ -331,7 +331,7 @@ async function recordWrittenTables(
         // watching only updates and deletes could never observe either one and
         // the claim below would have been vacuous. A future helper that inserts
         // a row carrying the diver's data would have been invisible to the
-        // static read *and* to this test (issue #1607, `security-reviewer`).
+        // static read *and* to this test.
         if (property === "update" || property === "delete" || property === "insert") {
           return (table: Parameters<AppDb["delete"]>[0]) => {
             written.add(getTableName(table));

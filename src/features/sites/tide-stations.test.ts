@@ -216,7 +216,7 @@ describe("stationLabel", () => {
 
 describe("checkStationAgainstSite", () => {
   /**
-   * The ticket's own worked example (issue #1468): both ids are seven digits,
+   * The ticket's own worked example: both ids are seven digits,
    * both answer the predictions endpoint, and only one of them is the water
    * this reef is in.
    */

@@ -4,7 +4,7 @@ import { boatSheetStatus } from "./boat-sheet-status";
 import { t } from "./diver-roll-call-test-fixtures";
 
 /**
- * **A printed Boat tab states what its screen only shows** (issue #4067):
+ * **A printed Boat tab states what its screen only shows**:
  * the live "back aboard" tally, the dive before still being open, and a later
  * count with someone missing. Failing first: the sheet used to print none.
  */

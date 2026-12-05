@@ -208,7 +208,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
    * "captain", the DOM-M3 shape). Neither counts toward the in-water ratio
    * (src/lib/crew-and-boats/crew-roles.ts), so the trip is uncrewed by the rule the ratio
    * itself uses. The seed used to roster today's reef boat this way; it no
-   * longer does (UX audit 2026-10-07, item 4), so each case says it here.
+   * longer does, so each case says it here.
    */
   async function uncrewedReefTrip(
     db: ReturnType<typeof fileScopedShopContext>["db"],
@@ -555,7 +555,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
 
   /**
    * **A shop whose ordinary product is an unguided buddy-pair dive can say so,
-   * once, per departure** (issue #973).
+   * once, per departure**.
    *
    * The row above is warning-toned and sits near the top of Today. Without a
    * way to mark a departure self-guided, a shop that runs self-guided charters

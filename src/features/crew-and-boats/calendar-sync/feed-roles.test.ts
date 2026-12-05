@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { issueCalendarFeed, verifyCalendarFeed } from "./feed-store";
 
 /**
- * Calendar feeds across a role change (issue #4012): a feed is a staff credential, so losing the
+ * Calendar feeds across a role change: a feed is a staff credential, so losing the
  * role that earned it ends the link for good, and a later re-promotion does not revive it.
  */
 const ctx = fileScopedShopContext();

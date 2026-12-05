@@ -106,7 +106,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
    * escape the refusal: `significantNameTokens` drops tokens shorter than two
    * characters, so "John Q. Smith" and "John Smith" are the same two tokens.
    * Advice that said only "add your middle name" would fail the exact parent
-   * who followed it (dive-domain review, 2026-09-08).
+   * who followed it.
    */
   it("lets a same-named family through by the routes the error names", async () => {
     const ctx = await waiverContext();
@@ -149,8 +149,8 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
    * release: the father's own fuller name, never a suffix. Told to "add a
    * suffix like Jr." a father writes **his son's** legal name, and a reader
    * opening the file later sees a release where diver and co-signer are the
-   * same person — the exact thing the refusal exists to prevent (dive-domain
-   * review, 2026-09-08). The copy does not offer that, and neither does this.
+   * same person — the exact thing the refusal exists to prevent. The copy does not offer that, and
+   * neither does this.
    */
   it("accepts a same-named parent who writes his middle name in full", async () => {
     const ctx = await waiverContext();
@@ -182,7 +182,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
       { ...guardian, name: ctx.person.fullName },
       // A relationship this product does not have a word for.
       { ...guardian, relationship: "uncle" },
-      // Blank is now accepted (issue #1453) but a *typed* address that is not
+      // Blank is now accepted but a *typed* address that is not
       // one is still a refusal, never a silent null: the page dropped
       // `required`, so this writer-side shape check is the enforcement of
       // record for anything a hand-built request sends.
@@ -208,9 +208,8 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
   });
 
   /**
-   * **The family with no address** (issue #1453, owner decision 2026-09-10:
-   * "send a copy where there is an address, and stop refusing a family that
-   * has none").
+   * **The family with no address** (owner decision 2026-09-10: "send a copy where there is an
+   * address, and stop refusing a family that has none").
    *
    * A grandparent at a counter with no email, or a household sharing the one
    * the diver already gave, was refused outright — while the column they were
@@ -397,7 +396,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
       });
 
     expect(await attempt()).toEqual({ ok: false, reason: "guardian_required" });
-    // **The three refusals are not one refusal** (issue 1539). These two keep
+    // **The three refusals are not one refusal**. These two keep
     // the generic notice: retyping fixes the first, and the second cannot come
     // from the form at all, whose `<select>` offers only the two codes.
     //
@@ -420,7 +419,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
       ok: false,
       reason: "guardian_name_matches_diver",
     });
-    // **The refusal is still the default** (issue #1573). A namesake co-signer
+    // **The refusal is still the default**. A namesake co-signer
     // with `namesakeAttested` left off — which is every form the staffer has
     // not ticked, and every request that never rendered the confirmation —
     // meets exactly the refusal it met before.
@@ -454,7 +453,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
   });
 
   /**
-   * **The notice's advice, made true** (issue 1539). The staff notice tells a
+   * **The notice's advice, made true**. The staff notice tells a
    * front desk that a spelled-out middle name clears the refusal and a single
    * initial does not, which is only worth saying if `personNamesMatch` behaves
    * that way: it compares tokens of two characters or more, so the initial is
@@ -483,8 +482,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
 
   /**
    * **The one way past the namesake refusal, and the three fences around it**
-   * (issue #1573, owner decision 2026-09-10; ADR 20260907-guardian-co-signature,
-   * decision 10).
+   * (ADR 20260907-guardian-co-signature).
    *
    * A parent and child whose IDs read identically had no route to a recorded
    * release anywhere in the product. The paper path now has one, because there
@@ -642,7 +640,7 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
 });
 
 /**
- * **The booker's "Under 18"** (decision 2026-10-13, after H-20260730-minimum-age-gate-data): a seat the
+ * **The booker's "Under 18"** (after H-20260730-minimum-age-gate-data): a seat the
  * public party form marked, for a diver with no date of birth on file, takes
  * the same co-signature a known minor's does, at every writer and at the gate.
  */
@@ -692,8 +690,7 @@ describe("a seat marked Under 18 by its booker", () => {
   /**
    * A release with no seat, signed from the diver record, covers that seat
    * too: the page and `completeWaiver` read Under 18 from the diver's seats
-   * still ahead, as readiness does, so nobody is first told at the dock
-   * (issue #4007, fixed by #4050).
+   * still ahead, as readiness does, so nobody is first told at the dock.
    */
   it("asks for the guardian on a release with no seat, on the page and at signing", async () => {
     const ctx = await declaredSeat();
@@ -762,7 +759,7 @@ describe("a seat marked Under 18 by its booker", () => {
  * **A training-mark enrollment declared Under 18** reaches the release the way it reaches the
  * gate: readiness reads the course seat's "Under 18" through a standing mark
  * (`minorDeclaredOf`), so a release signed with no seat, or on the charter seat, must ask for
- * the guardian too, or the diver is first turned away at the dock (issue #4103).
+ * the guardian too, or the diver is first turned away at the dock.
  */
 describe("a charter seat whose training enrollment was declared Under 18", () => {
   async function declaredEnrollment() {

@@ -12,7 +12,7 @@ import { MY_ACCOUNT_DESTINATION_IDS, STAFF_DESTINATIONS } from "@/lib/platform/s
  * all, other than the search. The exception is **My account** (sign-in
  * security, calendar feed, email): about the reader rather than the shop, so
  * its main door is the identity menu. The Account settings entry is also reachable here; its calendar and email subpages are not. The gear register
- * once had no door anywhere a staffer looked (#1937); this test is why that
+ * once had no door anywhere a staffer looked; this test is why that
  * cannot happen to a settings destination.
  *
  * **It reads the source rather than rendering**, because the failure is a

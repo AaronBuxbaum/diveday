@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * it in the two-column grid, floated the required `*` at the end of a
  * paragraph, and — because `hint` renders *inside* the `<label>* — folded all
  * thirty-one words into the control's accessible name, so a screen reader read
- * them out every time the field was announced (issue #784).
+ * them out every time the field was announced.
  *
  * Nothing failed. The layout hole only appears at one breakpoint with that
  * particular string length, and `/onboard` had no capture.
@@ -240,8 +240,8 @@ describe("source sweeps", () => {
    *
    * A visible radio wears `radioClass` instead — `choiceClass` with its own
    * outline off — and the box round it wears `radioRingClass`: a native
-   * radio's ring is a square round a round dot, so it is drawn on the label
-   * (#2007). This reads the input's tag and its file, not which element the
+   * radio's ring is a square round a round dot, so it is drawn on the label.
+   * This reads the input's tag and its file, not which element the
    * ring lands on; the rendered test above pins that for the two components.
    *
    * Two boxes are 20px on purpose and named here by path: the conditions
@@ -472,8 +472,8 @@ describe("form stylesheet contracts", () => {
     expect(mask?.[1]).toBe(placeholder);
   });
   /**
-   * **A field says it is optional.** One convention for the whole app (Aaron,
-   * 2026-11-17): a text box or textarea the form does not require carries the
+   * **A field says it is optional.** One convention for the whole app: a text box or textarea the
+   * form does not require carries the
    * `(optional)` hint, and a required one carries the native `required` (which
    * draws the `*`). "Current tool (optional)" sat beside a bare "Phone" that was
    * just as optional, so a reader could not tell a blank was allowed. A box that

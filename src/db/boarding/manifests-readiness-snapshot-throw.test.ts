@@ -23,8 +23,8 @@ vi.mock("./readiness", async (importActual) => {
 const ctx = fileScopedShopContext();
 
 /**
- * **The snapshot is a record, never a gate** (ADR 20261015-roll-call-records-
- * readiness, issue #2414 review). If reading readiness throws at an after-dive
+ * **The snapshot is a record, never a gate** (ADR 20261015-roll-call-records- readiness). If
+ * reading readiness throws at an after-dive
  * checkpoint, the head count is still written, with no snapshot: a count of
  * bodies on the boat is the number that says nobody was left in the water.
  */

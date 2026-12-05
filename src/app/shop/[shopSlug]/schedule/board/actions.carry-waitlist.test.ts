@@ -16,7 +16,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Adding a departure from a demand banner carries its wait list** (#2559).
+ * **Adding a departure from a demand banner carries its wait list**.
  * The add form's `carryFrom` is the full departure the banner was on; the new
  * departure takes every waiting interest and the staffer lands on it. A
  * source that is not an id, or not this shop's, changes nothing.

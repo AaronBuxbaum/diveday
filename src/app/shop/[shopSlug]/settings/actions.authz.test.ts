@@ -295,7 +295,7 @@ describe("every settings mutation refuses the daily crew", () => {
       `/shop/${shop.slug}/settings?notice=not-authorized`,
     );
 
-    // The whole dock day is one form now (visual review 2026-10-24, A01): a
+    // The whole dock day is one form now: a
     // captain's post with every section filled in changes none of them.
     expect(
       await redirectedTo(() =>
@@ -314,7 +314,7 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * The four editors that left the hub for pages of their own (#1854) keep
+   * The four editors that left the hub for pages of their own keep
    * their gates: a captain's hand-made post is refused, and the stored row
    * is what proves it, not the notice — each setter writes whatever it is
    * handed.
@@ -371,7 +371,7 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * Rentals is one save (#2815), validated whole before anything is written:
+   * Rentals is one save, validated whole before anything is written:
    * a bad price, over-long terms or an interval other than 12 or 24 leaves the
    * stored catalog, prices, terms and interval exactly as they were.
    */
@@ -454,7 +454,7 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * Nitrox is priced per dive and only while the shop fills it (#2815): the
+   * Nitrox is priced per dive and only while the shop fills it: the
    * price box is live when ticked; unticked, a posted figure is ignored and
    * the stored price stays; ticked and blank, the price is cleared.
    */
@@ -597,7 +597,7 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * The four editors that left the hub for pages of their own (#1854) answer
+   * The four editors that left the hub for pages of their own answer
    * on those pages, with a plain `?notice=` and no `saved=` row to reopen:
    * a notice that sent the owner back to the hub would land them on a door,
    * not on what they just saved.
@@ -776,7 +776,7 @@ describe("the demo shop's Stripe connection", () => {
 });
 
 /**
- * **The shop's pick** (#4823) rides the profile form as one `pick` field. A saved pick lands on
+ * **The shop's pick** rides the profile form as one `pick` field. A saved pick lands on
  * the shop row; one that is not on the public board any more (here: another shop's departure, an
  * id nothing holds) is refused with its own notice, and what the form saved beside it stays.
  */
@@ -821,7 +821,7 @@ describe("saveProfileAction's pick", () => {
 });
 
 /**
- * **The welcome note** (#4387) is two or three sentences, so it is held to 280 characters: one
+ * **The welcome note** is two or three sentences, so it is held to 280 characters: one
  * over is refused with the profile's notice and the saved note stays.
  */
 describe("saveProfileAction's welcome note", () => {

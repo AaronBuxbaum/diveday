@@ -9,8 +9,8 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 /**
- * **Causal evidence is scoped to the explicitly selected meeting day** (issue #3905,
- * ADR 20261104-roll-call-by-meeting-day). A checkpoint such as `after_dive_1`
+ * **Causal evidence is scoped to the explicitly selected meeting day** (ADR
+ * 20261104-roll-call-by-meeting-day). A checkpoint such as `after_dive_1`
  * repeats on every day of a course. Saturday's queued mark stays on Saturday;
  * opposing unknown-order statements on Sunday are retained as a conflict.
  *
@@ -206,7 +206,7 @@ describe("offline roll call across meeting days", () => {
 });
 
 /**
- * **The live undo names the mark it takes back** (issue #3995). It applies
+ * **The live undo names the mark it takes back**. It applies
  * only while that mark is the one the manifest shows, so a repeated tap after
  * a same-day undo is refused rather than read as aimed at the carried row, and
  * an undo of the carried row itself reaches its own day.

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ShopChromeSkeleton, ShopSidebarSkeleton } from "./ShopChrome";
 
 /**
- * **The staff chrome's stand-ins say they are stand-ins** (issue #2514).
+ * **The staff chrome's stand-ins say they are stand-ins**.
  *
  * The header band and the sidebar stream in behind their own boundaries, above
  * and beside `<main>`, so a visual capture's wait for the page's skeleton

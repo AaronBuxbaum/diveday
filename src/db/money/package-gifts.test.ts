@@ -12,8 +12,7 @@ import { sendDuePackageGifts } from "./package-gifts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
- * A package bought for someone else (issue 4629; ADR
- * 20260822-a-package-is-entitlements-not-money, amendment 2026-11-16): the
+ * A package bought for someone else (ADR 20260822-a-package-is-entitlements-not-money): the
  * buyer pays, the dives land on the recipient's email when paid, and the gift
  * email goes on the chosen date. Money-adjacent, so the failure paths are
  * here: unpaid, refunded, and a package withdrawn before the date.

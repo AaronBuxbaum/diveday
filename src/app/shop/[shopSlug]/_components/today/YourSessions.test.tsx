@@ -29,8 +29,8 @@ function draw(sessions: CrewedSessionSummary[], locale = "en-US") {
 }
 
 /**
- * **The reader's own session on a day they said they are away** (fourth
- * review, item 12): "2 students · 2 ready · 0 blocked" read as all well on a
+ * **The reader's own session on a day they said they are away**: "2 students · 2 ready · 0 blocked"
+ * read as all well on a
  * Sunday the instructor would not be there.
  */
 describe("YourSessions", () => {

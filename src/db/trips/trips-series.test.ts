@@ -151,7 +151,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
         .where(eq(tripRequirements.tripId, trip.id));
       expect(reqs).toHaveLength(1);
       // The same gates the one-at-a-time insert wrote: waiver on, and a
-      // course-less day's Open Water baseline (code review 2026-10-13b, item 40).
+      // course-less day's Open Water baseline.
       expect(reqs[0]).toMatchObject({
         shopId: shop.id,
         requiresWaiver: true,
@@ -252,7 +252,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
   });
 
   /**
-   * **A repeating departure keeps the shop's trip tag** (issue #1492).
+   * **A repeating departure keeps the shop's trip tag**.
    *
    * `lens_id` was dropped on both of a series' write paths — the seed instance
    * `createTripSeries` inserts, and every occurrence `materializeWindow` rolls
@@ -784,7 +784,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       await reinstateTrip(run.db, run.shop.id, first.id);
       return first;
     }
-    // Review 1b (2026-10-12): a reinstated date the run cancel calls off again
+    // Review 1b: a reinstated date the run cancel calls off again
     // is cancelled because the run ended, not because of the old weather.
     it("tells a diver on a reinstated date that the run ended, not the old weather", async () => {
       const run = await bookedRun();
@@ -815,7 +815,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       expect((await getTripBlowout(run.db, run.shop.id, first.id))?.cause).toBe("run_ended");
     });
 
-    // Security D2 (2026-10-12): an earlier blow-out record must not let the run
+    // Security D2: an earlier blow-out record must not let the run
     // cancel call off a reinstated date whose boarding has begun.
     it("leaves a reinstated date with boarding begun on the board, counted as skipped", async () => {
       const run = await bookedRun();
@@ -1144,8 +1144,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
 });
 
 /**
- * **The nightly roll cannot re-mint a self-guided course session** (issue
- * #1342).
+ * **The nightly roll cannot re-mint a self-guided course session**.
  *
  * `insertTripInstance` refuses the combination for all three creation doors,
  * and this is the one with nobody in the loop: `materializeWindow` copies
@@ -1301,7 +1300,7 @@ describe("what keeps running past the public board's last month (2026-10-12)", (
 
 /**
  * **A daily run over the horizon is written in batches, not one departure at
- * a time** (code review 2026-10-13b, item 40). Each departure used to be its
+ * a time**. Each departure used to be its
  * own chain of four inserts, so the schedule builder's "repeat daily" waited
  * on about 480 statements in a row; the nightly roll did the same per run.
  */

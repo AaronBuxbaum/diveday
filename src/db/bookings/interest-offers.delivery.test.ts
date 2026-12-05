@@ -7,7 +7,7 @@ import { fileScopedShopContext, seededShopContext } from "@/test/db";
 const fileCtx = fileScopedShopContext();
 
 /**
- * **Which offer is commercial** (Aaron, 2026-10-06, issue #1953). A
+ * **Which offer is commercial**. A
  * staffer's reply to a diver's own date request is service mail; a cold
  * offer to a diver who asked for nothing is commercial, so it carries the
  * courtesy unsubscribe (and with it the postal footer) and is not sent to a

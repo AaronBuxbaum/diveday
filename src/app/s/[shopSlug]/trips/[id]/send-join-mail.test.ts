@@ -15,7 +15,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { sendJoinMail } from "./send-join-mail";
 
 /**
- * **One booking, one email, one link** (issue #2743). The booker's own release
+ * **One booking, one email, one link**. The booker's own release
  * rides in the confirmation as the thread's Sign step, on the readiness link
  * that same mail carries: the diver is never handed a waiver link for their
  * own seat, and the Sign step opens only the booker's seat.
@@ -178,8 +178,8 @@ describe("sendJoinMail", () => {
   });
 
   /**
-   * **A shared inbox's other diver hears at the inbox that booked them**
-   * (Aaron 2026-11-06). Their record holds no email, since the address is
+   * **A shared inbox's other diver hears at the inbox that booked them**.
+   * Their record holds no email, since the address is
    * Nora's; the seat keeps the address they typed, and its mail goes there.
    */
   it("mails a shared-inbox booker's confirmation and Sign step to the address they typed", async () => {

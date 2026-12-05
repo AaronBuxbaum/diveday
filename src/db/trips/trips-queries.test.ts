@@ -26,7 +26,7 @@ import {
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /**
- * File-scoped database (issue #1244): one PGlite for the whole file, and a
+ * File-scoped database: one PGlite for the whole file, and a
  * transaction per test that is rolled back afterwards. Every test here reads
  * the seeded schedule or writes rows it then reads back — none commits, opens
  * its own transaction, or races another statement — which is the rule
@@ -109,7 +109,7 @@ describe("paged schedule queries", () => {
   });
 
   /**
-   * Four boats leaving at the same minute (issue #2175). The board orders them
+   * Four boats leaving at the same minute. The board orders them
    * by title, then id, so its keyset cursor has to carry the title too, or a
    * page boundary between two of them skips or repeats one. The titles are
    * dealt against id order, so a pass means the title key decides rather than

@@ -11,8 +11,8 @@ import {
 import { seededShopContext } from "@/test/db";
 
 /**
- * The proxy's memory of public URLs that exist (app audit 2026-10-07, item
- * 21): what it saves, and the two promises it makes about staleness — a new
+ * The proxy's memory of public URLs that exist: what it saves, and the two promises it makes about
+ * staleness — a new
  * row is never refused by a remembered answer, and a stale yes lasts at most
  * one TTL.
  */

@@ -122,7 +122,7 @@ describe("anonymizeDiver — bounce records", () => {
 /**
  * A minor's release names their guardian, a third party whose address the
  * erasure nulls on the waiver row. The same address in this shop's send queue
- * or bounce records goes with it (issue #2949): read off the waiver rows
+ * or bounce records goes with it: read off the waiver rows
  * before the scrub nulls them, matched case-insensitively, this shop only.
  */
 describe("anonymizeDiver — a minor's guardian address", () => {

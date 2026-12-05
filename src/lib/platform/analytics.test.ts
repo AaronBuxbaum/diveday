@@ -208,8 +208,8 @@ describe("trackEvent", () => {
   });
 
   /**
-   * The paper day, counted the same way its narrower sibling above is (issue
-   * #1599). It carries how many sheets the document held and nothing else — the
+   * The paper day, counted the same way its narrower sibling above is. It carries how many sheets
+   * the document held and nothing else — the
    * question is how big a day a shop prints, never which boats were on it.
    */
   it("records the paper day with its size and no identity", async () => {

@@ -20,8 +20,8 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { moveTrip } from "./trips-schedule";
 
 /**
- * **Arrival is a trail, not a status** (issue #2702, ADR
- * 20261104-arrival-is-a-trail). Adversarial: each case is a way the old
+ * **Arrival is a trail, not a status** (ADR 20261104-arrival-is-a-trail). Adversarial: each case is
+ * a way the old
  * mirror could have been left behind, or a way reading the trail alone could
  * put somebody on the counter, or on a boat, on nobody's word.
  */
@@ -120,7 +120,7 @@ describe("arrival is read from the trail", () => {
       recordedByPersonId: staff.id,
     });
     expect(restored).toMatchObject({ ok: true });
-    // Back as checked in (#1838) with no second statement about arrival.
+    // Back as checked in with no second statement about arrival.
     expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "booked", checkedIn: true });
     expect(await rows()).toBe(before);
   });
@@ -396,7 +396,7 @@ describe("a queued tap cannot outrank what the desk said since", () => {
         ...queued(tappedAt),
       }),
       // The copy predates the restore, so the seat's new life refuses it first
-      // (issue #3830); the desk's later word would refuse it too.
+      //; the desk's later word would refuse it too.
     ).toMatchObject({ ok: false, reason: "snapshot_invalid" });
   });
 

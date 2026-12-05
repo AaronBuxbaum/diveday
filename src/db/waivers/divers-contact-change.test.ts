@@ -41,13 +41,13 @@ import {
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**
- * **A corrected address takes the old links with it** (#3902). A delivered
+ * **A corrected address takes the old links with it**. A delivered
  * booking link went to the email or phone on file; when staff change that
  * contact (a typo fixed), whoever holds the old address must not keep a live
  * link. The next send mints a fresh one to the new address. A link the
  * browser was handed (undelivered) is not about the address and stays.
  *
- * **Adding a contact revokes nothing** (#4057): no link went to an address
+ * **Adding a contact revokes nothing**: no link went to an address
  * the diver did not have. A replacement takes only the links; what the diver
  * typed and the form a physician signed stay for the next link.
  */
@@ -418,7 +418,7 @@ describe("a corrected address retires the waiver it was sent (#3950)", () => {
     if (opened.state !== "available") throw new Error(`fresh link is ${opened.state}`);
     // The same release, so its draft is still there for erasure to find; it is
     // the dead code's, and a fresh code shows no medical answers typed through
-    // another (security review S2, issue #4130).
+    // another.
     expect(opened.record.id).toBe(door.key.recordId);
     expect(opened.draft).toBeNull();
     expect(await draftsOf(db, opened.record.id)).toMatchObject([
@@ -457,7 +457,7 @@ describe("a corrected address retires the waiver it was sent (#3950)", () => {
    * **The old link loses the doctor's door** (final attacker review B3). A
    * signed release held for a physician still opened on its waiver link, and
    * that link serves the doctor's page. The link goes with the old address;
-   * the form already sent stays for staff to review (#4057): the boarding
+   * the form already sent stays for staff to review: the boarding
    * gate still reads the release, and only staff clear it.
    */
   it("a release held for a physician: the old link closes, the form already sent stays", async () => {

@@ -32,7 +32,7 @@ import { turnBookingAway } from "./turn-away";
 const fileCtx = fileScopedShopContext();
 
 /**
- * **"Turned away" at the desk** (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone): any
+ * **"Turned away" at the desk** (H-20261015-who-may-turn-someone): any
  * active staff member, blocked rows only, one reason from the row's own
  * blockers, and the seat freed once. Every refusal below is a write a hostile
  * or confused caller could post straight at the action, so each is proven here
@@ -412,7 +412,7 @@ describe("turnBookingAway", () => {
   });
 });
 
-/** Layer 3 review fixes (dde-1, dde-2, security; 2026-10-16). */
+/** Layer 3 review fixes (dde-1, dde-2). */
 describe("turnBookingAway, after review", () => {
   it("records when the desk turned the diver away, beside the reason", async () => {
     const { db, shop, staffId, bookingId, now } = await context();
@@ -429,7 +429,7 @@ describe("turnBookingAway, after review", () => {
   /** dde-1 F1: once the boat has left with an arrived diver, the desk has no door. */
   it("refuses an arrived diver once the boat has sailed, and frees nothing", async () => {
     const { db, shop, trip, staffId, bookingId } = await context();
-    // Arrived: the trail's `arrived` row on a `booked` seat (issue #2702).
+    // Arrived: the trail's `arrived` row on a `booked` seat.
     await markArrived(db, bookingId);
     const before = await heldSeats(db, trip.id);
     expect(
@@ -639,7 +639,7 @@ describe("turnBookingAway, after review", () => {
 });
 
 /**
- * Layer 3 second review (dde-3, 2026-10-16). Each boundary is tested at the
+ * Layer 3 second review (dde-3). Each boundary is tested at the
  * edge itself: exactly the scheduled start, exactly a full boat.
  */
 describe("turnBookingAway, second review", () => {
@@ -650,7 +650,7 @@ describe("turnBookingAway, second review", () => {
   it("refuses an arrived diver from the scheduled start", async () => {
     const ctx = await context();
     const { db, shop, staffId, bookingId } = ctx;
-    // Arrived: the trail's `arrived` row on a `booked` seat (issue #2702).
+    // Arrived: the trail's `arrived` row on a `booked` seat.
     await markArrived(db, bookingId);
     for (const minutes of [0, 10, 59]) {
       expect(
@@ -686,7 +686,7 @@ describe("turnBookingAway, second review", () => {
   it("refuses to put a turned-away diver back once the boat's start has passed", async () => {
     const ctx = await context();
     const { db, shop, trip, staffId, bookingId } = ctx;
-    // Arrived: the trail's `arrived` row on a `booked` seat (issue #2702).
+    // Arrived: the trail's `arrived` row on a `booked` seat.
     await markArrived(db, bookingId);
     await turnBookingAway(db, {
       shopId: shop.id,

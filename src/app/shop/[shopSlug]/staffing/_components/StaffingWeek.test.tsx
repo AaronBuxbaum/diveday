@@ -369,7 +369,7 @@ describe("StaffingWeek", () => {
 
   it("never puts an answer's form inside a paragraph, which the HTML parser would split", () => {
     // A <p> is closed by the parser at the first <form> in it, so the server's
-    // markup and React's tree disagree, React throws the subtree away (#418),
+    // markup and React's tree disagree, React throws the subtree away,
     // and a press on Approve before it is rebuilt is lost (CI 2026-10-12, -13).
     const { container } = renderWeek({
       gaps: [{ ...GAP, gap: "over_intro_ratio" }],
@@ -399,7 +399,7 @@ describe("StaffingWeek", () => {
 });
 
 /**
- * **The clash a week-planning manager was never shown** (issue #1695). One
+ * **The clash a week-planning manager was never shown**. One
  * divemaster on two hulls at the same hours is a state `setTripCrew` refuses to
  * write, so a shop only reaches it through a write that moves the **boat**
  * without reading the roster — `moveTrip`, the departure's own Details form, or
@@ -443,8 +443,8 @@ describe("StaffingWeek standing crew clash", () => {
   };
 
   /**
-   * **Both renderings, asserted separately** (dive-domain-expert review,
-   * 2026-09-12). This component draws the week twice — the seven-column grid
+   * **Both renderings, asserted separately**. This component draws the week twice — the
+   * seven-column grid
    * from `lg` up and a day list below it — and jsdom renders both subtrees
    * whatever the viewport says, so a singular `getByText` here *passed because
    * the phone branch was missing the line*: two matches throw. The list is the
@@ -463,7 +463,7 @@ describe("StaffingWeek standing crew clash", () => {
     const { container } = renderWeek({ people: [{ ...KEIKO, crewingTrips: [DRIFT, WRECK] }] });
     const { grid, list } = branches(container);
 
-    // One clash, one line (UX audit 2026-10-07, item 34): the two chips sit
+    // One clash, one line: the two chips sit
     // side by side in the same day, so the earlier boat names the later one
     // and the later one does not say it back. The word is what carries it —
     // this grid's own rule, and the reason the chip is the blackout's chip
@@ -493,7 +493,7 @@ describe("StaffingWeek standing crew clash", () => {
   /**
    * The silent case, and the assertion most likely to be dropped: a morning
    * boat and an afternoon boat are how a divemaster works a day, and the roster
-   * allows it on purpose (#757, #1203).
+   * allows it on purpose.
    */
   it("says nothing about an ordinary double shift", () => {
     const { container } = renderWeek({ people: [{ ...KEIKO, crewingTrips: [DRIFT, AFTERNOON] }] });

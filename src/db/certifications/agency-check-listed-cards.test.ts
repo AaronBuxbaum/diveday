@@ -20,8 +20,8 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 const ctx = fileScopedShopContext();
 
 /**
- * **Pending nitrox and specialty cards, checked on the agency's page** (issue
- * #2592). A nitrox card authorizes a gas fill and a specialty opens a depth
+ * **Pending nitrox and specialty cards, checked on the agency's page**. A nitrox card authorizes a
+ * gas fill and a specialty opens a depth
  * gate, so every case here is about what must NOT be offered, certified or
  * undone by a path that was not meant for it.
  */

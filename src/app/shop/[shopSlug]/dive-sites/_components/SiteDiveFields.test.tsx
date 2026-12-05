@@ -54,7 +54,7 @@ describe("SiteDiveFields", () => {
     expect(select.value).toBe("advanced");
   });
 
-  /** The range is two numbers in the shop's unit, never prose that can name the other one (#2426). */
+  /** The range is two numbers in the shop's unit, never prose that can name the other one. */
   it("enters the shallow end beside the maximum, both in the shop's own unit", () => {
     render(
       <SiteDiveFields

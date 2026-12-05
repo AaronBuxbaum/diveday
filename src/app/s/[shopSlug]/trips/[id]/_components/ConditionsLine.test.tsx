@@ -270,7 +270,7 @@ describe("ConditionsLine — with no forecast at all", () => {
 });
 
 /**
- * **The outlook never holds the page** (code review 2026-10-10, item 1). The
+ * **The outlook never holds the page**. The
  * page hands over the provider call still in flight; until it answers, the line
  * shows what it already knows — here, the languages aboard — and no credit for
  * a forecast that has not arrived.

@@ -23,7 +23,7 @@ describe("HapticsToggle", () => {
   /**
    * No iPhone implements `navigator.vibrate`, so offering the switch there
    * would be a control for a channel the device does not have — a question the
-   * crew member cannot answer and does not need to (issue #817).
+   * crew member cannot answer and does not need to.
    */
   it("renders nothing on a device with no vibration motor", () => {
     withVibrate(false);

@@ -24,7 +24,7 @@ const read = (stage: TripStageReading | null, now: string) =>
     locale: "en-US",
   });
 
-/** The strip selects the word Today's card and the header print (UX review 2026-10-10, item 1). */
+/** The strip selects the word Today's card and the header print. */
 describe("stageStripProps", () => {
   it("names every tap in the one stage vocabulary", () => {
     expect(read(null, "2026-10-10T11:00:00Z").copy.taps.map((tap) => tap.label)).toEqual([
