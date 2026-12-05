@@ -87,8 +87,8 @@ export async function countShopTrips(db: DbExecutor, shopId: string): Promise<nu
 }
 
 /**
- * **The course and dive-site columns a board row carries** (performance audit
- * 2026-11-11, item 5): every column except the wide ones no schedule, picker
+ * **The course and dive-site columns a board row carries**: every column except the wide ones no
+ * schedule, picker
  * or board renders. The board's query groups and sorts every upcoming trip
  * before its `LIMIT`, so each wide column here was dragged through that work
  * for every departure in scope.
@@ -141,7 +141,7 @@ export type TripWithBookedCount = typeof trips.$inferSelect & {
   /** Crew assignments on this trip, each reserving one boat occupant place. */
   assignedCrewCount: number;
   /**
-   * The seats this departure may actually sell (H-20261009-certificate-caps-seats, #2321): `capacity`
+   * The seats this departure may actually sell (H-20261009-certificate-caps-seats): `capacity`
    * capped at the boat's passenger certificate and total-occupant capacity
    * after assigned crew places (`sellableSeats`). Every seats-left read is
    * measured against this; `capacity` stays the passenger-place count the
@@ -248,7 +248,7 @@ export async function listShopDayDepartures(
   now: Date = nowDate(),
 ): Promise<ShopDayDeparture[]> {
   const { from, to } = shopDayBounds(now, timeZone);
-  // By meeting day (#2557): a course that meets on two Saturdays is on the
+  // By meeting day: a course that meets on two Saturdays is on the
   // sheet on both and on none of the days between. The row carries the day's
   // own start; a departure with no day rows is read from `trips.starts_at`.
   const dayStart = sql<Date>`coalesce(${tripScheduleDays.startsAt}, ${trips.startsAt})`.mapWith(
@@ -285,7 +285,7 @@ export async function listShopDayDepartures(
  * does its job, instead of a 20-row window tall enough that the pager was
  * nearly decorative (the pages screenshotted at ~5,000px).
  *
- * **Deliberately not a `PAGE_SIZE` tier** (`./paging.ts`, issue 763). Those
+ * **Deliberately not a `PAGE_SIZE` tier** (`./paging.ts`). Those
  * count *records* in an offset list that can say "page 4 of 7"; this counts
  * **days** in a keyset stream with no end to number, which is the one earned
  * exception ADR 20260803-one-pagination-model already carves out. Fourteen is
@@ -317,7 +317,7 @@ function upcomingTripScope(
      */
     lensId?: string;
     /**
-     * Upcoming by **meeting day** (#2557): a departure whose first day has
+     * Upcoming by **meeting day**: a departure whose first day has
      * begun is still upcoming while one of its later days is ahead or still
      * running (a day after the first that has not ended), so day two of a course
      * is on the page all through day two, and a course on two Saturdays is
@@ -372,7 +372,7 @@ export const tripBoatCertifiedPassengers = () =>
     number | null
   >`(select ${boats.certifiedPassengers} from ${boats} where ${boats.id} = ${trips.boatId} and ${boats.shopId} = ${trips.shopId})`;
 
-/** The same subquery for total persons, crew included (#2302): never a seat ceiling. */
+/** The same subquery for total persons, crew included: never a seat ceiling. */
 export const tripBoatCertifiedTotalPersons = () =>
   sql<
     number | null
@@ -429,7 +429,7 @@ export function withSellableCapacity<T extends { capacity: number }>(
  *
  * The boundary is `seatIsHeld` in `src/lib/boarding/no-show.ts`, where it is argued
  * and why it moved is written down: only `booked` holds a seat, and a diver
- * the desk has seen holds the same `booked` seat (issue #2702). This is the
+ * the desk has seen holds the same `booked` seat. This is the
  * one place it is spelled as a `where` clause, so no capacity count has to
  * write `ne(bookings.status, "cancelled")` again.
  *
@@ -444,8 +444,8 @@ export function withSellableCapacity<T extends { capacity: number }>(
  * **The counts that deliberately stay looser**, each counting a released seat
  * as still held. None can oversell — every one of them counts *more* seats
  * than `createBookingRecord` will — and each is conservative in the direction
- * its own question needs (reviewed 2026-09-11, after the public dive-site page
- * was found telling a stranger a released seat's boat was full):
+ * its own question needs (after the public dive-site page was found telling a stranger a released
+ * seat's boat was full):
  *
  * - `getStaffingView` (`./staffing.ts`) and `tripRatioGapNeedsInstructor`
  *   (`./crew-requests.ts`) size crew against the count. A diver the desk wrote
@@ -464,7 +464,7 @@ export function withSellableCapacity<T extends { capacity: number }>(
 export const seatHeld = eq(bookings.status, "booked");
 
 /**
- * **A booking that is not cancelled** (issue #2758), as a SQL predicate: the
+ * **A booking that is not cancelled**, as a SQL predicate: the
  * other of the two meanings a reader of `bookings.status` has, and the one that
  * is *not* {@link seatHeld}. It keeps a `no_show`, which has released its seat
  * but is still on the roster, the manifest, the gear register and the buddy
@@ -477,7 +477,7 @@ export const seatNotCancelled = ne(bookings.status, "cancelled");
 
 /**
  * A released seat (`no_show`) whose diver the desk has since seen at the dock,
- * with that observation still waiting for this departure's seat (issue #4474):
+ * with that observation still waiting for this departure's seat:
  * pending, or in conflict only because the boat or the session has no room
  * (`SEAT_WAITING_CONFLICTS`, src/lib/boarding/boarding-observations.ts). Occupancy
  * only: such a seat is not on the expected list until the observation is
@@ -525,7 +525,7 @@ export const bookedSnorkelersCount = () =>
  * someone aboard (`createBookingRecord`, `restoreBooking`, `undoBookingNoShow`,
  * `askForDeparture`) measure the boat against `sellableCapacity`.
  *
- * **And a released seat with an open boarding observation** (issue #4474): the
+ * **And a released seat with an open boarding observation**: the
  * desk saw that diver at the dock, the observation is recorded and waiting for
  * its seat (`src/db/boarding/boarding-observations.ts`), and until it is applied or
  * dismissed the freed seat is theirs, not the next buyer's. Counted here, the
@@ -540,7 +540,7 @@ export async function heldSeatCounts(
     /**
      * False: only the seats actually held, without the dock sightings still
      * waiting. The allocation measures a sighting against these alone, so
-     * waiting sightings never hold places from one another (issue #4474).
+     * waiting sightings never hold places from one another.
      */
     awaited?: boolean;
     /** A seat measured for itself, which must not count against its own place. */
@@ -612,15 +612,15 @@ export async function sellableCapacity(
 }
 
 /**
- * **The first day a hull is in the yard that these legs hold it** (loop 5,
- * row 5; issues #3915, #3994, #4027), or null when the yard misses them all.
+ * **The first day a hull is in the yard that these legs hold it**, or null when the yard misses
+ * them all.
  * The one question every door that puts a departure on a boat asks before it
  * writes: a move, a copy, a reinstatement. Each leg holds the hull from the
  * shop-local day it starts through the day it ends (`hullHeldSpans`). Null
  * for no boat or a boat with no window; a day for another shop's boat
  * (`HULL_NOT_IN_SHOP`). Every caller is about to write, so the window is read
  * under the same share lock the roll takes: a window saved mid-move waits for
- * the move's commit (attacker review, #3994).
+ * the move's commit (attacker review).
  */
 export async function firstYardDayOn(
   tx: DbExecutor,
@@ -655,7 +655,7 @@ export async function boatServiceWindowOf(
     .from(boats)
     .where(and(eq(boats.id, boatId), eq(boats.shopId, shopId)))
     .limit(1);
-  // **The nightly roll reads the window under a share lock** (issue #3988): it
+  // **The nightly roll reads the window under a share lock**: it
   // decides what to put on a hull from this row and then writes, so a window
   // saved between the read and the insert would leave a departure in a yard
   // week. A share lock makes the save wait for the roll's commit, and the next
@@ -767,7 +767,7 @@ export async function pagedUpcomingTripsWithCounts(
   // do not depend on the counts, so pick the page's ids in a subquery and count
   // seats for those rows only: a shop with a recurring series materialises months
   // of departures, and counting every one of them to show fifteen was the cost
-  // (issue #4394). It is one statement, so the page waits no extra round trip. A
+  //. It is one statement, so the page waits no extra round trip. A
   // seat filter needs the count to decide which rows qualify, and a staff read of
   // a small window is cheaper without the subquery, so both keep the one-step read.
   const countsDecidePage = Boolean(options.minSeats || options.hasSpace || !options.publicOnly);
@@ -905,7 +905,7 @@ export async function offsetUpcomingTripsWithCounts(
     }),
     options.outward ? notRehearsal() : undefined,
     // Applied before LIMIT, to both rows and count. A cancelled booking and a
-    // future no-show can be reactivated (`rowCanBeReactivated`, issue #2484);
+    // future no-show can be reactivated (`rowCanBeReactivated`);
     // the booking transaction still rechecks that lifecycle and every gate.
     options.excludeBookedForPersonId
       ? notExists(
@@ -1188,7 +1188,7 @@ export async function listUpcomingSessionsForCourse(
     )
     .groupBy(trips.id, diveSites.id)
     .orderBy(asc(trips.startsAt));
-  // A diver-only read: `capacity` here is the seats on sale (#2321).
+  // A diver-only read: `capacity` here is the seats on sale.
   return rows.map(
     ({ trip, siteName, booked, certifiedPassengers, boatCapacity, assignedCrewCount }) => ({
       ...trip,
@@ -1375,7 +1375,7 @@ export type WeekBoardEntry = {
   /** A shore or pool session has no hull to be in two places at once. */
   diveMode: "boat" | "shore" | "pool";
   /**
-   * The site's closure window (loop 5, row 5), or null when it is open: the
+   * The site's closure window, or null when it is open: the
    * board warns about a departure planned there inside it.
    */
   diveSiteClosure: ServiceWindow | null;
@@ -1416,7 +1416,7 @@ export type WeekBoardSpan = {
 
 /**
  * **A hull a departure on this week's board holds, and the days it holds it**
- * (issue #4025; glossary "Holds the hull"). Every boat departure that touches
+ * (glossary "Holds the hull"). Every boat departure that touches
  * the week, one-day entries and spans alike, and one that left the night
  * before the week and ties up inside it: what the yard warning reads, column
  * by column.

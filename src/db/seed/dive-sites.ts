@@ -5,7 +5,7 @@ import { publishedTemplateId } from "./dive-site-catalog";
 import { commonsImage } from "./images";
 
 // The first frame of a site is the 64px schedule thumbnail and the trip hero, so it is a bright,
-// sharp one (#4931).
+// sharp one.
 const MOLASSES_COVER = commonsImage(
   "Shoal of Yellow Snapper with Elkhorn Coral - Molasses Reef (2352449386).jpg",
 );

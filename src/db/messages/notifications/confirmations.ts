@@ -27,7 +27,7 @@ import { sendAndRecordNotification } from "./delivery";
 /**
  * The seat whose release a confirmation carries as its Sign step: the mail
  * builds it on its own readiness link, and only for this holder on this
- * departure (issue #2743).
+ * departure.
  */
 export type ConfirmationSignStep = { personId: string; tripId: string };
 
@@ -49,9 +49,9 @@ export async function retryBookingConfirmation(
 
 /**
  * The booking confirmation for a seat someone has just claimed from a party
- * link (#2381): the claimant is shown a page that says to check their email,
+ * link: the claimant is shown a page that says to check their email,
  * and this is the email, carrying their own prep link and, when a release is
- * owed, its Sign step (`confirmClaimedSeat`, issue #2743). A first send, not a
+ * owed, its Sign step (`confirmClaimedSeat`). A first send, not a
  * retry. Returns null, and sends nothing, for a booking with no address.
  */
 export async function sendClaimedSeatConfirmation(
@@ -83,8 +83,8 @@ export async function sendCourseSeatConfirmation(
 }
 
 /**
- * **A diver the desk books for a later day hears what an online booker hears**
- * (fourth UX review, item 3). A phone booking, a seat made from a date request
+ * **A diver the desk books for a later day hears what an online booker hears**.
+ * A phone booking, a seat made from a date request
  * or a weekly regular put on next Saturday used to get only the waiver
  * request, and nothing at all when a signature was already on file: no date,
  * no dock time, no meeting point, no `/ready` link until the seven-day
@@ -179,7 +179,7 @@ async function sendStoredBookingConfirmation(
       const signs =
         options.signStep?.personId === row.person.id && options.signStep.tripId === row.trip.id;
       // A minor's seat whose address the party's lead typed gets no
-      // readiness link (issue #4003): the mail goes without one, and without
+      // readiness link: the mail goes without one, and without
       // the Sign step, which the lead or the desk signs with a guardian.
       const waiverOnly = seatAddressIsLeadTyped(row.booking);
       const readinessCapability =
@@ -214,7 +214,7 @@ async function sendStoredBookingConfirmation(
         readinessUrl: readinessCapability
           ? new URL(readinessLinkPath(readinessCapability.token), `${origin}/`).toString()
           : undefined,
-        // The Sign step is the readiness link's own (issue #2743): no waiver link.
+        // The Sign step is the readiness link's own: no waiver link.
         ...(signs && readinessCapability
           ? {
               waiverUrl: new URL(
@@ -226,7 +226,7 @@ async function sendStoredBookingConfirmation(
         ...(learningMaterials.length > 0 ? { learningMaterials } : {}),
         ...(elearningCode ? { elearningCode } : {}),
         // The same where, calendar, money and window the booking-time send
-        // carried (ux review 2026-10-11, items 4 and 5). Online when a card
+        // carried. Online when a card
         // checkout took this seat's money; otherwise it is owed at the shop.
         ...confirmationExtras({
           shop: row.shop,
@@ -235,7 +235,7 @@ async function sendStoredBookingConfirmation(
           participantType: row.booking.participantType,
           chargesOnline: row.paymentProvider === "stripe",
           origin,
-          // What the party's card checkout settled, for the lead (#2447).
+          // What the party's card checkout settled, for the lead.
           partyPaid:
             row.paymentProvider === "stripe"
               ? await settledPartyPayment(tx, shopId, row.booking.id)

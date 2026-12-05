@@ -37,7 +37,7 @@ export type CreatePersonInput = {
 };
 
 /**
- * **The one door that mints a person** (issue #2726). Every `people` row a shop
+ * **The one door that mints a person**. Every `people` row a shop
  * can see is born here, with its origin and its roles, so how a person came to
  * be is one column written from one place. It does not look for an existing
  * person and it does not catch the unique violation: `findOrCreatePerson` owns
@@ -322,7 +322,7 @@ export async function getMergedIntoPersonId(
  * the kept record when a merge pointed them away, followed through a chain of
  * merges. Null when the id is not this shop's. A staffer with a merged record
  * still open in another tab writes through here, so the note or fit lands
- * where the shop will read it (issue #3808). Bounded, so a pointer loop (which
+ * where the shop will read it. Bounded, so a pointer loop (which
  * no writer makes) ends rather than spins. Null too when the record it ends
  * on is erased or removed: a stale tab must not write a note onto it after the
  * erasure sweep ran (security review F1).
@@ -355,13 +355,13 @@ export async function writeTargetPersonId(
 }
 
 /**
- * **The name a merged-away person's rows are shown under** (issue #2333): for
+ * **The name a merged-away person's rows are shown under**: for
  * each id that a merge pointed somewhere, the full name of the record it lives
  * on now, followed through a chain of merges. An id nobody merged away is
  * absent, so its own name stands.
  *
- * Display only. A seat left behind on a merged-away record (a cancelled seat
- * the merge did not move, issue #2177) keeps its `person_id`, and nothing here
+ * Display only. A seat left behind on a merged-away record (a cancelled seat the merge did not
+ * move) keeps its `person_id`, and nothing here
  * rewrites it: the departure log reads the kept record's name beside the
  * historical row. Scoped to the shop at every hop, and bounded, so a pointer
  * loop (which no writer makes) ends rather than spins.

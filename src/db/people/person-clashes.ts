@@ -13,7 +13,7 @@ export type PersonPresence = "crew" | "diver";
 
 /**
  * One person on this departure and on another whose hours overlap it, in at
- * least one role that is a seat (issue #4474). Crew on two boats is
+ * least one role that is a seat. Crew on two boats is
  * `crewClashes`' (src/db/trips/trips-crew.ts), refused at the write and reported
  * there; this is the rest: a divemaster booked as a diver on the other boat,
  * or one diver holding seats on two boats at once.

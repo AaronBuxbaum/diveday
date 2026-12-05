@@ -18,10 +18,10 @@ import { nowDate } from "@/lib/time/clock";
 /**
  * Whether the booker marked the release's diver "Under 18"
  * (`bookings.minor_declared_at`): on the release's own seat, or, for a
- * release with no seat (which covers every seat the diver holds once signed,
- * issue #4019), on a seat of theirs still ahead (`peopleMinorDeclared`, issue
+ * release with no seat (which covers every seat the diver holds once signed), on a seat of theirs
+ * still ahead (`peopleMinorDeclared`, issue
  * #2553: a dive already over says nothing about the person today). A training-mark
- * enrollment declared Under 18 speaks for the seat that carries the mark too (issue #4103).
+ * enrollment declared Under 18 speaks for the seat that carries the mark too.
  * The guardian rule reads it only where no date of birth is on file
  * (`guardianSignatureRequired`), so the signing page, `completeWaiver` and
  * Copy link ask the same question.
@@ -49,7 +49,7 @@ export async function seatMinorDeclared(
     if (!row) return false;
     if (row.minorDeclaredAt) return true;
     // The charter seat of a training dive asks the guardian the way its course seat does, as
-    // readiness reads it (issue #4103).
+    // readiness reads it.
     if ((await enrollmentMinorDeclaredSeats(db, record.shopId, [row])).has(row.bookingId)) {
       return true;
     }
@@ -66,9 +66,9 @@ export async function seatMinorDeclared(
 
 /**
  * Whether any seat of the person was declared Under 18 with an address the
- * party's lead typed that the member never claimed (`seatAddressIsLeadTyped`,
- * issue #4003), whatever became of the seat or its departure: the contact on file
- * may still be that typed one, which cannot prove a guardian (issue #4019).
+ * party's lead typed that the member never claimed (`seatAddressIsLeadTyped`), whatever became of
+ * the seat or its departure: the contact on file
+ * may still be that typed one, which cannot prove a guardian.
  * Read only for a minor, so counting old seats fails closed.
  */
 export async function personContactLeadTyped(

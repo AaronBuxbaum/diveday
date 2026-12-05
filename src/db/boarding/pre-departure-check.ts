@@ -98,7 +98,7 @@ export async function listChecklistItemsForTrip(
 
 /**
  * The shop's checklist lines as they stood at `asOf`: made by then and not yet
- * deleted (issue 2725, the boat snapshot's answer). A line added after the
+ * deleted (the boat snapshot's answer). A line added after the
  * departure count was not on the list then, and one deleted before it was
  * not either; delete-then-recreate is the only edit path and live labels are
  * unique, so no two lines here share a label.
@@ -234,7 +234,7 @@ export type PreDepartureCheckState = {
  * plays for roll call. A `cleared` newest event collapses to no entry, the
  * same reduction `latestPreDepartureCheck` performs for a single item's
  * history. With `asOf`, only taps made at or before that instant count: the
- * answer as it stood then (the boat snapshot's, #2725).
+ * answer as it stood then (the boat snapshot's).
  */
 export async function latestPreDepartureChecksForTrip(
   db: DbExecutor,

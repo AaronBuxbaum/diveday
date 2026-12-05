@@ -27,7 +27,7 @@
  * served **50** of 155 under "Page 1 of 4". Same header, same pager, same table
  * shell, and a roster that took fourteen clicks to walk beside a ledger that
  * took four. No list looks wrong on its own; you only feel it moving between
- * them, which is why nothing caught it (issue 763).
+ * them, which is why nothing caught it.
  *
  * The tiers are named for **what the list is to its page**, not for how it is
  * drawn, because that is the thing that actually decides the number:

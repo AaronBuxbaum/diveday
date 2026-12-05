@@ -48,7 +48,7 @@ export type NewTrip = {
   minimumDecisionHours?: number | null;
   scheduleDays?: TripScheduleDayInput[];
   isPrivate?: boolean;
-  /** The shop's own divemaster target does not apply to this departure (issue #973). */
+  /** The shop's own divemaster target does not apply to this departure. */
   selfGuided?: boolean;
   /** The dives went past no-decompression limits (H-20260916-may-diveday-assert-about); the recap says nothing about flying. */
   exceedsNoDecoLimits?: boolean;
@@ -147,7 +147,7 @@ export async function replaceTripDives(
  * hull reaches into this one's departure. `duplicateTrip` then copies the id
  * forward on every copy.
  *
- * A *deleted* hull is refused too (issue #4027): assigning one is a new
+ * A *deleted* hull is refused too: assigning one is a new
  * departure naming a boat the shop has retired, not history. The builder lists
  * live boats only, but a stale add panel or the pattern's second departure can
  * still post a retired hull's id, and its yard window is no longer read there.
@@ -209,7 +209,7 @@ export type TripInstanceParams = {
   drafts: ReturnType<typeof normalizedDiveDrafts>;
   scheduleDays?: TripScheduleDayInput[];
   isPrivate?: boolean;
-  /** The shop's own divemaster target does not apply to this departure (issue #973). */
+  /** The shop's own divemaster target does not apply to this departure. */
   selfGuided?: boolean;
   exceedsNoDecoLimits?: boolean;
   diveMode?: "boat" | "shore" | "pool";
@@ -220,8 +220,8 @@ export type TripInstanceParams = {
   /**
    * The requirement row a copy carries from its source (a duplicate, a series
    * roll), whether its level is the default or chosen included, so a level a
-   * person saved stays chosen and a saved gate is not lost (issue #3872;
-   * both domain reviews of #3909). Ignored on a course session, whose level
+   * person saved stays chosen and a saved gate is not lost (both domain reviews of #3909). Ignored
+   * on a course session, whose level
    * is the course's.
    */
   requirement?: CopiedRequirement | null;
@@ -277,8 +277,8 @@ export async function insertTripInstance(tx: AppTransaction, params: TripInstanc
  * its catalog baseline against later catalog edits.
  *
  * **Any number of departures in four statements**: the trips, their dives,
- * their schedule days and their requirement rows, each one multi-row insert
- * (code review 2026-10-13b, item 40). A daily run over the series horizon is
+ * their schedule days and their requirement rows, each one multi-row insert.
+ * A daily run over the series horizon is
  * 121 departures, and one at a time it was about 480 statements in a row while
  * a staffer waited on the schedule builder. Each trip's id is minted here so
  * its children are keyed without trusting the order `RETURNING` hands rows
@@ -330,7 +330,7 @@ export async function insertTripInstances(tx: AppTransaction, list: TripInstance
           plannedDives: params.plannedDives,
           isPrivate: rehearsal ? true : (params.isPrivate ?? false),
           isRehearsal: rehearsal,
-          // **A course session is never self-guided** (issue #1342).
+          // **A course session is never self-guided**.
           //
           // The mark silences the shop's own advisory divemaster target for one
           // departure and reaches nothing else. A departure that runs a course has
@@ -414,7 +414,7 @@ export async function insertTripInstances(tx: AppTransaction, list: TripInstance
               ? params.course.minimumCertificationLevel
               : "open_water",
             // Nobody chose that Open Water: a training mark may lower it as it
-            // lowers a site's level, until a person changes the level (issue #3872).
+            // lowers a site's level, until a person changes the level.
             minimumCertificationIsDefault: !params.course,
           },
     ),
@@ -435,7 +435,7 @@ export type TripBoatOutOfService = { refusal: "boat_out_of_service"; firstDay: C
 
 /**
  * **The builder's add: a new departure, unless its hull is in the yard** on a
- * day it would hold it (loop 5, row 5; issue #4009). The window is read inside
+ * day it would hold it. The window is read inside
  * the write's transaction under the same share lock the roll, a series, a move
  * and a copy take, so a window saved between the read and the insert makes
  * the insert wait and then refuse, rather than leave a departure in a yard

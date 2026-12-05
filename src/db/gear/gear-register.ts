@@ -60,7 +60,7 @@ export type GearRowReservation = {
   checkedOutAt: Date | null;
   returnedAt: Date | null;
   /**
-   * How the set came home, when somebody said (issue #1186). Null on a row
+   * How the set came home, when somebody said. Null on a row
    * closed before this existed and on the paths that close one without asking,
    * and rendered as silence rather than as "all good" — see the column's own
    * note in `schema.ts`.
@@ -417,8 +417,7 @@ export type GearItemDetail = {
  * unreachable: a shop asked when "Reg #4" was last serviced had to restore the
  * unit onto the live register — back into every picker — to read it, then
  * delete it again. The diver roster has answered this the other way since its
- * Deleted view landed, and the two pillars now agree (ADR
- * 20260820-every-delete-is-soft, amended 2026-08-23).
+ * Deleted view landed, and the two pillars now agree (ADR 20260820-every-delete-is-soft).
  *
  * This is a *visibility* affordance and nothing more. The row carries its own
  * `deletedAt`, so the surface reports the state and drops every control that
@@ -503,7 +502,7 @@ async function listItemReservationHistory(
       and(
         eq(gearReservations.shopId, shopId),
         eq(gearReservations.gearItemId, gearItemId),
-        // A hold let go never became a rental (issue #2258).
+        // A hold let go never became a rental.
         isNull(gearReservations.releasedAt),
       ),
     )

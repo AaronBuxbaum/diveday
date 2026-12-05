@@ -12,7 +12,7 @@ import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 
 /**
- * The welcome cue's facts (issue #1182, delight report D22).
+ * The welcome cue's facts.
  *
  * Two values per seat and nothing else: whether the diver said the crew may
  * know, and when they were last on one of this shop's boats. What those add up
@@ -29,7 +29,7 @@ export type WelcomeCueInputs = {
   lastDivedAt: Date | null;
   /** This seat is a snorkeler's or a rider's: its words never say "dive". */
   nonDiver: boolean;
-  /** What the diver chose to add (#2425). Null whenever `sharedAt` is: no consent, no choice. */
+  /** What the diver chose to add. Null whenever `sharedAt` is: no consent, no choice. */
   hello: WelcomeHello | null;
   /**
    * Which dive day with the shop this departure's day is, for a diver seat:
@@ -227,7 +227,7 @@ export type SharedWelcomeSeat = {
 
 /**
  * Every **consented** seat across a set of departures, with the name to greet
- * and the gap to greet them about — the shop home's Say hello row (issue #1182).
+ * and the gap to greet them about — the shop home's Say hello row.
  *
  * Filtered to consented seats in SQL rather than read whole and filtered after:
  * a departure with nobody who said yes contributes no rows at all, which on
@@ -311,7 +311,7 @@ export async function setWelcomeConsent(
     bookingId: string;
     shared: boolean;
     /**
-     * What the diver chose to add (#2425). Kept only with a consent: `shared:
+     * What the diver chose to add. Kept only with a consent: `shared:
      * false` clears it whatever is passed. Absent leaves a consented seat's
      * choice as it is.
      */

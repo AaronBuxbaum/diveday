@@ -51,7 +51,7 @@ export const accountSignInChallenges = pgTable(
  * than waiting out a JWT's lifetime.
  *
  * **`token` holds the SHA-256 of what the cookie carries, never the token
- * itself** (code review 2026-10-11, item 40). better-auth's adapter is wrapped
+ * itself**. better-auth's adapter is wrapped
  * (`withHashedSessionTokens`, src/lib/accounts/session-token-hash.ts) so it hashes the
  * token on every write and lookup and only ever sees the raw value; a copy of
  * this table hands its reader nothing a browser could present. The column
@@ -97,7 +97,7 @@ export const accountSessions = pgTable(
     index("account_sessions_user_account_idx").on(table.userAccountId),
     // Merge and erasure scans find a person's sessions by person.
     index("account_sessions_person_idx").on(table.personId),
-    // The retention prune deletes by `expires_at` (src/features/records/retention/store.ts; issue #2357).
+    // The retention prune deletes by `expires_at` (src/features/records/retention/store.ts).
     index("account_sessions_expires_idx").on(table.expiresAt),
   ],
 );
@@ -182,8 +182,8 @@ export const authProviderAccounts = pgTable("auth_provider_accounts", {
    * provider or its own credentials flow is configured. Nothing here writes
    * them today and nothing reads them, but they are not optional: 1.7.3's
    * adapter compares this table against the model on the first request and
-   * refuses to serve any request while a column it writes is missing
-   * (issue #1588). `password` in particular is better-auth's own place for a
+   * refuses to serve any request while a column it writes is missing.
+   * `password` in particular is better-auth's own place for a
    * credentials hash and stays empty — ours lives on
    * `user_accounts.hashed_password`, which is the column
    * `verifyCredentials` reads.

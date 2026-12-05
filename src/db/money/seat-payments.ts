@@ -1,6 +1,5 @@
 /**
- * **A seat a diver paid for online, as the Money ledger lists it** (fourth UX
- * review, item 18).
+ * **A seat a diver paid for online, as the Money ledger lists it**.
  *
  * Online booking payments live on `booking_checkouts`, one Stripe session per
  * party, and `booking_checkout_bookings`, one row per seat it paid for. The
@@ -275,8 +274,8 @@ export async function listSeatPaymentsForExport(
 }
 
 /**
- * **Seats that sailed owing money with no order behind them** (fourth UX
- * review, item 23): a diver marked to pay at the shop who boarded and never
+ * **Seats that sailed owing money with no order behind them**: a diver marked to pay at the shop
+ * who boarded and never
  * did, or paid a deposit and never the rest. The Orders ledger cannot show
  * them, since nothing was invoiced, so the owed line counts them beside the
  * open orders.

@@ -189,7 +189,7 @@ async function loadTemplate(
   shopId: string,
   seriesId: string,
 ): Promise<InstanceTemplate | null> {
-  // The template's requirement row rides on the same read (issue #3872): a
+  // The template's requirement row rides on the same read: a
   // second statement would cost the batched roll one more round trip.
   const [row] = await tx
     .select({ trip: trips, requirement: copiedRequirementColumns })
@@ -233,9 +233,9 @@ async function loadTemplate(
 /**
  * The cadence dates of a series that are already spoken for, between `from`
  * and `through`: every date an instance was ever materialized on, and every
- * date staff skipped. The roll fills the rest, and the desk's yard line (issue
- * #3988) names the rest the hull's window kept off. Bounded to the dates the
- * caller asks about (issue #4010): a run years old would otherwise read every
+ * date staff skipped. The roll fills the rest, and the desk's yard line names the rest the hull's
+ * window kept off. Bounded to the dates the
+ * caller asks about: a run years old would otherwise read every
  * instance it ever had to answer for the next 120 days.
  */
 async function spokenForDates(
@@ -287,7 +287,7 @@ async function spokenForDates(
   return spokenFor;
 }
 
-/** Whether a hull's window touches any shop-local day this occurrence holds the hull (#3994). */
+/** Whether a hull's window touches any shop-local day this occurrence holds the hull. */
 function occurrenceMeetsYard(
   yard: ServiceWindow | null,
   days: readonly { startsAt: Date; endsAt: Date }[],
@@ -297,7 +297,7 @@ function occurrenceMeetsYard(
 }
 
 /**
- * **The trip page's yard line** (issues #3988, #4010): the hull the run's
+ * **The trip page's yard line**: the hull the run's
  * template sails on, the last day of its yard window, the cadence dates the
  * nightly roll leaves off for it, and the weeks already on the board inside
  * the window, which will sail into the yard unless the desk moves them.
@@ -311,14 +311,14 @@ export type SeriesYardLine = {
 };
 
 /**
- * **The yard line, read from the board as it stands** (issue #3988, Aaron's
- * decision of 2026-11-06): nothing is stored, so a week the window has since
+ * **The yard line, read from the board as it stands** (Aaron's decision of 2026-11-06): nothing is
+ * stored, so a week the window has since
  * released is not named, and the next roll puts it back. Every read is bounded
  * to the roll's horizon. Null for a series with no instance to template from,
  * no boat, another shop's boat, no window, or nothing in the window. A run
  * whose course is archived names no week left off, since its roll fails
  * before the yard is asked, but still names the weeks on the board that sail
- * into the yard (#4010).
+ * into the yard.
  */
 async function seriesYardLine(
   db: DbExecutor,
@@ -338,7 +338,7 @@ async function seriesYardLine(
     : [{ isActive: true }];
   const rolls = course?.isActive === true;
   // Another shop's hull is no yard week to name: the roll puts nothing on it,
-  // and the boat's papers here hold no window to explain it (#3994).
+  // and the boat's papers here hold no window to explain it.
   const [boat] = await db
     .select({
       name: boats.name,
@@ -492,16 +492,16 @@ async function materializeWindow(
   // #3915, attacker review S6). A week whose meeting days touch the boat's
   // window is left off, not closed: no skip row is written, so if the window
   // moves the next roll puts the week back. Each date left off is returned
-  // (issue #3948), because the nightly roll writes with nobody watching.
+  //, because the nightly roll writes with nobody watching.
   const inTheYard: CalendarDate[] = [];
   const yard = await boatServiceWindowOf(tx, series.shopId, template.trip.boatId, {
     lock: true,
   });
   // A template on another shop's hull rolls nothing, and names no yard week
-  // the boat's papers here could not explain (attacker review, #3994).
+  // the boat's papers here could not explain (attacker review).
   if (yard === HULL_NOT_IN_SHOP) return { created: [], inTheYard: [] };
 
-  // Built in memory, written as one batch (code review 2026-10-13b, item 40):
+  // Built in memory, written as one batch:
   // a daily run over the horizon is 121 departures, and one insert chain each
   // kept the staffer on the schedule builder for hundreds of statements.
   const planned: { days: TripScheduleDayInput[]; params: TripInstanceParams }[] = [];
@@ -542,7 +542,7 @@ async function materializeWindow(
         isPrivate: template.trip.isPrivate,
         // The case this matters most for: a standing weekly self-guided charter
         // would otherwise raise `uncrewed_departure` on every instance the
-        // nightly horizon roll materializes, forever (issue #973).
+        // nightly horizon roll materializes, forever.
         selfGuided: template.trip.selfGuided,
         // A standing staged-deco charter keeps its silence about flying on
         // every instance (H-20260916-may-diveday-assert-about).
@@ -555,7 +555,7 @@ async function materializeWindow(
         // under-reported the shop's own board.
         lensId: template.trip.lensId,
         boatId: template.trip.boatId,
-        // Every Saturday asks what the template asks, chosen or default (issue #3872).
+        // Every Saturday asks what the template asks, chosen or default.
         requirement: template.requirement,
         drafts: template.drafts,
         scheduleDays: days,
@@ -620,7 +620,7 @@ export type NewTripSeries = Omit<NewTrip, "startsAt" | "endsAt" | "scheduleDays"
 /**
  * {@link createTripSeries}'s refusal: its hull is in the yard on a week it
  * would put on the board. It names the first such shop-local day, so the
- * desk can end the run before it (issue #3915, dock review S4): the week that
+ * desk can end the run before it: the week that
  * refuses may be months past the one being added.
  */
 export type SeriesBoatOutOfService = { refusal: "boat_out_of_service"; firstDay: CalendarDate };
@@ -646,8 +646,8 @@ export function isSeriesBoatOutOfService(result: unknown): result is SeriesBoatO
  * failures as `createTrip`, plus an unusable cadence or a window that yields no
  * dates at all. Refuses the whole series (null here, {@link
  * SeriesBoatOutOfService} from {@link createTripSeriesOrRefusal}) when its
- * hull is in the yard on any meeting day of any week it would put on the board
- * (issue #3915): skipping those weeks in silence would leave the shop believing
+ * hull is in the yard on any meeting day of any week it would put on the board:
+ * skipping those weeks in silence would leave the shop believing
  * the run is whole.
  */
 export async function createTripSeries(db: AppDb, input: NewTripSeries) {
@@ -671,7 +671,7 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
     if (!(await validateDiveSites(tx, input.shopId, drafts))) return null;
     // Another shop's hull is refused as a bad form, before the yard is asked:
     // read as always in the yard, it would name a yard day its papers do not
-    // hold (attacker review, #3994).
+    // hold (attacker review).
     if (!(await validateBoat(tx, input.shopId, input.boatId))) return null;
 
     const [series] = await tx
@@ -709,7 +709,7 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
       : [{ startsAt: input.template.startsAt, endsAt: input.template.endsAt }];
     if (input.boatId) {
       // Every leg of every week, each holding the hull from its start's day
-      // through its end's (issue #3994).
+      // through its end's.
       const everyLeg = seriesOccurrenceDates({
         anchorDate: input.anchorDate,
         pattern: { intervalWeeks: input.intervalWeeks, weekdays: input.weekdays },
@@ -788,7 +788,7 @@ export type SeriesRollResult = {
   created: number;
   /**
    * Shop-local cadence dates inside the horizon left off because the hull is
-   * in the yard on one of their meeting days (issue #3948). Not closed: the
+   * in the yard on one of their meeting days. Not closed: the
    * next roll after the window moves puts them on.
    */
   inTheYard: CalendarDate[];
@@ -860,7 +860,7 @@ export type SeriesSweepResult = {
   failures: number;
   /** Runs that were due but did not fit in this pass — zero on a healthy night. */
   deferred: number;
-  /** Cadence dates in reach left off because the hull is in the yard (issue #3948). */
+  /** Cadence dates in reach left off because the hull is in the yard. */
   yardDatesLeftOff: number;
 };
 
@@ -1077,8 +1077,8 @@ export type RunningPublicSeries = {
 };
 
 /**
- * **What keeps running past the board's last month** (UX review 2026-10-11,
- * item 11). The public schedule's month rail ends where the horizon ends, and
+ * **What keeps running past the board's last month**. The public schedule's month rail ends where
+ * the horizon ends, and
  * a shop whose boat runs every Saturday with no end looks, from October, like
  * one that stops in February. These are the runs that let the last month say
  * otherwise: open-ended (`ends_on` null), with a cadence that can generate,
@@ -1343,7 +1343,7 @@ async function callOffSeriesDates(
  * **Each date goes through the blow-out cascade**, exactly as "Cancel every
  * upcoming date" does (`callOffSeriesDates`): it is still reinstatable from its
  * own trip page and every booking's history survives, but its booked divers are
- * told once and their card payments go back (issue #2453; full refunds, H-20261013-cancelling-a-run-refunds).
+ * told once and their card payments go back (full refunds, H-20261013-cancelling-a-run-refunds).
  * Before that this only flipped the status, and a paid diver on a dropped
  * weekday heard nothing and kept being charged.
  *
@@ -1664,7 +1664,7 @@ export type SeriesDetailApplyResult = { updated: number; skipped: number };
  * dive plan onto every future still-scheduled sibling; the per-instance date,
  * time, conditions, crew, roster, and status are deliberately left alone. A
  * sibling sailing on a boat whose certificate is below the new capacity takes
- * every detail with its seats lowered to the certificate (H-20261009-certificate-caps-seats, #2322). A
+ * every detail with its seats lowered to the certificate (H-20261009-certificate-caps-seats). A
  * sibling holding more seats than that number is skipped rather than stranding
  * a booking; the count is reported so staff can follow up. Returns null when
  * the source trip is not part of this series in this shop.
@@ -1675,7 +1675,7 @@ export async function applyDetailsToFutureSeries(
   seriesId: string,
   sourceTripId: string,
   now: Date = nowDate(),
-  /** Who applied it, for each moved date's site-change ledger entry (#3060). */
+  /** Who applied it, for each moved date's site-change ledger entry. */
   actorPersonId: string | null = null,
 ): Promise<SeriesDetailApplyResult | null> {
   return db.transaction(async (tx) => {
@@ -1784,7 +1784,7 @@ export async function applyDetailsToFutureSeries(
 
     // What each sibling's dive plan looks like *before* this apply, so the
     // calendar revision moves only for the ones whose sites actually change
-    // (issue #1165). A sibling that already ran these sites is not a revision
+    //. A sibling that already ran these sites is not a revision
     // to anybody's calendar, and bumping it would re-alert every diver on it
     // for an edit they cannot see. One `inArray` read beside the checkpoints,
     // never a query per sibling.
@@ -1812,7 +1812,7 @@ export async function applyDetailsToFutureSeries(
     for (const sibling of siblings) {
       // A later date can sail on another hull (H-20261009-certificate-caps-seats): it takes every detail,
       // but its seats stop at that hull's certificate, and its divers-only
-      // limit comes down with them (#2322).
+      // limit comes down with them.
       const seats = seatsWithinCertificate(
         { capacity: source.capacity, diverCapacity: sibling.diverCapacity },
         sibling.certifiedPassengers,
@@ -1850,7 +1850,7 @@ export async function applyDetailsToFutureSeries(
         })
         .where(and(eq(trips.id, sibling.id), eq(trips.shopId, shopId)));
       await replaceTripDives(tx, sibling.id, drafts);
-      // Each date whose run of sites moved tells its own divers (issue #3060).
+      // Each date whose run of sites moved tells its own divers.
       if (siteListMoved) {
         await recordSiteRunChange(tx, {
           shopId,

@@ -40,8 +40,7 @@ const photoColumns = {
 };
 
 /**
- * **Every photo URL this shop's own dive sites hold**, deleted sites included
- * (issue #2078).
+ * **Every photo URL this shop's own dive sites hold**, deleted sites included.
  *
  * Stored object keys carry no shop, so the dive-site import cannot tell from a
  * URL whose object it names. This set is how it tells: a stored URL in a file
@@ -64,8 +63,8 @@ declare const ownedPhotos: unique symbol;
 export type OwnedDiveSitePhotos = readonly string[] & { readonly [ownedPhotos]: true };
 
 /**
- * **Step one of releasing photos: which of `urls` are this shop's** (issue
- * #2078). Call it *before* the save that lets go of them, while the site still
+ * **Step one of releasing photos: which of `urls` are this shop's**. Call it *before* the save that
+ * lets go of them, while the site still
  * holds them; a URL this shop has never held is dropped here, so the
  * cross-shop question in step two can only ever be asked about photos the
  * caller already has.
@@ -82,7 +81,7 @@ export async function ownedDiveSitePhotos(
 
 /**
  * **Step two: the owned photos no other dive site still holds** — the only
- * ones a save taking them off `siteId` may delete from storage (issue #2078).
+ * ones a save taking them off `siteId` may delete from storage.
  * Call it *after* that save has written, so a copy or an import that landed in
  * between is read as a holder rather than having its photo deleted under it.
  * (Not inside the save's transaction: `editDiveSiteForForm` opens its own.
@@ -143,7 +142,7 @@ function namesAnyPhoto(urls: readonly string[]) {
 
 /**
  * **Whether any dive site still holds `url`, asked just before storage deletes
- * it** (issue #2193). The media-deletion worker's last word: a copy or an
+ * it**. The media-deletion worker's last word: a copy or an
  * import that committed a row naming the photo after the edit page read its
  * holders (step two above) would otherwise lose its picture.
  *
@@ -161,7 +160,7 @@ export async function diveSitePhotoStillHeld(db: DbExecutor, url: string): Promi
 }
 
 /**
- * Both halves of letting a saved site's photos go (issue #2078), for a caller
+ * Both halves of letting a saved site's photos go, for a caller
  * that writes in between: which of `superseded` are this shop's is asked now,
  * while the site still holds them, and whether another site still shows one
  * is asked by the returned function, once the write has landed.

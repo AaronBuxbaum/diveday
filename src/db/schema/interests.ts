@@ -41,7 +41,7 @@ export const interestAskedBy = pgEnum("interest_asked_by", ["diver", "shop"]);
  * How an interest ended. `booked` is written only by staff seating someone *from* a
  * interest, after the seat commits (never by the booking transaction, ADR
  * 20261017-one-interest-with-a-scope, R1); `done` by a staffer's tick; `replied` by a
- * reply from the Requests page that went (`interest_replies`, issue #2555);
+ * reply from the Requests page that went (`interest_replies`);
  * `unsubscribed` by the diver on an anytime interest.
  */
 export const interestClosedAs = pgEnum("interest_closed_as", [
@@ -133,14 +133,14 @@ export const interests = pgTable(
     /**
      * An offer's last commercial email, sent or still sending; null when none
      * went. Taken by the send's claim and given back when the mail does not go,
-     * so only mail that went holds the 24-hour window (#2133).
+     * so only mail that went holds the 24-hour window.
      */
     emailedAt: timestamp("emailed_at", { withTimezone: true }),
     /** The last-minute deal this offer carried. */
     promoId: uuid("promo_id").references(() => deals.id),
 
     /**
-     * **A private charter** (loop 5, row 11; glossary "Charter inquiry"): the
+     * **A private charter** (glossary "Charter inquiry"): the
      * asker wants a boat for their own group on the day, not seats among
      * strangers. Date rows only. The quote is the shop's price for the whole
      * boat, in the shop's currency at the moment it was sent, recorded with who
@@ -303,7 +303,7 @@ export const interestReplyChannel = pgEnum("interest_reply_channel", ["email", "
 
 /**
  * Where a reply stands: `pending` from the moment the request is closed until
- * the provider has answered (issue #3892), then the delivery trail's outcome
+ * the provider has answered, then the delivery trail's outcome
  * (`notification_delivery_status`). A row still `pending` is a send that never
  * settled, which a crash between the two steps leaves behind; Date requests
  * says so on that request ("Reply may not have been sent").
@@ -316,7 +316,7 @@ export const interestReplyStatus = pgEnum("interest_reply_status", [
 ]);
 
 /**
- * **A reply the shop sent to a date request from DiveDay** (issue #2555): the
+ * **A reply the shop sent to a date request from DiveDay**: the
  * words, where they went, who sent them and what the provider said. One row per
  * attempt, so a reply that did not go is on record beside the one that did; the
  * request closes as `replied` when the reply is claimed and reopens on a send

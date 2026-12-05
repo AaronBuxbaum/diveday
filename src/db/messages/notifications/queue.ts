@@ -64,7 +64,7 @@ export const LOCK_GRACE_MS = 5 * 60 * 1_000;
  * shop.
  *
  * That last clause used to read "it needs the staff-visible parked-failure
- * surface", and **there is no such surface, by decision** (issue #1826).
+ * surface", and **there is no such surface, by decision**.
  * `listNotificationDeliveryIssues` feeds the Today panel from
  * `notification_deliveries` and never reads this queue, and that stays: a
  * booking-carrying send already lands its last failure there (the drain
@@ -75,7 +75,7 @@ export const LOCK_GRACE_MS = 5 * 60 * 1_000;
  * notification up logs `notification.send_abandoned`, every unreadable park
  * logs `notification.queue_payload_unreadable`, and both page through
  * `NotificationSendFailures` in `infra/lib/observability.ts`. Before that, a
- * row that gave up here was cleared and nothing told anybody (issue #1719).
+ * row that gave up here was cleared and nothing told anybody.
  * Widen this if a real provider outage ever outlasts it — and widen it here,
  * in days, so the code keeps saying how long it actually waits.
  */
@@ -123,7 +123,7 @@ export const UNREADABLE_RETRY_MAX_ATTEMPTS = dailyPassesWithin(14 * DAILY_TICK_I
  * row was parked again, and each of those is counted a second time in
  * `recovery_attempts`. The difference is what the three-day transient bound is
  * about, and subtracting is what keeps a fortnight of recovery passes from
- * spending a budget they never used (issue #1719).
+ * spending a budget they never used.
  *
  * **A pass that died between the claim and the park counts as a send**, since
  * only `attempts` moved. That is the conservative reading and it is deliberate:
@@ -212,7 +212,7 @@ type SendAbandonedReason =
   | "queue_write_failed";
 
 /**
- * The one line that says a notification is gone for good (issue #1826).
+ * The one line that says a notification is gone for good.
  *
  * A staffer is deliberately never shown these — see `RETRY_WINDOW_MS` — so
  * this line, and the alarm counting it, is the whole of the trace. Ids and
@@ -242,7 +242,7 @@ export function logSendAbandoned(context: {
  * key rotation is exactly the silent loss this whole queue exists to prevent —
  * and the drain re-offers a row parked under that code on each following pass
  * until its bound, so what is retained here is a recovery rather than a claim
- * that somebody will one day go and look (issue #1340).
+ * that somebody will one day go and look.
  */
 export function openQueuedPayload(sealed: string, key: SecretKey): Notification | null {
   const plaintext = openSecret(sealed, key);
@@ -284,8 +284,8 @@ type QueueRefusal =
   | "stale_recipient";
 
 /**
- * What a thrown send is recorded as: the error's class, never its message
- * (issue #2334). This becomes the queue row's `last_error` and the delivery
+ * What a thrown send is recorded as: the error's class, never its message.
+ * This becomes the queue row's `last_error` and the delivery
  * record's error, and a thrown message can quote the recipient's address or a
  * driver's bound parameters.
  */
@@ -314,7 +314,7 @@ async function queueRetry(
 ): Promise<"queued" | QueueRefusal> {
   if (!("shopId" in input)) return "no_shop";
   if (!notificationIsQueueable(input)) return "not_queueable";
-  // Sealed before it reaches the column, never after (issue #1297). With no
+  // Sealed before it reaches the column, never after. With no
   // key there is nowhere safe to put a payload carrying a capability URL, and
   // storing one in plaintext to preserve a retry would trade a working
   // credential at rest for a message that was going to be re-sendable by hand
@@ -432,10 +432,10 @@ async function persistQueuedRetry(
       idempotencyKey: notificationIdempotencyKey(input),
       payloadSealed: sealSecret(JSON.stringify(input), key),
       // Kept beside the sealed blob, not inside it: legal erasure sweeps on
-      // these and cannot read through the seal (issue #1297). `subjectEmail`
+      // these and cannot read through the seal. `subjectEmail`
       // is the person the message is *about* when that is not the person it is
       // addressed to — two kinds, and `kinds.test.ts` refuses a third that
-      // forgets to say so (issue #1298).
+      // forgets to say so.
       recipientEmail: "to" in input ? input.to : null,
       subjectEmail: notificationSubjectEmail(input),
       subjectPhone: notificationSubjectPhone(input),

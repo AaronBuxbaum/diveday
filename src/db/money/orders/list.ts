@@ -36,7 +36,7 @@ export type ShopOrderFilter = {
    */
   tripId?: string;
   /**
-   * Which of the booking's seats the orders sit on (issue #2550). `live` is a
+   * Which of the booking's seats the orders sit on. `live` is a
    * seat still on the boat (anything but cancelled, the set the roster and the
    * boat's work count); `cancelled` is an order left on a seat that was
    * released, which may still need a refund or a void. Unset is both, the
@@ -150,7 +150,6 @@ export async function listShopOrders(
         // timestamp: the id so a row can never land on two pages (or on none)
         // just because it shares a second with its neighbour, the name first
         // so a frozen test clock does not hand the order to a random uuid
-        // (issue #1762).
         .orderBy(desc(orders.createdAt), asc(people.fullName), desc(orders.id))
         .limit(limit)
         .offset(offset),
@@ -190,7 +189,7 @@ export type ShopOrderListRow = Awaited<ReturnType<typeof listShopOrders>>["rows"
  * Seats still on the boat only, by default: the count is the boat's work, and
  * an open order on a cancelled seat is a refund or a void to decide, not a
  * payment to chase. The index shows those under their own line
- * (`seats: "cancelled"`, issue #2550), never dropped from the ledger.
+ * (`seats: "cancelled"`), never dropped from the ledger.
  *
  * `open` and nothing else. Stripe's `open` is precisely "invoiced, not yet
  * paid"; `void`/`uncollectible` are settled decisions and `refunded` money
@@ -217,7 +216,7 @@ export async function countOpenTripOrders(
  * for the one the trip page opens, so the two can never count a boat's open
  * orders differently. Keyed by seat rather than by trip so it counts the same
  * seats as the boat's other work, which leaves out a cancelled seat's unpaid
- * invoice (layer 1 review, finding 3). One `shopOrderWhere`, the index's own
+ * invoice (layer 1 review). One `shopOrderWhere`, the index's own
  * joins; a trip with none is absent from the map.
  */
 export async function countOpenOrdersBySeat(
@@ -244,7 +243,7 @@ export async function countOpenOrdersBySeat(
  * The same count for any one status, built from the same `shopOrderWhere` as
  * the index it would link to. The schedule builder's move preview asks it for
  * `paid`, to say what money is already standing against a departure whose date
- * is about to change (issue #1203) — deliberately not `open`, since an unpaid
+ * is about to change — deliberately not `open`, since an unpaid
  * invoice is unaffected by a move.
  */
 export async function countTripOrders(
@@ -267,7 +266,7 @@ export async function countTripOrders(
  * How many orders a filter lists, ignoring the page: the Orders index's line
  * for the other half of a departure's seats ("2 more on cancelled seats")
  * counts with the filter the list is read with, so the number and the rows
- * behind its link agree (issue #2550).
+ * behind its link agree.
  */
 export async function countShopOrders(
   db: DbExecutor,
@@ -312,7 +311,7 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
     .select({
       order: orders,
       person: people,
-      // **No `referralSource` here** (issue #1294, owner ruling 2026-09-02).
+      // **No `referralSource` here** (owner ruling 2026-09-02).
       // This order page used to carry "Sent by <slug>" on its quiet meta line,
       // on the assumption — written into the comment that stood here — that
       // "the slug is the shop's own, from its own embed generator". It is not.

@@ -18,7 +18,7 @@ import type { DbExecutor } from "@/db/client";
  * deprecated"). The parallelism was never real; only the warning was.
  *
  * So a reader shared between a page render and a transaction cannot simply
- * choose. `src/db/trips/trips-schedule.ts` met this first (issue #517) and went
+ * choose. `src/db/trips/trips-schedule.ts` met this first and went
  * sequential, which was right there because it only ever runs in a transaction.
  * `listTripsReadiness` is the other shape: the roster, the manifest and Today
  * all call it on the pool, where the fan-out is worth having, and
@@ -88,7 +88,7 @@ function* errorChain(error: unknown): Generator<Record<string, unknown>> {
  * at each call site, because that inline form reads the *wrapper*, where the
  * field is always absent. `/api/cron/demo-refresh` shipped exactly that and its
  * failure log carried `sqlState: undefined` for every real query error — the
- * one field added (issue #517) so an operator would not have to open Sentry to
+ * one field added so an operator would not have to open Sentry to
  * learn the shape of a failure.
  *
  * A closed vocabulary of five characters: it cannot carry a row value, so it is

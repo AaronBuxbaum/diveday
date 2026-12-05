@@ -27,7 +27,7 @@ export const staffDefs = [
     local: "marcus",
     roles: ["instructor"],
     emergencyContact: ["Yvonne Webb (mother)", "+1-305-555-0102"],
-    // **Two of six, on purpose** (issue #1181, D21). The public "who you're
+    // **Two of six, on purpose**. The public "who you're
     // diving with" line renders only the crew who switched it on for
     // themselves, so a demo where everybody had would show a feature with no
     // shape: what a shop actually sees is some of its people named and some
@@ -77,13 +77,12 @@ export const staffDefs = [
     local: "talia",
     // Licensed to skipper as well, so the weekly Saturday boat has a relief
     // captain on the one Saturday the owner and Sal are both on other boats
-    // (issue #2685).
     roles: ["instructor", "captain"],
     emergencyContact: ["Chidi Okonkwo (husband)", "+234-1-555-0105"],
     namedToDivers: false,
   },
   /**
-   * The shop's Assistant Instructor (issue #1680, ruled 2026-09-16). A shop
+   * The shop's Assistant Instructor. A shop
    * this size usually has one — somebody working through their instructor
    * development, in the water with students every week — and until the
    * `assistant_instructor` rung existed the only place to file them was
@@ -109,7 +108,7 @@ export const staffDefs = [
   roles: readonly string[];
   /**
    * Whether this person has agreed to be named to divers on the departures
-   * they crew (issue #1181, D21) — their own switch, on the staffing page.
+   * they crew — their own switch, on the staffing page.
    * Seeded rather than left off for every member, because a feature no seed
    * exercises is a feature no e2e or capture can see.
    *
@@ -137,7 +136,7 @@ export const staffDefs = [
 /**
  * The owner, resolved by name for the same reason the instructors are.
  *
- * She skippers three departures (issue #1781): the shop has exactly one
+ * She skippers three departures: the shop has exactly one
  * captain, and four independent seed modules each rostered him onto every boat
  * they created, so any two departures that overlapped put him on two hulls at
  * once. An owner who takes the wheel on a busy day is what a five-person shop

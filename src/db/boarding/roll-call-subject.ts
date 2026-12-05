@@ -6,7 +6,7 @@ import type { RollCallSubjectKind } from "@/lib/boarding/roll-call";
 
 /**
  * The two halves of one ledger. `roll_call_events` holds both seat marks and
- * crew marks (issue #2700), so every read names which half it means: a diver
+ * crew marks, so every read names which half it means: a diver
  * count that picked up a crew row, or a crew count that picked up a seat, would
  * put somebody aboard who is not. `scripts/check-roll-call-subject.mjs` refuses
  * a query on the table that names neither.

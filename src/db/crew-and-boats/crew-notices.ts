@@ -370,7 +370,7 @@ export async function sendDueCrewNotices(
 }
 
 /**
- * **Late news goes now** (dive-domain review, 2026-10-09): straight after a
+ * **Late news goes now**: straight after a
  * crew change or a call-off commits, everyone with pending news on one of
  * these departures is told at once — every call-off, and any change on a
  * departure leaving within `CREW_NOTICE_URGENT_MS` — rather than at the next
@@ -414,7 +414,7 @@ export async function flushUrgentCrewNotices(
             lte(trips.startsAt, urgentBy),
             // A departure moved *away* from the next day is as late a piece
             // of news as one moved into it: the crew would still turn up at
-            // the old time (#2283).
+            // the old time.
             and(eq(crewNotices.change, "time_moved"), lte(crewNotices.previousStartsAt, urgentBy)),
           ),
         ),
@@ -518,7 +518,7 @@ export async function recordCrewCalledOff(
 
 /**
  * Record a moved start time for everyone on the crew of this departure, inside
- * the transaction that moves it (`moveTrip`, `editTrip`; #2283). The caller
+ * the transaction that moves it (`moveTrip`, `editTrip`). The caller
  * tells them once it commits (`flushUrgentCrewNotices`), which sends at once
  * when either the old or the new time is within the urgent window.
  */

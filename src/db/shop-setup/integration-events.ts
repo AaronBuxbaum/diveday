@@ -25,7 +25,7 @@ import { nowDate } from "@/lib/time/clock";
  * `integration_events.payload`, which is kept for 400 days
  * (`RETENTION_DAYS.integration_events`) and which erasure could not scrub even
  * if it tried — the table carries no `person_id` and no index that could find
- * one diver's rows without a full-table JSON scan (issue #1016).
+ * one diver's rows without a full-table JSON scan.
  *
  * The consequence is deliberate and is the better behaviour anyway: a delivery
  * sends whatever `people` says *now*, so an event replayed after an erasure
@@ -76,7 +76,7 @@ export const tipPaidKey = (tipId: string) => `tip:${tipId}:paid`;
 
 /**
  * Fan an event out to one integration only, at a chosen time. The backfill's
- * choice (issue #2606): the owner picked this provider, and another one that
+ * choice: the owner picked this provider, and another one that
  * has its own closed periods must not hear about it. `nextAttemptAt` is what
  * the queue orders by, so spacing it by a millisecond per event sends oldest
  * first.
@@ -189,7 +189,7 @@ export async function enqueueIntegrationEvent(
       and(
         eq(shopIntegrations.shopId, input.shopId),
         eq(shopIntegrations.status, "connected"),
-        // A disconnect stamps the row rather than deleting it (issue #1015), so
+        // A disconnect stamps the row rather than deleting it, so
         // "connected" alone would keep queuing orders for a provider the shop
         // took away last month.
         isNull(shopIntegrations.deletedAt),
@@ -459,7 +459,7 @@ export async function enqueueTipIntegrationEvent(
  *
  * The accounting adapters ask it before booking a sale: an `order.voided`
  * delivered while the `order.paid` before it was still retrying found nothing
- * to undo, so the sale must never be booked after it (issue #2309).
+ * to undo, so the sale must never be booked after it.
  */
 export async function orderHasIntegrationEvent(
   db: DbExecutor,

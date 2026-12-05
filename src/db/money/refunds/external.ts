@@ -31,8 +31,8 @@ import { enqueueCheckoutRefundEvent, parkStripeReversal } from "./cancellation";
  * - `checkout_unattributed` — recorded against a party checkout's running
  *   total, but no single seat on it can be named as the one refunded, so no
  *   seat's payment row was guessed at. Held as an unattributed amount on the
- *   Orders index until staff pick the seat (`src/features/money/unattributed-refunds.ts`,
- *   issue #2293); never split across the seats on a rule.
+ *   Orders index until staff pick the seat (`src/features/money/unattributed-refunds.ts`); never
+ * split across the seats on a rule.
  * - `already_recorded` — Stripe's figure is already in DiveDay's books: the
  *   refund was DiveDay's own, or this is an older event arriving late.
  * - `deferred` — not yet: DiveDay's own refund of this money is mid-flight,
@@ -44,7 +44,7 @@ import { enqueueCheckoutRefundEvent, parkStripeReversal } from "./cancellation";
 export type ExternalRefundOutcome =
   | { status: "order_refunded"; order: Order }
   | { status: "checkout_refunded" | "checkout_unattributed" }
-  /** A tip's refund, counted on the tip alone (`tip-reversals.ts`, issue #3736). */
+  /** A tip's refund, counted on the tip alone (`tip-reversals.ts`). */
   | { status: "tip_refunded" }
   | { status: "already_recorded" | "deferred" | "not_found" }
   /** Waited past {@link REVERSAL_PATIENCE_MS}; now on the stuck-operations queue. */
@@ -229,8 +229,8 @@ async function countPaidAfterCloseRefund(
 }
 
 /**
- * **Stripe's running total, less refunds that failed after it** (issue
- * #3835). A `charge.refunded` stamped no later than a refund failure this
+ * **Stripe's running total, less refunds that failed after it**. A `charge.refunded` stamped no
+ * later than a refund failure this
  * order or checkout has since recorded still counts the refund that failed:
  * delivered late, it would put the failed refund back on the books. Each
  * failure written after the event's own instant comes off the total, by the

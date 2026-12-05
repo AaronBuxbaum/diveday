@@ -136,7 +136,7 @@ export async function dispatchQueuedRetry(
           // A hold notice that waited for a retry goes out only while it is
           // still true: the hold is still on and the departure is live, not
           // moved and not sailed. A late "your trip is on hold" after the crew
-          // called it a go is worse than none (issue #3314 review).
+          // called it a go is worse than none.
           if (notification.kind === "trip_conditions_hold") {
             const tripId = claimed.recipientTripId;
             const [current] = tripId

@@ -102,7 +102,7 @@ const FIRST_GUIDE_TEAMS = 3;
 
 /**
  * **A boat at sea during booth hours, a finished dusk roll call after hours**
- * (market sheet 2026-10-22, item 1; issue #3177). In booth hours the record is
+ * (market sheet 2026-10-22). In booth hours the record is
  * underway with dive 1 counted and dive 2's count open. Outside those hours,
  * it is the last completed dusk departure, with every diver and crew member
  * counted back. A 5 AM demo therefore keeps last night's real date and finish
@@ -201,7 +201,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
     })),
   );
   // A plain reef boat's gates, the shop's default. No night gate on purpose
-  // (#2574): plenty of shops take open-water divers on a guided dusk dive.
+  //: plenty of shops take open-water divers on a guided dusk dive.
   await db.insert(tripRequirements).values({
     tripId: trip.id,
     shopId,

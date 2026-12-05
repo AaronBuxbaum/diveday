@@ -1,6 +1,5 @@
 /**
- * **The medical alert for the crew, as the boat reads it** (glossary *Medical
- * alert for the crew*, issue #2960).
+ * **The medical alert for the crew, as the boat reads it** (glossary *Medical alert for the crew*).
  *
  * The alert that counts is the one on the diver's **current standing
  * release**: the record readiness already resolves for the seat
@@ -223,9 +222,9 @@ export async function medicalAlertForSeat(
 
 /**
  * **What the diver's box starts with on their own waiver page** (H-20261023-medical-alert-for-the
- * amendments): this door's own draft when there is one (`waiver_drafts`,
- * issue #4130; saved medical answers mean the diver saved, and a cleared box
- * stays cleared). The caller passes null where the medical drafts must not
+ * amendments): this door's own draft when there is one (`waiver_drafts`, saved medical answers mean
+ * the diver saved, and a cleared box stays cleared). The caller passes null where the medical
+ * drafts must not
  * prefill (a counter code on a phone that did not claim it). Otherwise the box starts empty, and `earlierAlert` says whether
  * the same person's **latest** signed release at this shop carried an alert,
  * so the page can tell them to write it again if it still applies.
@@ -326,7 +325,7 @@ export async function medicalAlertsForOfflineSave(
 }
 
 /**
- * What a packet printed **with** the medical alerts carries (issue #2990):
+ * What a packet printed **with** the medical alerts carries:
  * the words by booking id, who printed them and when.
  */
 export type PrintedMedicalAlerts = {
@@ -337,14 +336,14 @@ export type PrintedMedicalAlerts = {
 
 /**
  * **Reads one departure's medical alert words for "Print with medical
- * alerts"** (issue #2990, H-20261023-medical-alert-for-the amendment of
- * 2026-10-24), writing nothing. `not_found` for a departure that is not this
+ * alerts"** (H-20261023-medical-alert-for-the amendment of 2026-10-24), writing nothing.
+ * `not_found` for a departure that is not this
  * shop's live one; `forbidden` unless `canPersonPrintMedicalAlerts` admits the
  * printer now (an active staff member). A held seat has no words.
  *
  * The words are in memory only: they reach no screen or paper until the caller
  * has asked whether the packet can print and then
- * {@link recordMedicalAlertsPrint} has written the trail (issue #3727).
+ * {@link recordMedicalAlertsPrint} has written the trail.
  */
 export async function readMedicalAlertsForPrint(
   db: DbExecutor,
@@ -386,7 +385,7 @@ export async function readMedicalAlertsForPrint(
  * **Records the print** the words were read for: one `medical_alert_printed`
  * line per diver on the trail, every print its own line (each one is another
  * sheet), and the words of each diver whose line the trail took. Call it only
- * once the packet is known to be printable (issue #3727), and hand the sheet
+ * once the packet is known to be printable, and hand the sheet
  * nothing but what it returns: the words never reach paper without a record.
  */
 export async function recordMedicalAlertsPrint(
@@ -421,8 +420,8 @@ export async function recordMedicalAlertsPrint(
 }
 
 /**
- * **"Emergency: show the alert"** for one seat (issue #2990, H-20261023-medical-alert-for-the amendment
- * of 2026-10-24): a staffer the crew rule refuses, on the days of the trip in
+ * **"Emergency: show the alert"** for one seat (H-20261023-medical-alert-for-the amendment of
+ * 2026-10-24): a staffer the crew rule refuses, on the days of the trip in
  * the shop's zone (`emergencyMedicalAlertStanding`, re-read here on every
  * confirm). The seat must be on this departure and its standing release must
  * carry an alert. The read goes on the diver's trail as

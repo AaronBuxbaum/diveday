@@ -7,8 +7,7 @@ import type { MeetingWindow } from "@/lib/trips/trip-phase";
 /**
  * **The real meeting windows of the multi-day runs among these departures**
  * (`trip_schedule_days`), which the stage rule reads so a tap said inside a
- * window that crosses midnight is not dropped at midnight (issue #2406,
- * `readTap`).
+ * window that crosses midnight is not dropped at midnight (`readTap`).
  *
  * No departure is skipped for being short: a course on two consecutive days
  * (Saturday 14:00-18:00, Sunday 08:00-10:00) is under 24 hours end to end and
@@ -60,7 +59,7 @@ export function meetsOnShopDaySql(day: { from: Date; to: Date }): SQL {
 }
 
 /**
- * **Only the roll call of the meeting day being counted now** (#2557), as a
+ * **Only the roll call of the meeting day being counted now**, as a
  * condition on `roll_call_events`: for a departure with several meeting days,
  * results taken from that day's boundary on; for a departure with one day (or
  * none on file), everything, exactly as before. The boundary is

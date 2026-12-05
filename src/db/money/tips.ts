@@ -274,7 +274,7 @@ export async function startTipCheckout(
     }
     await recordPaymentOperationStripeObject(tx, intent.id, session.stripeSessionId);
 
-    // A tip is a checkout whose purpose is `tip` (issue #2718): one booking
+    // A tip is a checkout whose purpose is `tip`: one booking
     // link, the amount the diver chose as both the per-diver and the total
     // ask, and none of a fare's deposit, promotion or tax (the
     // `booking_checkouts_tip_shape` check).
@@ -310,7 +310,7 @@ export async function startTipCheckout(
  * The most recent tip for this booking, or null: drives the recap page's tip
  * panel. Its lifecycle is a checkout's (`markCheckoutPaidBySessionId`,
  * `markCheckoutExpiredBySessionId`, `refreshCheckoutFromStripe`), which settle a
- * tip without touching the seat (issue #2718).
+ * tip without touching the seat.
  */
 export async function getLatestTipForBooking(
   db: DbExecutor,

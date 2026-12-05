@@ -3,7 +3,7 @@ import { notificationSendQueue } from "@/db/schema";
 import type { HeldSendKind, HeldSendPayload } from "@/lib/messages/held-sends";
 
 /**
- * The two spellings every held-send writer and reader shares (issue #2730):
+ * The two spellings every held-send writer and reader shares:
  * what a held row of the send queue is, and what one is written as. A module
  * of its own because the writers (`trip-rescheduled`, `counter-payment-hold`,
  * `departure-notes`) are also what `held-sends` executes, and importing it

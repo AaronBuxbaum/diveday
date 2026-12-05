@@ -34,7 +34,7 @@ export type NotificationRetrySummary = {
   sent: number;
   queued: number;
   failed: number;
-  /** The held sends this pass released (issue #2730), counted apart from the retries. */
+  /** The held sends this pass released, counted apart from the retries. */
   held: { sent: number; failed: number };
 };
 
@@ -77,7 +77,7 @@ export function drainableStatus() {
 
 /**
  * Whether a queued courtesy message's recipient has opted out of courtesy
- * email since it was first sent (issue #2132).
+ * email since it was first sent.
  *
  * Every courtesy kind checks `people.courtesyEmailOptOutAt` before its first
  * send, and only then. A send that failed retryably sits in the queue for up to
@@ -104,7 +104,7 @@ export async function courtesyRecipientOptedOut(
     // request and is never governed by the opt-out.
     //
     // An offer the last-minute list made possible is also stopped by leaving
-    // that list (security review of #2656, MAJOR 1): its mail carried the
+    // that list (MAJOR 1): its mail carried the
     // list's link, and a click on it after this was queued must still hold.
     case "seat_offer_commercial": {
       const [row] = await db
@@ -138,8 +138,8 @@ export async function courtesyRecipientOptedOut(
 }
 
 /**
- * **Whether a Features switch turned off since this was queued now refuses it**
- * (review 2026-10-23, item 10). The first send asked the switch; a retry asks
+ * **Whether a Features switch turned off since this was queued now refuses it**.
+ * The first send asked the switch; a retry asks
  * again, as it asks the opt-out:
  *
  * - a seat offer the wait list or a past-diver suggestion sent (`governedBy`)

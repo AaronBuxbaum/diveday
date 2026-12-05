@@ -53,8 +53,8 @@ export async function recordTripChangeEvent(
 /**
  * The site run a departure's plan names, exactly as the diver's "Planned
  * sites" row reads it: each dive's site in dive order, by name, repeats kept.
- * Not the trip's own site pointer, which the row never shows (review of
- * #3061, dde-b 1). A site the shop has since deleted keeps its name here, as
+ * Not the trip's own site pointer, which the row never shows (dde-b 1). A site the shop has since
+ * deleted keeps its name here, as
  * it did on the page when it was planned.
  */
 export async function tripSiteRunSnapshot(
@@ -75,7 +75,7 @@ export async function tripSiteRunSnapshot(
 }
 
 /**
- * **A site change on the diver's ledger** (issue #3060, decided 2026-10-25):
+ * **A site change on the diver's ledger**:
  * one `site_change` entry when the run of sites the diver reads moved, written
  * by the caller inside the transaction that changed the dives. Nothing when
  * the run reads the same, so a save that only touched a price, a title or a

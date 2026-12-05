@@ -58,15 +58,15 @@ export type DateInterestRow = {
   partySize: number | null;
   message: string | null;
   askedAt: Date;
-  /** Null while the interest is open (third UX review, item 13). */
+  /** Null while the interest is open. */
   closedAt: Date | null;
   closedAs: DateRequestOutcome | null;
-  /** A private charter (loop 5, row 11), and the quote sent for it, if any. */
+  /** A private charter, and the quote sent for it, if any. */
   charter: boolean;
   charterQuoteCents: number | null;
   charterQuoteCurrency: string | null;
   charterQuotedAt: Date | null;
-  /** A reply was claimed but never settled (issue #3892): it may not have been sent. */
+  /** A reply was claimed but never settled: it may not have been sent. */
   replyUnsettled: boolean;
 };
 
@@ -173,7 +173,7 @@ const openDateInterest = (shopId: string) =>
 
 /**
  * How many of this shop's date interests nobody has closed yet: the page's own
- * total, and what Today adds to its one unanswered count (issue #2658).
+ * total, and what Today adds to its one unanswered count.
  */
 async function countOpenDateInterests(db: DbExecutor, shopId: string): Promise<number> {
   const [row] = await db.select({ n: count() }).from(interests).where(openDateInterest(shopId));
@@ -286,7 +286,7 @@ export async function listOpenDateInterestsForDates(
     .leftJoin(courses, eq(courses.id, interests.courseId))
     .where(
       and(
-        // An answered interest no longer asks for the day (third UX review, item 13).
+        // An answered interest no longer asks for the day.
         openDateInterest(shopId),
         or(
           inArray(interests.preferredDate, uniqueDates),

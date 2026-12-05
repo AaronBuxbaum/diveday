@@ -179,8 +179,8 @@ export const shops = pgTable(
      */
     crewScheduleEnabled: boolean("crew_schedule_enabled").notNull().default(true),
     /**
-     * Whether a crew member's own days off wait for an owner or manager to approve them
-     * (Aaron, 2026-11-13). On for a new shop; off, a crew member's days off are simply approved.
+     * Whether a crew member's own days off wait for an owner or manager to approve them.
+     * On for a new shop; off, a crew member's days off are simply approved.
      * Days an owner or manager writes are never held. Set beside the divemaster target in
      * Settings → Team.
      */
@@ -246,8 +246,8 @@ export const shops = pgTable(
     /**
      * **Lost and found**: the register of what crews found aboard, its Today
      * row, the boat's and arrival desk's found-item panels, and the "we found
-     * your …" email. On by default (ADR 20261005-optional-shop-features,
-     * amended 2026-10-23); off hides every door and deletes no item.
+     * your …" email. On by default (ADR 20261005-optional-shop-features); off hides every door and
+     * deletes no item.
      */
     lostFoundEnabled: boolean("lost_found_enabled").notNull().default(true),
     /**
@@ -285,7 +285,7 @@ export const shops = pgTable(
     /**
      * **Buddy credit**: the promotional trip credit, in the shop's minor units,
      * a diver earns once a friend who booked through their link has dived
-     * (issue #4260, ADR 20261125-buddy-referral-trip-credit). Zero earns none.
+     * (ADR 20261125-buddy-referral-trip-credit). Zero earns none.
      */
     buddyCreditCents: integer("buddy_credit_cents").notNull().default(0),
     /** Optional trip planning; membership never controls presence or readiness. */
@@ -349,22 +349,22 @@ export const shops = pgTable(
      */
     weekOutReminderEnabled: boolean("week_out_reminder_enabled").notNull().default(true),
     /**
-     * **Seat-sold alerts** (loop 5, row 8; glossary "Seat-sold alert"): one
+     * **Seat-sold alerts** (glossary "Seat-sold alert"): one
      * email an hour to the owners and managers while seats are selling, with
-     * the count by departure. **Off by default** (owner, 2026-11-05): the
+     * the count by departure. **Off by default**: the
      * single feature that starts off, because it adds mail to a personal
      * inbox. Off, nothing is sent and nothing is read.
      */
     seatSoldAlertsEnabled: boolean("seat_sold_alerts_enabled").notNull().default(false),
     /**
-     * **The public safety record** (issue #4255; glossary "Safety record"): the
+     * **The public safety record** (glossary "Safety record"): the
      * shopfront's four counts of how the shop's departures were run, computed
      * from existing rows. **Off by default**: the owner publishes it by
      * choosing to. Off, nothing is read and nothing is drawn.
      */
     safetyRecordEnabled: boolean("safety_record_enabled").notNull().default(false),
     /**
-     * **Private charters** (loop 5, row 11; glossary "Charter inquiry"): the
+     * **Private charters** (glossary "Charter inquiry"): the
      * shopfront's ask-for-a-day form offers "a boat for our group", and the
      * Requests page quotes it. Rides on date requests, so it is offered only
      * while those are on and the shop runs boats. Off, the box is gone and
@@ -424,7 +424,7 @@ export const shops = pgTable(
      * unconfirmed. Only a confirmed address becomes `Reply-To` on diver mail
      * -- an unconfirmed one is still published on the public pages exactly as
      * before, which is a diver choosing to write to it, not DiveDay routing
-     * a diver's reply there (issue #1288).
+     * a diver's reply there.
      */
     contactEmailConfirmedAt: timestamp("contact_email_confirmed_at", { withTimezone: true }),
     /**
@@ -466,7 +466,7 @@ export const shops = pgTable(
       .notNull()
       .default(["Swimsuit and towel", "Reef-safe sun protection"]),
     /**
-     * The packing list also suggests a logbook (issue #2795). A flag rather
+     * The packing list also suggests a logbook. A flag rather
      * than a line of `packing_list`, so the list can leave it off for a
      * try-dive student with no certification, who has no dives to log
      * (`packsLogbook`), without matching a shop's English, and so it reads in
@@ -499,15 +499,15 @@ export const shops = pgTable(
       .default({ setCents: null, perItemCents: {}, nitroxCents: null }),
     /**
      * **The shop's own rental terms**, printed on every rental ticket above the
-     * "Received by" line (Aaron, 2026-10-08; ADR 20260815-minimal-gear-register,
-     * amended 2026-10-08). Plain text in the shop's words — when gear is due,
+     * "Received by" line (ADR 20260815-minimal-gear-register). Plain text in the shop's words —
+     * when gear is due,
      * what a late or lost unit costs — and optional: null prints no terms.
      * Never a liability release: the one shop-wide waiver stays the only thing
      * a diver signs away anything on (CR-015).
      */
     rentalTerms: text("rental_terms"),
     /**
-     * **What Claude should know when it drafts a reply** (Aaron, 2026-10-22):
+     * **What Claude should know when it drafts a reply**:
      * plain text in the shop's words, like where to park or which wetsuits it
      * rents. The `inbox-draft` assist reads it beside the schedule, prices and
      * desk hours (`replyFacts`, `src/features/ai/inbox-assists.ts`), so a number in it
@@ -517,7 +517,7 @@ export const shops = pgTable(
     replyNotes: text("reply_notes"),
     /**
      * **How often the shop services a customer's regulator**, in months: 12 or
-     * 24 (issue #2272). Read only by the work-order bench's suggested next-due
+     * 24. Read only by the work-order bench's suggested next-due
      * date for a customer's own regulator, which drives that customer's service
      * reminder (`suggestCareDueOn`, `src/lib/gear/work-orders.ts`). The shop's own
      * fleet never reads it — each unit carries its own clock. Defaults to 12,
@@ -527,7 +527,7 @@ export const shops = pgTable(
       .notNull()
       .default(12),
     /**
-     * **How the shop fills nitrox** (issue 3004): `blending` (partial-pressure
+     * **How the shop fills nitrox**: `blending` (partial-pressure
      * blending) or `membrane_premix`. Read only by Rent out's O2-clean warning
      * (`o2CleanWarnsForFill`, `src/lib/gear/counter-rentals.ts`), which starts above
      * air for blending and above 40% for membrane or premix. Advisory: it never
@@ -545,7 +545,7 @@ export const shops = pgTable(
      * `rentalPricing` takes. It rides in the encrypted offline snapshot, which
      * is the entire point: the document a crew has with no signal carried who
      * is aboard and who to phone afterwards, and nothing for the minute in
-     * between (issue #688).
+     * between.
      *
      * DiveDay ships no values. The nearest chamber differs by dock and the
      * hotline differs by country, so a default here would be a confidently
@@ -556,8 +556,9 @@ export const shops = pgTable(
       .notNull()
       .default({ lines: [], vessel: "", shoreContact: "", plan: "" }),
     /**
-     * **The shore contact's address for a stale roll call** (H-20261014-stale-roll-call-recipients, decided
-     * 2026-10-15): the one person outside the shop's accounts who hears when an
+     * **The shore contact's address for a stale roll call**
+     * (H-20261014-stale-roll-call-recipients): the one person outside the shop's accounts who hears
+     * when an
      * after-dive roll call is still open after the boat was due back
      * (`sendStaleRollCallAlerts`, `src/features/boarding/roll-call-alerts/store.ts`). Email only.
      *
@@ -576,8 +577,8 @@ export const shops = pgTable(
     shoreAlertConsentByPersonId: uuid("shore_alert_consent_by_person_id"),
     /**
      * When the shore contact proved the address is theirs and agreed, by the
-     * link DiveDay sent to it (H-20261014-stale-roll-call-recipients review; the same proof the front-desk
-     * address takes, issue #1288). Null until then, and cleared with any
+     * link DiveDay sent to it (H-20261014-stale-roll-call-recipients review, the same proof the
+     * front-desk address takes). Null until then, and cleared with any
      * change of address: the shop's tick says they agreed, this says the
      * inbox did. Nothing is sent to the address before it is set
      * (`shoreAlertRecipient`), and the link in every alert that stops them
@@ -616,8 +617,8 @@ export const shops = pgTable(
       withTimezone: true,
     }),
     /**
-     * **The last month-end files to this address bounced** (issue #2798,
-     * security review N2): SES answered a `bookkeeper_month_end` send with a
+     * **The last month-end files to this address bounced**: SES answered a `bookkeeper_month_end`
+     * send with a
      * permanent bounce, which is also how it answers an address on its
      * suppression list. Set by the delivery webhook, matched by the send's shop
      * tag and the address on file; cleared by any change of address and by a
@@ -626,8 +627,8 @@ export const shops = pgTable(
      */
     bookkeeperBouncedAt: timestamp("bookkeeper_bounced_at", { withTimezone: true }),
     /**
-     * **A shop name that could pass for a brand or an institution** (issue
-     * #2450, decided 2026-10-16): set when the name matched the denylist in
+     * **A shop name that could pass for a brand or an institution**: set when the name matched the
+     * denylist in
      * `src/lib/shop-setup/shop-name-review.ts` at sign-up (or a rename). While it is set
      * and `name_cleared_at` is not newer, the shop's mail leaves under the plain
      * "DiveDay" display name instead of "{Shop} via DiveDay"
@@ -645,17 +646,17 @@ export const shops = pgTable(
      */
     dockCallMinutes: integer("dock_call_minutes").notNull().default(30),
     /**
-     * Whether the shop runs hotel pickups (fourth UX review item 8): `/ready`
+     * Whether the shop runs hotel pickups: `/ready`
      * asks each diver whether they want a pickup and where they are staying,
      * and the manifest lists who to collect. A Features-page switch since
-     * 2026-10-23 (`hotelPickup`), on for a new shop like every feature (Aaron,
-     * 2026-10-23); a shop that runs no pickups turns it off, and off nobody is
+     * 2026-10-23 (`hotelPickup`), on for a new shop like every feature; a shop that runs no pickups
+     * turns it off, and off nobody is
      * asked. Existing shops keep what they chose.
      */
     offersHotelPickup: boolean("offers_hotel_pickup").notNull().default(true),
     /**
-     * How the shop takes money at the desk: card, cash, or both (fifth-loop
-     * ideas, item 21). Null until the shop says, and then nothing is added to
+     * How the shop takes money at the desk: card, cash, or both. Null until the shop says, and then
+     * nothing is added to
      * "due at the shop". Read by the booking form's money block, the booking
      * confirmation and `/ready`'s money line.
      */
@@ -688,7 +689,7 @@ export const shops = pgTable(
     minTurnaroundMinutes: integer("min_turnaround_minutes").notNull().default(30),
     /**
      * How many minutes before the divers' dock call the crew are asked to be
-     * at the dock (ux-delight sheet 2026-10-22, item 2; H-20261022-crew-arrive-before-divers: shop-wide,
+     * at the dock (ux-delight sheet 2026-10-22, H-20261022-crew-arrive-before-divers: shop-wide,
      * default 30). Crew who arrive with the customers leave tanks unloaded and
      * the O2 unchecked. A crew member's own shift covering the departure still
      * wins; null means the shop set none, and crew read the divers' time,
@@ -742,7 +743,7 @@ export const shops = pgTable(
      * *derives* both from the timezone (`src/lib/shop-setup/curated-defaults.ts`), and a
      * derived default nobody looked at is the same failure with extra steps:
      * `price_cents` counts the current currency's minor unit, and a depth typed
-     * under the wrong unit was converted on the way in (issue #712).
+     * under the wrong unit was converted on the way in.
      *
      * A timestamp rather than a boolean, so "confirmed, then the shop changed
      * its mind about the zone" is answerable later without another column.
@@ -779,7 +780,7 @@ export const shops = pgTable(
     /** Which section opens the storefront under the welcome: the schedule or the courses. */
     storefrontLeads: text("storefront_leads").notNull().default("schedule"),
     /**
-     * **The shop's pick** (#4823): one departure or one course it features above the schedule,
+     * **The shop's pick**: one departure or one course it features above the schedule,
      * chosen on the profile page and changed whenever the shop likes. Plain ids, not foreign
      * keys: the page reads the pick back through the live, public, still-ahead scope, so a
      * deleted, hidden or finished one simply stops showing and the shop is asked again, rather
@@ -820,8 +821,8 @@ export const shops = pgTable(
      * never words or logo files: a code arrives in every language. DiveDay
      * writes the words, and shows the organization's own official logo beside
      * them where `BADGE_LOGOS` (`src/features/public-site/badge-logos.ts`) has a file taken
-     * from that organization's site (Aaron, 2026-11-23, H-20261123-badge-logos-shipped;
-     * legal review #4938); a mark not cleared falls back to the text badge. This
+     * from that organization's site (H-20261123-badge-logos-shipped, legal review #4938); a mark
+     * not cleared falls back to the text badge. This
      * reverses the earlier text-only rule. Like every badge, these are shop claims.
      */
     brandBadges: jsonb("brand_badges").$type<string[]>().notNull().default([]),
@@ -972,8 +973,7 @@ export type MedicalJurisdiction = (typeof medicalJurisdiction.enumValues)[number
  * allowance and cleared a course's "needs an instructor" gap — a claim about
  * the water that is not true of an AI, who is a certified assistant for
  * training-dive ratios and is not the rated professional of record for the
- * open-water dive of a Discover Scuba experience (issue #1680, ruled
- * 2026-09-16).
+ * open-water dive of a Discover Scuba experience.
  */
 export const personRole = pgEnum("person_role", [
   "owner",
@@ -987,7 +987,7 @@ export const personRole = pgEnum("person_role", [
 ]);
 
 /**
- * **How a person came to be** (issue #2726): the door that minted the row,
+ * **How a person came to be**: the door that minted the row,
  * written once at birth by `createPerson` (`src/db/people/people.ts`) and never changed.
  * A code, not a sentence, so a destination system and the counter can read it
  * the same way. `seed` is the database default and means nobody's door wrote the
@@ -1059,7 +1059,7 @@ export const people = pgTable(
     dateOfBirth: date("date_of_birth", { mode: "string" }),
     /**
      * **When a staffer said, at the counter, that this person is 18 or older**
-     * without giving a date of birth (H-20261007-held-seat-split-into, issue #2143). Written only by
+     * without giving a date of birth (H-20261007-held-seat-split-into). Written only by
      * `splitBookingIdentity`: a held seat split into a new diver must carry a
      * date or this answer, because the split exists for a person who is *not*
      * the matched diver, and the common case is a minor booked with a parent's
@@ -1093,8 +1093,8 @@ export const people = pgTable(
      * course they have not started. Null means they never said it.
      *
      * It is a column on the *person* and deliberately **not** a row in
-     * `certifications`, which is the whole point of it (ADR
-     * 20260814-self-declared-cards, amendment 2026-08-15). A Discover Scuba
+     * `certifications`, which is the whole point of it (ADR 20260814-self-declared-cards). A
+     * Discover Scuba
      * experience is not a certification, every other row in that table asserts
      * that a card exists, and a row asserting the opposite would have to be
      * special-cased by readiness, admission, the CSV export, the incident
@@ -1165,8 +1165,8 @@ export const people = pgTable(
      */
     noCertificationClearedByPersonId: uuid("no_certification_cleared_by_person_id"),
     /**
-     * When a staff member recorded that they have seen this diver dive dry
-     * (issue #2136, Aaron 2026-10-13). Clears the roster's drysuit-card
+     * When a staff member recorded that they have seen this diver dive dry.
+     * Clears the roster's drysuit-card
      * advisory (`checkDrysuitCard`) and nothing else: it is **not a card**,
      * never reaches a specialty card, `calculateReadiness` or
      * admission, and a site or trip that requires the `drysuit` specialty
@@ -1189,8 +1189,8 @@ export const people = pgTable(
     drysuitExperienceSeenNote: text("drysuit_experience_seen_note"),
     /**
      * **The last dive the shop knows of, anywhere**, as a staff member wrote
-     * it on the diver's record (Aaron, 2026-10-23; ADR
-     * 20261023-last-known-dive). A calendar day, not a band: "14 March 2025
+     * it on the diver's record (ADR 20261023-last-known-dive). A calendar day, not a band: "14
+     * March 2025
      * in Bonaire" off a logbook or a computer is a fact that stays true, where
      * "within a year" goes stale the day after it is said — which is why the
      * diver's own answer on `/ready` stays a band on the booking
@@ -1229,7 +1229,7 @@ export const people = pgTable(
      * primary-language tags (`"de"`, `"ja"`, never a free-text sentence like
      * "conversational German"), a set with no ranking and no proficiency
      * scale: "we speak German" is the whole claim a badge can honestly make,
-     * and a shop can put nuance in its own words elsewhere (issue #708).
+     * and a shop can put nuance in its own words elsewhere.
      *
      * Staff-only in practice — set from the team settings form — but the
      * column lives on every `people` row rather than a staff-only table
@@ -1243,14 +1243,14 @@ export const people = pgTable(
      */
     // Typed to the fixed set, not a bare `string[]`, so a future writer that
     // skips `setStaffLanguages`' own filtering fails to compile rather than
-    // silently storing an arbitrary string (`security-reviewer`, issue #708).
+    // silently storing an arbitrary string.
     spokenLanguages: jsonb("spoken_languages").$type<SpokenLanguageTag[]>().notNull().default([]),
     /**
-     * **When this staff member agreed to be named to divers** (issue #1181,
-     * delight report D21) -- null until they say so, which is every row.
+     * **When this staff member agreed to be named to divers** -- null until they say so, which is
+     * every row.
      *
      * The public trip page has always been able to say *"we speak German"*
-     * (`tripCrewSpokenLanguages`, issue #708): an anonymous claim about the
+     * (`tripCrewSpokenLanguages`): an anonymous claim about the
      * shop's capability, deliberately naming nobody. Saying *"Marcus, your
      * divemaster, speaks German"* is a different act on a page anyone on the
      * internet can read, and it is not the shop's to decide.
@@ -1271,7 +1271,7 @@ export const people = pgTable(
      */
     crewPublicConsentAt: timestamp("crew_public_consent_at", { withTimezone: true }),
     /**
-     * **The exact string that publishes** (issue #1351).
+     * **The exact string that publishes**.
      *
      * `full_name` is one free-text box a shop types into, so deriving the
      * published name as its first whitespace token is a guess about naming
@@ -1335,13 +1335,13 @@ export const people = pgTable(
     /**
      * The surviving person record after an explicit staff merge. The source
      * row remains as a soft-deleted, auditable shell so old activity trails and
-     * exported identifiers never silently change owners (issue #730).
+     * exported identifiers never silently change owners.
      */
     mergedIntoPersonId: uuid("merged_into_person_id").references((): AnyPgColumn => people.id),
     mergedAt: timestamp("merged_at", { withTimezone: true }),
     mergedByPersonId: uuid("merged_by_person_id").references((): AnyPgColumn => people.id),
     /**
-     * **The booking whose seat made this person** (issue #2665): a name-only
+     * **The booking whose seat made this person**: a name-only
      * seat with no email of its own inserts a fresh person, stamped here with
      * that seat's booking. Null for every other person — a contact import, a
      * staff-typed diver, anyone found by email. The parent's door (ADR
@@ -1454,10 +1454,9 @@ export const personRoles = pgTable(
  *
  * The cave-diving bodies `nss_cds` and `nacd`, and the technical agency
  * `iantd`, are common issuers of Florida Cavern cards, and Cavern is a gating
- * specialty (issue #2091). Recording them
+ * specialty. Recording them
  * under their own name is still recording only: no cave rating is a tier here,
- * and a cave card is never read as a Cavern card (ADR
- * 20260718-specialty-site-cert-requirements, 2026-10-05 amendment).
+ * and a cave card is never read as a Cavern card (ADR 20260718-specialty-site-cert-requirements).
  *
  * Still absent, ranked by how often a shop meets one: SEI, ANDI, ACUC, PSAI,
  * NASE. The list is deliberately not exhaustive — see
@@ -1537,8 +1536,8 @@ export const userAccounts = pgTable(
      * compares against this column directly and better-auth's own `user` model
      * has never heard of it. Nullable for exactly that reason — 1.7.3's adapter
      * refuses to serve any request whose schema holds a required column it
-     * never writes, because a row *it* created would have no password at all
-     * (issue #1588). Every writer here sets one — a random unusable hash at
+     * never writes, because a row *it* created would have no password at all.
+     * Every writer here sets one — a random unusable hash at
      * invite (`inviteStaffMember`), the real one on activation or reset
      * (`activateStaffAccount`, `setAccountPassword`) — and the single reader
      * falls back to the decoy hash, so a null can never match a submitted

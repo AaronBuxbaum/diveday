@@ -1,6 +1,5 @@
 /**
- * **Every column that references `people`, and what a merge and an erasure do with it**
- * (issue #2724).
+ * **Every column that references `people`, and what a merge and an erasure do with it**.
  *
  * One row per column, so the person's data story reads in one place and a column
  * added tomorrow fails one guard with one message
@@ -19,7 +18,7 @@
  *
  * - `subject`: the person the row is about; a diver's own history.
  * - `actor`: who did a thing (`recorded_by`, `created_by`, `deleted_by`, `issued_by`,
- *   `reviewed_by`, `decided_by`, ...). Operational evidence about the *shop*, on the
+ *   `reviewed_by`, `decided_by`,...). Operational evidence about the *shop*, on the
  *   same ground `anonymizeDiver` refuses to erase a staff member at all.
  * - `crew`: somebody who works the boats, named by what they do on one.
  * - `login`: a sign-in or device that belongs to a staff account.
@@ -63,7 +62,7 @@
  *   `eraseWhy` (always, on a `subject`) or the table's entry in
  *   `erasure-coverage-keeps.test-support.ts`.
  *
- * Scope (Aaron, 2026-11-01, #3437): the erasure removes the person's own data.
+ * Scope: the erasure removes the person's own data.
  * Their name in somebody else's free text is not this registry's to find.
  * `erasure-registry.test.ts` holds every fate to the code: a named sweep must
  * exist and write the table, and a `keep` table the erasure writes must say why.
@@ -89,7 +88,7 @@
  * id.** A read-list entry the diver's bundle takes by the diver's own booking
  * ids (roll call, deliveries, payments, recap photos) states its fate in
  * {@link BOOKING_EXPORT_READS} instead, and `readScoped` refuses one that does
- * not (#3880). The shop's whole bundle is a per-table decision
+ * not. The shop's whole bundle is a per-table decision
  * (`export/index.test.ts`), not a per-person one, and stays there.
  *
  * **`own` is row-level.** It says the rows are the diver's, not that every
@@ -97,9 +96,9 @@
  * row (a card's review note, a gear note, a moderation reason, a bench line's
  * description) can name another person, so it is withheld column by column in
  * the `in:` field of `./export/shared-files` (`"shop"`), and an actor's name is
- * resolved only for people holding a staff role (`loadDiverExportContext`,
- * #3880). Erasure is a separate question and redacts no name inside anyone's
- * free text (Aaron, 2026-11-01, #3437).
+ * resolved only for people holding a staff role (`loadDiverExportContext`). Erasure is a separate
+ * question and redacts no name inside anyone's
+ * free text.
  *
  * `exportWhy` is required on every withheld `subject` and `crew` row: a
  * staffer asking for their own data reads the same reasons.
@@ -349,7 +348,7 @@ const rows = [
     erase: "keep",
     eraseWhy: "the shop's own balance of a package: ids, a consumption time and an expiry",
   },
-  // The gift's recipient (issue #4629): the dives themselves are entitlement
+  // The gift's recipient: the dives themselves are entitlement
   // rows on the same person, exported and moved there. The gift row adds only
   // ids and a send date, so a merge moves it and an erasure leaves it.
   {
@@ -495,7 +494,7 @@ const rows = [
     erase: "scrub",
     eraseIn: "scrubReviews",
   },
-  // The crew member a diver thanked on their review (loop 5, row 6). The words
+  // The crew member a diver thanked on their review. The words
   // are the diver's (`trip_reviews.crew_thanks`: their export reads them, and
   // their erasure clears them in `scrubReviews`); this column only names who
   // they are for, so it is a staff record on the crew side.
@@ -512,7 +511,7 @@ const rows = [
     eraseWhy:
       "a pointer at an erased person discloses nothing: the name is joined at read; the words are the diver's, kept through the crew member's erasure (Aaron, 2026-11-05, #3913) and cleared by the diver's own",
   },
-  // The staffer who passed a thanks on to the crew member, or kept it back (#4261).
+  // The staffer who passed a thanks on to the crew member, or kept it back.
   {
     table: "trip_reviews",
     column: "crew_thanks_ruled_by_person_id",
@@ -631,7 +630,7 @@ const rows = [
     erase: "delete",
     eraseIn: "scrubPersonRecord",
   },
-  // The staffing week's own two tables (issue #1235). Both are written by, and
+  // The staffing week's own two tables. Both are written by, and
   // about, somebody who crews boats — a days-away block or an ask for a
   // departure — so either side of a merge holding one is a staff record and the
   // merge is refused, exactly as a seeded shift refuses it.
@@ -656,7 +655,7 @@ const rows = [
     merge: "refuse",
     erase: "keep",
   },
-  // "Working it anyway" on a departure (issue #2678): its subject is somebody
+  // "Working it anyway" on a departure: its subject is somebody
   // on a crew, so a record holding one is a staff record and the merge is refused.
   {
     table: "crew_away_acknowledgements",
@@ -669,7 +668,8 @@ const rows = [
     erase: "keep",
   },
   // Where a *staffer* had read up to in a departure's shift catch-up (issues
-  // #1202, #1187): a position in `activity_events.seq` (#2701). Same shape as `push_subscriptions` above it: written by, and
+  // #1202, #1187): a position in `activity_events.seq`. Same shape as `push_subscriptions` above it:
+  // written by, and
   // about, somebody who works the boats, so either side of a merge holding one
   // is a staff record and the merge is refused rather than carried across.
   {
@@ -1797,7 +1797,7 @@ export function assertDiverExportColumn(table: string, column: string): void {
 }
 
 /**
- * **The read-list entries a diver's own bundle takes by their bookings** (#3880),
+ * **The read-list entries a diver's own bundle takes by their bookings**,
  * table by table, each with why its rows are the diver's: a row keyed by a seat
  * the diver holds is about that seat. `export/registry.test.ts` fails until a
  * new booking-scoped entry in `EXPORT_TABLES` states one here, and

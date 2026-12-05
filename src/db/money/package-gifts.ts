@@ -24,8 +24,7 @@ import { nowDate } from "@/lib/time/clock";
 import { packageOrderStillBacks } from "./dive-packages";
 
 /**
- * **A dive package bought for someone else** (issue #4629; ADR
- * 20260822-a-package-is-entitlements-not-money, amendment 2026-11-16).
+ * **A dive package bought for someone else** (ADR 20260822-a-package-is-entitlements-not-money).
  *
  * The buyer pays and gets the receipt; the dives go straight to the person at
  * the recipient's email when the order is paid, with no claim step; one gift

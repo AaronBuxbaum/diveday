@@ -326,7 +326,7 @@ export async function tripBlowoutCause(
   return row?.cause ?? null;
 }
 
-/** What the weather called off in a window, for Reports (fifth loop, item 27). */
+/** What the weather called off in a window, for Reports. */
 export type WeatherCalls = {
   /** Departures the weather called off. */
   departures: number;
@@ -341,7 +341,7 @@ export type WeatherCalls = {
 };
 
 /**
- * **The weather's share of a month or a year** (fifth loop, item 27): every
+ * **The weather's share of a month or a year**: every
  * blow-out whose cause is the weather (`run_ended` is a schedule decision, not
  * a weather day) on a departure that was due to leave in `[startUtc, endUtc)`,
  * anchored like every other Reports figure to the departure, not to the call.
@@ -437,7 +437,7 @@ export async function weatherCallsInWindow(
 export const readTripBlowout = cache(getTripBlowout);
 
 /**
- * **The blow-out page** in one call (issue #2757): the departure, its blow-out
+ * **The blow-out page** in one call: the departure, its blow-out
  * record if one was called, and what this staffer may do there (call the whole
  * day off; release refunds). Before the call the page is the confirmation, so
  * only then is the roster read (empty after it). `null` when the departure is

@@ -57,7 +57,7 @@ export type TokenWaiverState =
   | {
       state: "available";
       record: typeof waiverRecords.$inferSelect;
-      /** What this door saved, and only this door (issue #4130); null when it saved nothing. */
+      /** What this door saved, and only this door; null when it saved nothing. */
       draft: WaiverDraft | null;
     }
   | { state: "completed"; record: typeof waiverRecords.$inferSelect };
@@ -80,10 +80,10 @@ type LinkPurpose = "waiver_link" | "release_link";
  * and spent in the transaction that records the signature (`completeWaiver`).
  *
  * - `counter`: a `waiver_link`, shown as a QR on the counter tablet for a
- *   seat's release (issue #2743), or handed to staff by Copy link for a release
- *   with no seat (issue #3983). Half an hour, on the first phone to open it.
+ *   seat's release, or handed to staff by Copy link for a release
+ *   with no seat. Half an hour, on the first phone to open it.
  * - `release`: a `release_link`, mailed or texted to the contact on file for a
- *   release with no seat (issue #3983). A week; never handed to staff.
+ *   release with no seat. A week; never handed to staff.
  *
  * It carries no readiness authority: neither link is the diver's thread link.
  */
@@ -111,7 +111,7 @@ export type LinkWaiverKey = {
 export type CounterWaiverKey = LinkWaiverKey & { readonly kind: "counter" };
 
 /**
- * **The release signed in the diver's own thread** (issue #2743): the seat's
+ * **The release signed in the diver's own thread**: the seat's
  * record, pinned by id at the start of the request, so every re-read inside the
  * lock reaches the same row a token would. Only `threadWaiverKey` makes one,
  * and only a caller that has already verified the readiness capability for
@@ -124,7 +124,7 @@ export type ThreadWaiverKey = {
   /**
    * Whose link it is: the diver's own (`thread`), or a party lead's on a
    * child's seat (`party_door`, `partySeatWaiverKey`). Recorded on the
-   * signature (`signed_via`, issue #4045); it widens nothing.
+   * signature (`signed_via`); it widens nothing.
    */
   readonly via: "thread" | "party_door";
   readonly shopId: string;
@@ -136,7 +136,7 @@ export type ThreadWaiverKey = {
  * Every thread key `threadWaiverKey` handed out, by identity. A server action's
  * arguments are whatever the browser sends, so an object shaped like a key is
  * not one: `currentRecordForToken` reaches a record only through a key this
- * module made (security review of #2743, F1).
+ * module made.
  */
 const issuedThreadKeys = new WeakSet<ThreadWaiverKey>();
 
@@ -335,8 +335,7 @@ async function standingLink(db: DbExecutor, key: LinkWaiverKey, now: Date) {
 }
 
 /**
- * **What `/waivers/<token>` opens** (issue #2743, ADR
- * 20261105-waiver-folds-into-the-thread; issue #3983). A counter link
+ * **What `/waivers/<token>` opens** (ADR 20261105-waiver-folds-into-the-thread). A counter link
  * (`waiver_link`) opens its release while the link stands and the release is
  * still the one it was opened for: a seat's current release, or a release
  * with no seat. A release link (`release_link`) opens only a release with no
@@ -345,7 +344,7 @@ async function standingLink(db: DbExecutor, key: LinkWaiverKey, now: Date) {
  * owner can be sent a fresh one of. Every action of the page goes through
  * this, never a raw token.
  *
- * A counter link opens on any phone (issue #4064). The first phone to save a
+ * A counter link opens on any phone. The first phone to save a
  * step through it claims it (`claimCounterLink`) and keeps the secret as
  * `device`; only that phone is `ownDevice`, and only it is shown the medical
  * answers saved through the code.
@@ -382,7 +381,7 @@ export async function waiverLinkDoor(
 }
 
 /**
- * **A counter code that has closed** (issue #3985): a `waiver_link` that ran
+ * **A counter code that has closed**: a `waiver_link` that ran
  * out, or that a newer code replaced, before it was signed. Its way on is a
  * fresh code from the staff, so the page names the shop and nothing else: no
  * record, no person, no answers. Null for a live or spent code, and for
@@ -514,12 +513,12 @@ export async function getWaiverForToken(
   }
   // A held seat (`identity_unconfirmed_at`) is reached by no key: its link may
   // be in someone else's hands, so it opens no form, names nobody and takes
-  // no draft or signature until the desk confirms who it is (issue #2125).
+  // no draft or signature until the desk confirms who it is.
   return { state: "available", record, draft: await readWaiverDraft(db, draftDoorOf(token)) };
 }
 
 /**
- * **The draft row a key reads and writes** (issue #4130): the thread's own
+ * **The draft row a key reads and writes**: the thread's own
  * (the diver's link and a party lead's on the seat share it), or one link's.
  */
 function draftDoorOf(token: WaiverKey): DraftDoor {
@@ -626,8 +625,8 @@ async function saveWaiverDraftLocked(
     .set({ startedAt: state.record.startedAt ?? now })
     .where(and(eq(waiverRecords.id, state.record.id), eq(waiverRecords.status, "pending")))
     .returning({ id: waiverRecords.id });
-  // Each door keeps its own draft (issue #4130): a link gets back only what
-  // was saved through it (dock review B1; issue #3983 review), and a save
+  // Each door keeps its own draft: a link gets back only what
+  // was saved through it, and a save
   // here never touches what another door typed.
   if (saved)
     await recordDoorDraft(db, draftDoorOf(token), {
@@ -676,7 +675,7 @@ export type CompleteWaiverOutcome =
         /**
          * The medical alert for the crew is longer than the box allows or
          * carries a control character. Never about what it says: the alert
-         * informs and never gates (issue #2960).
+         * informs and never gates.
          */
         | "invalid_medical_alert"
         /** The diver is a minor on the signing day and no guardian section came with the signature. */
@@ -684,12 +683,12 @@ export type CompleteWaiverOutcome =
         /**
          * A minor's seat signed on a door the desk never vouched a guardian
          * for: an emailed door, or a counter code shown before the diver read
-         * as a minor (issue #4003). The desk shows a fresh code.
+         * as a minor. The desk shows a fresh code.
          */
         | "guardian_at_counter"
         /** A guardian section came, and it is not a signature: no consent, no relationship, no email, or the diver's own name. */
         | "guardian_invalid"
-        /** The booking is a held seat: nothing is signed onto the matched record until the desk confirms (issue #2125). */
+        /** The booking is a held seat: nothing is signed onto the matched record until the desk confirms. */
         | "identity_unconfirmed"
         /**
          * A counter link's release was already signed: this submit's answers
@@ -698,7 +697,7 @@ export type CompleteWaiverOutcome =
          */
         | "already_signed"
         /**
-         * The release was signed through another door first (issue #4044):
+         * The release was signed through another door first:
          * this submit's answers are not saved, and the diver's trail says
          * they came in (`waiver_answers_after_signing`).
          */
@@ -739,7 +738,7 @@ function guardianEvidence(
       ok: true;
       name: string;
       relationship: GuardianRelationship;
-      /** Null when the family gave none — the column is nullable (issue #1453). */
+      /** Null when the family gave none — the column is nullable. */
       email: string | null;
       method: string;
       consentedAt: Date;
@@ -764,7 +763,7 @@ function guardianEvidence(
   // at. A malformed address is still a refusal, never a silent null.
   if (email !== "" && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
   // **The online path has no namesake exception and must never grow one**
-  // (issue #1573, owner decision 2026-09-10). The paper path does, because a
+  //. The paper path does, because a
   // named staffer physically watched two people sign; here the shop has no
   // evidence a second person exists at all, so a co-signer with the diver's
   // own name is one signature wearing two hats and is refused. `GuardianInput`
@@ -815,7 +814,7 @@ async function saveEmergencyContact(
     .where(eq(bookings.id, bookingId))
     .limit(1);
   // A held seat's link may be in someone else's hands: never write onto the
-  // diver record it was matched to until staff confirm who it is (#2082).
+  // diver record it was matched to until staff confirm who it is.
   if (!booking || booking.identityUnconfirmedAt) return;
   await db.update(people).set(patch).where(eq(people.id, booking.personId));
 }
@@ -824,7 +823,7 @@ async function saveEmergencyContact(
  * The diver's emergency contact on file as the bearer waiver page may show it,
  * reached through their booking. Blank and `held` on a held seat (`identity_unconfirmed_at`): the bearer link that
  * reads it may not belong to the diver record the seat was matched to, so the
- * page asks for nothing it could not save (#2082).
+ * page asks for nothing it could not save.
  */
 export async function getEmergencyContactForBearer(
   db: AppDb,
@@ -880,8 +879,8 @@ export async function recordBookingEmergencyContact(
     /**
      * Who is writing. A bearer link on a held seat (`identity_unconfirmed_at`)
      * may belong to someone other than the diver record it was matched to, so
-     * it never writes onto that record until staff confirm who it is (#2082).
-     * Staff on a held seat write the seat's own contact (#2145), never the
+     * it never writes onto that record until staff confirm who it is.
+     * Staff on a held seat write the seat's own contact, never the
      * matched record's.
      */
     actor: "bearer" | "staff";
@@ -901,7 +900,7 @@ export async function recordBookingEmergencyContact(
   if (!booking) return false;
   if (booking.identityUnconfirmedAt) {
     if (input.actor === "bearer") return false;
-    // **A held seat's contact is the seat's** (issue #2145): the matched
+    // **A held seat's contact is the seat's**: the matched
     // record's next of kin may be somebody else's, so the desk's answer for
     // the person in front of them goes on the booking and is shown in place
     // of the withheld one. Nothing is written to the matched record.
@@ -1113,7 +1112,7 @@ async function completeWaiverLocked(
     return { ok: false, reason: "guardian_at_counter" };
   // A mailed release link to a minor whose contact a party's lead typed: that
   // inbox cannot prove a guardian, so whoever holds it signs nothing, however
-  // the diver came to read as a minor after it was sent (issue #4019).
+  // the diver came to read as a minor after it was sent.
   if (minor && (await releaseKeyLeadTyped(db, token, state.record.personId)))
     return { ok: false, reason: "guardian_at_counter" };
   if (minor) {
@@ -1156,7 +1155,7 @@ async function completeWaiverLocked(
   if (!shopAnswers.ok) {
     return { ok: false, reason: "invalid_shop_answers", questionId: shopAnswers.questionId };
   }
-  // **The medical alert for the crew** (issue #2960), refused before the
+  // **The medical alert for the crew**, refused before the
   // record is touched only for its shape (too long, a control character).
   // What it says reaches nothing below: `needsMedicalReview` reads the
   // standard answers alone, so "stent placed in June" written here with every
@@ -1202,7 +1201,7 @@ async function completeWaiverLocked(
       shopAnswers: shopAnswers.snapshot,
       // Sealed with the signature only when there is one (`signedMetadata`).
       medicalAlert: medicalAlert.value,
-      // Which kind of door signed (issue #4045), sealed with the signature.
+      // Which kind of door signed, sealed with the signature.
       signedVia: signedViaFor(token),
       completedAt: now,
       // The guardian's half, on a minor's release only.
@@ -1220,7 +1219,7 @@ async function completeWaiverLocked(
     .where(and(eq(waiverRecords.id, state.record.id), eq(waiverRecords.status, "pending")))
     .returning({ id: waiverRecords.id, status: waiverRecords.status });
   if (saved) {
-    // Every door's draft goes with the signature (issue #4130): what was typed
+    // Every door's draft goes with the signature: what was typed
     // is now what was signed, and a draft of a signed release is a second copy
     // of personal and medical data with no reader.
     await clearWaiverDrafts(db, state.record.shopId, [saved.id]);
@@ -1270,7 +1269,7 @@ async function completeWaiverLocked(
 /**
  * A submit that found its release signed: through a counter link, `already_signed`
  * (attacker review S1); through a door other than the one that signed it,
- * `signed_elsewhere` with its trail line (issue #4044); otherwise the same
+ * `signed_elsewhere` with its trail line; otherwise the same
  * door's repeat, which reports the signature it made.
  */
 async function signedOutcome(
@@ -1296,7 +1295,7 @@ async function closedOutcome(
 }
 
 /**
- * **A release signed through another door** (issue #4044). Since #4008 a
+ * **A release signed through another door**. Since #4008 a
  * counter link, a mailed link and the diver's thread can all name one
  * release; once one signs, the others open nothing, so a submit through one
  * of them would read as a dead link. This is that case and no other: the key
@@ -1366,7 +1365,7 @@ async function linkSignedElsewhere(
 
 /**
  * The shop of a link whose release another door signed, for the page's
- * "not saved" card (issue #4044): the shop, and nothing about the release.
+ * "not saved" card: the shop, and nothing about the release.
  */
 export async function signedElsewhereShop(
   db: DbExecutor,
@@ -1378,7 +1377,7 @@ export async function signedElsewhereShop(
 }
 
 /**
- * **Answers that came in after the release was signed** (issue #4044): when
+ * **Answers that came in after the release was signed**: when
  * the key's release was signed through another door, the diver's trail says
  * so for the desk (`waiver_answers_after_signing`), and nothing they sent is
  * saved or merged into the signed record. True when that is what happened.
@@ -1426,7 +1425,7 @@ async function noteAnswersAfterSigning(
  * as its own: a different set of answers is never silently dropped.
  */
 /**
- * **The desk said a guardian is here, for this code** (issues #3986, #4003):
+ * **The desk said a guardian is here, for this code**:
  * the `waiver_counter_guardian_confirmed` line on the diver's trail, naming
  * this release and this very code (`params.link`), written when the code was
  * shown.
@@ -1454,7 +1453,7 @@ async function deskSawGuardian(
 
 /**
  * A mailed release link (`release_link`) whose diver's contact a party's lead
- * typed (`personContactLeadTyped`, issue #4019): for a minor, that inbox
+ * typed (`personContactLeadTyped`): for a minor, that inbox
  * cannot prove a guardian.
  */
 async function releaseKeyLeadTyped(
@@ -1467,10 +1466,10 @@ async function releaseKeyLeadTyped(
 }
 
 /**
- * **A door that cannot sign this minor's release, said before the form**
- * (issue #4003 reviews): the diver reads as under 18 today and the desk never
+ * **A door that cannot sign this minor's release, said before the form**:
+ * the diver reads as under 18 today and the desk never
  * vouched a guardian for this code, or the door is a mailed release link to a
- * contact a party's lead typed (issue #4019), so the page shows why instead of
+ * contact a party's lead typed, so the page shows why instead of
  * a form the family would fill in only to be refused at Sign.
  */
 export async function doorNeedsDeskGuardian(
@@ -1503,7 +1502,7 @@ function isCounterKey(token: WaiverKey): token is CounterWaiverKey {
   return token.kind === "counter";
 }
 
-/** The kind of door a key is, as the signature records it (`signed_via`, issue #4045). */
+/** The kind of door a key is, as the signature records it (`signed_via`). */
 function signedViaFor(token: WaiverKey): WaiverSignedVia {
   if (token.kind === "thread") return token.via;
   return token.kind === "counter" ? "counter" : "release_link";

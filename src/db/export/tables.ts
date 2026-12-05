@@ -135,7 +135,7 @@ export type ExportTableRead = {
   /**
    * Which of the table's rows are a shop record at all, when not every row
    * is: `activity_events` holds the crew's desk-only handoff lines beside the
-   * trail, and #1202 rules out exporting those (issue #2701).
+   * trail, and #1202 rules out exporting those.
    */
   records?: SQL;
   scope: {
@@ -344,7 +344,7 @@ export const EXPORT_TABLES = {
     order: [asc(tripHelpRequests.createdAt), asc(tripHelpRequests.id)],
     scope: { shopColumn: tripHelpRequests.shopId },
   },
-  // A booking's money, as its entries (issue #2716). The newest entry per
+  // A booking's money, as its entries. The newest entry per
   // booking also folds into bookings.csv as its payment_* columns — the
   // state as it stands. Oldest first in write order, so a reader replaying
   // the file in order arrives at that folded state.
@@ -466,7 +466,7 @@ export const EXPORT_TABLES = {
     order: [],
     scope: { shopColumn: buddyTeamMembers.shopId },
   },
-  // Every kind of card, in one file (issue #2722): `kind` says which, and
+  // Every kind of card, in one file: `kind` says which, and
   // `level`/`specialty` carry the rung or the specialty.
   cards: {
     table: cards,
@@ -654,7 +654,7 @@ export const EXPORT_TABLES = {
     order: [asc(boatSnags.notedAt), asc(boatSnags.id)],
     scope: { shopColumn: boatSnags.shopId },
   },
-  // Every "working it anyway", live or taken back (#2678, records review S2).
+  // Every "working it anyway", live or taken back (records review S2).
   crewAwayAcknowledgements: {
     table: crewAwayAcknowledgements,
     order: [asc(crewAwayAcknowledgements.createdAt), asc(crewAwayAcknowledgements.id)],
@@ -776,7 +776,7 @@ async function readWhere<K extends ExportTableKey>(
 }
 
 /**
- * **Whose rows a bundle reads** (#2358): one shop's, or one diver's inside it.
+ * **Whose rows a bundle reads**: one shop's, or one diver's inside it.
  * A diver scope carries the diver's own bookings, read once by the loader, so
  * a table hanging off a seat is read by those seats and nothing wider.
  */
@@ -853,7 +853,7 @@ export async function readScoped<K extends ExportTableKey>(
 /**
  * **The tips file's rows**: every post-trip tip in the scope, one row per tip
  * with the booking it was left on. A tip is a `booking_checkouts` row whose
- * purpose is `tip` (issue #2718), so this reads that table through its one
+ * purpose is `tip`, so this reads that table through its one
  * booking link rather than through `readScoped`; a diver scope reads only
  * tips left on the diver's own bookings.
  */

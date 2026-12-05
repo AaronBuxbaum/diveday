@@ -146,8 +146,8 @@ export async function getShopStripeAccount(
 }
 
 /**
- * {@link getShopStripeAccount}, read once per render (code review 2026-10-11,
- * item 26). The shop home reads the account for its setup ledger and payments
+ * {@link getShopStripeAccount}, read once per render. The shop home reads the account for its setup
+ * ledger and payments
  * row, and Today's queue reads it again for the payment rows' invoice controls;
  * inside one render the two are one statement.
  *

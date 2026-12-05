@@ -7,7 +7,7 @@ import { at } from "./clock";
  * The release's own history.
  *
  * A waiver template is versioned by insertion, never by mutation (see
- * `waiverTemplates` in ./schema.ts): every edit staff make appends a version
+ * `waiverTemplates` in./schema.ts): every edit staff make appends a version
  * and the newest one is what a freshly issued link snapshots. A shop that has
  * been trading for years is therefore never on version 1 — it is on whatever
  * number its counsel's last pass left it at, with the superseded wordings still
@@ -23,7 +23,7 @@ import { at } from "./clock";
  * and its words move. The words are the shop's own
  * ({@link shopReleaseBody}), not DiveDay's sample: a demo presented as a
  * running shop opened its Waivers page on "Divers are signing DiveDay's
- * sample wording" (fourth review, item 53).
+ * sample wording".
  *
  * **Runs first in `seedDemoSchedule`, before anything issues a waiver.**
  * `getCurrentWaiverTemplate` picks the highest version, and every

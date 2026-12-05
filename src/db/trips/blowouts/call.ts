@@ -185,7 +185,7 @@ async function setUpTripBlowout(
     // cascade may still be resumed afterwards: its messages are about a
     // cancellation that already happened. A *scheduled* trip with a record is
     // not a resume but a fresh call — it was blown out, then reinstated — so
-    // it is asked the same question (security review D2, 2026-10-12).
+    // it is asked the same question.
     const freshCall = !existing || trip.status === "scheduled";
     if (freshCall) {
       const [started] = await tx

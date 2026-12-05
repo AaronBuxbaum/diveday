@@ -12,7 +12,7 @@ import { paymentSourceLookupFromEnvironment } from "./stripe-providers";
  * What a Stripe charge DiveDay is told about was for: one of its own orders
  * (an invoice), one of its own booking checkouts, a post-trip tip, or nothing
  * DiveDay raised. A tip is its own kind so that no caller can mistake it for a
- * seat's money (issue #3736).
+ * seat's money.
  */
 export type StripePaymentTarget =
   | { kind: "order"; order: Order }
@@ -138,7 +138,7 @@ export async function findStripePaymentTarget(
 /**
  * A fare's charge is the checkout's to reverse; a tip's is the tip's. They are
  * told apart here, once, so a tip refund can never reach the fare's refund
- * path and unpay a seat (ADR 20260726-post-trip-tipping, issues #2718, #3736).
+ * path and unpay a seat (ADR 20260726-post-trip-tipping).
  */
 function checkoutTarget(checkout: BookingCheckout): StripePaymentTarget {
   return checkout.purpose === "fare" ? { kind: "checkout", checkout } : { kind: "tip", checkout };

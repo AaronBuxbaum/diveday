@@ -19,8 +19,8 @@ import { nowDate } from "@/lib/time/clock";
 import { offsetPage, PAGE_SIZE } from "./paging";
 
 /**
- * **A line of the shop's trail**, as opposed to a desk-only line (issue
- * #2701): every staff trail, log and export reads through this, because a
+ * **A line of the shop's trail**, as opposed to a desk-only line: every staff trail, log and export
+ * reads through this, because a
  * desk-only line is the crew's same-day handoff, kept thirty days, and #1202
  * rules out a durable per-person account of it. Desk-flagged *trail* codes (a
  * check-in, a seat added) are trail lines and stay.
@@ -30,12 +30,12 @@ export function onTheTrail() {
 }
 
 /**
- * **The one recorder for a line that may be a desk line** (issue #2701).
+ * **The one recorder for a line that may be a desk line**.
  * Inserts the row with the audience its code has (`activityAudience`) and,
  * when the strip reads the code (`catchUpKind`) and a person did it, gives
  * that person a read mark at it if they had none (`startReadMark`). An
  * existing mark never moves on an act: it would carry the actor past a
- * teammate's line they have not read (issue #3886). Takes a {@link DbExecutor} so a caller inside a
+ * teammate's line they have not read. Takes a {@link DbExecutor} so a caller inside a
  * transaction writes the line with the act that caused it.
  */
 export async function recordActivityRow(
@@ -61,7 +61,7 @@ export async function recordActivityRow(
 }
 
 /**
- * **A desk-only line** (issue #2701): what the crew coming back to a
+ * **A desk-only line**: what the crew coming back to a
  * departure reads on the catch-up strip and the shop's trail does not record
  * — a pickup set, a unit swapped, a diver asking for a hand. Codes only and no
  * names: the diver is `subjectPersonId`, joined live at read.
@@ -254,19 +254,19 @@ export async function recordDiverActivity(
     actorPersonId: string;
     code: DiverActivityCode;
     /**
-     * The departure a medical alert was read or saved on (issue #2960), kept
+     * The departure a medical alert was read or saved on, kept
      * in the params rather than `trip_id` so the line stays on the diver's
      * trail and off the trip's feed, its incident export and dispute sheet.
      */
     departureId?: string;
     /**
-     * The release a diver-sent doctor's form sits on (issue #2797), so
+     * The release a diver-sent doctor's form sits on, so
      * `recordMedicalEvaluation` can ask whether *this* staffer opened *that*
      * form before accepting it.
      */
     waiverRecordId?: string;
     /**
-     * The counter code a desk's guardian check was given for (issue #4003),
+     * The counter code a desk's guardian check was given for,
      * so signing asks about that code and no other.
      */
     linkId?: string;
@@ -304,7 +304,7 @@ export async function recordDiverActivity(
 }
 
 /**
- * **The bulk export read these divers' medical answers** (issue #2618): one
+ * **The bulk export read these divers' medical answers**: one
  * `medical_answers_read` line on each trail, the line "Show answers" writes
  * for one diver, in one insert. Awaited before the ZIP is served and not
  * swallowed, so a shop that cannot record the read hands nothing out. Only a
@@ -350,8 +350,8 @@ export async function recordMedicalAnswersExported(
 }
 
 /**
- * **A scheduled backup carried divers' medical answers** (#3871, Aaron's
- * option b), written once the upload has landed, once per delivery. No person read them, so no `medical_answers_read` line: the
+ * **A scheduled backup carried divers' medical answers** (Aaron's option b), written once the
+ * upload has landed, once per delivery. No person read them, so no `medical_answers_read` line: the
  * shop's trail gets one line for the run, with how many divers' answers it
  * held, and each diver's trail gets one line the first time a scheduled backup
  * holds their answers, never again. Both are system lines (`scheduled_backup`).
@@ -409,8 +409,8 @@ export async function recordScheduledBackupMedicalAnswers(
 }
 
 /**
- * A booking note deleted, softly (ADR 20260820-every-delete-is-soft; issue
- * #3701): the row stays, so the toast's Undo names it by id
+ * A booking note deleted, softly (ADR 20260820-every-delete-is-soft): the row stays, so the toast's
+ * Undo names it by id
  * (`restoreInternalNote`) and the note's words never ride in a URL.
  */
 export type DeleteInternalNoteResult = { deleted: true; noteId: string } | { deleted: false };
@@ -476,7 +476,7 @@ export async function deleteInternalNote(
 }
 
 /**
- * The trip page's Undo of a booking note's delete (issue #3701): the same row
+ * The trip page's Undo of a booking note's delete: the same row
  * back, written by whoever wrote it, found by id among this departure's
  * deleted booking notes. Null when there is no such deleted note here, or the
  * restorer is not a live person of this shop.
@@ -585,7 +585,7 @@ export async function deleteDiverNote(
 }
 
 /**
- * The diver record's Undo of a note's delete (issue #3701): the same row back
+ * The diver record's Undo of a note's delete: the same row back
  * on this record, found by id among its deleted record notes. False when this
  * record holds no such deleted note, or the restorer is not a live person of
  * this shop.
@@ -709,7 +709,7 @@ export async function listDiverRecordNotes(db: AppDb, shopId: string, personId: 
  * trip. This is the bridge that lets the Diver page and boat manifest share
  * one source of truth without making a diver note belong to a single booking.
  *
- * **Never onto a held seat** (issue #1690, security re-review B3): a note about
+ * **Never onto a held seat**: a note about
  * the person is a note about the matched diver, who may not be the one aboard.
  * The seat's own booking-scoped notes are a different read and still show.
  */
@@ -856,7 +856,7 @@ export type TripActivityEntry = RosterTripActivityEntry | OtherTripActivityEntry
  * **A line that changes who is aboard** (`ROSTER_CHANGE_CODES`): the departure
  * log prints these, so each one is written with whose seat or crew place it
  * was, by record (`subject_person_id`), and erasure reaches it by that rather
- * than by a name in its params (security review 2026-10-16, F1).
+ * than by a name in its params.
  */
 export type RosterTripActivityEntry =
   | {
@@ -897,7 +897,7 @@ type OtherTripActivityEntry =
       certCheck: "none" | "cleared" | "overridden";
       /** The certification blocker codes the seat stopped facing, comma-joined; empty for none. */
       cleared: string;
-      /** Whether the change was made after the time on the board (issue #2225). */
+      /** Whether the change was made after the time on the board. */
       atSea: "yes" | "no";
     }
   | {
@@ -906,7 +906,7 @@ type OtherTripActivityEntry =
         | "series_cancelled"
         | "booking_link_requested"
         | "seat_claimed"
-        // A held seat's own cancel (issue #2467) names nobody but "the diver on
+        // A held seat's own cancel names nobody but "the diver on
         // this seat", and its actor is a guess: not a roster line the log prints.
         | "seat_holder_cancelled"
         | "seat_holder_refunded"
@@ -928,7 +928,7 @@ type TripActivityInput = {
   /**
    * The seat a line is about, so erasure's sweep by booking reaches it from
    * whoever holds the seat now, a held seat split off to its own record
-   * included (security re-review 2026-10-16, item 1).
+   * included.
    */
   bookingId?: string;
 } & (
@@ -975,8 +975,8 @@ export async function recordTripActivity(db: DbExecutor, input: TripActivityInpu
 
 /**
  * **A seat change on a departure's trail, named from the seat itself**: whose
- * seat by record, and by the name it was booked as when it is held (issue
- * #2128), never the person it was matched to. Called inside the transaction
+ * seat by record, and by the name it was booked as when it is held, never the person it was matched
+ * to. Called inside the transaction
  * that changed the seat where the caller has one, so the change and its line
  * commit together. A booking that is not this shop's writes nothing.
  */
@@ -1020,7 +1020,7 @@ export async function recordSeatChange(
 }
 
 /**
- * **A line the system wrote on its own** (issue #2539): an automatic call-off,
+ * **A line the system wrote on its own**: an automatic call-off,
  * where no person acted. The row has no actor and says why in `system_reason`,
  * which the table's check holds in step. Returns null for a departure that is
  * not this shop's.
@@ -1052,8 +1052,8 @@ export async function recordSystemTripActivity(
 }
 
 /**
- * **A diver gave up their own seat** from their trip-prep link (UX review
- * 2026-10-11, item 19), and whether the card refund went through, on the
+ * **A diver gave up their own seat** from their trip-prep link, and whether the card refund went
+ * through, on the
  * departure's trail. The owner's "who refunded what" question has an answer
  * that is not a staffer: the diver, by the shop's own cancellation window.
  *
@@ -1103,7 +1103,7 @@ export async function recordDiverSelfCancel(
       },
     });
   }
-  // A seat whose identity is held for review (issue #2467, #2082) is matched to
+  // A seat whose identity is held for review is matched to
   // this person on a guess, and whoever held the link is not known to be them:
   // the line says "the diver on this seat", never their name. The event still
   // carries the matched person as its actor, which the column requires.

@@ -25,7 +25,7 @@ import { at } from "./clock";
  * Activity rows are seeded exactly as `addInternalNote` and
  * `recordTripActivity` store them — a code from `src/lib/records/activity.ts` and the
  * names its sentence needs — so the demo's trail is rendered by the same path
- * a real shop's is, in whichever language the reader has chosen (issue #1655).
+ * a real shop's is, in whichever language the reader has chosen.
  * Four of these lines are work a dive shop does at a desk and DiveDay does not
  * record for itself; they carry `demo_` codes, and nothing in `src/app` writes
  * them.

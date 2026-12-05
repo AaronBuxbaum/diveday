@@ -103,7 +103,7 @@ export function promotionProviderFromEnvironment(
  * chosen for the event's own account and of the event's own mode (ADR
  * 20261009-stripe-reversals-reach-diveday). The demo's account is asked with
  * its test-mode key while the canonical demo holds it, so a refund made in the
- * demo's test dashboard still reaches its checkout (issue #2296).
+ * demo's test dashboard still reaches its checkout.
  */
 export function paymentSourceLookupFromEnvironment(
   env: PaymentEnvironment = process.env,

@@ -53,7 +53,7 @@ export type WhatsAppConnectRefusal = WhatsAppKeyRefusal | "phone_number_already_
  *
  * It keeps the table right and nothing else: a Connect it refuses has already
  * registered a number at Meta. The signup runs under {@link claimWhatsAppNumber}'s
- * advisory locks, whose scope is stated there (issue #1769).
+ * advisory locks, whose scope is stated there.
  */
 const PHONE_NUMBER_UNIQUE_INDEX = "shop_whatsapp_accounts_phone_number_unique";
 
@@ -98,7 +98,7 @@ function resolveKey(options: WhatsAppSenderOptions): SecretKey | WhatsAppKeyRefu
 
 /**
  * **The `template_name` of a row whose signup stopped after registering the
- * number** (issue #1769, security re-review).
+ * number**.
  *
  * Once Meta's register call has been made, the number may be bound to the PIN
  * it carried, so that PIN must be kept even if subscribe or the template then
@@ -345,8 +345,7 @@ async function tryTransactionLock(tx: DbExecutor, key: string): Promise<boolean>
 }
 
 /**
- * **How long a parked row may hold a number against another shop** (issue
- * #2194).
+ * **How long a parked row may hold a number against another shop**.
  *
  * A parked row ({@link SETUP_INCOMPLETE_TEMPLATE}) claims its number exactly as
  * a connected one does, and nobody can see it: the shop that abandoned the
@@ -358,8 +357,7 @@ async function tryTransactionLock(tx: DbExecutor, key: string): Promise<boolean>
 export const PARKED_REGISTRATION_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * **Run one shop's WhatsApp Connect with the number to itself** (issues #1769,
- * #1767, H-20260916-may-dive-chain-share).
+ * **Run one shop's WhatsApp Connect with the number to itself** (H-20260916-may-dive-chain-share).
  *
  * `shop_whatsapp_accounts_phone_number_unique` keeps the table right, but the
  * table is not the only state: registering a number at Meta mints a PIN, and a
@@ -371,7 +369,7 @@ export const PARKED_REGISTRATION_STALE_MS = 7 * 24 * 60 * 60 * 1000;
  * So the holder check, `work` (steps 2–4 at Meta) and the insert run in one
  * transaction holding three advisory locks, and a Connect that cannot take them
  * is refused at once (`busy`) rather than queued. Refusing instead of waiting
- * is the point (security review, #1769): a waiter holds a pooled connection
+ * is the point: a waiter holds a pooled connection
  * for as long as the holder's Meta calls take, so a handful of posts would
  * empty an instance's pool. The busy Connect has registered nothing; pressing
  * Connect again once the first finishes reads the first one's row.

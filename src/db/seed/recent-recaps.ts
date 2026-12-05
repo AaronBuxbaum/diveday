@@ -126,7 +126,7 @@ export async function seedRecentRecaps(
     // Deterministic: departure order, then the diver's name, so the index
     // every decision below keys off is the same on every run. The booking id
     // alone was a random uuid per seeded database, since every seat on one
-    // departure shares its `startsAt` (issue #1762).
+    // departure shares its `startsAt`.
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(people.fullName), asc(bookings.id));
   if (candidates.length === 0) return { tips: 0, reviews: 0 };
 

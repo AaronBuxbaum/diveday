@@ -11,7 +11,7 @@ import { splitCardsByKind } from "@/lib/certifications/card-ledger";
  * The booking transaction and the recap's next-dive card (`src/features/people/next-dive.ts`)
  * both read it, so "what this shop knows about this diver's cards" is written
  * once and one surface cannot admit what another refuses. One statement over
- * the card ledger (issue #2722), sorted into the three lists the gates take.
+ * the card ledger, sorted into the three lists the gates take.
  *
  * A `DbExecutor` rather than an `AppDb`: the booking path calls it inside its
  * own transaction.

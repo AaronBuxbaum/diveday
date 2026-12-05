@@ -47,7 +47,7 @@ export type ReserveGearUnitOutcome =
 
 /**
  * How the pick was made, for the screen asked **inside** the reservation's
- * transaction (issue #2215). `proposed`: the row's proposal rather than a unit
+ * transaction. `proposed`: the row's proposal rather than a unit
  * a person chose. `assignAnyway`: the person was told a hand-picked
  * life-support unit needs care and assigned it all the same.
  */
@@ -63,10 +63,10 @@ export type GearPickScreen = { proposed: boolean; assignAnyway?: boolean };
  * `tripId`, when given, pins the booking to that departure: the prep action
  * derives the window from the trip, so a stale tab pairing one trip's dates
  * with another trip's booking must read as no booking at all rather than a
- * reservation on the wrong days (security review, 2026-08-20).
+ * reservation on the wrong days.
  *
- * `screen` is the Gear tab's pick screen, held under a lock until the write
- * (issue #2215). The booking row is locked `for update`, so two picks for one
+ * `screen` is the Gear tab's pick screen, held under a lock until the write.
+ * The booking row is locked `for update`, so two picks for one
  * diver serialize on it, and under that lock the write is refused when:
  * - the seat is held (`identity_held`): its gear is the matched person's
  *   until the desk confirms who it is;
@@ -105,7 +105,7 @@ export async function reserveGearUnit(
   try {
     return await db.transaction(async (tx) => {
       // The unit is read shop-scoped first, so the lock below is only ever
-      // taken on a unit this shop owns (security review of issue #2215).
+      // taken on a unit this shop owns.
       const [item] = await tx
         .select({ id: gearItems.id, kind: gearItems.kind, status: gearItems.status })
         .from(gearItems)
@@ -125,7 +125,7 @@ export async function reserveGearUnit(
       // inserts both add their tuple and then each waits on the *other's*
       // uncommitted tuple to decide the EXCLUDE check — Postgres breaks that
       // cycle by killing one with a deadlock (40P01) instead of the worded
-      // refusal (seen on CI's real-Postgres job, 2026-08-20). Behind this
+      // refusal (seen on CI's real-Postgres job). Behind this
       // transaction-scoped advisory lock the second writer waits until the
       // first commits, so the constraint only ever judges committed rows and
       // the loser reads back 23P01 → unit_unavailable, as designed. A
@@ -264,8 +264,7 @@ export type GearReservationActionOutcome =
 /**
  * Record the handover — the unit physically left the counter. Conditional on
  * the stamp being empty: `checked_out_at` is the record of *when* it left,
- * and a double-tapped button must not quietly rewrite it (security review,
- * 2026-08-20).
+ * and a double-tapped button must not quietly rewrite it.
  */
 export async function checkOutGearReservation(
   db: AppDb,
@@ -292,8 +291,8 @@ export async function checkOutGearReservation(
 /**
  * Close the reservation: the unit is home, the window frees immediately.
  *
- * **The outcome is optional and its absence means "nobody said"** (issue
- * #1186). Two callers close a reservation without asking anyone — a cancelled
+ * **The outcome is optional and its absence means "nobody said"**. Two callers close a reservation
+ * without asking anyone — a cancelled
  * booking letting go of what it never collected, and the unit page's own quick
  * return — and defaulting those to `all_good` would put a reassuring answer on
  * a set nobody looked at, which is exactly what would make the other two
@@ -336,8 +335,8 @@ export async function returnGearReservation(
 }
 
 /**
- * **Hand a whole rental set over in one act** (issue #1185, delight report
- * D25) — the mirror of {@link returnTripGearSet}, and written to look like it.
+ * **Hand a whole rental set over in one act** — the mirror of {@link returnTripGearSet}, and
+ * written to look like it.
  *
  * A set is one diver's units on one departure, which is what a counter
  * actually hands across: the diver arrives, takes their armful, and the
@@ -369,8 +368,7 @@ export async function checkOutTripGearSet(
 }
 
 /**
- * **Bring a whole rental set home in one act** (issue #1186, delight report
- * D26).
+ * **Bring a whole rental set home in one act**.
  *
  * A "set" is one diver's units on one departure, which is what a counter
  * actually hands back: somebody walks up with an armful, and asking for an
@@ -387,7 +385,7 @@ export async function checkOutTripGearSet(
  * never half-closed on a refusal.
  *
  * **Pulling a unit to the bench is a second, opt-in act in the same
- * transaction** (issue #2205). With a service concern, `pullGearItemIds` names
+ * transaction**. With a service concern, `pullGearItemIds` names
  * the units the staffer ticked, and each goes to `needs_service` through
  * {@link setGearItemStatus} with the concern's note as its service note — the
  * status the register, the picker and `reserveGearUnit` already respect. It is
@@ -439,15 +437,15 @@ export async function returnTripGearSet(
 
 /**
  * What a set return answers: how many units it pulled to the bench, so the
- * desk is told "Pulled for service" only when a unit really moved (issue
- * #2345). A tick on a unit already off the wall pulls nothing.
+ * desk is told "Pulled for service" only when a unit really moved. A tick on a unit already off the
+ * wall pulls nothing.
  */
 export type GearSetReturnOutcome =
   | { ok: true; pulled: number }
   | Extract<GearReservationActionOutcome, { ok: false }>;
 
 /**
- * **The one pull step both set returns share** (issues #2205, #2345): a
+ * **The one pull step both set returns share**: a
  * departure's set and a counter rental. Inside the return's transaction, it
  * moves each ticked unit to `needs_service` with the concern's note as its
  * service note, and only:
@@ -504,7 +502,7 @@ export async function pullReturnedUnitsForService(
  * the honest close is a return — releasing an out unit would erase the only
  * record of who has it.
  *
- * **A stamp, never a delete** (issue #2258): `released_at` and who did it, so
+ * **A stamp, never a delete**: `released_at` and who did it, so
  * the record that the unit was held survives (a disputed no-show charge is
  * the case), while {@link openGearReservation} and the exclusion constraint
  * both stop seeing the row and the window frees at once. A released hold is
@@ -529,7 +527,7 @@ export async function releaseGearReservation(
   if (released) {
     // The same handoff line the reservation wrote: a unit taken back off a
     // diver is as much a change to what they are carrying as one assigned
-    // (#1187). Only when there is a booking: a bookingless counter rental
+    //. Only when there is a booking: a bookingless counter rental
     // belongs to no departure and so is nobody's handoff.
     const [booking] = released.bookingId
       ? await db
@@ -561,14 +559,14 @@ export async function releaseGearReservation(
  * A booking that leaves the roster lets go of the units it never collected.
  * Called inside each cancellation transaction beside the capability revoke,
  * for the same reason: a cancelled diver holding the only size-S BCD against
- * the divers who are actually coming is a stale claim nothing would surface
- * (dive-domain review, 2026-08-20). Checked-out units deliberately stay —
+ * the divers who are actually coming is a stale claim nothing would surface.
+ * Checked-out units deliberately stay —
  * they are physically with someone, and the register's overdue chase is the
  * honest path home for those.
  *
  * Like every automatic release (this one's trip-level twin, and a move onto
  * dates the unit is taken for), it stamps `released_at` and leaves
- * `released_by_person_id` null: the system let go, not a person (issue #2258).
+ * `released_by_person_id` null: the system let go, not a person.
  */
 export async function releaseUnclaimedGearReservations(
   db: DbExecutor,
@@ -730,7 +728,7 @@ export async function rewindowTripGearReservations(
  * uses it to say how much kit travels and that collisions are released; whether
  * a particular unit is free on the new dates is decided by the
  * `gear_reservations_no_overlap` exclusion constraint at commit time, and a
- * read taken while a panel sits open can be stale by then (issue #1203).
+ * read taken while a panel sits open can be stale by then.
  */
 export async function countOpenTripGearReservations(
   db: DbExecutor,

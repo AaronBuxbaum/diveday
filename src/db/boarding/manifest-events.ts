@@ -334,7 +334,7 @@ export async function publishManifestEvent(
   tripId: string,
 ): Promise<void> {
   await publishOne(db, shopId, tripId);
-  // A charter seat marked as a training dive (issue #2275) is asked the forms
+  // A charter seat marked as a training dive is asked the forms
   // of a seat on this departure, and boards on whether that seat still holds:
   // whatever changed here can change what the charter's manifest says.
   for (const charterId of await chartersMarkedOn(db, shopId, tripId)) {
@@ -419,7 +419,7 @@ const MAX_DEPARTURES_PER_PERSON_CHANGE = 25;
  * Raise "trip X's roll call changed" for **every live, unsailed departure this
  * person holds a seat on**, because something about *them* changed rather than
  * about one trip: a card review or its undo, a sighting, a nitrox review, a
- * waiver completed or superseded (issue #2613).
+ * waiver completed or superseded.
  *
  * A manifest open on the dock tablet, or primed offline, reads a diver as
  * cleared from evidence a staffer may since have taken back; the crew boards

@@ -20,8 +20,8 @@ import { attributableTotalCents, recordCheckoutStripeCustomer } from "./reads";
 
 /**
  * Lock every seat a checkout covers, in id order, before anything touches the
- * checkout row itself. The one lock order for a seat and its checkout (issue
- * #2335): the expiring writers in `src/db/bookings/bookings/` hold the seat and then
+ * checkout row itself. The one lock order for a seat and its checkout: the expiring writers in
+ * `src/db/bookings/bookings/` hold the seat and then
  * retire its checkout, so every writer that also reaches the seat takes the
  * seats first too. Id order keeps two such writers over the same party from
  * deadlocking on each other.
@@ -106,7 +106,7 @@ export async function markCheckoutPaidBySessionId(
    * Out-parameter: set `firstCompletion` true when THIS call is the one that
    * moved the checkout `pending -> completed`, and left false for a replay,
    * a repair run or a refusal. It is what lets the caller do something once
-   * per payment (the party receipt, #2566) without a second durable flag: the
+   * per payment (the party receipt) without a second durable flag: the
    * transition happens once, under the checkout's row lock. And
    * `reportedOverCeiling`: Stripe's total was more than DiveDay could have
    * asked for (the recorded figure is clamped to the ceiling), so it is not a
@@ -119,14 +119,14 @@ export async function markCheckoutPaidBySessionId(
   const result = await db.transaction(async (tx) => {
     firstCompletion = false;
     reportedOverCeiling = false;
-    // The seats first, then the checkout (issue #2335): the order every
+    // The seats first, then the checkout: the order every
     // writer that retires a pending checkout already takes (it holds the seat
     // it is changing, then expires the checkout quoting it). Taking the
     // checkout first and reaching each seat through the payment gate below was
     // the opposite order, and two transactions holding one row each is a
     // deadlock Postgres resolves by killing one of them.
     await lockCheckoutSeatsBySessionId(tx, stripeSessionId);
-    // Locked (issue #2219): every writer that expires a pending checkout does
+    // Locked: every writer that expires a pending checkout does
     // so in its own transaction (`setBookingParticipantType`, a reschedule, a
     // cancellation). Reading the status under the row's lock serializes this
     // decision against them, so an expiry that commits first is the status
@@ -179,7 +179,7 @@ export async function markCheckoutPaidBySessionId(
     // run (checkout marked completed, but the payment write below never
     // landed) still needs to fall through and repair it below.
     if (checkout.status !== "pending" && checkout.status !== "completed") {
-      // Never resurrected, but never dropped either (issue #2335): the
+      // Never resurrected, but never dropped either: the
       // diver's card was charged, so the money goes on the Orders index for
       // staff to refund (`listPaidAfterCloseCheckouts`). Write-once: a
       // redelivery keeps the first report.
@@ -608,7 +608,7 @@ export async function refreshCheckoutFromStripe(
   if (result.status !== "ok") return row;
   // The webhook-less fallback has to learn the same fact the webhook does: a
   // Customer id Stripe reports here is the only record erasure will ever get of
-  // it (issue #1621). Recorded before the status branch so a session that ends
+  // it. Recorded before the status branch so a session that ends
   // up expired still leaves the pointer behind.
   if (result.session.stripeCustomerId) {
     await recordCheckoutStripeCustomer(db, {

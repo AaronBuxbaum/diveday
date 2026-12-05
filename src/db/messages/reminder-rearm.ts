@@ -5,8 +5,8 @@ import { TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **A moved departure re-arms its reminders** (#2444), and so does a moved
- * seat (#2554).
+ * **A moved departure re-arms its reminders**, and so does a moved
+ * seat.
  *
  * The reminder pass dedupes on one `notification_deliveries` row per booking
  * and cadence (`sendDueReminders`), so a diver reminded the night before the
@@ -16,7 +16,7 @@ import { nowDate } from "@/lib/time/clock";
  * told about the move, so an Undo on the reschedule notice cannot leave a
  * diver without the reminder for the date they now sail.
  *
- * The old row is **marked superseded, never deleted** (issue #3705): once
+ * The old row is **marked superseded, never deleted**: once
  * `notification_deliveries` is the only record that a message reached a diver,
  * the reminder that was `sent` for the old date is the proof they were told
  * it. `superseded_at` takes the row out of the once-only unique index, so the

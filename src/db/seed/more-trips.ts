@@ -36,7 +36,7 @@ import { paperRelease, signingNames } from "./paper-release";
 /** The returned demo departure that gives Close-Out a finished local-day dive. */
 export const DEMO_COMPLETED_TRIP_TITLE = "Dawn Two-Tank — Molasses Reef";
 
-/** The roster's "Party of 2" line (issue #2677): a pair waiting on a full charter. */
+/** The roster's "Party of 2" line: a pair waiting on a full charter. */
 async function seedWaitlistInterest(
   db: DbExecutor,
   shopId: string,
@@ -597,11 +597,11 @@ export async function seedMoreTrips(
   // every row written before the column existed is in, and the one no seeded
   // row exercised at all. Never the completed dawn boat: its stage taps are
   // recorded by its captain, and a boat with no captain role read "Home · a
-  // deckhand" (issue #2503).
+  // deckhand".
   type ScenarioCrewRow = { tripId: string; personId: string; tripRole: TripAssignmentRole | null };
   // The second supervisor in the water, as on the charters in `trips.ts`:
   // eight divers to one divemaster is under the shop's default 6:1 target, and
-  // every boat read "Under target" (UX audit 2026-10-07, item 4).
+  // every boat read "Under target".
   const [assistant] = await db
     .select({ id: people.id })
     .from(people)
@@ -791,8 +791,8 @@ export async function seedMoreTrips(
 }
 
 /**
- * **Nobody sails on the finished dawn boat with a card nobody has checked**
- * (UX review 2026-10-13, item 40). Its departure log is the record a shop
+ * **Nobody sails on the finished dawn boat with a card nobody has checked**.
+ * Its departure log is the record a shop
  * hands an insurer, and a plain `draw(8)` put Mateo Duarte aboard with his
  * card still "Pending review — not certified". The customers holding a
  * verified, reviewed card, by their index in `customers`.
@@ -841,7 +841,7 @@ function preferReviewedCards(
  * dock, then a few minutes after each dive's last diver was back aboard. Sail
  * 5:30, dive 1 in 5:50 and out 6:30, count 6:35; dive 2 in 7:10 and out 7:50,
  * count 7:55; the ride home docks at 8:30 (`DEMO_DAWN_BOAT`). The last count
- * comes before the dock, never on it (domain review of layer 2, finding 2).
+ * comes before the dock, never on it (domain review of layer 2).
  */
 const DAWN_CHECKPOINT_MINUTES = [0, 65, 145] as const;
 
@@ -856,8 +856,8 @@ function dawnCheckpointAt(trip: { startsAt: Date }, index: number): Date {
 }
 
 /**
- * **The rest of the finished dawn boat's record** (UX review 2026-10-13, item
- * 40). Its departure log is headed "Ready to print if authorities or insurers
+ * **The rest of the finished dawn boat's record**. Its departure log is headed "Ready to print if
+ * authorities or insurers
  * ever ask", and it printed the pre-departure check as five "Not checked",
  * every crew checkpoint as "Awaiting roll call" and "No post-dive record has
  * been saved", under a Today card reading "All home · last roll call closed by
@@ -877,7 +877,7 @@ async function seedDawnBoatRecord(
   const minute = 60 * 1000;
   await seedDawnArrivals(db, shopId, trip, recorderId);
 
-  // **It sailed on a hull** (fourth review, item 11): with none, its
+  // **It sailed on a hull**: with none, its
   // emergency card fell back to the shop line and its packet named no boat.
   // Mantis II, which nothing else takes out before the day's boats.
   const [dawnHull] = await db
@@ -887,7 +887,7 @@ async function seedDawnBoatRecord(
     .limit(1);
   if (dawnHull) {
     await db.update(trips).set({ boatId: dawnHull.id }).where(eq(trips.id, trip.id));
-    // The papers it sailed with, kept at the checkpoint (issue #3650).
+    // The papers it sailed with, kept at the checkpoint.
     await seedDepartureBoatSafetySnapshot(db, shopId, { ...trip, boatId: dawnHull.id });
   }
 
@@ -970,7 +970,7 @@ async function seedDawnBoatRecord(
 /**
  * The completed dawn boat's roll call, written once its releases are on file
  * so readiness reads the state it sailed in. Direct inserts skip
- * `recordRollCall`, so this applies its gate itself (#2415): a diver the gate
+ * `recordRollCall`, so this applies its gate itself: a diver the gate
  * would refuse (no card, a card nobody verified) was turned away at the dock,
  * one explicit `not_boarded` and nothing after it, never "boarded".
  */
@@ -1006,7 +1006,7 @@ async function seedCompletedRollCall(
   if (rows.length > 0) await seedRollCallEvidence(db, rows, { observesPrevious: false });
 }
 
-/** The dawn boat's divers all came through the desk: the arrival trail (#2702). */
+/** The dawn boat's divers all came through the desk: the arrival trail. */
 async function seedDawnArrivals(
   db: DbExecutor,
   shopId: string,

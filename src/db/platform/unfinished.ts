@@ -1,5 +1,5 @@
 /**
- * **One reader for unfinished work** (issue #2703): every row a ledger still
+ * **One reader for unfinished work**: every row a ledger still
  * owes someone, asked in the attempt grammar of `src/lib/platform/attempts.ts`.
  *
  * A kind is a filter, not a module: `payment_operation` is the intents still in
@@ -13,7 +13,7 @@
  * Each surface still asks for its own kinds and words them itself: Orders the
  * money (`PayoutLines`), Settings' Data group the erasure halves (`DataGroup`),
  * Today what is loud. There is no staff surface for the notification send
- * queue's parked rows, and there should not be one (#1826): operator logging
+ * queue's parked rows, and there should not be one: operator logging
  * owns those.
  *
  * Every read is shop-scoped in the query, never filtered by a caller: these
@@ -138,7 +138,7 @@ export type UnfinishedOptions = {
   /**
    * `payment_operation` only: leave out the dashboard refunds held for staff
    * to match to a seat. The Orders index lists those in a queue of their own
-   * (`listUnattributedRefunds`, issue #2293); Today keeps counting them.
+   * (`listUnattributedRefunds`); Today keeps counting them.
    */
   withoutUnattributedRefunds?: boolean;
 };

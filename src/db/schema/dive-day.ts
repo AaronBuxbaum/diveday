@@ -133,8 +133,8 @@ export const rollCallEvents = pgTable(
      */
     clientEventId: uuid("client_event_id"),
     /**
-     * **The event a `cleared` takes back** (issue #3995, ADR
-     * 20260815-an-offline-retraction-names-its-target). Written only after the
+     * **The event a `cleared` takes back** (ADR 20260815-an-offline-retraction-names-its-target).
+     * Written only after the
      * writer proved it was the mark the manifest showed at this subject and
      * checkpoint, so it is what lets an undo of an earlier meeting day's
      * carried "did not come back" reach that day (`standingByDay`). Null on
@@ -164,7 +164,7 @@ export const rollCallEvents = pgTable(
     note: text("note"),
     /**
      * **What readiness said when this diver was counted aboard**
-     * (ADR 20261015-roll-call-records-readiness, issue #2414): `ready` or
+     * (ADR 20261015-roll-call-records-readiness): `ready` or
      * `blocked`, written with a seat's `boarded` event and null on every other
      * one. Readiness is recomputed live, so without this a card verified at
      * 09:00 after a 05:30 boat would make "was blocked" unsayable afterwards,
@@ -226,8 +226,7 @@ export const rollCallEvents = pgTable(
      * **Never serialise it.** The sequence is database-global, not per shop, so
      * a value reaching a response body, an export file or a client component
      * would publish a monotonic counter every tenant shares — one shop able to
-     * read another's roll-call volume from two samples (security review,
-     * 2026-08-15). Readers that select the whole row
+     * read another's roll-call volume from two samples. Readers that select the whole row
      * (`select({ event: rollCallEvents, … })`) reduce it to named fields, and
      * a `...event` spread would quietly undo that.
      */
@@ -237,7 +236,7 @@ export const rollCallEvents = pgTable(
     // Lead on the person columns so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes each foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("roll_call_events_recorded_by_person_id_idx").on(table.recordedByPersonId),
     index("roll_call_events_crew_person_id_idx").on(table.crewPersonId),
     // The self-reference's probe: a demo shop's ledger delete checks it per row.
@@ -280,7 +279,7 @@ export const rollCallEvents = pgTable(
 export const safetyDrillKind = pgEnum("safety_drill_kind", DRILL_KINDS);
 
 /**
- * **The drill log** (loop 5, row 2; roadmap E3; `src/lib/safety/safety-drills.ts`):
+ * **The drill log** (roadmap E3, `src/lib/safety/safety-drills.ts`):
  * one dated safety drill the shop held (emergency oxygen, missing diver,
  * person overboard, fire) with a note. Read by the Safety tab ("Last oxygen
  * drill: 94 days ago") and printed with it for an insurer. A record, never a
@@ -349,7 +348,7 @@ export const safetyDrillParticipants = pgTable(
  * (ADR 20260824-pre-departure-safety-check).
  *
  * **DiveDay authors none of this** but the oxygen line a new shop starts with
- * (`createSignedUpShop`, issue #2301), which is the shop's to edit from then.
+ * (`createSignedUpShop`), which is the shop's to edit from then.
  * The required set differs by flag state, vessel class and jurisdiction, so the
  * label is free text, not a code this table looks up. `sortOrder` is the shop's own
  * reading order, not a priority; it may repeat or skip after edits, and reads
@@ -445,7 +444,7 @@ export const preDepartureCheckEvents = pgTable(
 );
 
 /**
- * **A deck count** (issue #4248): the number of heads the captain counted on
+ * **A deck count**: the number of heads the captain counted on
  * deck at one roll-call checkpoint, crew included, as they typed it. The
  * manifest compares the newest one with the people marked aboard and says so
  * calmly when they differ. It informs and never gates: no checkpoint waits on
@@ -489,8 +488,8 @@ export const rollCallDeckCounts = pgTable(
 export const diveParticipation = pgEnum("dive_participation", DIVE_PARTICIPATIONS);
 
 /**
- * **A dive participation note** (issue #4307; glossary "Dive participation
- * note"): the crew saying one diver dived, sat out, or is unknown for one dive
+ * **A dive participation note** (glossary "Dive participation note"): the crew saying one diver
+ * dived, sat out, or is unknown for one dive
  * of the day, from the person sheet at that dive's roll-call checkpoint.
  *
  * Kept apart from `roll_call_events` on purpose. Roll call says where a person
@@ -544,7 +543,7 @@ export const diveParticipationNotes = pgTable(
 /**
  * **A snag**: a problem the crew wrote against one checklist line on one boat
  * ("VHF crackles on 16"), carried to that boat's next departures until somebody
- * says it is fixed (fifth-loop ideas, item 1; glossary "Snag").
+ * says it is fixed (glossary "Snag").
  *
  * Its own table, not a note on `pre_departure_check_events`: those rows are
  * append-only and hashed into the departure log, and a snag has a life the
@@ -632,8 +631,8 @@ export const arrivalStatus = pgEnum("arrival_status", ["arrived", "cleared"]);
  * Append-only, one row per tap, and the newest row per booking is the current
  * answer, exactly like `rollCallEvents` and `preDepartureCheckEvents`.
  *
- * **This table is the only record of an arrival** (issue #2702, ADR
- * 20261104-arrival-is-a-trail): `bookings.status` says what the shop decided
+ * **This table is the only record of an arrival** (ADR 20261104-arrival-is-a-trail):
+ * `bookings.status` says what the shop decided
  * about the seat and has no arrival word to mirror it with. A reader asks
  * `seatCheckedIn` (`src/db/boarding/arrival-provenance.ts`); the only writers are
  * `checkInBooking` / `undoCheckInBooking` (`src/features/boarding/check-in/store.ts`). A projection
@@ -1001,7 +1000,7 @@ export type BlowoutMessageStatus = (typeof blowoutMessageStatus.enumValues)[numb
 
 /**
  * **The boat's papers and kit notices as they stood at the departure
- * checkpoint** (#2300, Aaron 2026-10-13). The live boat-safety section reads
+ * checkpoint**. The live boat-safety section reads
  * the boat as it is *now*, so once a departure has sailed it is hidden: paper
  * dates are typed over when renewed and kit moves between hulls. This is the
  * record the departure log and its incident export read instead.

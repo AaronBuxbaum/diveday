@@ -19,7 +19,7 @@ export async function latestCheckoutForBookingIds(
         eq(bookingCheckoutBookings.shopId, shopId),
         inArray(bookingCheckoutBookings.bookingId, bookingIds),
         // A seat's payment panel, party receipt and reuse check read its fare;
-        // a later tip on the same booking is not its checkout (issue #2718).
+        // a later tip on the same booking is not its checkout.
         fareCheckout(),
       ),
     )
@@ -29,7 +29,7 @@ export async function latestCheckoutForBookingIds(
 }
 
 /**
- * **What the party paid by card**, for the lead's confirmation (#2447): the
+ * **What the party paid by card**, for the lead's confirmation: the
  * completed checkout this booking leads, the total Stripe itself reported as
  * settled (`settled_total_cents`, discount and tax already in it), and how
  * many seats it covered. Display only.
@@ -117,7 +117,7 @@ export function attributableTotalCents(checkout: BookingCheckout): number {
  *
  * Nothing local knew a Customer id for a booking checkout before this, so diver
  * erasure could raise no obligation against one — a promise silently unkept
- * rather than a bug (issue #1621). Sessions are opened with
+ * rather than a bug. Sessions are opened with
  * `customer_creation: "if_required"`, so **a null column means Stripe created
  * no Customer**, and the erasure raising nothing for it is the honest answer
  * rather than a miss.
@@ -186,7 +186,7 @@ export async function recordCheckoutPaymentIntent(
  * **Withdraw every pending checkout quoting this seat**, for a writer that has
  * just released it (the desk's "Turned away" and "Not here"; layer 3 re-review,
  * dde-3 #3). The caller holds the seat's lock, the order every checkout-retiring
- * writer takes (issue #2335). A tab completed afterwards lands as paid after
+ * writer takes. A tab completed afterwards lands as paid after
  * close (`markCheckoutPaidBySessionId`), money for a person to refund, never a
  * payment booked to a seat the shop may have sold.
  */

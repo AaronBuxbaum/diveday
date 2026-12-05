@@ -34,8 +34,8 @@ import {
 } from "@/lib/training/training-mark";
 
 /**
- * **The one resolver from a marked seat to its enrollment** (issue #2275,
- * dive-domain review item 6). Readiness, the forms page, the signature and
+ * **The one resolver from a marked seat to its enrollment**. Readiness, the forms page, the
+ * signature and
  * the paper record, the guardian's half and the link a staffer sends all ask
  * here, so no reader can follow a mark another one refuses.
  *
@@ -55,7 +55,7 @@ export type TrainingEnrollmentRow = TrainingMarkEnrollment & {
   courseTitle: string;
   /**
    * What the course says about levels, and its agency for the ratio;
-   * `undefined` when the course row is gone (issue #2731).
+   * `undefined` when the course row is gone.
    */
   course: (TrainingDiveCourse & { agency: string; sourceTemplateSlug?: string | null }) | undefined;
 };
@@ -147,8 +147,8 @@ export type MarkedSeat = {
  * Each of these departures' crew a training dive may count on, one entry per
  * person, read the way the course ratio reads it (`tripCourseCrewCounts`):
  * every assignment with every standing role, so the per-trip role decides.
- * Only an assignment **someone else** made counts (the rule of
- * `teachesSessionAsRostered`, review 2026-10-17), and on a departure, nobody
+ * Only an assignment **someone else** made counts (the rule of `teachesSessionAsRostered`), and on
+ * a departure, nobody
  * the departure's crew count has marked not aboard.
  */
 export async function trustedCrewOfTrips(
@@ -258,7 +258,7 @@ export type TrainingRoom = {
 
 /**
  * **How many of the courses' students this departure can carry as training
- * dives** (issue #2731; review 2026-10-17), keyed by `aboardKey`. The room is
+ * dives**, keyed by `aboardKey`. The room is
  * the departure's, not the session's: the course's instructors aboard
  * (`courseInstructorIdsAboard`), and every marked seat of every session on
  * the departure drawing on the same instructors. Tighter course ratios are
@@ -450,8 +450,8 @@ export async function teachesSessionAsRostered(
 }
 
 /**
- * **How far a training mark lowers on this departure** (`trainingDiveReach`,
- * issues #3839 and #3910), from its planned dives and the distinct dive sites
+ * **How far a training mark lowers on this departure** (`trainingDiveReach`), from its planned
+ * dives and the distinct dive sites
  * it visits, exactly as readiness counts them.
  */
 export async function trainingDiveReachOn(
@@ -478,7 +478,7 @@ export async function trainingDiveReachOn(
 
 /**
  * **The courses a staff mark could make this departure answer to**, for the
- * sale (issue #2731). Readiness lowers a standing mark's level to its
+ * sale. Readiness lowers a standing mark's level to its
  * course's minimum (`trainingDiveRequiredLevel`) while an instructor of the
  * course is aboard for the seat, and the sale must never refuse a seat
  * readiness would clear. So for a diver about to buy a seat on `departure`:
@@ -494,7 +494,7 @@ export async function markableTrainingDives(
   departure: { id: string; startsAt: Date },
 ): Promise<TrainingDiveCourse[]> {
   // Readiness lowers nothing where a mark has no reach (`trainingDiveReach`),
-  // so the sale counts on a mark only where it has one (issues #3839, #3910).
+  // so the sale counts on a mark only where it has one.
   // How far it lowers there, the sale reads from the same function.
   if ((await trainingDiveReachOn(db, shopId, departure.id)) === null) return [];
   const seats = await db

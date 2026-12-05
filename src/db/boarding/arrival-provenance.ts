@@ -4,7 +4,7 @@ import { bookingArrivalEvents, bookings } from "@/db/schema";
 import type { StandingArrival } from "@/lib/boarding/presence";
 
 /**
- * **Where arrival is read from** (issue #2702, ADR 20261104-arrival-is-a-trail).
+ * **Where arrival is read from** (ADR 20261104-arrival-is-a-trail).
  *
  * `bookings.status` says what the shop decided about the seat and nothing
  * about the person; the desk's sighting is `booking_arrival_events`, and the

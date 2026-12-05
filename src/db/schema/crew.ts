@@ -37,7 +37,7 @@ export const staffCredentialKind = pgEnum("staff_credential_kind", [
 /**
  * Staff-owned evidence; warning-only and never an assignment/booking gate.
  * Decided permanently, not merely unbuilt — see H-20260825-staff-credentials-renewal-clock in
- * docs/product/human-decisions/README.md. Its 2026-10-07 amendment (issue #1853) lets
+ * docs/product/human-decisions/README.md. Its 2026-10-07 amendment lets
  * a lapsed `instructor_rating` / `assistant_instructor_rating` /
  * `divemaster_rating` (the last rung's kind added by issue #1850) narrow the **supervision
  * claim** — Today, the staffing week, the trip page — through `lapsedRungs`
@@ -123,7 +123,7 @@ export const staffCredentialHistory = pgTable(
  * different reason than those three: it is a *rating* rather than a job, and
  * the job an AI does on a sailing is the one this list already calls
  * `divemaster`. A rating in a list of jobs would also have nothing to narrow,
- * which is the property the whole column exists to hold (issue #1680).
+ * which is the property the whole column exists to hold.
  */
 export const tripAssignmentRole = pgEnum("trip_assignment_role", [
   "instructor",
@@ -164,8 +164,8 @@ export const tripAssignments = pgTable(
      * Who put this person on the boat in this role: set by each crew writer
      * from its actor, and again whenever the role changes; null for a seed or
      * a system pass, and for every row written before the column existed. A
-     * gate that trusts the roster to say who teaches a session (clearing a
-     * training mark with forms owed, issue #2275) reads it, so nobody can
+     * gate that trusts the roster to say who teaches a session (clearing a training mark with forms
+     * owed) reads it, so nobody can
      * roster themselves into that trust.
      */
     assignedByPersonId: uuid("assigned_by_person_id").references(() => people.id, {
@@ -256,7 +256,7 @@ export const staffShifts = pgTable(
  * departure has nobody, and every write on it is the owner's. Nobody on the
  * crew could say "I am away that week" or "I want that one" — which is
  * DiveCrewPro's entire product, at $49/month, and the recurring complaint in
- * the 2026-09-01 owner-sentiment sweep (issue #1235). This is the first half:
+ * the 2026-09-01 owner-sentiment sweep. This is the first half:
  * the crew member's own statement about their availability.
  *
  * **Calendar dates, not instants.** "I am away the week of the 14th" has no
@@ -323,7 +323,7 @@ export const crewAvailabilityBlocks = pgTable(
 );
 
 /**
- * **"Working it anyway"** (issue #2678, decided by Aaron 2026-10-17): a staffer
+ * **"Working it anyway"**: a staffer
  * saying a crew member who is away on a day this departure meets is working it
  * all the same ("we asked Marcus, he is teaching Sunday anyway"). Per crew
  * assignment: it clears the diver-side "to be confirmed" mark and Today's
@@ -333,7 +333,7 @@ export const crewAvailabilityBlocks = pgTable(
  * it (`clearCrewAwayAcknowledgements`, `withdrawCrewAwayAcknowledgement`), so
  * a later re-assignment starts unconfirmed; and a day away added after it is
  * not covered by it (`crewAwayByTrip` compares `created_at`). The person
- * cannot say it about themself (security review of #2678).
+ * cannot say it about themself.
  */
 export const crewAwayAcknowledgements = pgTable(
   "crew_away_acknowledgements",
@@ -452,7 +452,7 @@ export const crewNoticeChange = pgEnum("crew_notice_change", [
   "role_changed",
   /** The departure itself was cancelled (a blow-out, a day call, a plain cancel). */
   "called_off",
-  /** The departure's start time moved (#2283); `previous_starts_at` is when it left before. */
+  /** The departure's start time moved; `previous_starts_at` is when it left before. */
   "time_moved",
 ]);
 

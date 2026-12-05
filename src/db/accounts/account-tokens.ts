@@ -48,14 +48,14 @@ export async function issueAccountToken(
 ): Promise<IssuedAccountToken> {
   return db.transaction(async (tx) => {
     // The mint below locks this row too, so a removal that commits first is seen here: a link
-    // minted just after it would be live again on a re-enable (issue #3989, security review).
+    // minted just after it would be live again on a re-enable.
     const [account] = await tx
       .select({ status: userAccounts.status })
       .from(userAccounts)
       .where(eq(userAccounts.id, input.userAccountId))
       .for("update");
     if (account?.status === "disabled") throw new DisabledAccountError();
-    // A removal leaves an invitee `invited` with no staff role (issue #3997): an invite minted
+    // A removal leaves an invitee `invited` with no staff role: an invite minted
     // after it would open a login for someone no longer on the team.
     if (input.purpose === "invite" && !(await holdsStaffRole(tx, input.userAccountId))) {
       throw new DisabledAccountError();
@@ -103,8 +103,8 @@ export async function wasAccountTokenConsumed(
 
 /**
  * The account status each purpose is spent on. An invite and a reset both set a password, so an
- * invite is spent only while the account waits to accept it (issue #3997) and a reset only on an
- * active account: an invitee has none to reset, their way in is the invite (issue #4013). A
+ * invite is spent only while the account waits to accept it and a reset only on an
+ * active account: an invitee has none to reset, their way in is the invite. A
  * verification link harms nobody on an invited account, so it only refuses a disabled one.
  */
 const ACCOUNT_STATUS_SPENDING = {
@@ -134,7 +134,7 @@ export async function consumeAccountToken(
 ): Promise<{ userAccountId: string } | null> {
   // The account before the link: a removal and an erasure lock the account and then withdraw its
   // links, so spending first would take the two the other way round and could deadlock into a 500
-  // (issues #4013, #4068). Peek for the account, lock it, then spend, which re-checks every
+  //. Peek for the account, lock it, then spend, which re-checks every
   // condition under the lock. Inside the caller's transaction the lock lasts to its commit.
   const open = await checkAccountToken(db, input);
   if (!open) return null;
@@ -171,7 +171,7 @@ const ACCOUNT_TOKEN_PURPOSES: readonly AccountTokenPurpose[] = [
 /**
  * Turns off every unspent account token an account holds (`revoked_at`), without minting a
  * replacement. Spending already refuses a disabled account, but that refusal lifts on re-enable;
- * a removal calls this so a link mailed before it does not come back to life (issue #3989). The
+ * a removal calls this so a link mailed before it does not come back to life. The
  * rows stay, so the fact that they were withdrawn stays on record.
  */
 export async function withdrawAccountTokens(

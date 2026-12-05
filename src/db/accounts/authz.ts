@@ -105,7 +105,7 @@ export async function readActiveStaffRoles(
 
 /**
  * The same live check as `loadActiveStaffRoles`, without the shop scope —
- * for `requireStaffSession()` (`src/features/accounts/session.ts`, issue #701), the one
+ * for `requireStaffSession()` (`src/features/accounts/session.ts`), the one
  * caller that runs *before* any shop has been resolved from the session's
  * own claim. A person row belongs to exactly one shop for its whole life
  * (`people.shop_id` is never reassigned), so scoping by `personId` alone is
@@ -129,7 +129,7 @@ async function readActiveStaffRolesByPerson(
 }
 
 /**
- * Memoized per request with React's `cache()` (app audit 2026-10-07, item 2):
+ * Memoized per request with React's `cache()`:
  * the staff gate, the shell and every `canPerson*` gate on a page asked this
  * same question of the same connection, two to three statements a time, up
  * to seven times in one trip-page render. Keyed on the executor's identity as
@@ -170,8 +170,8 @@ async function canPerson(
 
 /**
  * Live DB-checked: may this person act on a Today row of this kind (its
- * `KIND_AUDIENCE`)? What Today hides from a role, the action behind it refuses
- * (issue #2134), read from the database, never from the session's cached roles.
+ * `KIND_AUDIENCE`)? What Today hides from a role, the action behind it refuses,
+ * read from the database, never from the session's cached roles.
  */
 export const canPersonActOnKind = (
   db: DbExecutor,
@@ -234,7 +234,7 @@ export const canPersonManageWaiverTemplates = (db: DbExecutor, shopId: string, p
 export const canPersonManageShopSettings = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManageShopSettings);
 
-/** Live DB-checked companions of the three register gates (src/lib/accounts/authz.ts, issue #2659). */
+/** Live DB-checked companions of the three register gates (src/lib/accounts/authz.ts). */
 export const canPersonManageBoats = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canManageBoats);
 
@@ -249,7 +249,7 @@ export const canPersonEditDiveSites = (db: DbExecutor, shopId: string, personId:
   canPerson(db, shopId, personId, canEditDiveSites);
 
 /**
- * The rental editors' gate (#1854): shop settings *and* payment settings, the
+ * The rental editors' gate: shop settings *and* payment settings, the
  * two the hub asked before drawing the Rental gear group at all and the two
  * their actions re-check (`SETTINGS_AND_PAYMENT_GATES`, settings/action-gates.ts). One live
  * read, both predicates over the same roles.
@@ -283,7 +283,7 @@ export const canPersonErasePersonalData = (db: DbExecutor, shopId: string, perso
   canPerson(db, shopId, personId, canErasePersonalData);
 
 /**
- * The live check behind the physician's-evaluation route (issue #1283). Read
+ * The live check behind the physician's-evaluation route. Read
  * from `person_roles` on every request rather than from the session's stamped
  * roles, for the same reason the erasure gate above does: a manager demoted
  * this morning must not still be able to open a diver's medical file with a
@@ -295,7 +295,7 @@ export const canPersonReadMedicalClearanceDocument = (
   personId: string,
 ) => canPerson(db, shopId, personId, canReadMedicalClearanceDocument);
 
-/** The live check behind the doctor's form a diver sent (`canReadDiverMedicalForm`, issue #2797). */
+/** The live check behind the doctor's form a diver sent (`canReadDiverMedicalForm`). */
 export const canPersonReadDiverMedicalForm = (db: DbExecutor, shopId: string, personId: string) =>
   canPerson(db, shopId, personId, canReadDiverMedicalForm);
 
@@ -309,7 +309,7 @@ export const canPersonReadShopAnswers = (db: DbExecutor, shopId: string, personI
 
 /**
  * The live check behind the **text of a medical alert for the crew** on one
- * departure's manifest and roll call (`canReadMedicalAlert`, issue #2960):
+ * departure's manifest and roll call (`canReadMedicalAlert`):
  * live roles, and whether **a live owner or manager of this shop** put this
  * person on that departure's crew (`trip_assignments`, shop-scoped through
  * the live trip). Anyone who can configure trips can write a roster, so an
@@ -380,7 +380,7 @@ export async function canPersonPrintMedicalAlerts(
 
 /**
  * **Where one staffer stands for "Emergency: show the alert" on one
- * departure** (`canEmergencyReadMedicalAlert`, issue #2990): `refused` unless
+ * departure** (`canEmergencyReadMedicalAlert`): `refused` unless
  * they are an active staffer of this shop (live roles) and the departure is
  * a live one of this shop; otherwise the departure's `emergencyReadWindow`
  * in the shop's zone, from the clock (`nowDate()`, never the device's).
@@ -417,8 +417,8 @@ export const canPersonRetireMedicalRefusal = (db: DbExecutor, shopId: string, pe
   canPerson(db, shopId, personId, canRetireMedicalRefusal);
 
 /**
- * The live check behind the private pulse panel and its "Mark addressed"
- * (issue #1410). Read from `person_roles` on every request rather than the
+ * The live check behind the private pulse panel and its "Mark addressed".
+ * Read from `person_roles` on every request rather than the
  * session's stamped roles, for the same reason the medical-document gate above
  * does: a manager demoted this morning must not still be reading what divers
  * told the shop in confidence from a tab they left open.

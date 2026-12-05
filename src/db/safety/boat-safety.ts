@@ -113,7 +113,7 @@ export async function departureBoatSafety(
     boatId: string | null;
     passengers: { booked: number; boarded: number };
     persons?: { booked: number; boarded: number };
-    /** The departure's named crew, and how many are recorded aboard (#2302). */
+    /** The departure's named crew, and how many are recorded aboard. */
     crew: { assigned: number; boarded: number };
     onDate: CalendarDate;
     /** The shop's own date, when `onDate` is a later departure's. */
@@ -311,7 +311,7 @@ export async function departureBoatId(
 
 /**
  * **The oxygen and first aid kit aboard a departure's boat, as the register
- * holds them** (fourth review, item 17). The printed packet left "Oxygen kit
+ * holds them**. The printed packet left "Oxygen kit
  * is kept / Last checked / O2 pressure" as blanks even when the shop's gear
  * register says which kit is aboard this hull and when it was last serviced.
  *
@@ -364,7 +364,7 @@ export async function departureKitRecord(
 
 /**
  * **Keep the boat's papers and kit notices as they stand at the departure
- * checkpoint** (#2300). Called after every departure-checkpoint roll-call
+ * checkpoint**. Called after every departure-checkpoint roll-call
  * write, diver or crew, live or offline, with that tap's own `occurredAt` as
  * `asOf`. Before sailing, taps and a hull swap may refresh the record. A kept
  * sailed record is immutable; a first late offline tap may fill an absent
@@ -459,7 +459,7 @@ async function captureInTransaction(
     registrationExpiresOn: boat.registrationExpiresOn,
     insuranceExpiresOn: boat.insuranceExpiresOn,
   };
-  // What the emergency card printed for this boat (records review S1, #2672).
+  // What the emergency card printed for this boat (records review S1).
   const radio: BoatRadioRecord = {
     callSign: boat.callSign,
     mmsi: boat.mmsi,
@@ -489,7 +489,7 @@ async function captureInTransaction(
 }
 
 /**
- * The crew's pre-departure answer at the boat snapshot's instant (issue 2725):
+ * The crew's pre-departure answer at the boat snapshot's instant:
  * the checklist lines as they stood at `asOf` and the wording of each whose
  * newest tap at or before `asOf` was not a check. Derived when the log is
  * read, never stored: taps are append-only and keep the time they were made,

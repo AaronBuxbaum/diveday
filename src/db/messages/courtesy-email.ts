@@ -7,7 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 /**
  * Mints a fresh, non-expiring bearer link opting one person out of courtesy
  * email — `seat_offer_commercial`, `trip_recap`, `checkout_recovery` and
- * a deal (Leo — self-serve email unsubscribe; issue #1953).
+ * a deal (Leo — self-serve email unsubscribe).
  * Called once per send, alongside `sendOffer` / `sendDueRecaps` /
  * `deliverSeatOffer`, mirroring `issueInterestUnsubscribeToken`: every
  * courtesy email carries its own working link even if an earlier one is later

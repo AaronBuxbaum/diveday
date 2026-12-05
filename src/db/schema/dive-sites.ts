@@ -153,7 +153,7 @@ export const diveSites = pgTable(
     /** How demanding the site is; the briefing prints a translated label for it. */
     difficultyLevel: diveSiteDifficulty("difficulty_level"),
     /**
-     * **Whether a snorkeler gets anything out of this site** (issue #2214): a
+     * **Whether a snorkeler gets anything out of this site**: a
      * shallow reef garden yes, a 30 m wall in a current no. Null is "the shop
      * has not said", which is most sites and is never read as no. It only ever
      * raises a warning on a departure that opens snorkeler seats; it never
@@ -274,7 +274,7 @@ export const diveSites = pgTable(
      * the field guide, the drawn route — so a second writer does not overwrite
      * one field, they revert every section to whatever it held when their tab
      * opened. Two tabs, no warning, and the first writer's afternoon gone with
-     * no record that it existed (issue #820).
+     * no record that it existed.
      *
      * The page carries this number back as a hidden field and the save compares
      * it. A mismatch is **refused, never merged**: resolution is a merge UI and
@@ -307,8 +307,8 @@ export const diveSites = pgTable(
      */
     rowVersion: integer("row_version").notNull().default(0),
     /**
-     * **What the shop wants to remember about running this site** (issue
-     * #1204) — the silted-up entry, the mooring ball somebody moved, the
+     * **What the shop wants to remember about running this site** — the silted-up entry, the
+     * mooring ball somebody moved, the
      * ranger who wants a call first.
      *
      * Staff-only, and the one column on this row that is: every other piece of
@@ -327,7 +327,7 @@ export const diveSites = pgTable(
     planningNoteAt: timestamp("planning_note_at", { withTimezone: true }),
     planningNoteByPersonId: uuid("planning_note_by_person_id").references(() => people.id),
     /**
-     * **A site closed for a while** (loop 5, row 5; glossary "Site closure"):
+     * **A site closed for a while** (glossary "Site closure"):
      * a shop-local calendar window, both ends inclusive, and the shop's one-line
      * reason ("Mooring buoys out"). While it covers the shop's today the public
      * site page is gone and no public page links to it; the board warns about a

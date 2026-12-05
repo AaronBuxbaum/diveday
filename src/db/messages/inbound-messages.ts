@@ -67,13 +67,13 @@ export type RecordInboundMessageInput = {
    * it: a `From:` header is written by whoever sent the mail, so an
    * unauthenticated one is filed as a stranger rather than put on the record
    * of the diver it names. Required, so a writer can never vouch by
-   * forgetting: the schema's default is false for the same reason (#2311).
+   * forgetting: the schema's default is false for the same reason.
    */
   senderAuthenticated: boolean;
   /**
    * The provider judged it spam (SES's spam verdict failed). Filed all the
    * same, but stored so the after-hours ping neither fires on it nor counts
-   * it (#2311). Defaults to false; only the email route has a verdict.
+   * it. Defaults to false; only the email route has a verdict.
    */
   spamFlagged?: boolean;
 };
@@ -318,7 +318,7 @@ export async function recordMoveAsk(
           eq(bookings.tripId, lockedTripId),
           input.expectedTripId ? eq(bookings.tripId, input.expectedTripId) : undefined,
           eq(bookings.status, "booked"),
-          // A diver the desk has checked in asks the counter, not the Inbox (#2702).
+          // A diver the desk has checked in asks the counter, not the Inbox.
           not(seatCheckedIn),
           isNull(bookings.identityUnconfirmedAt),
           input.calledOff ? eq(trips.status, "cancelled") : ne(trips.status, "cancelled"),
@@ -726,7 +726,7 @@ export async function reopenInboundMessage(
 
 /**
  * Soft delete a message from a sender nobody on the roster holds (ADR
- * 20260820-every-delete-is-soft; issue 1506). A no-op outside the shop, and a
+ * 20260820-every-delete-is-soft). A no-op outside the shop, and a
  * no-op on a row that has a diver behind it.
  *
  * **`person_id is null` is in the `where`, not in the caller's promise.** The
@@ -737,7 +737,7 @@ export async function reopenInboundMessage(
  * take what a diver wrote out of their own conversation with no way back, drop
  * Today's unanswered count, and — when it is their newest inbound — close the
  * 24-hour window the shop has to answer them at all (`src/lib/messages/inbox.ts`). The
- * name says stranger because the query does (`security-reviewer`, issue 1506).
+ * name says stranger because the query does.
  */
 export async function deleteStrangerInboundMessage(
   db: DbExecutor,

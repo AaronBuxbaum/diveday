@@ -94,8 +94,8 @@ export type SignedWaiverEntry = ReturnType<typeof toSignedWaiverEntry>;
  * The signed-record views the Waivers page offers beside "All": records whose
  * seal cannot be checked (`verifyWaiverIntegrity` → `unsealed`: no hash or no
  * seal version, which is every imported record and anything signed before
- * sealing) or whose seal failed its last check (`integrity_valid` false: an
- * edit after signing, the record a reviewer goes looking for, issue #2562),
+ * sealing) or whose seal failed its last check (`integrity_valid` false: an edit after signing, the
+ * record a reviewer goes looking for),
  * and every record that went to a physician (`medical_review`): a
  * referral nobody has answered, one the physician did not clear, and one they
  * cleared, which keeps its status and stays in the diver's medical history.
@@ -150,7 +150,7 @@ export type WaiverIntegrityAuditPage = {
  * The count carries the same `innerJoin people` the page does, so the two can
  * never disagree about how many rows exist. A search (the diver's name, email
  * or phone, through `personSearchMatch`) and a {@link SignedRecordView} narrow
- * both together (third UX review, item 31).
+ * both together.
  */
 export async function listWaiverIntegrityAudit(
   db: DbExecutor,
@@ -273,8 +273,8 @@ export async function getSignedWaiverRecordForShop(
 }
 
 /**
- * **One signed release, whole** — what "View signed record" opens (Aaron,
- * 2026-10-06: "you actually can't even view the signed record!").
+ * **One signed release, whole** — what "View signed record" opens (2026-10-06: "you actually can't
+ * even view the signed record!").
  *
  * The signature log's row says a release exists; this is the release: what
  * the diver signed, how, when, the questionnaire they answered, and what a
@@ -294,8 +294,7 @@ export async function getSignedWaiverForDiver(
     readsMedicalAnswers: boolean;
     /**
      * Leave every answer out even for a reader allowed them: the signed
-     * record page's render, which shows them only after a recorded tap
-     * (issue #2157).
+     * record page's render, which shows them only after a recorded tap.
      */
     withholdAnswers?: boolean;
     /**
@@ -357,7 +356,7 @@ export async function getSignedWaiverForDiver(
     signedAt: record.signedAt ?? record.completedAt,
     signedName: identityHeld ? null : record.signedName,
     signatureMethod: record.signatureMethod,
-    /** Which kind of door signed it (issue #4045); null on an import. */
+    /** Which kind of door signed it; null on an import. */
     signedVia: record.signedVia,
     recorderName: row.recorderName,
     recordedAt: record.completedAt,
@@ -376,7 +375,7 @@ export async function getSignedWaiverForDiver(
     integrityVersion: record.integrityVersion,
     /**
      * Whether a questionnaire is stored and readable here at all: what the
-     * signed record page offers "Show answers" on (issue #2157), without
+     * signed record page offers "Show answers" on, without
      * putting a single answer in its render.
      */
     medicalAnswersOnFile: answers !== null,
@@ -392,11 +391,11 @@ export async function getSignedWaiverForDiver(
       ? record.medicalClearancePhysicianName
       : null,
     medicalClearanceDocumentOnFile: Boolean(record.medicalClearanceDocumentUrl),
-    /** The file on file is the form the diver sent, accepted by staff (issue #2797). */
+    /** The file on file is the form the diver sent, accepted by staff. */
     medicalClearanceDocumentFromDiver: record.medicalClearanceDocumentFromDiver,
     supersededAt: record.supersededAt,
     /**
-     * The medical alert for the crew (issue #2960): whether one is on file,
+     * The medical alert for the crew: whether one is on file,
      * which every staff role that opens the record sees, and its words for an
      * owner or manager only after a recorded tap. A held seat says neither.
      */
@@ -452,7 +451,7 @@ export async function listSignedWaiversByPerson(
         // or not: a split or claimed seat's records are superseded under the
         // matched diver's name but were someone else's answers
         // (`splitBookingIdentity`, the seat claim).
-        // `anySeat` (the merge's set-aside, #3815) drops that last rule: a seat
+        // `anySeat` (the merge's set-aside) drops that last rule: a seat
         // the merge left behind on the merged-away record still carries the
         // retired refusal given on it.
         options.anySeat
@@ -461,7 +460,7 @@ export async function listSignedWaiversByPerson(
               isNull(waiverRecords.supersededAt),
               or(isNull(waiverRecords.bookingId), eq(bookings.personId, waiverRecords.personId)),
             ),
-        // **A clean release signed on a held seat does not carry** (#2082).
+        // **A clean release signed on a held seat does not carry**.
         // Until staff confirm who took the seat, whoever held its link may
         // not be this diver, and their "no" to every medical question must
         // not clear the diver's other bookings or outrank a real hold. The

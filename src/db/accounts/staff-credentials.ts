@@ -50,8 +50,7 @@ export async function listStaffCredentials(db: DbExecutor, shopId: string) {
 /**
  * Each person's live ratings, as much of each as currency needs — the input
  * `lapsedRungs` (src/lib/crew-and-boats/crew-roles.ts) reads to decide whether somebody on a
- * crew is still worth what their role says to the supervision ratio
- * (issue #1853).
+ * crew is still worth what their role says to the supervision ratio.
  *
  * Every kind is returned and `lapsedRungs` picks the ratings out, so the one
  * list of which kind evidences which rung lives beside the rule that uses it.
@@ -154,7 +153,7 @@ export async function createStaffCredential(
   try {
     // In its own savepoint (a transaction when `db` is not one), so a refusal
     // rolls back only this insert and a caller's transaction stays usable: a
-    // bare 23505 there aborts it (issue #2295, the #1769 pattern).
+    // bare 23505 there aborts it (the #1769 pattern).
     const [row] = await db.transaction(async (savepoint) => {
       if (!(await lockCredentialOwner(savepoint, input.shopId, input.personId))) return [];
       if (!(await issueDateIsCurrent(savepoint, input.shopId, input.issuedAt ?? null))) return [];

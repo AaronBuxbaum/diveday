@@ -6,7 +6,7 @@ import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **A card's Delete, serialized with the seats that read it** (issue #3839).
+ * **A card's Delete, serialized with the seats that read it**.
  *
  * Every seat-granting write (the sale, a staff move, an undone removal, an
  * undone "Not here") reads the diver's cards under the **trip lock**: the
@@ -80,7 +80,7 @@ export async function softDeleteCard(
       .set({
         deletedAt: nowDate(),
         deletedByPersonId: input.deletedByPersonId,
-        // A staffer's own Delete, the one archive a card's Undo may take back (#3701).
+        // A staffer's own Delete, the one archive a card's Undo may take back.
         deletionKind: "staff",
       })
       .where(
@@ -96,7 +96,7 @@ export async function softDeleteCard(
   });
   // A deleted card changes readiness on every departure the diver is on, so a
   // roll call cached on a crew device must re-read: a boat may not leave with a
-  // deleted card still showing as a cleared diver (issue #3839). After the
+  // deleted card still showing as a cleared diver. After the
   // commit, never inside it.
   if (deleted && personId) await publishManifestEventsForPerson(db, input.shopId, personId);
   return deleted;

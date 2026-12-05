@@ -61,7 +61,7 @@ export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
 
 /**
  * **The seats among these whose training mark stands on an enrollment the booker declared
- * "Under 18"** (issue #4103), by seat booking id. The same rule readiness reads in
+ * "Under 18"**, by seat booking id. The same rule readiness reads in
  * `minorDeclaredOf`: the mark is checked by `trainingMarkProblem`, the enrollment's stamp by
  * `readTrainingEnrollments`, so signing never asks less than boarding does.
  */
@@ -102,8 +102,8 @@ export async function enrollmentMinorDeclaredSeats(
 }
 
 /**
- * **The people a booker marked "Under 18" on a seat still ahead** (issue
- * #2553, Option A), for the person-scoped readers with no seat in hand: a
+ * **The people a booker marked "Under 18" on a seat still ahead** (Option A), for the person-scoped
+ * readers with no seat in hand: a
  * counter rental's waiver standing and the diver record's paper release. The
  * rule over the rows is `minorDeclaredOnLiveUpcomingSeat`; the diver record
  * applies it to the seats it already holds. A called-off day's carried

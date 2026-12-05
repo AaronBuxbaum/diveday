@@ -33,15 +33,15 @@ import { trips } from "./trips";
  * by a staffer who said the diver did not come, or given up. Where the person
  * has got to is not a seat word. The desk's sighting is the arrival trail
  * (`booking_arrival_events`) and the boat's is roll call (`roll_call_events`),
- * both read and never mirrored here (issue #2702, ADR
- * 20261104-arrival-is-a-trail). A no-show, a cancel, a reclaim or a restore
+ * both read and never mirrored here (ADR 20261104-arrival-is-a-trail). A no-show, a cancel, a
+ * reclaim or a restore
  * touches this word and leaves the sighting standing.
  */
 export const bookingStatus = pgEnum("booking_status", ["booked", "cancelled", "no_show"]);
 
 /**
- * **Why the desk turned a diver away** (safety sheet 2026-10-15, item 6;
- * H-20261015-who-may-turn-someone): one category from that seat's own readiness blockers, never the
+ * **Why the desk turned a diver away** (H-20261015-who-may-turn-someone): one category from that
+ * seat's own readiness blockers, never the
  * evidence behind it. Kept in step with `TURN_AWAY_REASONS` in
  * `src/lib/boarding/turn-away.ts`.
  */
@@ -126,8 +126,8 @@ export const diveIntent = pgEnum("dive_intent", [
 ]);
 
 /**
- * **What a first-timer chose to tell the crew** (issue #2425, delight report
- * D22), asked on `/ready` beside the `welcome_shared_at` consent and nowhere
+ * **What a first-timer chose to tell the crew**, asked on `/ready` beside the `welcome_shared_at`
+ * consent and nowhere
  * else. A fixed choice, never free text: a free-text channel to the crew can
  * carry medical details onto a roster, and three true things give the crew
  * something to say hello with. Not a safety signal and not a gate — a diver who
@@ -202,7 +202,7 @@ export const bookings = pgTable(
      * forgot cannot read as "booked as diver". No default, so an insert that
      * forgets it fails to compile: the `diver` default was only the expand half
      * of expand/contract, for the one release whose predecessor's inserts could
-     * not name it, and was dropped once that release served (issue #2222).
+     * not name it, and was dropped once that release served.
      */
     bookedAs: participantType("booked_as").notNull(),
     conditionsBriefedAt: timestamp("conditions_briefed_at", { withTimezone: true }),
@@ -234,7 +234,7 @@ export const bookings = pgTable(
      * "Last dived 5+ years ago" is a refresher conversation a divemaster has,
      * not a refusal the software makes.
      *
-     * **Erasure takes it** (issue #1404). It is coarse and it names nobody, so
+     * **Erasure takes it**. It is coarse and it names nobody, so
      * a case could be made that it describes the departure rather than the
      * diver — but it is an answer a person gave about themselves, and after an
      * erasure there is nobody it is about. `dive_intent` and `re_entry_ask`
@@ -272,7 +272,7 @@ export const bookings = pgTable(
     hotelPickupLocation: text("hotel_pickup_location"),
     /**
      * This diver's meal preference for the galley, as they wrote it on /ready
-     * or the desk did on the roster (fifth-loop ideas, item 56), asked only on
+     * or the desk did on the roster, asked only on
      * a departure with lunch aboard. Not an allergy record (dive-domain review
      * B1): the question's hint sends a food allergy to the shop.
      */
@@ -284,7 +284,7 @@ export const bookings = pgTable(
      * **Where this seat's current life starts on the arrival trail**, if it had
      * an earlier one: the highest `booking_arrival_events.seq` the seat held
      * when a cancelled or released row was booked again, a Remove was undone,
-     * or the seat was moved (issue #2702). Rows at or below it belong to that
+     * or the seat was moved. Rows at or below it belong to that
      * earlier life and say nothing about this one, so `seatCheckedIn`
      * (src/db/boarding/arrival-provenance.ts) reads only the rows after it. A sequence
      * rather than a time, so a frozen clock that stamps the reopening and the
@@ -295,8 +295,8 @@ export const bookings = pgTable(
      */
     arrivalTrailAfterSeq: bigint("arrival_trail_after_seq", { mode: "number" }),
     /**
-     * **When this seat last began a new life**, for the offline counter (issue
-     * #3830): stamped beside `arrival_trail_after_seq` (a rebook, a restore, a
+     * **When this seat last began a new life**, for the offline counter: stamped beside
+     * `arrival_trail_after_seq` (a rebook, a restore, a
      * move, a departure moved to another day) and when a held seat is
      * re-pointed at another person (an identity repoint or split). A tap
      * queued on a copy saved before it is about a seat that has changed since,
@@ -320,7 +320,7 @@ export const bookings = pgTable(
      */
     turnedAwayReason: turnAwayReason("turned_away_reason"),
     /**
-     * **When the desk turned this diver away** (layer 3 review, 2026-10-16):
+     * **When the desk turned this diver away** (layer 3 review):
      * the fact, apart from its category, so erasure can clear the reason and
      * the record still never reads "did not arrive". Set with the reason by
      * `turnBookingAway`; cleared with it by every writer that puts the seat
@@ -355,18 +355,18 @@ export const bookings = pgTable(
     /**
      * Set when the counter seated a diver off its "is this the same diver?"
      * name prompt and the typed name disagrees with the record picked, or two
-     * divers answer to it (issue #1556): the seat may be a *different* human
+     * divers answer to it: the seat may be a *different* human
      * inheriting the matched person's verified certs and current waiver
      * (H-20260724-one-person-per-email). While set, readiness fails closed
      * with an `identity_unconfirmed` blocker so the diver can never board on
      * borrowed evidence; staff clear it with a one-tap "confirm identity" once
      * they've checked it really is the same person. A different name on a
      * known address never sets it: that is another diver, who gets a record of
-     * their own (Aaron 2026-11-06).
+     * their own.
      */
     identityUnconfirmedAt: timestamp("identity_unconfirmed_at", { withTimezone: true }),
     /**
-     * **The recap link's epoch** (issue #3982). Every recap link signs it
+     * **The recap link's epoch**. Every recap link signs it
      * (`src/lib/after-the-dive/recap-links.ts`) and opens only while it still matches
      * (`openRecapLink`); a change to the diver's email or phone bumps it on all
      * of their bookings, so a recap link mailed to the old address opens
@@ -384,7 +384,7 @@ export const bookings = pgTable(
     identityBookedAs: text("identity_booked_as"),
     /**
      * **Where this seat's mail goes when its diver holds no address of their
-     * own** (Aaron 2026-11-06). A different name on an email another diver
+     * own**. A different name on an email another diver
      * holds is another diver on a shared inbox: they get a record of their own
      * with no email (`people_shop_email_unique` keeps the address with the
      * record that owns it), and the address they typed is kept here, lower
@@ -398,8 +398,8 @@ export const bookings = pgTable(
     // seat has one way in, the counter's name prompt. Undeclared for one
     // release, dropped in the next.
     /**
-     * **An emergency contact for the person on a held seat** (issue #2145,
-     * Aaron 2026-10-13, option b). While `identity_unconfirmed_at` is set the
+     * **An emergency contact for the person on a held seat** (option b). While
+     * `identity_unconfirmed_at` is set the
      * matched record's contact is withheld from the manifest, its sheet and the
      * crew phone's copy, because it is somebody else's next of kin; the desk
      * writes the contact for the person in front of them here instead, never on
@@ -410,7 +410,7 @@ export const bookings = pgTable(
     heldEmergencyContactName: text("held_emergency_contact_name"),
     heldEmergencyContactPhone: text("held_emergency_contact_phone"),
     /**
-     * **A reschedule notice this seat was skipped for** (#2445). While
+     * **A reschedule notice this seat was skipped for**. While
      * `identity_unconfirmed_at` is set the reschedule notice does not go (the
      * address may be somebody else's), and nothing re-sends it when staff
      * confirm. So the skip leaves this behind: the start the seat last knew,
@@ -422,7 +422,7 @@ export const bookings = pgTable(
     rescheduleMissedPlace: boolean("reschedule_missed_place").notNull().default(false),
     /**
      * **The fly-safe wait the night-before email told this seat, in hours**
-     * (issue #2927; H-20261022-reminder-fly-safe-in). A sent or ambiguously failed attempt may have
+     * (H-20261022-reminder-fly-safe-in). A sent or ambiguously failed attempt may have
      * exposed this figure; a later itinerary change can then correct it.
      */
     flySafeHoursTold: integer("fly_safe_hours_told"),
@@ -449,8 +449,8 @@ export const bookings = pgTable(
       withTimezone: true,
     }),
     /**
-     * **Whoever booked this seat said its diver is under 18** (the "Under 18"
-     * box on the public party form; H-20260730-minimum-age-gate-data follow-up, decision of 2026-10-13).
+     * **Whoever booked this seat said its diver is under 18** (the "Under 18" box on the public
+     * party form, H-20260730-minimum-age-gate-data follow-up).
      * The guardian co-signature rule reads it beside the date of birth
      * (`guardianSignatureRequired`): a date of birth on file decides, and with
      * none this asks a parent or guardian to co-sign the release. It gates
@@ -460,8 +460,8 @@ export const bookings = pgTable(
      */
     minorDeclaredAt: timestamp("minor_declared_at", { withTimezone: true }),
     /**
-     * **The age the booker typed beside "Under 18"**, a whole number of years
-     * (issue #4897). Optional and never a birth date: it informs the crew and
+     * **The age the booker typed beside "Under 18"**, a whole number of years.
+     * Optional and never a birth date: it informs the crew and
      * the junior rule the form showed, and gates nothing. Set only with
      * `minor_declared_at`; a date of birth on file outranks it everywhere.
      */
@@ -494,7 +494,7 @@ export const bookings = pgTable(
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     /**
      * **The public party form's lead typed the contact of a seat they
-     * declared Under 18** (issue #4003). Until the seat is claimed
+     * declared Under 18**. Until the seat is claimed
      * (`claimedAt`), that address cannot prove a guardian, so nothing sent to
      * it carries a readiness or release link (`seatAddressIsLeadTyped`); an
      * adult member's seat is never stamped and gets the links any booker
@@ -511,7 +511,7 @@ export const bookings = pgTable(
      * most divers arrive without a partner link, and nothing about a booking
      * depends on this.
      *
-     * **A slug, never a name, and never rendered** (issue #1294). It is a third
+     * **A slug, never a name, and never rendered**. It is a third
      * party's identity stored against a person's booking, so it is bounded and
      * character-restricted — and this comment used to go on to call it "the
      * shop's own label for a link it generated", which is what made an order
@@ -530,12 +530,12 @@ export const bookings = pgTable(
      * On the booking rather than the person for the same reason
      * `lastDivedBand` is: it is a fact about one visit. "Which hotel sends us
      * divers" is a query over bookings, not a value that silently goes stale on
-     * a person who came back on their own the second time (issue #1285).
+     * a person who came back on their own the second time.
      */
     referralSource: text("referral_source"),
     /**
      * **The diver said the crew may know this is a first trip, or a long
-     * return** (issue #1182, delight report D22). The consent stamp, and the
+     * return**. The consent stamp, and the
      * whole of it: what the cue then *says* is derived at read from this
      * diver's own booking history, so nothing about them is copied onto a row
      * and nothing goes stale.
@@ -552,15 +552,15 @@ export const bookings = pgTable(
      */
     welcomeSharedAt: timestamp("welcome_shared_at", { withTimezone: true }),
     /**
-     * What the diver chose to add to the hello (issue #2425). **Only ever
+     * What the diver chose to add to the hello. **Only ever
      * non-null while `welcome_shared_at` is**: withdrawing the consent clears
      * it in the same write, and the staff readers return it only for a
      * consented seat. Cleared on erasure with the stamp it hangs from.
      */
     welcomeHello: welcomeHello("welcome_hello"),
     /**
-     * **What the instructor told this student to do next** (issues #1196 and
-     * #1205), written from the course session's own roster and read back by
+     * **What the instructor told this student to do next**, written from the course session's own
+     * roster and read back by
      * the student on their recap.
      *
      * The instructor's own words, in the instructor's own language, printed
@@ -596,7 +596,7 @@ export const bookings = pgTable(
       () => people.id,
     ),
     /**
-     * **A referral student** (loop 5, row 10; glossary "Referral student"): staff
+     * **A referral student** (glossary "Referral student"): staff
      * said this course seat finished theory and confined water with another
      * instructor and comes here for the open-water dives. Then the desk owes two
      * papers, each stamped with who collected it and when: the referral form the
@@ -615,8 +615,8 @@ export const bookings = pgTable(
     referralRecordAt: timestamp("referral_record_at", { withTimezone: true }),
     referralRecordByPersonId: uuid("referral_record_by_person_id").references(() => people.id),
     /**
-     * **A training mark** (issue #2275, ADR
-     * 20261012-course-forms-on-charters-and-counter): staff said this seat on
+     * **A training mark** (ADR 20261012-course-forms-on-charters-and-counter): staff said this seat
+     * on
      * an ordinary departure carries a training dive for the course seat named
      * here (the enrollment). The seat is then asked that course's forms, and
      * signing them once on the enrollment covers both.
@@ -660,7 +660,7 @@ export const bookings = pgTable(
   },
   (table) => [
     // A seat is on one of its own shop's trips, in the database and not only
-    // in every writer (issue #3285): every reader that joins a booking to its
+    // in every writer: every reader that joins a booking to its
     // trip by `trip_id` alone (`liveBookingJoin`) then stays inside one shop.
     foreignKey({
       name: "bookings_trip_shop_fk",
@@ -702,7 +702,7 @@ export const bookings = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("bookings_person_id_idx").on(table.personId),
     index("bookings_course_followup_person_idx").on(table.courseFollowupByPersonId, table.shopId),
     uniqueIndex("bookings_trip_person_unique").on(table.tripId, table.personId),
@@ -780,7 +780,7 @@ export const bookings = pgTable(
       .where(sql`${table.groupHoldUntil} is not null`),
     /**
      * Backs the referred-seat count on Reports — one shop's seats carrying any
-     * partner slug. There is no `group by` any more (issue #1294): the report
+     * partner slug. There is no `group by` any more: the report
      * is a count, so this covers the `shop_id` + is-not-null half of it. Two
      * columns, not three: the report's month window is on `trips.starts_at`,
      * never on `bookings.created_at`, so a third column here would buy the
@@ -928,7 +928,7 @@ export const bookingCapabilities = pgTable(
       table.purpose,
       table.revokedAt,
     ),
-    // One live link per booking, purpose and audience (issue #2711). `delivered`
+    // One live link per booking, purpose and audience. `delivered`
     // stays in the key: the browser's undelivered readiness link must never
     // gain the emailed one's reach (security review r5-4, F1). Issuing races
     // resolve with ON CONFLICT on exactly this predicate. A receipt is the one
@@ -951,7 +951,7 @@ export const bookingCapabilities = pgTable(
       sql`(${table.purpose}::text = 'returning_diver_receipt') = (${table.sourceCapabilityId} is not null)`,
     ),
     // A link row carries the key version its token is signed under; a receipt
-    // has no token and no version (issue #2711, code security review finding 3).
+    // has no token and no version.
     check(
       "booking_capabilities_key_version_iff_link",
       sql`(${table.sourceCapabilityId} is null) = (${table.keyVersion} is not null)`,
@@ -978,8 +978,8 @@ export type Booking = typeof bookings.$inferSelect;
  * promises. `bookings.referral_source` is the *partner* fact (a hotel's link)
  * and stays what it is; this is divers, and the two are never summed.
  *
- * **No personal data, and therefore no retention window of its own** (security
- * review of this slice, finding 5): a row is two booking ids and a timestamp.
+ * **No personal data, and therefore no retention window of its own** (security review of this
+ * slice): a row is two booking ids and a timestamp.
  * Both bookings carry their own erasure and their own pruning, so there is
  * nothing here to age out that the seats either side of it do not already age
  * out.

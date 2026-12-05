@@ -33,7 +33,7 @@ import { trips } from "./trips";
 export const tripChangeEventKind = pgEnum("trip_change_event_kind", [
   "meeting_point",
   "conditions",
-  // The day's dive sites, in order (issue #3060): a morning move to another
+  // The day's dive sites, in order: a morning move to another
   // reef is said on the diver's page with who and when.
   "site_change",
 ]);
@@ -59,7 +59,7 @@ export const internalNotes = pgTable(
       .references(() => people.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     /**
-     * Soft delete (ADR 20260820-every-delete-is-soft; issue #3701): a deleted
+     * Soft delete (ADR 20260820-every-delete-is-soft): a deleted
      * note keeps its row, so its Undo names the note by id and never carries
      * its words in a URL.
      */
@@ -75,7 +75,7 @@ export const internalNotes = pgTable(
 );
 
 /**
- * **Who may read a line** (issue #2701, the #1202 disclosure boundary): `staff`
+ * **Who may read a line** (the #1202 disclosure boundary): `staff`
  * is every staff-facing trail line and every desk line the crew's catch-up
  * strip reads; `diver` is a line a diver-facing surface may print. Set by the
  * recorder from the code (`activityAudience` in `src/lib/records/activity.ts`), and
@@ -92,7 +92,7 @@ const deskOnlyCodeList = sql.raw(DESK_ONLY_CODES.map((code) => `'${code}'`).join
 
 /**
  * Append-only account of operational work, as codes and names: the staff
- * trail, and the desk lines the crew's catch-up strip reads (issue #2701).
+ * trail, and the desk lines the crew's catch-up strip reads.
  */
 export const activityEvents = pgTable(
   "activity_events",
@@ -108,7 +108,7 @@ export const activityEvents = pgTable(
      * automatic call-off) or the shore contact stopping roll-call alerts from
      * the link in one (`shore_alert_contact_stopped`, H-20261014-stale-roll-call-recipients re-review), or the
      * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEvents.systemReason} says
-     * why; the check below holds the two together (issue #2539).
+     * why; the check below holds the two together.
      */
     actorPersonId: uuid("actor_person_id").references(() => people.id),
     /**
@@ -123,14 +123,14 @@ export const activityEvents = pgTable(
      * record rather than on one of their seats (`addDiverNote`).
      *
      * It is also set on the one departure line about a diver with no seat on
-     * it: a staffer emailing them that date (`departure_offered`, #2480); on a
+     * it: a staffer emailing them that date (`departure_offered`); on a
      * roster line, whose seat it was (`recordSeatChange`); and on a desk line,
-     * the diver the catch-up strip names, joined live (issue #2701). It exists because the
+     * the diver the catch-up strip names, joined live. It exists because the
      * diver record's Activity panel claims a line when the booking is one of
      * theirs or they are the actor, and a record-scoped note is neither — the
      * subject lived only inside the free-text `message`, so the line landed on
      * the trail of the staffer who wrote it and never on the record it was
-     * written on (issue #615).
+     * written on.
      *
      * It is read by `pagedDiverActivity` and redacted under by
      * `anonymizeDiver`'s activity sweep — **both, or neither**. That pairing is
@@ -155,7 +155,7 @@ export const activityEvents = pgTable(
      * printed verbatim, so a shop's whole trail read English whatever language
      * its staff had chosen; the guard that forbids prose in the data layer
      * could not see it, because every one of those sentences interpolated a
-     * name (issue #1655). The words now live in the `activity` staff namespace
+     * name. The words now live in the `activity` staff namespace
      * and are picked in `src/i18n/activity-labels.ts`.
      *
      * `text` rather than an enum deliberately: the set is closed by a
@@ -192,7 +192,7 @@ export const activityEvents = pgTable(
      */
     seq: bigserial("seq", { mode: "number" }).notNull(),
     /**
-     * **Who may read this line** (issue #2701). Every line written today is
+     * **Who may read this line**. Every line written today is
      * `staff`; a diver-facing reader filters on `diver` and on nothing else.
      * A desk line is always `staff` (the check below), because what the desk
      * did about one diver is exactly what #1202 keeps from every other.
@@ -203,7 +203,7 @@ export const activityEvents = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("activity_events_subject_person_id_idx").on(table.subjectPersonId),
     index("activity_events_actor_person_id_idx").on(table.actorPersonId),
     // Every trail line has a person who did it or a reason the system did,
@@ -214,7 +214,7 @@ export const activityEvents = pgTable(
       "activity_events_actor_or_system_reason",
       sql`(${table.actorPersonId} is null) = (${table.systemReason} is not null) or (${table.systemReason} is null and ${table.code} in (${deskOnlyCodeList}))`,
     ),
-    // A desk line never reaches a diver (#1202).
+    // A desk line never reaches a diver.
     check(
       "activity_events_desk_is_staff",
       sql`${table.code} not in (${deskOnlyCodeList}) or ${table.audience} = 'staff'`,
@@ -268,7 +268,7 @@ export const tripChangeEvents = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("trip_change_events_actor_person_id_idx").on(table.actorPersonId),
     index("trip_change_events_shop_trip_idx").on(
       table.shopId,
@@ -327,7 +327,7 @@ export const tripStageEvents = pgTable(
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     /**
      * On a `home` tap only: how many seats and crew the record named as not
-     * counted after a dive when the crew said Home (issue #3896), the largest
+     * counted after a dive when the crew said Home, the largest
      * any Home on the departure stored, so the record says "Home was said with
      * 2 people not counted". Null on every other word, and on a Home with
      * nobody left out of a started count.
@@ -354,8 +354,8 @@ export const tripStageEvents = pgTable(
 export const diveNotMadeWord = pgEnum("dive_not_made_word", ["not_made", "undone"]);
 
 /**
- * **A planned dive the crew recorded as not made** (issue #4681, the safety
- * contract Aaron accepted 2026-11-19), append-only like the stage ledger
+ * **A planned dive the crew recorded as not made** (the safety contract Aaron accepted 2026-11-19),
+ * append-only like the stage ledger
  * beside it. Any active crew member on the departure writes it, once the boat
  * has left and before anybody began that dive's count (`recordDiveNotMade`,
  * `src/db/trips/dive-not-made.ts`); a mistake is corrected by an `undone` row, and
@@ -364,7 +364,7 @@ export const diveNotMadeWord = pgEnum("dive_not_made_word", ["not_made", "undone
  * day one's dive 2 is not day two's, exactly as roll call keeps them apart.
  *
  * It closes only that dive's roll-call item on Wrapped up and that dive's
- * after-dive count on Today (issue #4809). It is never a count: nothing here
+ * after-dive count on Today. It is never a count: nothing here
  * says who is aboard, it never reads as a finished count or as everyone back,
  * and no missing-diver alert or person not recorded back reads it. A count of the dive outranks it at every reader.
  */
@@ -445,7 +445,7 @@ export const formDrafts = pgTable(
  * first visit is reading rather than catching up. That is why the strip renders
  * nothing at all to them instead of replaying the morning.
  *
- * `last_seen_seq` is a position in `activity_events.seq` (issue #2701): the
+ * `last_seen_seq` is a position in `activity_events.seq`: the
  * strip is the desk-flagged lines after it (`src/db/trips/trip-read-marks.ts`).
  *
  * Mutable latest state, not a trail, so it has no `seq` and no history. It is

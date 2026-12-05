@@ -197,7 +197,7 @@ export const boats = pgTable(
     certifiedPassengers: integer("certified_passengers"),
     /**
      * **Total persons aboard, crew included**, when the certificate prints that
-     * limit too (#2302). Some flag states, Spain among them, print only this
+     * limit too. Some flag states, Spain among them, print only this
      * one number. Optional and independent of `certifiedPassengers`: a shop
      * whose certificate carries only a passenger figure is never asked for it.
      *
@@ -220,7 +220,7 @@ export const boats = pgTable(
      */
     inspectionDueOn: date("inspection_due_on"),
     /**
-     * When the certificate itself runs out (#2302): a Certificate of Inspection
+     * When the certificate itself runs out: a Certificate of Inspection
      * carries its own expiry, years apart from the annual inspection above,
      * and either lapsing grounds a passenger vessel. Same shape and same
      * 90-day horizon as the inspection.
@@ -229,7 +229,7 @@ export const boats = pgTable(
     registrationExpiresOn: date("registration_expires_on"),
     insuranceExpiresOn: date("insurance_expires_on"),
     /**
-     * **The boat's radio identity** (fourth review, item 11): its call sign and
+     * **The boat's radio identity**: its call sign and
      * its MMSI, the two facts a coastguard asks for after the name. Held per
      * hull because a shop with two boats has two of each: the packet's
      * emergency card printed one shop-wide vessel line on every departure, so
@@ -241,15 +241,15 @@ export const boats = pgTable(
     callSign: text("call_sign"),
     mmsi: text("mmsi"),
     /**
-     * **The channel the boat works on** (issue #2672, decided by Aaron
-     * 2026-10-17): "68", printed as "Channel: 68" on its departures' emergency
+     * **The channel the boat works on**: "68", printed as "Channel: 68" on its departures'
+     * emergency
      * card. Free of the radio identity's fallback rule: a boat with only a
      * channel still prints the shop's vessel line. Optional; normalized by
      * `normalizeWorkingChannel`, and bounded here too.
      */
     workingChannel: text("working_channel"),
     /**
-     * **The hull in the yard** (loop 5, row 5; glossary "Out of service"): a
+     * **The hull in the yard** (glossary "Out of service"): a
      * shop-local calendar window, both ends inclusive, and the shop's one-line
      * reason ("Hull repaint"). The builder's add and the trip's details refuse
      * to put a departure on the hull for a day inside it (`tripDetailsPatch`;
@@ -316,7 +316,7 @@ export const boats = pgTable(
 
 /**
  * **A lens is the shop's own word for a kind of day** — ADR
- * 20260904-reef-all-the-way-down, D02 (issue #1162).
+ * 20260904-reef-all-the-way-down, D02.
  *
  * "Easygoing reef", "Getting comfortable again", "Photography" — a vocabulary
  * the shop writes once and then hangs a departure on, so a diver reading the
@@ -437,8 +437,8 @@ export const trips = pgTable(
      */
     diverCapacity: integer("diver_capacity"),
     /**
-     * **The wetsuit the boat is running today, in millimetres** (issue #2206;
-     * Aaron 2026-10-13), set on the departure's details beside the dive plan.
+     * **The wetsuit the boat is running today, in millimetres**, set on the departure's details
+     * beside the dive plan.
      * Per departure rather than per season because the cold-snap day is the
      * one that matters. Null is "not said", and then the Gear tab proposes no
      * wetsuit at all: a staffer picks one, as before. It proposes, it never
@@ -449,7 +449,7 @@ export const trips = pgTable(
     plannedDives: integer("planned_dives").notNull().default(2),
     /**
      * **This departure's dives went past no-decompression limits** — staged
-     * decompression, extended range (H-20260916-may-diveday-assert-about, issue #1555). DAN's preflight
+     * decompression, extended range (H-20260916-may-diveday-assert-about). DAN's preflight
      * guidance covers no-decompression diving and declines to give a number for
      * a dive that took stops, so `flySafeFrom` (src/lib/safety/fly-safe.ts) answers
      * nothing for a departure carrying it and the recap says nothing about
@@ -534,7 +534,7 @@ export const trips = pgTable(
     conditionsHold: boolean("conditions_hold").notNull().default(false),
     isPrivate: boolean("is_private").notNull().default(false),
     /**
-     * **Lunch is served aboard** (fifth-loop ideas, item 56): a long day boat
+     * **Lunch is served aboard**: a long day boat
      * feeds its divers. Only then does the diver's day-of form ask for a lunch
      * preference, and Prep and the paper day count lunches and list the
      * notes. Off by default; a two-tank morning feeds nobody.
@@ -614,7 +614,7 @@ export const trips = pgTable(
      * RFC 5545 `SEQUENCE` by both calendar surfaces — the diver's one-off
      * `.ics` (`src/app/s/[shopSlug]/trips/[id]/calendar/route.ts`) and the
      * staff subscription feed (`src/features/crew-and-boats/calendar-sync`), through
-     * `src/features/trips/trip-calendar.ts` (issue #1165, delight report D05).
+     * `src/features/trips/trip-calendar.ts`.
      *
      * **Exactly two edits bump it**: a change to `starts_at`, and a change to
      * the list of dive sites the day visits (`src/lib/trips/trip-revision.ts` holds
@@ -636,7 +636,7 @@ export const trips = pgTable(
     offlineMeetingGeneration: integer("offline_meeting_generation").notNull().default(0),
     /**
      * **The start the booked divers last heard, while it differs from
-     * `starts_at`** (ux review 2026-10-11, item 1; `src/db/trips/trip-rescheduled.ts`).
+     * `starts_at`** (`src/db/trips/trip-rescheduled.ts`).
      *
      * Null means the divers know the current time. A move with seats on it
      * fills it with the pre-move start unless it is already set (a second move
@@ -647,8 +647,8 @@ export const trips = pgTable(
      */
     diversToldStartsAt: timestamp("divers_told_starts_at", { withTimezone: true }),
     /**
-     * **Whether the meeting point has moved since the divers were last told**
-     * (#2446), kept beside `divers_told_starts_at` for the same reason: the
+     * **Whether the meeting point has moved since the divers were last told**,
+     * kept beside `divers_told_starts_at` for the same reason: the
      * "Tell them" notice after an Undo reads it here, and a posted form field
      * is never trusted for what the notice says. ORed in by each move that
      * holds a notice, cleared with `divers_told_starts_at` when a notice is
@@ -724,7 +724,7 @@ export const trips = pgTable(
     // already leaves private departures out leaves it out too, by construction.
     check("trips_rehearsal_is_private", sql`not ${table.isRehearsal} or ${table.isPrivate}`),
     index("trips_series_starts_idx").on(table.seriesId, table.startsAt),
-    // Foreign keys a query filters on (#2492): a course's departures
+    // Foreign keys a query filters on: a course's departures
     // (progression, materials, forms) and a hull's upcoming departures (the
     // certificate edit locks them, the clash check reads them). Other
     // reads scope by `shop_id` first and ride the shop/starts_at indexes.
@@ -878,7 +878,7 @@ export const tripDives = pgTable(
 
 /** Recorded facts from a completed dive; planned trip details remain immutable evidence. */
 /**
- * **Why the boat did not dive the plan** (issue #1184, delight report D24).
+ * **Why the boat did not dive the plan**.
  *
  * Four codes, not a sentence: this reaches a diver's own record, so it is
  * worded per reader (`planChangeReasonText`) rather than typed once in
@@ -921,7 +921,7 @@ export const executedDives = pgTable(
       .notNull()
       .default([]),
     /**
-     * **Why the actual site is not the planned one** (issue #1184, D24). A code
+     * **Why the actual site is not the planned one**. A code
      * so it can be worded in the diver's own language; null is the ordinary
      * state, including for a dive that went exactly to plan.
      *
@@ -946,7 +946,7 @@ export const executedDives = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("executed_dives_recorded_by_person_id_idx").on(table.recordedByPersonId),
     uniqueIndex("executed_dives_trip_number_live_unique")
       .on(table.tripId, table.diveNumber)
@@ -986,7 +986,7 @@ export const tripRequirements = pgTable(
     ...requirementColumns(),
     /**
      * The level is the Open Water default `insertTripInstance` writes on a
-     * non-course departure, not one a person chose (issue #3872). The gates
+     * non-course departure, not one a person chose. The gates
      * read such a level as the site's, so a training mark may lower it
      * where a site states a level (`tripAndSiteSides`, src/lib/training/training-mark.ts).
      * Changing the level on the requirements form clears it; a duplicate or a

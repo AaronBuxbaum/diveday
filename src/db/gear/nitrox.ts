@@ -101,7 +101,7 @@ export async function reviewNitroxCertification(
     sighting?: CardSighting;
     /**
      * The review is the agency's own lookup page listing this card for this
-     * diver (H-20261008-cert-check-extension, issue #2592), read by `judgeAgencyListedCard`. Stamps
+     * diver (H-20261008-cert-check-extension), read by `judgeAgencyListedCard`. Stamps
      * `agencyCheckedAt`. A card that needs a sighting is never certified this
      * way: a page does not stand in for the card in a staffer's hand.
      */
@@ -123,7 +123,7 @@ export async function reviewNitroxCertification(
       status: cards.status,
       selfDeclaredAt: cards.selfDeclaredAt,
       // A shop-issued row is numberless too, and this confirm is what
-      // authorizes a fill — so it asks for the card (issue #975).
+      // authorizes a fill — so it asks for the card.
       issuedByShopAt: cards.issuedByShopAt,
       // The agency's words a check filed the card with (layer 3), kept by a
       // confirm that brings none of its own.
@@ -176,7 +176,7 @@ export async function reviewNitroxCertification(
       .returning()
       .then((rows) => rows.map(asNitroxCard));
     if (!certification) return { ok: false, reason: "not_found" };
-    // Open and primed manifests re-read (issue #2613).
+    // Open and primed manifests re-read.
     await publishManifestEventsForPerson(db, input.shopId, certification.personId);
     return { ok: true, certification };
   } catch (error) {
@@ -207,8 +207,8 @@ export async function unreviewNitroxCertification(
  * for a caller inside a transaction (`undoAgencyCheck`): the event goes out
  * after the commit. The twin of `reverseCertificationReview`
  * (src/db/boarding/readiness.ts), with the same two guards: the review this Undo was
- * offered for is still the one standing (issue #2612), and only the agency
- * check's own Undo reverses an agency-checked review (issue #2592).
+ * offered for is still the one standing, and only the agency
+ * check's own Undo reverses an agency-checked review.
  */
 export async function reverseNitroxReview(
   db: DbExecutor,

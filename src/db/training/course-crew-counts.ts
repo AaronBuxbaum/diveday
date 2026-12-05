@@ -24,10 +24,10 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
  * Its own module because the shift roster's crew-gap summary composes *this*
  * reader — the one Today's own `instructor_missing` detection runs on — rather than
  * re-deriving crew counts of its own (ADR 20260806-staffing-is-the-shift-roster),
- * and so the roster and crew requests need not import Today (#2357).
+ * and so the roster and crew requests need not import Today.
  *
- * **This is the supervision claim, so it reads the credentials** (issue
- * #1853). A rostered professional whose every recorded rating has lapsed by
+ * **This is the supervision claim, so it reads the credentials**. A rostered professional whose
+ * every recorded rating has lapsed by
  * the departure's last shop-local day counts for the rung they are still
  * current on, or for nothing (`lapsedRungs`, src/lib/crew-and-boats/crew-roles.ts). `lapsed`
  * names who a lapse took down a rung, so every surface that shows a gap this
@@ -61,7 +61,7 @@ export async function courseCrewCountsByTrip(
     // Every current caller already pre-filters tripIds to this shop, but the
     // helper itself shouldn't depend on that discipline.
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    // The zone the departure's day is read in (issue #1853).
+    // The zone the departure's day is read in.
     .innerJoin(shops, eq(shops.id, trips.shopId))
     .innerJoin(people, eq(people.id, tripAssignments.personId))
     // A `left join`, and no role filter: the per-trip role lives on the
@@ -146,7 +146,7 @@ function byNameThenId(
  * The supervision claim for one departure: the in-water counts with every
  * rostered professional's recorded ratings read, the roster's claim beside it
  * (the same count with none read), and who a lapse took down a rung and which
- * rung (issue #1853). A surface says a gap is a lapse's only when the two
+ * rung. A surface says a gap is a lapse's only when the two
  * claims disagree about that gap.
  */
 export type SupervisionCrewCount = InWaterCrewCount & {

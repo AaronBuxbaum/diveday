@@ -116,7 +116,7 @@ export async function seedInbox(
   ]);
 
   // The shop's notes for Claude's reply drafts, so a demo of the draft and a
-  // capture of the Inbox have something to read (Aaron, 2026-10-22).
+  // capture of the Inbox have something to read.
   await db
     .update(shops)
     .set({

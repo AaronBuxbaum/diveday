@@ -87,7 +87,7 @@ export const tripRecapPhotos = pgTable(
   ],
 );
 
-/** Staff's ruling on a diver's thanks to the crew (issue #4261); null is waiting. */
+/** Staff's ruling on a diver's thanks to the crew; null is waiting. */
 export const crewThanksRuling = pgEnum("crew_thanks_ruling", ["passed", "held"]);
 
 /**
@@ -127,8 +127,8 @@ export const tripReviews = pgTable(
     /** Null until published; drives "newest published first" on the public list. */
     publishedAt: timestamp("published_at", { withTimezone: true }),
     /**
-     * **Thanks to one of the crew** (loop 5, row 6; issue #4261; glossary "Crew
-     * thanks"): which crew member of that departure the diver thanked with one
+     * **Thanks to one of the crew** (glossary "Crew thanks"): which crew member of that departure
+     * the diver thanked with one
      * tap, and the optional line with it ("Keiko made my first wreck easy").
      * It is never published: only the crew member it names and staff read it,
      * and the crew member only once staff passed it on (`crewThanksRuling`).
@@ -313,7 +313,7 @@ export const recapPulseCategory = pgEnum("recap_pulse_category", [
 ]);
 
 /**
- * **The private twin of a review** (delight report D40, issue #1200) — which is
+ * **The private twin of a review** — which is
  * why it sits directly under `trip_reviews` and its moderation trail rather
  * than off in a concern of its own.
  *

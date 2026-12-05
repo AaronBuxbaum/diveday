@@ -840,7 +840,7 @@ async function sendFlySafeCorrectionUnderFence(
 }
 
 /**
- * **Send each diver told a fly-safe wait the one correction** (issue #2927).
+ * **Send each diver told a fly-safe wait the one correction**.
  *
  * Only for a live, scheduled, non-rehearsal departure within the 48-hour
  * window, and a live seat whose recorded interval differs from the current

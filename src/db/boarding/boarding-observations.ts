@@ -30,7 +30,7 @@ import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";
 
 /**
- * **A diver seen at the dock after their seat was released** (issue #4474).
+ * **A diver seen at the dock after their seat was released**.
  *
  * The desk's "They're here" used to be one transaction that locked the
  * departure, counted the boat and either put the seat back or refused. A
@@ -375,7 +375,7 @@ async function settleOne(
 
   // The seat is held again, exactly as the desk's undo always put it back:
   // whether the desk saw the diver is the arrival trail's, which the release
-  // left standing (issues #1838, #2702), and boarding re-gates readiness at the
+  // left standing, and boarding re-gates readiness at the
   // rail (`recordRollCall`).
   const [updated] = await tx
     .update(bookings)

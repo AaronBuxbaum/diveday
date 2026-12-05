@@ -54,19 +54,19 @@ import { nowDate } from "@/lib/time/clock";
  *   `booking_id`, so the sweep finds it by construction; the one that carries
  *   no name (`order_refunded`) carries the customer as `subject_person_id`
  *   for the same reason. Erasing that customer clears the pointer and keeps
- *   the line and its actor: who refunded is a fact about staff (issue #2315).
+ *   the line and its actor: who refunded is a fact about staff.
  * - every other name on a line — the actor's, joined for the other two trails
  *   — is `people.full_name` read live, which erasure overwrites in place.
  * - a review line names no reviewer, and a plan-change line no diver. A
  *   departure's title can name one; erasure retitles a departure only the
- *   erased diver's party was booked on (issue #2315).
+ *   erased diver's party was booked on.
  *
  * ## Retention
  *
  * The log shows what the trails still hold; it keeps nothing. An
  * `activity_events` line leaves it the night `RETENTION_DAYS` prunes it
  * (`src/features/records/retention/rules.ts`); a moderation or plan-change row is kept for ever by
- * decision (issue #2316), and so is its line here.
+ * decision, and so is its line here.
  */
 
 /** One line of the log, as the reader returns it: codes, ids and names. */
@@ -384,7 +384,7 @@ export function counterPaymentActivity(
 
 /**
  * The line for a held counter payment that recorded nothing when its hold
- * ended (issue #3030, review of #3061): the order was no longer open, most
+ * ended: the order was no longer open, most
  * often because the diver paid the invoice online inside the hold. Written
  * under the tapper's name, because nobody else knows the money is in the
  * drawer.
@@ -428,7 +428,7 @@ export async function recordShopActivity(
 
 /**
  * {@link recordShopActivity} from inside the transaction of the act it
- * describes (#2313): the line goes in its own savepoint, so a refused insert
+ * describes: the line goes in its own savepoint, so a refused insert
  * rolls back only the line and never aborts the act. A plain try/catch is not
  * enough inside a transaction — on Postgres a failed statement poisons the
  * whole block until it is rolled back (the same reason `findOrCreatePerson`

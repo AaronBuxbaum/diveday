@@ -69,8 +69,7 @@ export type FitAdjustedReturn = {
 };
 
 /**
- * **What the day already taught the shop about a diver's size** (issue #1174,
- * delight report D14).
+ * **What the day already taught the shop about a diver's size**.
  *
  * A `fit_adjusted` return is the desk saying, at the counter, that the unit
  * that went out was not the one the fit named — which is exactly D14's
@@ -278,7 +277,7 @@ export type TripUnitToCheckIn = {
 };
 
 /**
- * **Kit comes back by boat, not by date** (fifth-loop ideas, item 5).
+ * **Kit comes back by boat, not by date**.
  *
  * Every unit handed over for a seat on this departure that is still out: the
  * Gear tab's "Back from the boat" list once the boat is home. The register's
@@ -334,7 +333,7 @@ export const TRIP_UNIT_RETURN_OUTCOMES = ["all_good", "service_concern"] as cons
 export type TripUnitReturnOutcome = (typeof TRIP_UNIT_RETURN_OUTCOMES)[number];
 
 /**
- * **One unit back from the boat** (fifth-loop ideas, item 5): "Back", or "Back
+ * **One unit back from the boat**: "Back", or "Back
  * with a problem" and the words, which is a `service_concern` return, the
  * flag `serviceConcernStillOpen` keeps on the unit until a technician answers
  * it. With the problem, the unit moves to Needs service in the same

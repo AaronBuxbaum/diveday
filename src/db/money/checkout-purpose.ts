@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { bookingCheckouts } from "@/db/schema";
 
 /**
- * The two halves of `booking_checkouts` (issue #2718). A seat's checkout and a
+ * The two halves of `booking_checkouts`. A seat's checkout and a
  * post-trip tip share one table and one Stripe session-id space, so every read
  * names which it means: a tip that leaked into a fare reader would settle,
  * refund, recover or report a seat nobody bought. The checkout-purpose guard
@@ -25,7 +25,7 @@ export const tipAmountCents = sql<number>`coalesce(${bookingCheckouts.settledTot
 /**
  * What the shop still holds of a completed tip: {@link tipAmountCents} less
  * what Stripe has reversed off it, by a refund or a lost dispute
- * (`booking_checkouts.refunded_cents`, issue #3736). The figure every split,
+ * (`booking_checkouts.refunded_cents`). The figure every split,
  * sheet and total of tips adds up; never below zero.
  */
 export const tipNetCents = sql<number>`greatest(coalesce(${bookingCheckouts.settledTotalCents}, ${bookingCheckouts.totalCents}) - ${bookingCheckouts.refundedCents}, 0)`;

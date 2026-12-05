@@ -38,7 +38,7 @@ import { boats } from "./trips";
  * `drysuit` was in that excluded company until issue 1414 gave it `drysuit_size`
  * below; it is a sized piece now, on a scale of its own, and belongs here.
  * `hood` and `gloves` joined it when they became two kinds with a size each
- * (H-20261007-hood-glove-sizes, issue #1816).
+ * (H-20261007-hood-glove-sizes).
  */
 export const rentalFitItem = pgEnum("rental_fit_item", [
   "bcd",
@@ -106,7 +106,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
       rentsGopro: boolean("rents_gopro").notNull().default(false),
       rentsDrysuit: boolean("rents_drysuit").notNull().default(false),
       /**
-       * Two kinds, not one "hood & gloves" (H-20261007-hood-glove-sizes, issue #1816): a warm-water
+       * Two kinds, not one "hood & gloves" (H-20261007-hood-glove-sizes): a warm-water
        * diver takes gloves and no hood, a quarry diver takes both in different
        * thicknesses, and one checkbox with one size could say neither.
        */
@@ -117,7 +117,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
       bcdSize: text("bcd_size"),
       wetsuitSize: text("wetsuit_size"),
       /**
-       * The one add-on that carries a size (issue 1414), and it is **not** the
+       * The one add-on that carries a size, and it is **not** the
        * wetsuit's. A drysuit is sized on the manufacturer grid a rental wall is
        * racked from — a girth letter, a trailing `T` for the tall cut — so a
        * plain wetsuit value written here drops the axis the wall is racked by.
@@ -138,8 +138,8 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        */
       drysuitSize: text("drysuit_size"),
       /**
-       * **Free text, like the drysuit's, on both fit forms** (H-20261007-hood-glove-sizes, issue
-       * #1816). A rental hood and rental gloves both rack by size *and*
+       * **Free text, like the drysuit's, on both fit forms** (H-20261007-hood-glove-sizes). A
+       * rental hood and rental gloves both rack by size *and*
        * thickness ("M, 5 mm", "L, 3 mm"); a closed select would need two axes and somebody
        * to own them, so the shop's own words reach the packing list verbatim.
        */
@@ -149,8 +149,9 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
       finSize: text("fin_size"),
       weightPreference: text("weight_preference"),
       /**
-       * **The diver is in a drysuit** — their own or one of ours (H-20260916-rental-fit-describe-shop, issue
-       * #1752). The one fact on this row about what the diver *wears* rather
+       * **The diver is in a drysuit** — their own or one of ours
+       * (H-20260916-rental-fit-describe-shop). The one fact on this row about what the diver
+       * *wears* rather
        * than what the shop hands over, and the one the drysuit's safety signals
        * key on: the in-water weight check (`weightPreference` is a wetsuit
        * answer, short by the two to four kilos a drysuit adds, and short is the
@@ -167,7 +168,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * carries an answer; `false` on a row nobody has stated is the same
        * "claims nothing" every `rents_*` column defaults to.
        *
-       * The two checks below hold the suit columns to one suit (issue #1800): a
+       * The two checks below hold the suit columns to one suit: a
        * rented drysuit is a dry diver, and a dry diver is not renting a wetsuit.
        * `recordRentalFit` resolves a post that asks for both before it reaches them.
        */
@@ -218,8 +219,8 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        */
       needsStaffFitBy: uuid("needs_staff_fit_by").references(() => people.id),
       /**
-       * **A staffer kept this fit after a trip** — recall, never inference (issue
-       * #1174, ADR 20260904-reef-all-the-way-down, D14).
+       * **A staffer kept this fit after a trip** — recall, never inference (ADR
+       * 20260904-reef-all-the-way-down).
        *
        * Distinct from `fit_stated_at` above, and the distinction is the whole
        * point: that column means *a fit was stated*, by the diver on their own
@@ -318,7 +319,7 @@ export const gearItemKind = pgEnum("gear_item_kind", [
 export const gearItemStatus = pgEnum("gear_item_status", ["in_service", "needs_service"]);
 
 /**
- * **How a rental set came home** (issue #1186, delight report D26).
+ * **How a rental set came home**.
  *
  * Three answers, and the first is the one a counter gives at 4pm on almost
  * every set: the gear is back and there is nothing to say. The other two are
@@ -342,7 +343,7 @@ export const gearReturnOutcome = pgEnum("gear_return_outcome", [
 
 /**
  * What a counter tank line records when its EANx went in without a current
- * O2-clean record (issue #3005): the cleaning had `lapsed`, or there was
+ * O2-clean record: the cleaning had `lapsed`, or there was
  * `never` one on record. Mirrors `FillO2CleanGap` in `src/lib/gear/counter-rentals.ts`.
  */
 export const tankFillO2CleanGap = pgEnum("tank_fill_o2_clean_gap", ["lapsed", "never"]);
@@ -426,8 +427,8 @@ export const gearItems = pgTable(
      */
     aboardBoatId: uuid("aboard_boat_id").references(() => boats.id, { onDelete: "set null" }),
     /**
-     * **This regulator is kept for enriched air** (issue #2207; Aaron
-     * 2026-10-13): O2-cleaned or set aside by the shop's own policy. Many
+     * **This regulator is kept for enriched air**: O2-cleaned or set aside by the shop's own
+     * policy. Many
      * shops run standard regulators up to 40%, many keep a designated set,
      * and some manufacturers require it, so this is the shop's fact to hold,
      * not DiveDay's rule.
@@ -441,8 +442,8 @@ export const gearItems = pgTable(
      */
     nitroxDesignated: boolean("nitrox_designated"),
     /**
-     * **A wetsuit's thickness in whole millimetres** (issue #2206; Aaron
-     * 2026-10-13): the thickest panel, so a 5/4 is 5. Only a wetsuit carries
+     * **A wetsuit's thickness in whole millimetres**: the thickest panel, so a 5/4 is 5. Only a
+     * wetsuit carries
      * one (`editGearItem` clears it for any other kind); null is "not said".
      * The Gear tab proposes a wetsuit only when this matches the departure's
      * `trips.wetsuit_thickness_mm` as well as the size, and proposes nothing
@@ -479,7 +480,7 @@ export const gearItems = pgTable(
     index("gear_items_shop_kind_idx")
       .on(table.shopId, table.kind)
       .where(sql`${table.deletedAt} is null`),
-    // The command palette searches all three (issue #719), and a B-tree cannot
+    // The command palette searches all three, and a B-tree cannot
     // serve `ilike '%query%'` — only pg_trgm's GIN similarity index can
     // (CR-018, same reasoning as `people_full_name_trgm_idx`). The tag is the
     // one the schema comment above calls "how a wet hand finds the row"; the
@@ -599,7 +600,7 @@ export const gearReservations = pgTable(
      * the tax and whether it was paid stay on `orders`, and a rental with no
      * order is an ordinary one (paid in cash, free, or a shop with no Stripe).
      * Null on every booking-held row — a trip rental is billed on the booking's
-     * own order lines (ADR 20260815-minimal-gear-register, amended 2026-10-08).
+     * own order lines (ADR 20260815-minimal-gear-register).
      */
     orderId: uuid("order_id").references(() => orders.id),
     /** Inclusive shop-local calendar dates — a rental window, not an instant. */
@@ -610,7 +611,7 @@ export const gearReservations = pgTable(
     /** When it came home. Non-null ends the reservation and frees the window. */
     returnedAt: timestamp("returned_at", { withTimezone: true }),
     /**
-     * **How it came home** (issue #1186). Null on a row returned before this
+     * **How it came home**. Null on a row returned before this
      * existed, and on the two paths that still close a reservation without
      * asking — a cancelled booking letting go of what it never collected, and
      * the unit page's own quick return. Absent means "nobody said", never
@@ -636,8 +637,8 @@ export const gearReservations = pgTable(
      */
     divesLogged: integer("dives_logged"),
     /**
-     * **The gas in a counter-rented tank** (issue #2257, Aaron 2026-10-13,
-     * option a), as oxygen percent: 21 is air, 22 to 40 is EANx. Null means
+     * **The gas in a counter-rented tank** (option a), as oxygen percent: 21 is air, 22 to 40 is
+     * EANx. Null means
      * nobody recorded it. Only a counter rental carries it (a booking's gas is
      * its nitrox request, H-20260730-nitrox-fill-station-procedure), and only a tank (the writer refuses any other
      * kind). Above 21 the writer refuses unless the person holds a nitrox card
@@ -654,7 +655,7 @@ export const gearReservations = pgTable(
     fillRecordedAt: timestamp("fill_recorded_at", { withTimezone: true }),
     fillRecordedByPersonId: uuid("fill_recorded_by_person_id").references(() => people.id),
     /**
-     * **The EANx went in without a current O2-clean record** (issue #3005):
+     * **The EANx went in without a current O2-clean record**:
      * `lapsed` or `never`, read by the writer from the tank's cleanings done
      * on or before the day of the fill (the rental's own day, also on a
      * correction), by the counter warning's own rule
@@ -666,7 +667,7 @@ export const gearReservations = pgTable(
      */
     fillO2CleanGap: tankFillO2CleanGap("fill_o2_clean_gap"),
     /**
-     * **When a hold that never left the counter was let go** (issue #2258).
+     * **When a hold that never left the counter was let go**.
      * Releasing stamps the row instead of deleting it (ADR
      * 20260820-every-delete-is-soft), so the record that a unit was held for
      * someone survives a disputed no-show charge. A released row is closed

@@ -50,7 +50,7 @@ export const mediaDeletionKind = pgEnum("media_deletion_kind", [
    * (`imported_payment_history.receipt_document_url`). Queued only by diver
    * erasure: a receipt almost always renders the buyer's name, so an erased
    * diver whose receipt blob stays hosted is erased in the database and not in
-   * the bucket (issue #1607).
+   * the bucket.
    */
   "payment_receipt",
 ]);
@@ -146,7 +146,7 @@ export const mediaDeletionAttempts = pgTable(
  *   once the diver completes it, and Stripe exposes no delete for a session:
  *   `POST /v1/checkout/sessions/{id}/expire` closes it but rewrites neither
  *   field. Same shape as the invoice snapshot, therefore, and discharged the
- *   same way — a human attesting to the data-deletion request (issue #1621).
+ *   same way — a human attesting to the data-deletion request.
  */
 export const processorErasureTarget = pgEnum("processor_erasure_target", [
   "stripe_customer",

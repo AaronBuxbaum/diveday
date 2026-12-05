@@ -15,11 +15,11 @@ import {
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
 
 /**
- * **A broken waiver seal, acknowledged** (#3891): the table module for
+ * **A broken waiver seal, acknowledged**: the table module for
  * `waiver_seal_acknowledgements`, appended and never edited.
  *
  * The nightly seal check (`recheckWaiverSeals`) stays red while any signed
- * release reads broken, on purpose (#3882): "already failing" is a column the
+ * release reads broken, on purpose: "already failing" is a column the
  * tamperer can write too. A manager who has looked into a broken release
  * records it here, with a note, and the check stops counting that release
  * while the acknowledgement still matches the release's current state.

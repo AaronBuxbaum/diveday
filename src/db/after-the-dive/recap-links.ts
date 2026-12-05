@@ -4,7 +4,7 @@ import { bookings } from "@/db/schema";
 import { signRecapToken, verifyRecapToken } from "@/lib/after-the-dive/recap-links";
 
 /**
- * **The recap link's one door** (issue #3982). The token is a signed booking
+ * **The recap link's one door**. The token is a signed booking
  * id and epoch (`src/lib/after-the-dive/recap-links.ts`); it opens only while the booking
  * still holds that epoch, so a link mailed to an address since corrected opens
  * nothing. Every recap surface (the page, its actions, the photo upload, the

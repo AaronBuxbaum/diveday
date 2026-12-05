@@ -73,8 +73,8 @@ export async function seedCertGates(
      * leg runs 08:00–16:00 local on the same day as
      * `Two-Tank Reef — French Reef & Molasses`, so rostering the shop's one
      * captain on both put him on two hulls at once — refused by `setTripCrew`,
-     * and reported by the standing-clash marker on the demo board (issue
-     * #1781). The charter keeps its usual crew; the course gets the owner.
+     * and reported by the standing-clash marker on the demo board. The charter keeps its usual
+     * crew; the course gets the owner.
      */
     ownerId: string;
     divemasterId: string | undefined;
@@ -260,7 +260,7 @@ export async function seedCertGates(
         endsAt: def.endsAt,
         capacity: def.capacity,
         plannedDives: def.plannedDives,
-        // Priced like the rest of the demo board (UX audit 2026-10-07, item 4):
+        // Priced like the rest of the demo board:
         // the course session at its catalog price, a charter at a gated boat's.
         priceCents:
           def.courseId && advancedCourse?.id === def.courseId && advancedCourse.priceCents != null

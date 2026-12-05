@@ -64,7 +64,7 @@ import { DEMO_SHOP_SLUG } from "./demo-shop";
  * (`bringDemoBoatsAtSeaHome`, `src/db/seed/boat-at-sea.ts`): the seed leaves
  * dive 2's count open as of the instant it ran, and a count left open past
  * `endsAt` reads as divers lost at sea. The hourly shop tick runs it
- * too (`/api/cron/shop-tick`, issue 2917), so she is home within an hour
+ * too (`/api/cron/shop-tick`), so she is home within an hour
  * of her return rather than at this tick.
  *
  * It is deliberately **not** re-exported from `@/db/seed` the way the demo

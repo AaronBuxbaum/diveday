@@ -24,7 +24,7 @@ export type RentalFitInput = {
   personId: string;
   /**
    * Which pieces the diver rents — **optional, like the sizes below and for the
-   * same reason** (issue #1755). A caller with nothing to say about an item
+   * same reason**. A caller with nothing to say about an item
    * omits it; one that derives all eleven from a form is narrowed to the shop's
    * current catalog by `flagUpdates` below, which is where that rule and the
    * dropped-then-re-added question are written up.
@@ -62,8 +62,7 @@ export type RentalFitInput = {
 
 /**
  * **The `rents_*` columns this shop's catalog has an answer for**; the rest
- * stay exactly as they are, which is the mirror of the absent-size rule below
- * (issue #1755).
+ * stay exactly as they are, which is the mirror of the absent-size rule below.
  *
  * An item a shop has dropped from its catalog renders no checkbox on any of the
  * four fit surfaces, and an unchecked HTML checkbox posts nothing — so every
@@ -101,7 +100,7 @@ function flagUpdates(
 }
 
 /**
- * **One diver, one suit** (H-20260916-rental-fit-describe-shop, issues #1752 and #1800) — held here, in the
+ * **One diver, one suit** (H-20260916-rental-fit-describe-shop) — held here, in the
  * writer, rather than on the forms, because four surfaces write these columns
  * and a form-only rule is the one the next caller forgets. The table's two
  * check constraints refuse what this does not resolve.
@@ -144,8 +143,8 @@ function suitUpdates(
  * file, and a whole read to get it. That was needed while five `rents_*`
  * columns defaulted to `true`: "leave an un-offered column alone" had to mean
  * "leave the diver's own prior answer alone", and on a row with no answer the
- * default would have spoken for them. Those defaults are `false` now (issue
- * #1793), so there is no difference left to detect and the read is gone with
+ * default would have spoken for them. Those defaults are `false` now, so there is no difference
+ * left to detect and the read is gone with
  * it.
  *
  * **A missing shop row is a refusal, not an empty catalog** (`dive-domain-expert`
@@ -206,7 +205,7 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
     //
     // A `NOTHING_RENTED` base used to sit here, for a row that had never stated
     // a fit: a column nobody had answered must not arrive as its
-    // `default(true)`. Those five defaults are `false` now (issue #1793), so an
+    // `default(true)`. Those five defaults are `false` now, so an
     // insert naming no flag already lands `false` and a note-only row was
     // already eleven explicit `false`s from its own writer -- the base could
     // not change a single column, in either path.
@@ -220,7 +219,7 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
     // offers, so a shop that has turned weights off posts no
     // `weightPreference` at all. Writing `null` for an absent key would erase
     // a size the diver already gave the moment the shop put the item back
-    // (issue #1062); refusing the save instead, which is what a required
+    //; refusing the save instead, which is what a required
     // field did, left that shop unable to save any fit at all.
     ...sizeUpdates(input),
     // This writer *is* the fit being stated — by the diver's gear form or by
@@ -252,7 +251,7 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
  *
  * The note used to be the last field of the rental-fit form, so it could only
  * be written by a save that also carried every size and checkbox. It is its own
- * question on `/ready` now (issue 627), and a diver answering it must not
+ * question on `/ready` now, and a diver answering it must not
  * blank the sizes they set last week — so this writes the note column and the
  * clock, and nothing else. The `trimmedOrNull()` trim means an emptied box clears
  * the note rather than storing whitespace, which is the diver taking their
@@ -304,7 +303,7 @@ export async function recordRentalFitNote(
 export type ConfirmRentalFitOutcome = "saved" | "unknown_person" | "invalid";
 
 /**
- * **Keep the size that actually went out** (issue #1174, delight report D14).
+ * **Keep the size that actually went out**.
  *
  * The evening's one-tap answer to "Hugo's BCD went out as L — keep that as the
  * fit?", and the only writer of the `fit_confirmed_*` trio. It writes the one
@@ -485,7 +484,7 @@ export type DiverRentalFit = {
   wetsuitSize: string | null;
   /**
    * Crosses the boundary because the diver is the one who states it: the
-   * drysuit size is their own answer on their own form (issue 1414), the same
+   * drysuit size is their own answer on their own form, the same
    * standing as the wetsuit size above it — not something the shop wrote
    * about them, which is what this projection exists to hold back.
    */
@@ -554,8 +553,8 @@ export async function getRentalFit(db: AppDb, shopId: string, personId: string) 
  * active roster, each diver's fit, and — separately from the booking's own
  * request flag — whether their nitrox card is verified right now.
  *
- * **A held seat packs nothing of the matched diver's** (issue #2144, glossary
- * "Held seat"). The record attached to it may be somebody else's, so its row
+ * **A held seat packs nothing of the matched diver's** (glossary "Held seat"). The record attached
+ * to it may be somebody else's, so its row
  * carries the name it was booked under, no fit, and no verified nitrox card,
  * with `identityHeld` set so the page can say the sizes wait for the desk. A
  * held seat that asked for nitrox then reads as needing a card check, which is
@@ -616,7 +615,7 @@ function paidKinds(values: readonly string[]): RentableItemKind[] {
  * Keep the rental pieces a checkout charged for on the booking itself
  * (`bookings.paid_rental_kinds`). A held seat writes nothing to the matched
  * person's fit, so this is the only record of what it paid for; prep reads it
- * as unsized "fit at check-in" lines (dive-domain review of issue #2144).
+ * as unsized "fit at check-in" lines.
  * Tenant-scoped: false when the booking is not this shop's.
  */
 export async function recordPaidRentalKinds(
@@ -673,7 +672,7 @@ export async function applyPaidRentalKindsToFit(
  * this reads in parallel with everything else a manifest needs.
  *
  * A held seat maps to null: the fit on the matched record is somebody's, not
- * provably the seat's (issue #2144).
+ * provably the seat's.
  */
 export async function rentalFitByBooking(db: DbExecutor, shopId: string, tripId: string) {
   const rows = await db
@@ -698,7 +697,7 @@ export async function rentalFitByBooking(db: DbExecutor, shopId: string, tripId:
 
 /**
  * **How many divers' fits still ask for a piece this shop no longer rents**
- * (issue #1792, ruled under H-20260916-rental-fit-describe-shop): the visibility half, never the clearing
+ * (ruled under H-20260916-rental-fit-describe-shop): the visibility half, never the clearing
  * half. A fit is the diver's answer, and a catalog edit does not erase it
  * (`flagUpdates` above), so the rental-catalog settings page says how many of
  * those answers are standing instead of letting them pile up unseen.

@@ -237,7 +237,7 @@ export type ShopPromoPage = {
  * redemption table: `booking_checkouts.status = 'completed'` is written once, in
  * the transaction that marks the checkout paid, and a replayed webhook cannot
  * complete it twice, so counting these rows is the count of times a code was
- * spent (ADR 20261102-a-redemption-is-a-completed-checkout, issue #2720).
+ * spent (ADR 20261102-a-redemption-is-a-completed-checkout).
  */
 function redeemedBy(codes: typeof deals) {
   return and(
@@ -506,7 +506,7 @@ export async function tripMayTakeACode(
   return Boolean(tripCode);
 }
 
-/** What a discount code gave away, and on how much (fifth loop, item 28). */
+/** What a discount code gave away, and on how much. */
 export type CodeOutcome = { offCents: number; ofCents: number };
 
 /**

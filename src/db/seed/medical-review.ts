@@ -27,7 +27,7 @@ type MedicalOutcome = "awaiting" | "not_cleared";
  * order on any real dataset but not on this one: `waiver_records.id` is
  * `defaultRandom()`, so the two rows swapped places on every re-seed and the
  * three waiver surfaces flip-flopped in the visual suite forever — 8 changed
- * captures on a pull request that touched no rendering code at all (#1376).
+ * captures on a pull request that touched no rendering code at all.
  *
  * The tiebreak is not the bug. `desc(id)` is right for production, where an id
  * is written once and never moves; ADR 20260731-ci-parallelization-resources-build-concurrency
@@ -244,7 +244,7 @@ async function seedHeldDiver(
     status: "medical_review",
     medicalReviewRequired: true,
     // Never a clearance stamp on either row: the held diver has no answer, and
-    // the refused one has an answer that lifts nothing (issue #1283).
+    // the refused one has an answer that lifts nothing.
     ...answer,
     createdAt: signedAt,
   });

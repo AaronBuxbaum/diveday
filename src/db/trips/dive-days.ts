@@ -5,8 +5,8 @@ import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **"Did this person dive with us that day"**, asked of one booking on its
- * departure: the one rule every reader of a diver's dive days calls (issue
- * #1694, ruled H-20260916-may-diveday-assert-about). Each predicate reads `bookings` and `trips` and expects
+ * departure: the one rule every reader of a diver's dive days calls (ruled
+ * H-20260916-may-diveday-assert-about). Each predicate reads `bookings` and `trips` and expects
  * the query to have joined them; none joins anything itself, so a reader never
  * gains a row per logged dive.
  *
@@ -16,14 +16,14 @@ import { seatNotCancelled } from "./trips-queries";
  * multi-day advisory (`peopleWhoDivedBefore`, `src/db/after-the-dive/executed-dives.ts`). The
  * first two call {@link diveDay} whole. The fly-safe reader calls the two
  * halves apart, because it alone lets a standing roll-call result outrank the
- * desk's words (issue #1836): being wrong there hands a two-day diver the
+ * desk's words: being wrong there hands a two-day diver the
  * single-day flying wait.
  */
 
 /**
  * **The part nothing outranks.** A `no_show` is never a dive day, with no
- * escape, the roll call included (issue #1558, settled by a
- * `dive-domain-expert` review on 2026-09-11): `markBookingNoShow`
+ * escape, the roll call included (settled by a `dive-domain-expert` review on 2026-09-11):
+ * `markBookingNoShow`
  * (`src/features/boarding/no-show.ts`) is its only writer, one staffer's deliberate tap that
  * check-in can only precede, so any sighting is the older statement. A boarding
  * needs no escape either: both roll-call writers put a `no_show` seat back to
@@ -68,7 +68,7 @@ export function diveDay(): SQL {
  * layer r5-4, second pass, F1; security review, second pass, N-b). A
  * {@link diveDay} on a **diver** seat that is **not held**: a day they rode
  * along or snorkeled while somebody else dived is not one of their dive days,
- * and a seat matched to them on a guess (#2082) may be somebody else's. The
+ * and a seat matched to them on a guess may be somebody else's. The
  * fly-safe reader does not use it: a snorkeler carries no nitrogen, and a held
  * seat's diver is still the one who dived.
  */

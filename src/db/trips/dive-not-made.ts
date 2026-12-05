@@ -19,7 +19,7 @@ import { rollCallDayIndex } from "./trip-meeting-windows";
 import { liveTrip } from "./trips-live";
 
 /**
- * **A planned dive recorded as not made** (issue #4681). The safety contract
+ * **A planned dive recorded as not made**. The safety contract
  * Aaron accepted on 2026-11-19, kept here in one place:
  *
  * - **Who**: any active crew member on that departure (active staff of the
@@ -35,8 +35,8 @@ import { liveTrip } from "./trips-live";
  *   meets on several days, day one's dive 2 is not day two's: readers, the
  *   second tap and the undo look at the day being counted only.
  * - **What it does**: closes only that dive's roll-call item on Wrapped up and
- *   that dive's after-dive count on Today (`listRollCallGaps` through
- *   `divesStandingNotMade`, issue #4809). It is never a count and never a
+ *   that dive's after-dive count on Today (`listRollCallGaps` through `divesStandingNotMade`). It
+ * is never a count and never a
  *   completed dive, and it never hides an uncounted person, a missing-diver
  *   alert, or anybody not recorded back: nothing that decides those reads
  *   this table, and the after-dive count it closes is the dive-level one only.
@@ -295,8 +295,8 @@ export async function diveNotMadeStanding(
 }
 
 /**
- * **The standing not-made dives of the departure in the enclosing query**
- * (issue #4809), as a column for the open head counts (`listRollCallGaps`),
+ * **The standing not-made dives of the departure in the enclosing query**,
+ * as a column for the open head counts (`listRollCallGaps`),
  * so the detector pays no extra statement: each meeting day (0-based) and dive
  * whose newest word that day is `not_made` and that nobody has logged, or
  * null for none. A count of the dive is the reader's to weigh, since it holds

@@ -43,7 +43,7 @@ function sqlList(purposes: CapabilityPurpose[]) {
 const naming = (subject: CapabilitySubject) => sqlList(purposesNaming(subject));
 
 /**
- * **Every bearer capability that has moved off its own table** (issue #2710).
+ * **Every bearer capability that has moved off its own table**.
  * A row is one hashed link, for one purpose, opening one subject. What the
  * purpose may do (its subject, its lifetime, whether a use spends it) is one
  * record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`), and every read and

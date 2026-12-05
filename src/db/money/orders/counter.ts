@@ -64,7 +64,7 @@ const COUNTER_COLLECTIONS: ReadonlySet<string> = new Set<CounterCollection>([
 
 /**
  * How an open invoice can be settled outside Stripe: the counter's two ways,
- * and a resort guest's **room charge** (fifth-loop ideas, item 57), which the
+ * and a resort guest's **room charge**, which the
  * hotel collects and settles with the shop monthly.
  */
 export type OpenOrderCollection = "cash" | "card_machine" | "room_charge";
@@ -335,8 +335,8 @@ export type RecordPaymentOnOrderOutcome =
     };
 
 /**
- * **Record payment: cash / card machine** on an open order (fourth UX review,
- * item 19; ADR 20261009-counter-payments, amended 2026-10-14). Felix walks in
+ * **Record payment: cash / card machine** on an open order (ADR 20261009-counter-payments). Felix
+ * walks in
  * and pays the $340 balance the shop invoiced him; the order is still a
  * Stripe invoice, and nothing could record that the money came over the
  * counter.
@@ -382,7 +382,7 @@ export async function recordPaymentOnOpenOrder(
     room?: RoomCharge | null;
     /**
      * When the money changed hands, if not now: a held counter tap's own
-     * time (issue #3030), so the payment lands on the day it was taken.
+     * time, so the payment lands on the day it was taken.
      */
     paidAt?: Date;
   },
@@ -488,7 +488,7 @@ export type RecordDemoPaymentOutcome =
   | { ok: false; reason: "not_demo" | "invalid" };
 
 /**
- * **Record payment on a demo order** (market sheet 2026-10-22, item 6): cash
+ * **Record payment on a demo order** (market sheet 2026-10-22): cash
  * or the card machine, on an open invoice of a demo shop, settled here and
  * nowhere else. A demo invoice's Stripe ids are made up, so
  * {@link recordPaymentOnOpenOrder}'s mark-paid-out-of-band call has nothing to
@@ -761,7 +761,7 @@ export async function voidPaidCounterOrder(
 }
 
 /**
- * Tell the accounting integrations an order is void (issue #2309), in the
+ * Tell the accounting integrations an order is void, in the
  * transaction that voided it. One key per order, so a replayed void queues
  * nothing more; an adapter that never booked the sale does nothing with it.
  */

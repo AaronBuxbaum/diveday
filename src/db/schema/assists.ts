@@ -62,8 +62,8 @@ export const claudeUsage = pgTable(
 );
 
 /**
- * **What one Claude call said, kept 30 days to debug it** (Aaron, 2026-10-23;
- * ADR 20261023-claude-call-content): one row per
+ * **What one Claude call said, kept 30 days to debug it** (ADR 20261023-claude-call-content): one
+ * row per
  * `claude_usage` row, written by `runAssist` (`src/features/ai/assists/store.ts`) beside the
  * usage row's settle. The fixed instructions, the cached shop context, the
  * per-request content and the model's answer text, as text.
@@ -108,8 +108,8 @@ export const claudeCallContent = pgTable(
 );
 
 /**
- * **When a shop last erased anyone, as `claude_call_content` needs to know**
- * (security review, 2026-10-23): one row per shop, moved forward by every
+ * **When a shop last erased anyone, as `claude_call_content` needs to know**:
+ * one row per shop, moved forward by every
  * erasure path (`forgetClaudeCallContent`, `src/features/ai/claude-call-content.ts`),
  * whether or not the person erased has a record. A call whose words were read
  * before an erasure committed keeps nothing when it finishes after it. A shop
@@ -123,11 +123,11 @@ export const claudeCallContentErasures = pgTable("claude_call_content_erasures",
 });
 
 /**
- * **What every demo shop together spent on Claude, one row per UTC month**
- * (Aaron, 2026-10-23): the shared demo allowance's ledger. Demos are deleted
+ * **What every demo shop together spent on Claude, one row per UTC month**:
+ * the shared demo allowance's ledger. Demos are deleted
  * by the reaper and by the mint cap, and their `claude_usage` rows cascade
  * with them, so a sum over live demos would forget a deleted demo's spend and
- * refill the allowance (security review, 2026-10-23). This row has no shop and
+ * refill the allowance. This row has no shop and
  * survives every delete; `src/features/ai/assists/store.ts` adds each demo reservation and
  * settles it under the demo lock. A month and a number, no person.
  */

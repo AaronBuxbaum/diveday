@@ -158,7 +158,7 @@ async function currentPayment(
 /**
  * Record a booking's payment state by appending one entry to
  * `booking_payment_events`; the `booking_payments` view folds the newest entry
- * into the current state (issue #2716). Tenant-safe: the booking must belong
+ * into the current state. Tenant-safe: the booking must belong
  * to the shop, so this is callable outside a route. Accepts a `DbExecutor`
  * (not just `AppDb`) so a caller already inside a transaction can pass its
  * `tx` through and get one atomic commit.

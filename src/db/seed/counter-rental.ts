@@ -5,8 +5,8 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **One counter rental on the books** (ADR 20260815-minimal-gear-register,
- * amended 2026-10-08): the camera and a pair of boots, put by over the phone
+ * **One counter rental on the books** (ADR 20260815-minimal-gear-register): the camera and a pair
+ * of boots, put by over the phone
  * for a diver who is snorkeling from the shore this weekend and has no boat
  * booked. Both are soft goods, so the counter's card rule has nothing to ask
  * of them (`counterRentalCardRefusal`); a seeded regulator would show a rental

@@ -20,7 +20,7 @@ import {
 
 /**
  * One row of the Money ledger: an order, or a seat a diver paid for online at
- * booking (fourth UX review, item 18; `src/db/money/seat-payments.ts`). Both are
+ * booking (`src/db/money/seat-payments.ts`). Both are
  * money the shop took, and a ledger that listed only one of them disagreed
  * with Reports by the shop's main revenue stream.
  */
@@ -160,7 +160,7 @@ export async function pagedOrdersByDay(
             // timestamp: the id so a row can never land on two pages (or on
             // none) just because it shares a second with its neighbour, the
             // name first so a frozen test clock does not hand the order to a
-            // random uuid (issue #1762).
+            // random uuid.
             .orderBy(desc(entries.at), asc(entries.personName), desc(entries.id))
             .limit(limit)
             .offset(offset),

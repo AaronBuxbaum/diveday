@@ -24,7 +24,7 @@ export async function listTripWaiverStatuses(db: DbExecutor, shopId: string, tri
  * multiple trips.
  *
  * **Ordered exactly as `getTripRoster` is** — seat time, then the diver's
- * name, then the booking id as the last resort (issue #1753). The divergence
+ * name, then the booking id as the last resort. The divergence
  * this docblock used to record is closed: two readers of one roster answering
  * in two different orders is a trap for whoever next renders these rows
  * directly.
@@ -57,7 +57,7 @@ export async function listTripsWaiverStatuses(db: DbExecutor, shopId: string, tr
       person: people,
       waiver: WAIVER_STATE_COLUMNS,
       minorDeclaredSeats: minorDeclaredSeatFacts(shopId, sql`${people.id}`),
-      // Any release of the person failed its seal (issue #3885, review B1).
+      // Any release of the person failed its seal.
       personSealFailed: personSealFailed(bookings.shopId, people.id),
     })
     .from(bookings)

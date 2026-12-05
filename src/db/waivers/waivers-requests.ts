@@ -2,7 +2,7 @@
  * Waivers: opening a release to sign, for a seat or a person. The record
  * carries no link and no clock: a seat's release is signed on its holder's
  * thread link or a counter link, and a release with no seat on a counter link
- * or a release link (`src/lib/accounts/capabilities.ts`, issue #3983). Imported through
+ * or a release link (`src/lib/accounts/capabilities.ts`). Imported through
  * the `./waivers` barrel.
  */
 import { randomUUID } from "node:crypto";
@@ -38,7 +38,7 @@ export type IssueWaiverRefusal = {
     /**
      * The booking is a held seat (`identity_unconfirmed_at`): whoever holds
      * the link may not be the matched person, so none is issued until the
-     * desk confirms who it is (issue #2125, mirroring `bookingSigner`).
+     * desk confirms who it is (mirroring `bookingSigner`).
      */
     | "identity_unconfirmed";
 };
@@ -106,7 +106,7 @@ export async function issueWaiverRequest(
 export type OpenThreadWaiverOutcome = { ok: true; recordId: string } | IssueWaiverRefusal;
 
 /**
- * **Open the seat's release in the diver's own thread** (issue #2743).
+ * **Open the seat's release in the diver's own thread**.
  *
  * The caller has verified the readiness capability for `bookingId`; the
  * release is then signed on that same link (`/ready/<token>/waiver`), so no
@@ -135,7 +135,7 @@ export async function openWaiverInThread(
 }
 
 /**
- * **Open a release with no seat** (issue #3983): the record a counter link or
+ * **Open a release with no seat**: the record a counter link or
  * a release link will name. The caller mints the link; the record carries
  * none, and no clock of its own.
  */
@@ -328,7 +328,7 @@ async function openRelease(
     // a seat in the water still stands; neither is a clean completion. A
     // rider's seat reads a held record as a signature (H-20261009-rider-snorkeler-medical), so it lapses
     // with the signature's own clock. **Measured where the roster measures it**
-    // (`waiverClockInstant`, issue #2611): a release that runs out before the
+    // (`waiverClockInstant`): a release that runs out before the
     // trip is blocked there, so this door must take a fresh signature for it,
     // not answer "already completed".
     const heldToMedical = isHeldToMedical(booking?.participantType);
@@ -344,7 +344,7 @@ async function openRelease(
       (record) =>
         isCompletedWaiverCurrent(record, template.materialGeneration, clockAt) &&
         !guardianSignatureMissing(record, signer) &&
-        // A release changed after signing stands for nothing (issue #3885):
+        // A release changed after signing stands for nothing:
         // the fix is the fresh signature this link asks for.
         record.integrityValid !== false,
     );

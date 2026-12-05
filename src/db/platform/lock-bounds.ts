@@ -10,7 +10,7 @@ import type { DbExecutor } from "@/db/client";
  * (`src/lib/platform/db-pool-config.ts`). So a staff tap queued behind a held seat waited
  * until its own function was killed, and the holder could be a transaction
  * waiting on Stripe (`createTipCheckout`). Failing in five seconds turns that
- * into an error the staffer sees and can retry (fourth review, row 17).
+ * into an error the staffer sees and can retry.
  *
  * `set local`, so the bound ends with the transaction and never leaks into a
  * pooled connection's next borrower. Called at the top of each lock helper
@@ -23,8 +23,7 @@ import type { DbExecutor } from "@/db/client";
  * milliseconds) and below a function's own ceiling, so only a stuck holder is
  * refused. `lock-bounds.test.ts` pins that every money and seat lock helper
  * applies it; `seat-locks.postgres.test.ts` shows a waiter refused on a real
- * server, and `roll-call.postgres.test.ts` the crew roll call's trip lock
- * (#2983).
+ * server, and `roll-call.postgres.test.ts` the crew roll call's trip lock.
  */
 const LOCK_WAIT_BOUND = "5s";
 

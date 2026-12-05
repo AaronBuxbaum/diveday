@@ -49,7 +49,7 @@ import {
 import type { ExportFileSpec } from "./tables";
 
 /**
- * Who reads the away notes the shop export hands over (#2673): only someone
+ * Who reads the away notes the shop export hands over: only someone
  * `canExportShopData` admits downloads the bundle, and `authz.test.ts` pins
  * every such role set as a `canReadCrewAwayNote` reader.
  */
@@ -204,10 +204,10 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "address_country",
       "dock_call_minutes",
       // Whether the shop runs hotel pickups: a restore must not start asking
-      // divers about a pickup the shop does not offer (fourth UX review, item 8).
+      // divers about a pickup the shop does not offer.
       "offers_hotel_pickup",
       // How the desk takes money, so a restore still tells divers to bring
-      // cash or a card (fifth-loop ideas, item 21). Blank when never said.
+      // cash or a card. Blank when never said.
       "desk_payment",
       // The rest of the shop's dock-day rhythm (ADR
       // 20260812-configurable-dock-day-rhythm). Six numbers that describe
@@ -218,7 +218,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "boat_ride_minutes",
       "bottom_time_minutes",
       "surface_interval_minutes",
-      // The turnaround the shop wants between departures (issue #2141): its
+      // The turnaround the shop wants between departures: its
       // own operating policy, so the backup records it. No importer reads
       // `shops` columns, so a restore does not bring it back: the Move
       // panel's advice waits until it is set again in Settings.
@@ -236,13 +236,13 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       // 20260815-minimal-gear-register, amended 2026-10-08): its text, so its
       // backup carries it.
       "rental_terms",
-      // The shop's notes for Claude's reply drafts (Aaron, 2026-10-22): its
+      // The shop's notes for Claude's reply drafts: its
       // own words, so its backup carries them.
       "reply_notes",
-      // How often the shop services a customer's regulator (#2272): a policy
+      // How often the shop services a customer's regulator: a policy
       // the shop chose, so a restore keeps its customers' reminders on time.
       "customer_regulator_service_months",
-      // How the shop fills nitrox (issue 3004): its own safety policy, which
+      // How the shop fills nitrox: its own safety policy, which
       // places the counter's O2-clean warning, so its backup records it.
       "nitrox_fill_method",
       // The shop's own emergency numbers. Exported because the bundle is
@@ -420,7 +420,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "call_sign",
       "mmsi",
       "working_channel",
-      // The hull in the yard (loop 5, row 5).
+      // The hull in the yard.
       "out_of_service_from",
       "out_of_service_until",
       "out_of_service_reason",
@@ -547,7 +547,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
           // reader renders the rung as the later, more specific statement,
           // but `bestCertification` above ranks a still-unsighted claim too,
           // so without this the same row would ship `certification_level`
-          // **and** "there is no card" (`dive-domain-expert`, 2026-08-15).
+          // **and** "there is no card".
           row.noCertificationDeclaredAt &&
           !row.noCertificationClearedAt &&
           !cardedPeople.has(row.id) &&
@@ -584,16 +584,16 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "emergency_contact_name",
       "emergency_contact_phone",
       // Staff-only in practice — set from the team settings form — but
-      // the column lives on every row (issue #708), so it dumps here
+      // the column lives on every row, so it dumps here
       // like every other fact this file carries regardless of who it's
       // ever actually populated for.
       "spoken_languages",
       // A staff member's own agreement to be named to divers on the
-      // departures they crew (issue #1181). Same call as the languages
+      // departures they crew. Same call as the languages
       // above and for the same reason: it is a fact about a person this
       // shop holds, so the shop's own copy of everything carries it.
       "crew_public_consent_at",
-      // The string that consent actually publishes (issue #1351). It
+      // The string that consent actually publishes. It
       // travels beside the stamp because it is half of the same record:
       // a shop restoring this bundle needs to know not just that somebody
       // agreed, but to what.
@@ -618,7 +618,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       // answer the guardian rule read when no date was on file.
       "adult_attested_at",
       "adult_attested_by_person_id",
-      // A staffer's "seen diving dry", and whose (#2136). Staff-observed,
+      // A staffer's "seen diving dry", and whose. Staff-observed,
       // never a card: it has no row in cards.csv.
       "drysuit_experience_seen_at",
       "drysuit_experience_seen_by_person_id",
@@ -628,13 +628,13 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "last_dive_on",
       "last_dive_reported_on",
       // **Where this record came from**, as a code, set once at birth
-      // (issue #2726). `self_registration` is a diver who put themselves on
+      //. `self_registration` is a diver who put themselves on
       // file at the shop's counter QR rather than being typed in by staff
-      // (issue #1236): it changes how a destination system should read every
+      //: it changes how a destination system should read every
       // other cell on the row — a name and a level nobody has sighted — so it
       // travels with them, and `created_at` below is when.
       "origin",
-      // The seat that made this record, when a name-only seat did (#2665):
+      // The seat that made this record, when a name-only seat did:
       // provenance, like the row above.
       "created_by_booking_id",
       "deleted_at",
@@ -757,11 +757,11 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "arrival_photo_url",
       "is_private",
       // The shop's own answer about this departure, not a derived fact,
-      // so it leaves with the shop (issue #973).
+      // so it leaves with the shop.
       "self_guided",
       "lunch_aboard",
       "exceeds_no_deco_limits",
-      // The wetsuit the boat ran that day, in millimetres (issue #2206).
+      // The wetsuit the boat ran that day, in millimetres.
       "wetsuit_thickness_mm",
       // The bundle carries deleted departures (they are still the shop's
       // rows), so it has to carry the stamp that says which — a file that
@@ -1563,7 +1563,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "observed_species_slug",
       "observed_species_entries",
       // Why the boat did not dive the plan, and the shop's own note about
-      // it (issue #1184). The reason is a code for the same reason the
+      // it. The reason is a code for the same reason the
       // species slug above is; the note is the shop's own words and
       // belongs in a bundle the shop is handed back.
       "plan_change_reason",
@@ -1823,10 +1823,10 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "status",
       "service_note",
       "aboard_boat_id",
-      // true on a regulator the shop keeps for enriched air (issue #2207);
+      // true on a regulator the shop keeps for enriched air;
       // empty when the shop has not said, and on every other kind.
       "nitrox_designated",
-      // A wetsuit's thickness in whole millimetres (issue #2206).
+      // A wetsuit's thickness in whole millimetres.
       "thickness_mm",
       "deleted_at",
       "created_at",
@@ -2403,7 +2403,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.subjectPersonId,
         row.subjectPersonId ? personName.get(row.subjectPersonId) : null,
         row.code,
-        // Who may read the line (issue #2701); `staff` on every line today.
+        // Who may read the line; `staff` on every line today.
         row.audience,
         // The names the line's sentence needs, as JSON. Not a rendered
         // sentence: picking words is the reader's job and needs a locale
@@ -2490,7 +2490,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "location_name",
       "description",
       "difficulty_level",
-      // true, false, or empty for "the shop has not said" (issue #2214).
+      // true, false, or empty for "the shop has not said".
       "snorkel_suitable",
       "depth_range",
       "depth_min_meters",
@@ -2513,7 +2513,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "tide_station_id",
       // Whether the shop has said it meant that station even though it
       // sits further from the site than the editor's own threshold
-      // (issue #1731). It travels with the id it answers: restored
+      //. It travels with the id it answers: restored
       // without it, a genuinely remote site starts prompting again.
       "tide_station_confirmed",
       "tide_preference",
@@ -2525,12 +2525,12 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "route_zoom",
       "image_urls",
       // The shop's own staff-only note about running this site, and who
-      // wrote it (issue #1204). It never reached a diver, and it travels
+      // wrote it. It never reached a diver, and it travels
       // with the site for the same reason the drawn route does.
       "planning_note",
       "planning_note_at",
       "planning_note_by_person_id",
-      // A site closed for a while (loop 5, row 5).
+      // A site closed for a while.
       "closed_from",
       "closed_until",
       "closure_reason",

@@ -64,7 +64,7 @@ export async function recordIndependentWaiverDelivery(
 }
 
 /**
- * Record one send about a booking (issue #2728): every send is its own
+ * Record one send about a booking: every send is its own
  * `notification_deliveries` row, except a once-only kind
  * (`ONCE_ONLY_DELIVERY_KINDS`), whose one row per booking a retry updates in
  * place. The booking check makes the persistence seam tenant-safe even when
@@ -113,7 +113,7 @@ export async function recordNotificationDelivery(
       ],
       targetWhere: sql.raw(ONCE_ONLY_LIVE_PREDICATE),
       set: row,
-      // **A delivery that was sent is never downgraded** (issue #3705): the row
+      // **A delivery that was sent is never downgraded**: the row
       // is the only proof the message reached the diver, and its provider
       // message id is what a later bounce or delivered webhook matches. A failed
       // or suppressed resend of a sent confirmation leaves it alone.

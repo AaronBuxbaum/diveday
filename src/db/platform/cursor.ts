@@ -8,7 +8,7 @@ import { isUuid } from "@/lib/platform/uuid";
  * secret, just a bookmark; anything unparsable means page 1.
  *
  * The middle key is there because the list it pages orders by (start, title,
- * id) (issue #2175): two boats at the same minute in title order, and a cursor
+ * id): two boats at the same minute in title order, and a cursor
  * of (start, id) alone would skip or repeat one at a page boundary between
  * them. A pair from before it is unparsable like anything else.
  */
@@ -39,7 +39,7 @@ export function decodeCursor(cursor: string | undefined): [string, string, strin
       // `text` parameter, from the same anonymous `?after=`. A NUL in the
       // title or a date outside what the column holds (an extended-year
       // `+275760-…`) is a 500 there, not an empty page, so both are page one
-      // here (security review of issue #2175).
+      // here.
       isStartInRange(parsed[0]) &&
       isTitleTiebreak(parsed[1])
     ) {

@@ -237,7 +237,7 @@ export async function sendStaffReply(
       // rule rather than a restatement of it, so a header this send would be
       // refused for is dropped here and the answer still goes. An
       // unauthenticated sender chose that string; it may not cost a shop its
-      // reply (security review of #1509).
+      // reply.
       ...(inReplyTo ? { inReplyTo } : {}),
     },
     input.provider,

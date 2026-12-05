@@ -55,7 +55,7 @@ export async function optedOutPhones(
 
 /**
  * Wrap the platform SMS sender so a number on the STOP list is never texted,
- * and `sendCourtesyMessage` skips WhatsApp for it too (issue #3883).
+ * and `sendCourtesyMessage` skips WhatsApp for it too.
  *
  * The refusal is a non-retryable `failed` with code `opted_out` rather than a
  * skip, so a phone-only diver's delivery row says why no text arrived instead

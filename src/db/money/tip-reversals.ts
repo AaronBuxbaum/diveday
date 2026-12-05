@@ -5,7 +5,7 @@ import { bookingCheckouts, paymentDisputes, stripeRefundFailures } from "@/db/sc
 import { tipCheckout } from "./checkout-purpose";
 
 /**
- * **A tip's money going back** (issue #3736). A tip is a `booking_checkouts`
+ * **A tip's money going back**. A tip is a `booking_checkouts`
  * row with purpose `tip`; Stripe reversing its charge, by a refund or a lost
  * dispute, is written down on the row's `refunded_cents` and nowhere else.
  * The crew split, the crew sheet and the month's tips figure read what is
@@ -18,7 +18,7 @@ import { tipCheckout } from "./checkout-purpose";
  * Every transition takes the tip's row lock first, so two deliveries of the
  * same event, or a refund beside a dispute, are applied one after the other.
  *
- * **Delivery order does not matter** (issue #3835). Stripe promises none, so
+ * **Delivery order does not matter**. Stripe promises none, so
  * each path is written to give the same answer in any order:
  *
  * - `refunded_cents` is what came back by a refund (Stripe's running total) plus

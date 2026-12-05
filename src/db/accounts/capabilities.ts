@@ -15,7 +15,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The `capabilities` table's rows and the transitions on them (issue #2710):
+ * The `capabilities` table's rows and the transitions on them:
  * mint one, verify one for a named purpose, open a live one, and spend one
  * whose purpose a use spends. The policy each purpose follows
  * is `CAPABILITY_POLICY` in `src/lib/accounts/capabilities.ts`; this module reads the
@@ -174,7 +174,7 @@ export type IssueCapabilityInput<P extends CapabilityPurpose> = {
   now?: Date;
   /**
    * An earlier end than the policy's `ttlMs`, for a link that is about one
-   * day (a counter QR lasts to the end of its departure day, issue #4064).
+   * day (a counter QR lasts to the end of its departure day).
    * Never later: the policy's ceiling stays.
    */
   expiresAt?: Date;
@@ -658,7 +658,7 @@ export async function withdrawUnspentCapabilities(
 
 /**
  * Turns off every live link to one person's releases (`revoked_at`), whatever
- * its purpose: the counter link and the release link (issue #3983). A
+ * its purpose: the counter link and the release link. A
  * corrected contact calls it, so a link that went to the old address, or was
  * handed over before the correction, opens nothing: not a form, and not the
  * receipt of a release it already signed. A revoked row stays, so the page

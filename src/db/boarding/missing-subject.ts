@@ -18,7 +18,7 @@ import { oldestMarkFirst } from "./roll-call-order";
 import { crewMarks, seatMarks } from "./roll-call-subject";
 
 /**
- * **Who is missing, as the roll call says** (issue #2694): the subject of a
+ * **Who is missing, as the roll call says**: the subject of a
  * missing-diver report and whether their after-dive marks still stand "not
  * back aboard". Read by the report's start, its raise and its Found
  * (`incident-reports.ts`) and by the alert's send (`missing-diver-alerts.ts`),
@@ -32,15 +32,15 @@ export type MissingSubject =
 
 /**
  * When the subject's standing "not back aboard" began, as the live manifest
- * shows it now, carried earlier meeting days included (`notBackAboardSince`,
- * #4017); null when it shows them nowhere red after a dive.
+ * shows it now, carried earlier meeting days included (`notBackAboardSince`); null when it shows
+ * them nowhere red after a dive.
  *
- * The earliest, not the newest (domain review 2026-10-16): an offline copy of
+ * The earliest, not the newest: an offline copy of
  * the same alarm synced seven minutes later, or the same diver still missing
  * at the next count, is the same disappearance, and an insurer reads the
  * first time the crew said so. The dock's `not_boarded` is "never left",
  * never a missing diver; a later day's dock `boarded` settles a carried one,
- * as on the manifest (#4056).
+ * as on the manifest.
  */
 export function standingNotBackAboardSince(events: readonly RollCallEvent[]): Date | null {
   return notBackAboardSince(events, events[0]?.currentDay ?? 0);
@@ -50,7 +50,7 @@ export function standingNotBackAboardSince(events: readonly RollCallEvent[]): Da
  * Whether these events (oldest first) say the person is back aboard
  * (`backAboardNow`): the last word is `boarded` (after a dive, or a later
  * day's dock count) and the manifest shows them nowhere red. A `cleared` undo
- * is not "back" (review 2026-10-17).
+ * is not "back".
  */
 export function backAboard(events: readonly RollCallEvent[]): boolean {
   return backAboardNow(events, events[0]?.currentDay ?? 0);
@@ -61,9 +61,9 @@ type RollCallEvent = TimedDayMark & { currentDay: number };
 
 /**
  * The subject's roll-call events on this departure, the dock's included, oldest
- * first, each filed under its meeting day with the id a later undo may name
- * (#4017): the marks the manifest folds, so the gate settles a carried miss
- * exactly when the manifest does (#4056).
+ * first, each filed under its meeting day with the id a later undo may name:
+ * the marks the manifest folds, so the gate settles a carried miss
+ * exactly when the manifest does.
  */
 export async function subjectRollCallEvents(
   tx: DbExecutor,

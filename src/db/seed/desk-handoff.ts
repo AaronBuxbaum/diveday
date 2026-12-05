@@ -18,9 +18,9 @@ import { tripArrivalSnapshot } from "@/lib/trips/trip-change-events";
 import { at } from "./clock";
 
 /**
- * **The morning handoff on today's reef boat** (issues #1202 and #1187,
- * delight report D42 with D27 folded in), plus the two divers who said the crew
- * may know it is their first trip (issue #1182, D22).
+ * **The morning handoff on today's reef boat** (delight report D42 with D27 folded in), plus the
+ * two divers who said the crew
+ * may know it is their first trip.
  *
  * Both are otherwise written only by something a *visitor* does — a check-in at
  * the counter, a walk-in seated, a diver tapping *Tell them* on their own
@@ -36,8 +36,8 @@ import { at } from "./clock";
  * gap cannot exist in it and the `returning` cue has no honest way to appear
  * here. Its words are pinned by `welcome-cue-labels.test.ts` instead.
  *
- * **Every line the strip says is true of the rows under it** (UX review
- * 2026-10-13, item 3). The strip used to be written as annotation alone, so
+ * **Every line the strip says is true of the rows under it**. The strip used to be written as
+ * annotation alone, so
  * the demo's manifest said "Priya Sharma and Tom Okafor have checked in."
  * directly above "0 of 11 people aboard" and Priya's row reading Blocked, and
  * "The meeting point moved." on a departure with no meeting point. Each act
@@ -111,7 +111,7 @@ export async function seedDeskHandoff(
 
   // The reader's mark sits behind the desk's acts below and after every line
   // an earlier scenario wrote on this boat: the strip reads desk lines from
-  // the shop's whole trail (issue #2701), so a mark of zero would replay them.
+  // the shop's whole trail, so a mark of zero would replay them.
   const [before] = await db
     .select({ seq: max(activityEvents.seq) })
     .from(activityEvents)
@@ -186,7 +186,7 @@ export async function seedDeskHandoff(
     })
     .onConflictDoNothing();
 
-  // The welcome word (issue #1182). Which seats get it is *derived* rather than
+  // The welcome word. Which seats get it is *derived* rather than
   // listed: a diver whose only prior booking is one of the trailing quarter's
   // would read as a return after zero years, which renders nothing — so the
   // seed asks who has genuinely never been on one of this shop's boats and

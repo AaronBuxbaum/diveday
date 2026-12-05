@@ -22,8 +22,8 @@ import {
 } from "./orders";
 
 /**
- * **Record payment: one tap with an eight-second Undo hold** (issue #3030,
- * decided 2026-10-25; the send hold of H-20260906-diveday-fill-already-knows and ADR 20260906-before-you-ask).
+ * **Record payment: one tap with an eight-second Undo hold** (the send hold of
+ * H-20260906-diveday-fill-already-knows and ADR 20260906-before-you-ask).
  *
  * Cash or the card machine is not recorded on the tap. The tap writes a
  * held send (a `notification_send_queue` row) of kind `counter_payment` eight seconds out; Undo deletes
@@ -139,7 +139,7 @@ export async function pendingCounterPayment(
 }
 
 /**
- * **The screen left inside the hold** (review of #3061, dde-a F2): the page
+ * **The screen left inside the hold** (dde-a F2): the page
  * sends this as it goes (`pagehide`, hidden, or a navigation inside the app),
  * and the hold is recorded now rather than at the hourly sweep, so the order
  * stops reading Open and Stripe stops asking the diver within seconds. Only a

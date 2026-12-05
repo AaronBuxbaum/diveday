@@ -14,7 +14,7 @@ import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * **Booking links: one live row per booking, purpose and audience, and a token
- * computed from it** (ADR 20261104-derived-booking-link-tokens, issue #2711).
+ * computed from it** (ADR 20261104-derived-booking-link-tokens).
  *
  * A link is `c<v>.<id>.<tag>` (`src/lib/bookings/booking-link-token.ts`): the row's id
  * and an HMAC over it, its key version and its purpose. Nothing secret is
@@ -71,7 +71,7 @@ export type IssuedReturningDiverReceipt = {
 export async function issueBookingCapability(
   // `DbExecutor`, so a caller that must decide and write atomically can hand in
   // its transaction — the readiness rescue re-checks its live-link guard under
-  // a row lock and issues inside the same one (issue #850).
+  // a row lock and issues inside the same one.
   db: DbExecutor,
   input: {
     shopId: string;
@@ -150,8 +150,8 @@ export async function issueBookingCapability(
 }
 
 /**
- * **No readiness link goes to a minor's address a party's lead typed** (issue
- * #4003). It would open the minor's release, and that address cannot prove a
+ * **No readiness link goes to a minor's address a party's lead typed**. It would open the minor's
+ * release, and that address cannot prove a
  * guardian (`seatAddressIsLeadTyped`): a send to it carries no link. Refused here,
  * under the booking lock, so a reminder, find-my-booking, a reschedule notice
  * or a rescue cannot mint one by a path of its own. A link a page hands over
@@ -171,7 +171,7 @@ function refusesDeliveredLink(
  *
  * The insert is `ON CONFLICT DO NOTHING` on the live-link index, and a booking
  * it skipped is read back: a concurrent issue that got there first wins, and
- * both callers hand out its token (security review of #2711, finding 9).
+ * both callers hand out its token.
  */
 async function getOrCreateLiveLinks(
   tx: DbExecutor,
@@ -318,7 +318,7 @@ async function getOrCreateLiveLinks(
  * **The live link a page may show, read and never written.** The token of
  * the booking's unrevoked, unexpired row for this purpose and audience, or
  * null when there is none. The embed confirmation renders the browser's
- * readiness link through this (security review of #2711, finding 3): an
+ * readiness link through this: an
  * anonymous GET never mints, and a booking whose browser link was revoked
  * simply shows none; the emailed link and "mail me my link" cover the rest.
  */
@@ -739,8 +739,8 @@ export async function revokeReturningDiverReceipt(
 }
 
 /**
- * **One link for each of many bookings, in a fixed number of statements**
- * (code review 2026-10-13, item 35): the departure note's fan-out used to mint
+ * **One link for each of many bookings, in a fixed number of statements**:
+ * the departure note's fan-out used to mint
  * one link per seat inside its send loop, three statements a seat, before the
  * first message left. Same rules as {@link issueBookingCapability}, applied to
  * the set: a booking that isn't this shop's or is cancelled gets nothing (it is
@@ -791,7 +791,7 @@ export async function issueBookingCapabilities(
 
 /**
  * **The issuing half of {@link issueBookingCapabilities}, for a caller that has
- * already read its bookings** (#2488): the organizer's party panel reads every
+ * already read its bookings**: the organizer's party panel reads every
  * seat with its departure in one statement, so asking the database again which
  * of them exist and when their boats return was a round trip spent learning
  * what the caller held.
@@ -929,7 +929,7 @@ export async function verifyBookingCapability(
   // longer runs (`issueWaiverRequest` does the same).
   if (row.tripStatus === "cancelled") return null;
   // A deleted departure is gone from every staff surface, so a link to it
-  // reads as dead too, even while its status still says scheduled (#2926).
+  // reads as dead too, even while its status still says scheduled.
   if (row.tripDeleted) return null;
   if (row.capabilityShopId !== row.bookingShopId) return null;
   return {
@@ -944,7 +944,7 @@ export async function verifyBookingCapability(
 
 /**
  * **A live readiness link whose departure was called off, for one ask and
- * nothing else** (UX sheet 2026-10-22, item 5).
+ * nothing else**.
  *
  * `verifyBookingCapability` fails closed on a cancelled departure, and must:
  * the link may not keep paying, fitting gear or cancelling for a boat that no
@@ -1090,7 +1090,7 @@ export async function resolveExpiredGroupHoldOrganizer(
  * is the link in the 24-hour trip reminder, and every ordinary way of reaching
  * an expired one (a bookmark from last season, a forwarded email, a reminder
  * for a trip that moved) ended on four words telling the diver to ask a shop
- * the page would not name (issue #801).
+ * the page would not name.
  *
  * **What it may be used for is the narrow part.** It authorizes nothing and
  * reads nothing: the caller takes the `shopId` to name the shop and print the
@@ -1116,7 +1116,6 @@ export async function staleBookingCapabilityForToken(
     // one line from `resolveRevokedBookingCapability`'s, which callers *do* use
     // to key booking reads — and this token is expired, so the same shape would
     // be an invitation to read a booking through one. The type is the guard
-    // (`security-reviewer`, on issue #801).
     .select({ shopId: bookingCapabilities.shopId })
     .from(bookingCapabilities)
     .where(matches)
@@ -1125,8 +1124,8 @@ export async function staleBookingCapabilityForToken(
 }
 
 /**
- * **A dead claim link's shop, and what became of its seat** (the claim page
- * says what happened, Aaron 2026-11-06). Matches like
+ * **A dead claim link's shop, and what became of its seat** (the claim page says what happened).
+ * Matches like
  * `staleBookingCapabilityForToken`, and returns no id: the shop's published
  * columns, the seat's status and claim stamp, and the trip's status, start and
  * deletion stamp. Nothing about any person, and nothing to key a further read
@@ -1179,7 +1178,7 @@ export async function staleClaimSeat(
  * second, differently-named door with one caller, rather than a widening of the
  * first.
  *
- * What the caller may do with it is bounded by what it is for (issue #850):
+ * What the caller may do with it is bounded by what it is for:
  * key the resend's inbox rate-limit bucket, and hand the booking to
  * `issueBookingCapability`, which re-validates it and refuses a cancelled one.
  * **Nothing read through this may reach a rendered page.** The rescue answers
@@ -1192,8 +1191,8 @@ export async function staleClaimSeat(
  * booking this resolves to keys the resend's per-inbox rate-limit budget, so a
  * resolver that also answered for *live* tokens would let anyone holding any
  * readiness URL for a booking — including one that still works — spend the
- * budget its owner needs to rescue themselves (`security-reviewer`, issue
- * #850). A live token never reaches this page anyway; it renders the diver's
+ * budget its owner needs to rescue themselves. A live token never reaches this page anyway; it
+ * renders the diver's
  * actual checklist.
  */
 export async function staleReadinessBookingForResend(
@@ -1227,7 +1226,7 @@ export async function staleReadinessBookingForResend(
  * shape and same argument as `hasLivePersonWaiverRequest` on the waiver side;
  * a seat's dead waiver link asks this one too (`emailFreshWaiverLink`).
  *
- * **Delivered only** (security review of #2711, finding 1). The browser's
+ * **Delivered only**. The browser's
  * undelivered link is the booking form's, not the diver's inbox: a booking
  * whose emailed link died while the browser's lived on used to answer
  * `current_link_live` here and mail nothing, which left the diver with no link
@@ -1240,8 +1239,8 @@ export async function staleReadinessBookingForResend(
  * there told a diver "you already have a link and it still works" about a
  * departure that no longer runs, in success tone, forever — the caller must
  * therefore establish that the booking and its trip are good *before* asking
- * this (`security-reviewer`, issue #850). `emailFreshReadinessLink` does.
- * `sendFindMyBookingLinks` (`find-my-booking.ts`, issue #723) is the other
+ * this. `emailFreshReadinessLink` does.
+ * `sendFindMyBookingLinks` (`find-my-booking.ts`) is the other
  * caller — its own query already filters to non-cancelled bookings on
  * scheduled, not-yet-departed trips before this is ever asked.
  */
@@ -1329,8 +1328,7 @@ export async function lockBookingCapabilityForToken(
  * **The one way from a presented token to a row**: the tag is checked first
  * (`parseVerifiedCapabilityToken`, no query), and the row must carry the
  * token's purpose and key version as well as its id. Null means refuse, and
- * every caller returns before touching the database (security review of
- * #2711, finding 5).
+ * every caller returns before touching the database.
  */
 function rowMatchingToken(token: string, purpose: CapabilityPurpose) {
   const parsed = parseVerifiedCapabilityToken(token, purpose);
@@ -1343,8 +1341,7 @@ function rowMatchingToken(token: string, purpose: CapabilityPurpose) {
 }
 
 /**
- * **A departure's live links follow its end** (issue #2711, code security
- * review finding 4). Called in the transaction that saves a trip's new
+ * **A departure's live links follow its end**. Called in the transaction that saves a trip's new
  * `endsAt`, or that moves one seat to another departure: every live link of
  * those seats moves to the expiry issuing would give it now, so a boat moved earlier leaves no link outliving it and one
  * moved later keeps its confirmation alive. A handoff keeps its ten minutes
@@ -1390,8 +1387,7 @@ export async function realignTripLinkExpiry(
  * resolver's answer changes either way — `resolveRevokedBookingCapability`
  * requires an unexpired row, `staleBookingCapabilityForToken` relaxes both, and
  * `staleReadinessBookingForResend` matches revoked *or* expired — so this is the
- * docblock catching up with the predicate rather than a behaviour change
- * (security review, 2026-09-12).
+ * docblock catching up with the predicate rather than a behaviour change.
  *
  * Unscoped on cancellation — every purpose at once — and scoped to one
  * purpose where a single kind of link is retired. A staff-facing "revoke this
@@ -1415,7 +1411,7 @@ export async function revokeBookingCapabilities(
 }
 
 /**
- * **Revoke every link this person's contact on file was sent** (#3902). A
+ * **Revoke every link this person's contact on file was sent**. A
  * delivered link went to the email or phone the person row held at the time;
  * when staff change either (a typo corrected), the old address must not keep
  * a live link to the diver's bookings. The next send mints a fresh row to the
@@ -1424,7 +1420,7 @@ export async function revokeBookingCapabilities(
  * Two kinds of row went to the address:
  *  - a **delivered** row of any purpose. An undelivered readiness link is the
  *    one the booking browser was handed; it is not about the address and stays.
- *  - a **`course_forms`** row, delivered or not (#3950). The waiver send mints
+ *  - a **`course_forms`** row, delivered or not. The waiver send mints
  *    the forms link undelivered, because the same row is the one a staffer
  *    copies or the counter QR shows, and then mails or texts it to the
  *    contact on file. It signs the course's own release as the student, so it

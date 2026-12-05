@@ -28,7 +28,7 @@ export type WaiverSealCheckSummary = {
   checked: number;
   /**
    * Of those, how many failed verification, or had their seal removed, and
-   * carry no acknowledgement matching their current state (#3891).
+   * carry no acknowledgement matching their current state.
    */
   invalid: number;
   /** Broken releases a manager acknowledged as they stand now: logged, not an alarm. */
@@ -44,7 +44,7 @@ export type WaiverSealCheckSummary = {
  * unacknowledged. Every broken one counts, not only one that broke since the
  * last check, because "already failing" is read from a column the tamperer
  * can write too. A release stays an alarm every night until a manager records
- * that they looked into it (`acknowledgeBrokenWaiverSeal`, #3891), an
+ * that they looked into it (`acknowledgeBrokenWaiverSeal`), an
  * appended row outside `waiver_records` pinned to the release's state, so an
  * edit after it rings again. A pass that
  * stopped at its limit is not one on its own; the next night starts with the
@@ -55,7 +55,7 @@ export function waiverSealPassHealthy(summary: WaiverSealCheckSummary): boolean 
 }
 
 /**
- * **The nightly re-check of every signed release's seal** (issue #2562),
+ * **The nightly re-check of every signed release's seal**,
  * across every shop: recomputes `verifyWaiverIntegrity` and re-writes the
  * cached verdict (`integrity_valid`, `integrity_checked_at`) that the signature
  * log's "Unsealed or changed" view filters on. A seal is written with a verdict
@@ -185,8 +185,8 @@ export async function recheckWaiverSeals(
 }
 
 /**
- * **The people whose signed evidence is compromised** (issue #3885, attacker
- * review B1): anyone with a release at this shop whose seal failed its last
+ * **The people whose signed evidence is compromised** (attacker review B1): anyone with a release
+ * at this shop whose seal failed its last
  * check, whatever that release's status now and whether or not it is the one
  * a seat would read. A tampered referral flipped back to pending, or
  * backdated behind a clean signature, stops being the effective release but

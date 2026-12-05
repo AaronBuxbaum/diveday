@@ -17,8 +17,8 @@ import { notificationDeliveryStatus } from "./notifications";
  * send queue under the kind's own idempotency key, not by a second claim.
  *
  * The one-click "stop these" link the email carries (`/unsubscribe/<token>`)
- * is a `weekly_digest_unsubscribe` capability (`src/db/accounts/capabilities.ts`,
- * issue #3721), minted once the claim lands. It is not on the claim, so the
+ * is a `weekly_digest_unsubscribe` capability (`src/db/accounts/capabilities.ts`), minted once the
+ * claim lands. It is not on the claim, so the
  * link keeps working after the claim ages out with
  * H-20260730-evidence-retention-period-deletion's retention prune: an expired
  * opt-out would leave somebody unable to stop the mail.

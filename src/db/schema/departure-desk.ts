@@ -124,7 +124,7 @@ export const departureNotes = pgTable(
 );
 
 /**
- * Where a boarding observation stands (issue #4474). `pending` until the seat
+ * Where a boarding observation stands. `pending` until the seat
  * allocation runs under the departure's lock; `applied` once the seat is held
  * again; `conflict` while the departure cannot take the diver back, which
  * keeps the observation open and counted until someone sorts it out;
@@ -138,7 +138,7 @@ export const boardingObservationState = pgEnum("boarding_observation_state", [
 ]);
 
 /**
- * **"They're here": a released diver seen at the dock** (issue #4474).
+ * **"They're here": a released diver seen at the dock**.
  *
  * Intake and allocation are two steps. The desk's tap writes this row and
  * attempts to commit without explicitly locking the departure or seat. Parent

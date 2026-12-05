@@ -333,7 +333,7 @@ async function resolveMembers(
       if (!row) return { ok: false, reason: "booking_unavailable" };
       if (!isDiver(row.participantType)) return { ok: false, reason: "not_a_diver" };
       // A held seat goes on the trail as booked: `memberNames` is frozen, and
-      // reaches the incident timeline (issue #1690).
+      // reaches the incident timeline.
       resolved.push({ kind: "diver", bookingId: row.id, fullName: seatName(row.fullName, row) });
     } else {
       const row = crewRowsById.get(member.personId.toLowerCase());
@@ -450,7 +450,7 @@ export async function formBuddyTeam(
     recordedByPersonId: string;
     /**
      * The staffer said everyone on the team is 18 or over, where nothing on
-     * file says so ("Team up each party", issue 2808). Written on the trail.
+     * file says so ("Team up each party"). Written on the trail.
      */
     adultsConfirmed?: boolean;
     now?: Date;
@@ -472,7 +472,7 @@ async function formBuddyTeamInTx(
     recordedByPersonId: string;
     /**
      * The staffer said everyone on the team is 18 or over, where nothing on
-     * file says so ("Team up each party", issue 2808). Written on the trail.
+     * file says so ("Team up each party"). Written on the trail.
      */
     adultsConfirmed?: boolean;
     now?: Date;
@@ -550,7 +550,7 @@ export type PartyTeamPlan = {
   /**
    * Parties one tap teams only once a staffer confirms everyone in it is 18
    * or over: no reason to leave them, but someone has neither a date of birth
-   * nor the "Under 18" box (`partyAgesUnconfirmed`, issue 2808).
+   * nor the "Under 18" box (`partyAgesUnconfirmed`).
    */
   ageUnconfirmed: string[][];
   /** Parties of two or more it leaves, with the reason the panel says. */
@@ -563,8 +563,8 @@ export type PartyTeamPlan = {
 
 /**
  * **Who came together, and which of those parties one tap may team**
- * (fifth-loop ideas, item 50; dive-domain review of layer r5-4, BLOCK 1 and
- * note 8). One read for the button and the action alike, so the panel never
+ * (dive-domain review of layer r5-4, BLOCK 1 and note 8). One read for the button and the action
+ * alike, so the panel never
  * offers a team the tap would not make.
  *
  * A party is the diver seats that booked together (`partyLeadBookingId`, ADR
@@ -696,10 +696,10 @@ export function partyConfirmKey(bookingIds: readonly string[]): string {
 }
 
 /**
- * **"Team up each party"** (fifth-loop ideas, item 50): one team per party
+ * **"Team up each party"**: one team per party
  * {@link planPartyTeams} says one tap may team, and each `ageUnconfirmed`
  * party whose exact {@link partyConfirmKey} is in `confirmedAdultParties`: the
- * staffer said everyone in it is 18 or over (issue 2808). A confirmation never
+ * staffer said everyone in it is 18 or over. A confirmation never
  * reaches a party the plan left, whatever it names. A suggestion staff tap,
  * never automatic, and every team goes through `formBuddyTeam`, so each one
  * keeps that write's refusals and its line on the trail. Returns how many
@@ -889,7 +889,7 @@ export async function removeBuddyTeamMember(
   // `shopId` and `tripId`.
   //
   // The asymmetry is a **one-way door**, and that is a decision rather than an
-  // oversight (security review, 2026-08-04): after a trip completes or is
+  // oversight: after a trip completes or is
   // cancelled, membership can be taken apart but not put back, because the
   // adding writers refuse a non-scheduled trip. It is not laundering — the
   // trail keeps a `member_removed`/`dissolved` entry naming the actor, the
@@ -1022,8 +1022,7 @@ export type TripBuddyTeam = {
  * section, and on the document handed to authorities all read off *this*
  * order. It used to end on `asc(buddy_team_members.pair_id)`, and `pair_id` is
  * a writer-minted uuid with no parent row: which team was Team 1 was a coin
- * flip per database (issue #1753, the same defect as the manifest's rail
- * numbering in #1720).
+ * flip per database (the same defect as the manifest's rail numbering in #1720).
  *
  * The tie above it is guaranteed rather than occasional. `created_at` here is
  * stamped from the application clock (`input.now ?? nowDate()` in the writers
@@ -1044,7 +1043,7 @@ export type TripBuddyTeam = {
  * the ones built last night. `teamId` stays last, as the only resort for two
  * teams formed in one instant with the same member names.
  *
- * **Who formed the team, and when, comes from the trail** (issue #1796). Both
+ * **Who formed the team, and when, comes from the trail**. Both
  * used to be read off whichever member row sorted first, and a member added
  * later carries the `recorded_by` and the `created_at` of *that* write — so a
  * tie on `created_at`, which the frozen clock guarantees and which production
@@ -1128,8 +1127,8 @@ export async function listTripBuddyTeams(
     if (!formedByTeam.has(row.teamId)) formedByTeam.set(row.teamId, row);
   }
   // A cancelled member's seat can be one a merge left behind on a record
-  // merged away (issue #2177); it is named as the record it lives on now
-  // (issue #2333), with the row itself untouched.
+  // merged away; it is named as the record it lives on now
+  //, with the row itself untouched.
   const survivorNames = await survivingPersonNames(
     db,
     shopId,
@@ -1199,11 +1198,12 @@ function teamNameKey(team: TripBuddyTeam): string {
 /**
  * Flat member rows (one per member, as `buddy_teams.csv` writes them) put in
  * the panel's team order: each team's rows together, teams by formation time,
- * then by their members' names, then by `pair_id` as the last resort (H-20260916-tiebreaker-user-visible-list,
- * issue #1795). Inside a team, members by name, then by the row's own id.
+ * then by their members' names, then by `pair_id` as the last resort
+ * (H-20260916-tiebreaker-user-visible-list). Inside a team, members by name, then by the row's own
+ * id.
  *
  * Formation time here is the team's earliest member row. The panel reads the
- * `formed` event instead (issue #1796), but the two agree for every team
+ * `formed` event instead, but the two agree for every team
  * nobody added to, and a CSV row has no event to carry.
  *
  * `memberName` is whatever name the file prints for that row, so the order a
@@ -1246,7 +1246,7 @@ export type TripBuddyTeamEvent = {
   action: "formed" | "dissolved" | "member_added" | "member_removed";
   memberNames: string[];
   recordedByName: string;
-  /** The recorder said everyone on the team is 18 or over (issue 2808). */
+  /** The recorder said everyone on the team is 18 or over. */
   adultsConfirmed: boolean;
   occurredAt: Date;
   createdAt: Date;

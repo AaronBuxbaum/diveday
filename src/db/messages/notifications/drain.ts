@@ -51,7 +51,7 @@ export async function drainNotificationRetries(
 ): Promise<NotificationRetrySummary> {
   const now = options.now ?? nowDate();
   // The held sends first, and before the sealing key: they store ids, not a
-  // sealed payload, so a pass with no key still releases them (issue #2730).
+  // sealed payload, so a pass with no key still releases them.
   // Imported at call time: the held executor sends through this module.
   const { drainHeldQueueRows } = await import("@/db/messages/held-sends");
   const held = await drainHeldQueueRows(db, now);
@@ -216,7 +216,7 @@ export async function drainNotificationRetries(
       // Nothing re-offers this code, so the payload buys no recovery, and
       // H-20260730-evidence-retention-period-deletion's retention promise refuses to hold a rendered message with no end
       // date — the same call as `missing_payload` and the final unreadable park
-      // above (issue #3312). The error code and the abandoned line are the
+      // above. The error code and the abandoned line are the
       // record that it happened, and the 90-day prune takes the row.
       await db
         .update(notificationSendQueue)
@@ -363,7 +363,7 @@ export async function drainNotificationRetries(
           // #1340 intended ended its life looking like one that never did.
           // Nothing reads `error_code` off a sent row today, which made this a
           // trap for the first reader who does rather than a live defect
-          // (issue #1719). Cleared here with the rest of the failure state, so
+          //. Cleared here with the rest of the failure state, so
           // the only shape a sent row has is the one this write gives it.
           httpStatus: null,
           errorCode: null,

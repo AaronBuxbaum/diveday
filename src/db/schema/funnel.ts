@@ -56,7 +56,7 @@ export const setupRequests = pgTable(
     /** Town or region, as typed. */
     region: text("region").notNull(),
     /**
-     * What the shop runs, as the form's three boxes (issue #4319): boat dives,
+     * What the shop runs, as the form's three boxes: boat dives,
      * shore dives, pool sessions. Any mix, none included: a training shop with
      * no boat is as welcome as a liveaboard.
      */

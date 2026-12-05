@@ -42,7 +42,7 @@ const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, ReadonlySet<OrderStatus>> =
   uncollectible: new Set<OrderStatus>(["uncollectible", "paid", "void"]),
   // A part-refunded order still holds money, so it can be refunded again —
   // down to zero (`refunded`) or by another slice (`partly_refunded`). It can
-  // never go back to plain `paid`: money left the account (issue #699).
+  // never go back to plain `paid`: money left the account.
   partly_refunded: new Set<OrderStatus>(["partly_refunded", "refunded"]),
   refunded: new Set<OrderStatus>(["refunded"]),
 };
@@ -85,8 +85,8 @@ export async function applyOrderUpdate(
      * of the five-minute stale horizon would each write from their own
      * snapshot, and the later write would erase the earlier refund from the
      * ledger — leaving `refunded_cents` understating what actually left and
-     * the local over-refund check permitting more against phantom balance
-     * (issue #699 security review). Given this, the status is derived here too:
+     * the local over-refund check permitting more against phantom balance.
+     * Given this, the status is derived here too:
      * only the locked row knows whether anything is left.
      */
     reverseCents?: number;
@@ -107,8 +107,7 @@ export async function applyOrderUpdate(
     /**
      * The instant Stripe's `refundedTotalCents` was taken. Each refund failure
      * this order recorded after it comes off the total, read under the
-     * order's lock so a failure written concurrently is never undone (issue
-     * #3835).
+     * order's lock so a failure written concurrently is never undone.
      */
     refundedTotalAsOf?: Date;
     /** The trail code for the booking cascade of a refund; `order_refunded` when unsaid. */
@@ -185,7 +184,7 @@ export async function applyOrderUpdate(
     // used to stay whole through every partial refund. The monthly report
     // subtracts it from revenue in full, so an order refunded far enough
     // subtracted a fee the shop no longer holds, and net revenue could go
-    // negative on nothing but arithmetic (issue #1019).
+    // negative on nothing but arithmetic.
     const passThroughCents =
       reversedCents === null
         ? current.passThroughCents
@@ -269,7 +268,7 @@ export async function applyOrderUpdate(
       // partial leaves the remainder there and marks the seat
       // `partly_refunded` — a state that still clears the boarding gate
       // (`PAYMENT_CLEARED`, src/lib/boarding/readiness.ts), because a diver who got
-      // half their money back has still paid (issue #699).
+      // half their money back has still paid.
       const currentSeat = await getBookingPayment(tx, updated.shopId, updated.bookingId);
       const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
       await setBookingPayment(tx, {
@@ -479,7 +478,7 @@ export type ExternalOrderRefundOutcome =
  * `order.refunded` event all move together (ADR
  * 20261009-stripe-reversals-reach-diveday).
  */
-/** Refund failures this order recorded after `asOf`, in cents (issue #3835). */
+/** Refund failures this order recorded after `asOf`, in cents. */
 async function refundFailuresSince(tx: DbExecutor, orderId: string, asOf: Date): Promise<number> {
   const [row] = await tx
     .select({ failed: sum(stripeRefundFailures.amountCents) })
@@ -621,7 +620,7 @@ export async function refreshOrderStatus(
   //
   // Both are avoided by not asking: keep the local status and balance, take
   // only the hosted links, which are the one thing Stripe is still authoritative
-  // about here (CodeRabbit review on PR #949).
+  // about here.
   const refundState = order.status === "partly_refunded" || order.status === "refunded";
   return applyOrderUpdate(db, order, {
     status: refundState ? order.status : mapStripeStatus(result.invoice.status),

@@ -5,7 +5,7 @@ import { gearItems, orders, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 
 /**
- * **The shop's rarely-changing facts, read once per staff render** (issue #4395).
+ * **The shop's rarely-changing facts, read once per staff render**.
  *
  * A staff render used to pay one statement each for whether the shop has a departure, has ever
  * taken an order, or keeps a fleet, from the chrome and from Today alike, on a pool of ten connections. These are
@@ -13,7 +13,7 @@ import { liveTrip } from "@/db/trips/trips-live";
  * the layout's chrome and the page for the length of a render.
  *
  * Nothing in here is an authorization gate. `canPersonViewShopReports` and the other live gates
- * stay their own reads on purpose (issue #1930), and the Stripe account stays a separate cached
+ * stay their own reads on purpose, and the Stripe account stays a separate cached
  * read because callers need the row, not a flag.
  */
 export type ShopRenderFacts = {

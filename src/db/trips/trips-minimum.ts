@@ -234,7 +234,7 @@ export async function cancelDeparturesBelowMinimum(
           actorPersonId: null,
           now,
         });
-        // And the staff trail says the system did it, and why (issue #2539).
+        // And the staff trail says the system did it, and why.
         await recordSystemTripActivity(tx, {
           shopId: departure.shopId,
           tripId: updated.id,
@@ -316,7 +316,7 @@ export async function reinstateTrip(
     // A second tap, or a stale tab, on a departure already back: nothing to
     // do, and its minimum stays the one the shop set since.
     if (existing.trip.status === "scheduled") return { ok: true, trip: existing.trip };
-    // **A hull in the yard sails nothing** (issue #4027): a departure called
+    // **A hull in the yard sails nothing**: a departure called
     // off for weather, then a repair window set on its boat, comes back only
     // once the desk moves it or swaps the hull. Every day it holds the hull,
     // each meeting day or its own span, read under the window's share lock.

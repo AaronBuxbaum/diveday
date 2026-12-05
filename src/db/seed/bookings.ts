@@ -50,8 +50,7 @@ const DEMO_GUARDIANS: Record<string, { name: string; relationship: "parent" | "l
  *
  * The thirteen-year-old (Lena Fischer, 2) is among them: the reef boat is a
  * day boat at every hour the demo is seeded (`demoTodayDepartureStart` never
- * sails it after the day boats), so she is never aboard a night boat (UX
- * review 2026-10-13, item 40).
+ * sails it after the day boats), so she is never aboard a night boat.
  */
 export const DEMO_REEF_DIVER_INDEXES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -342,7 +341,7 @@ export async function seedBookings(
   // The words name no shop. This seed runs for the canonical demo and for every
   // shop minted through privateShop (a mint through /api/test/shop) (ADR
   // 20260815-per-test-private-shops), so a shop name baked in here turns up on a
-  // recap belonging to a shop of another name (issue #1513).
+  // recap belonging to a shop of another name.
   await db
     .update(trips)
     .set({

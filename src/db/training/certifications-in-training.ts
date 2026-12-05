@@ -43,7 +43,7 @@ export async function listCourseSeatsInTraining(
         // session runs for nobody.
         seatHeld,
         // A snorkeler or a rider on the session is aboard, not enrolled
-        // (issue #2226): only a diver's seat is a student's.
+        //: only a diver's seat is a student's.
         eq(bookings.participantType, "diver"),
         eq(trips.status, "scheduled"),
         isNotNull(courses.certifiesLevel),

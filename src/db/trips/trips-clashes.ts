@@ -22,7 +22,7 @@ import { tripShiftPlan } from "./trips-schedule";
 
 /**
  * **Two departures in each other's way** — the overlap rule both clash readers
- * share, and the boat half of it (H-20260916-may-one-hull-carry, issue #1780).
+ * share, and the boat half of it (H-20260916-may-one-hull-carry).
  *
  * ## One predicate
  *

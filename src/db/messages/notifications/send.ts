@@ -106,7 +106,7 @@ async function withShopProfile(
 ): Promise<Notification> {
   if (!("shopId" in input)) return input;
   // A caller that brought its own sender profile cannot vouch for the shop's
-  // name: whether it is held for review (issue #2450) is read from the shop
+  // name: whether it is held for review is read from the shop
   // here, for every message that speaks in a shop's voice, so a path that
   // skipped the flag cannot send a flagged name through the From column.
   if (input.sender && shopVoiceOf(input) === null) return input;
@@ -203,7 +203,7 @@ export async function sendNotificationBatch(
     const results: (NotificationDelivery | undefined)[] = new Array(batch.length);
 
     // **Partition before the send, or one bad member costs ninety-nine good
-    // ones a delivery cycle** (issue 1544). `notify` parses hard, so a single
+    // ones a delivery cycle**. `notify` parses hard, so a single
     // member the schema refuses used to throw out of the whole chunk's try:
     // every member of that hundred was reported failed and written into
     // `notification_send_queue`, none of them having reached the provider at

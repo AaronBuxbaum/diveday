@@ -16,7 +16,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **"Working it anyway"** (issue #2678, decided by Aaron 2026-10-17): a staffer
+ * **"Working it anyway"**: a staffer
  * saying that a crew member who is away on a day a departure meets is working
  * it all the same. Per crew assignment, set from Today's `crew_away` row; it
  * clears the diver-side "to be confirmed" mark and the Today row for that

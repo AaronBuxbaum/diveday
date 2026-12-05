@@ -27,7 +27,7 @@ import {
 import { HOUR_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { getAccountIdForPerson } from "./user-accounts";
 
-/** One challenge a shift (#4063): refunds, exports and backup changes ask again after twelve hours. */
+/** One challenge a shift: refunds, exports and backup changes ask again after twelve hours. */
 const STEP_UP_TTL_MS = 12 * HOUR_MS;
 
 export async function getAccountSecurity(db: DbExecutor, userAccountId: string) {
@@ -171,7 +171,7 @@ export async function enableTotp(
  * code cannot open another session. Step-up and turning two-factor off pass
  * `consumeTotpStep: false`: they check the still-current window without
  * spending it, so a staffer is not locked out of the next action right after
- * signing in (Aaron's call, 2026-10-15). A recovery code is always removed
+ * signing in (Aaron's call). A recovery code is always removed
  * atomically from the stored hash list.
  */
 export async function verifyAccountSecondFactor(
@@ -246,7 +246,7 @@ async function spendRecoveryCode(
 /**
  * What every account with two-factor on holds under the sealing key, for the
  * deploy's check that the keyring still opens it (`keyringOpensStored`,
- * `scripts/check-sealing-keys.ts`; issue #2999). An enrolment never confirmed
+ * `scripts/check-sealing-keys.ts`). An enrolment never confirmed
  * locks nobody out and is left out; so are recovery codes all spent.
  */
 export async function storedSealings(db: DbExecutor): Promise<StoredSealing[]> {

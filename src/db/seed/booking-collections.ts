@@ -76,7 +76,7 @@ export async function seedBookingCollections(
       !checkoutSeats.has(payment.bookingId),
   );
   if (!manual.length) return;
-  // One statement for every manual mark rather than one per seat (#4763).
+  // One statement for every manual mark rather than one per seat.
   const marks = sql.join(
     manual.map(
       (payment) =>

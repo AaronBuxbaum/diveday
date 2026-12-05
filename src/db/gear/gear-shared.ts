@@ -32,7 +32,7 @@ export const liveGearItem = () => isNull(gearItems.deletedAt);
 
 /**
  * **A hold still standing**: neither home (`returned_at`) nor let go
- * (`released_at`, issue #2258). Releasing stamps the row instead of deleting
+ * (`released_at`). Releasing stamps the row instead of deleting
  * it (ADR 20260820-every-delete-is-soft), so every read and write that means
  * "the open reservations" carries this, exactly the WHERE of the
  * `gear_reservations_no_overlap` exclusion constraint. A reader of returned

@@ -446,7 +446,7 @@ export type NewShopIssuedCertification = {
 
 /**
  * **This shop's own instructor certifies a diver, from the course session's
- * own roster** (issue #717) — the one path from "this shop taught and ran
+ * own roster** — the one path from "this shop taught and ran
  * this course" to "this shop's booking gate stops treating its own graduate
  * like a stranger's."
  *
@@ -507,7 +507,7 @@ export async function courseCertifiesOnTrip(
 }
 
 /**
- * **The student this seat holds**, or null (issue #2226, reviews G4/Y2): the
+ * **The student this seat holds**, or null: the
  * person on a live diver's seat of this shop's session, whose identity is not
  * held (H-20260724-one-person-per-email). A snorkeler or a rider on a course session is a passenger, and
  * the session's roster never certifies one. The roster's Certify reads the
@@ -612,7 +612,7 @@ export async function issueShopCertification(
           eq(bookings.shopId, input.shopId),
           seatNotCancelled,
           // A student's seat: a passenger is never certified, and a seat held
-          // over who is on it certifies nobody (reviews G4/Y2 of #2226).
+          // over who is on it certifies nobody.
           eq(bookings.participantType, "diver"),
           isNull(bookings.identityUnconfirmedAt),
         ),
@@ -768,7 +768,7 @@ export async function reviewCertification(
     // That sentence used to overstate the constraint: it read
     // `identifier is not null`, and `''` satisfies that, so the *blank* half of
     // this check was the application's alone. The constraint now tests
-    // `length(btrim(identifier)) > 0` and the two agree (2026-08-15).
+    // `length(btrim(identifier)) > 0` and the two agree.
     return { ok: false, reason: "card_sighting_required" };
   }
 
@@ -806,7 +806,7 @@ export async function reviewCertification(
       .returning()
       .then((rows) => rows.map(asLevelCard));
     if (!certification) return { ok: false, reason: "not_found" };
-    // Open and primed manifests re-read (issue #2613).
+    // Open and primed manifests re-read.
     await publishManifestEventsForPerson(db, input.shopId, certification.personId);
     return { ok: true, certification };
   } catch (error) {
@@ -835,7 +835,7 @@ export async function unreviewCertification(
   const undone = await reverseCertificationReview(db, input);
   if (!undone.ok) return undone;
   // Open and primed manifests re-read, so a clearance taken back is not shown
-  // on the dock (issue #2613).
+  // on the dock.
   await publishManifestEventsForPerson(db, input.shopId, undone.personId);
   return { ok: true };
 }
@@ -850,7 +850,7 @@ export async function reverseCertificationReview(
   input: {
     shopId: string;
     certificationId: string;
-    /** The `reviewedAt` the Undo was offered for: a later review is `stale` (issue #2612). */
+    /** The `reviewedAt` the Undo was offered for: a later review is `stale`. */
     reviewedAt: Date;
     /** Only the agency check's own Undo (`undoAgencyCheck`) reverses an agency-checked review. */
     reversingAgencyCheck?: boolean;
@@ -899,7 +899,7 @@ export async function reverseCertificationReview(
         eq(cards.shopId, input.shopId),
         isNull(cards.deletedAt),
         // The review that was offered, still: a review landing between the read
-        // above and this write matches no row (issue #2612).
+        // above and this write matches no row.
         eq(cards.reviewedAt, input.reviewedAt),
         ...(input.reversingAgencyCheck ? [] : [isNull(cards.agencyCheckedAt)]),
       ),
@@ -1065,8 +1065,8 @@ export type NewShopIssuedSpecialty = {
 };
 
 /**
- * **This shop's own instructor records a specialty they just taught** (issue
- * #975) — and the row lands `pending`, clearing nothing.
+ * **This shop's own instructor records a specialty they just taught** — and the row lands
+ * `pending`, clearing nothing.
  *
  * The level card's twin (`issueShopCertification` above) lands `verified` on
  * this same tap, because for a level card the instructor *is* the evidence
@@ -1322,7 +1322,7 @@ export async function reviewSpecialtyCertification(
     sighting?: CardSighting;
     /**
      * The review is the agency's own lookup page listing this specialty for
-     * this diver (H-20261008-cert-check-extension, issue #2592), read by `judgeAgencyListedCard`. Stamps
+     * this diver (H-20261008-cert-check-extension), read by `judgeAgencyListedCard`. Stamps
      * `agencyCheckedAt`; a card that needs a sighting is never certified this
      * way, as for the level and nitrox reviews.
      */
@@ -1347,7 +1347,7 @@ export async function reviewSpecialtyCertification(
       selfDeclaredAt: cards.selfDeclaredAt,
       // A shop-issued row is numberless too, and its confirm is the tap that
       // opens the depth gate — so it asks for the card exactly as a
-      // self-declaration's does (issue #975).
+      // self-declaration's does.
       issuedByShopAt: cards.issuedByShopAt,
       // The agency's words a check filed the card with (layer 3), kept by a
       // confirm that brings none of its own.
@@ -1635,7 +1635,7 @@ export async function getBookingReadinessDetail(
 }
 
 /**
- * The seats on these rows that carry a training mark (issue #2275), as the
+ * The seats on these rows that carry a training mark, as the
  * resolver reads them. A seat whose departure `courseByTrip` lacks is read as
  * a course seat, which the rule refuses: never a mark that stands.
  */
@@ -1684,7 +1684,7 @@ type SeatReleaseInput = Parameters<typeof releaseLapseForBooking>[0];
  * **The release a seat stands on, and whether it lapsed**, for
  * {@link listTripsReadiness}.
  *
- * **The release's clocks run at the departure** (issue #2611): while the trip
+ * **The release's clocks run at the departure**: while the trip
  * has not started, at its end; once under way, at now. The night-before
  * roster, Today and the reminder then agree with the dock, a night dive's
  * release that lapses mid-dive blocks before it sails, and a liveaboard guest
@@ -1693,7 +1693,7 @@ type SeatReleaseInput = Parameters<typeof releaseLapseForBooking>[0];
  * A rider is held to the release and never to its medical (H-20261009-rider-snorkeler-medical), so a hold
  * does not outrank their signatures and a held record is a signed one — read
  * only while it is itself current, never the hold's own standing. `asOf` is
- * the departure log's alone (issue #3002).
+ * the departure log's alone.
  */
 function seatRelease(input: {
   booking: { participantType: ParticipantType };
@@ -1712,7 +1712,7 @@ function seatRelease(input: {
   )({ ...input, now: waiverNow });
   const releaseLapse = releaseLapseForBooking({ ...input, heldToMedical });
   // The seat's own record read at the same waiver clock, for the roster's word
-  // on a retired refusal's fresh release (`seatWaiverStanding`, issue #3775).
+  // on a retired refusal's fresh release (`seatWaiverStanding`).
   const ownLapsed = input.bookingWaiver
     ? bookingRecordLapsed(
         input.bookingWaiver,
@@ -1733,7 +1733,7 @@ function seatGuardianMissing(
 }
 
 /**
- * **Reading a roster as it stood, for the departure log only** (issue #3002).
+ * **Reading a roster as it stood, for the departure log only**.
  * Live readers pass nothing and see every record however fresh. The log reads
  * each seat's release as it stood when that diver boarded (`recordsAsOf`, by
  * booking id) and the release terms in force when the boat left (`termsAsOf`).
@@ -1745,7 +1745,7 @@ export type ReadinessAsOf = {
 
 /**
  * **A marked seat's course, and how far it lowers on this departure**
- * (`trainingDiveReach`, issues #3839 and #3910). A seat-level mark cannot
+ * (`trainingDiveReach`). A seat-level mark cannot
  * name one of several planned dives: there it lowers only the default, and
  * nothing where the departure is neither one dive at one site nor a charter
  * of several.
@@ -1779,8 +1779,8 @@ function byPerson<T extends { personId: string }>(rows: readonly T[]): Map<strin
  * person. A child ticked on Saturday's seat and added to Sunday's by the desk,
  * or booked again with the box missed, signed alone on Sunday's link and
  * boarded, while Saturday's roster held the same release for a guardian. The
- * person-scoped readers already took any standing seat's word (issue #2553,
- * Option A); a second seat now does too. A date of birth on file still decides.
+ * person-scoped readers already took any standing seat's word (Option A); a second seat now does
+ * too. A date of birth on file still decides.
  */
 function minorDeclaredOf(
   booking: { minorDeclaredAt: Date | null },
@@ -1840,7 +1840,6 @@ export async function listTripsReadiness(
           ),
       () => listTripsWaiverStatuses(db, shopId, tripIds),
       // The live terms; for the departure log, the ones the boat left under
-      // (issue #3002).
       () => getCurrentWaiverGeneration(db, shopId, options.termsAsOf),
       () =>
         db.select({ timezone: shops.timezone }).from(shops).where(eq(shops.id, shopId)).limit(1),
@@ -1888,7 +1887,7 @@ export async function listTripsReadiness(
   const bookingIds = waiverRows.map((row) => row.booking.id);
   const personIds = waiverRows.map((row) => row.person.id);
   const courseTripIds = courseRows.filter((c) => c.courseId !== null).map((c) => c.id);
-  // **One wave after the roster** (code review 2026-10-11, item 13): the
+  // **One wave after the roster**: the
   // payments, the course forms and the evidence each take only ids the first
   // read returned, so none waits on another. They used to run as three steps,
   // and every surface sharing this pass — the badge, Today, the roster,
@@ -1904,7 +1903,7 @@ export async function listTripsReadiness(
   // run one after another on its one client (`./query-helpers`).
   const evidence = () =>
     queryAll(db, [
-      // One read of the ledger, every kind (issue #2722), sorted by
+      // One read of the ledger, every kind, sorted by
       // `splitCardsByKind` into the three lists the gates take.
       () =>
         db
@@ -1922,7 +1921,7 @@ export async function listTripsReadiness(
       () => listCourseSeatsInTraining(db, shopId, personIds),
     ]);
   const noEvidence: Awaited<ReturnType<typeof evidence>> = [splitCardsByKind([]), new Map(), []];
-  // Seats staff marked as a training dive (issue #2275): read only when a
+  // Seats staff marked as a training dive: read only when a
   // mark exists, so an ordinary fun dive still pays nothing here.
   const markedSeats = markedSeatsOf(waiverRows, courseByTrip);
   const [
@@ -2054,8 +2053,8 @@ export async function listTripsReadiness(
       bookingWaiver: row.waiver,
       waiver: effectiveWaiver,
       /**
-       * Where the seat's waiver stands, in the one word list, for the roster
-       * (issue #3775): `lapsed` and `guardian_missing` as the diver record says
+       * Where the seat's waiver stands, in the one word list, for the roster:
+       * `lapsed` and `guardian_missing` as the diver record says
        * them, and the desk's next step on a retired refusal. A word only; the
        * blockers above are the gate.
        */
@@ -2074,12 +2073,12 @@ export async function listTripsReadiness(
       // Carried on the row because the manifest needs it and only this function
       // holds both halves — the governing record and the diver's whole signed
       // history. Deriving it a second time downstream from one of the two would
-      // be a second answer to a safety question (issue #1282).
+      // be a second answer to a safety question.
       overriddenReferralAt: referral?.at ?? null,
       // The referral itself, so the roster and the manifest can link the
-      // warning to it (issue #2195, amending H-20261007-after-physician-says-no).
+      // warning to it (amending H-20261007-after-physician-says-no).
       overriddenReferral: referral,
-      // The physician's "no" a clean new release stands over (issue #2158):
+      // The physician's "no" a clean new release stands over:
       // the seat boards, and every surface warns with a link to the refusal.
       overriddenRefusal: overriddenRefusal(
         effectiveWaiver,
@@ -2087,7 +2086,7 @@ export async function listTripsReadiness(
       ),
       // A rider boards on a release a medical holds (H-20261009-rider-snorkeler-medical), and the crew
       // still reads it as a "riding only" warning, from the same record the
-      // rider path chose (dive-domain review of #2212).
+      // rider path chose.
       riderMedicalHold: isHeldToMedical(row.booking.participantType)
         ? null
         : riderMedicalHold(effectiveWaiver, signedWaiversByPerson.get(row.person.id) ?? []),
@@ -2123,7 +2122,7 @@ export async function listTripsReadiness(
             )
           : [],
         // Sessions already over without a card: named on the blocker so the
-        // record points at that roster (issue #2058). Clears nothing.
+        // record points at that roster. Clears nothing.
         coursesEnded: courseRow
           ? courseEndedBefore(
               courseSeatsByPerson.get(row.person.id) ?? [],
@@ -2153,7 +2152,7 @@ export async function listTripsReadiness(
         courseForms,
         trainingMarkInvalid: trainingMark !== undefined && !trainingMark.valid,
         // A standing mark with the course's instructor aboard takes the
-        // course's own minimum level (issue #2731).
+        // course's own minimum level.
         trainingDive: trainingForSite,
         trainingDiveReach: trainingReach,
         now,

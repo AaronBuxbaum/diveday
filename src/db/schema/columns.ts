@@ -8,7 +8,7 @@ import { nowDate } from "@/lib/time/clock";
  * a test creates under a pinned `DIVEDAY_CLOCK` carries that instant and a
  * capture printing its date does not move with the wall clock. Chain
  * `.notNull()` where the column is required. Unpinned, `nowDate()` is
- * `new Date()`, so nothing changes in a real deployment (issue #2538).
+ * `new Date()`, so nothing changes in a real deployment.
  *
  * Use this for every `DEFAULT now()` column; `src/db/platform/schema-clock-default.test.ts`
  * refuses a bare `.defaultNow()` anywhere in the schema.

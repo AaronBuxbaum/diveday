@@ -176,7 +176,7 @@ export async function offlineSyncTripsBelongToShop(
 /**
  * Trip scoped to a shop (staff pages must never cross tenants), with booked
  * count and `sellableCapacity` — its seats on sale under the boat's
- * certificate (H-20261009-certificate-caps-seats, #2321), which every seats-left reads. `capacity` stays
+ * certificate (H-20261009-certificate-caps-seats), which every seats-left reads. `capacity` stays
  * the stated number the details form edits.
  */
 export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: string) {
@@ -224,7 +224,7 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
         assignedCrewCount: row.assignedCrewCount,
         // The certificate itself, for the manifest's head count (batch 6, item 2).
         certifiedPassengers: row.certifiedPassengers,
-        // Total persons, crew included, for the same head count (#2302).
+        // Total persons, crew included, for the same head count.
         certifiedTotalPersons: row.certifiedTotalPersons,
         course: row.course,
         diveSite: row.diveSite,
@@ -237,7 +237,7 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
 }
 
 /**
- * {@link getTripWithBooked}, read once per request (#2487): `/ready` reads the
+ * {@link getTripWithBooked}, read once per request: `/ready` reads the
  * departure for its readiness data and again for the thread's trip card, two
  * statements for one fact. Keyed on the executor, shop and trip, and outside a
  * render (an action, a route handler, a test) `cache()` calls straight
@@ -249,7 +249,7 @@ export const getTripWithBookedOnce = cache(getTripWithBooked);
  * Primary-subtag languages this trip's current bookings actually signalled —
  * `people.locale`, only ever written from a request the diver themselves made
  * (`src/db/schema/`), never a default fallback. Feeds the quiet crew-
- * language note (`crewLanguageBriefings`, issue #708): a diver who never
+ * language note (`crewLanguageBriefings`): a diver who never
  * signalled a preference correctly contributes nothing to compare against.
  */
 export async function bookedDiverLanguages(
@@ -267,13 +267,13 @@ export async function bookedDiverLanguages(
         eq(bookings.shopId, shopId),
         notInArray(bookings.status, ["cancelled", "no_show"]),
         // A held seat's language is the matched record's, who may not be the
-        // person aboard (#2082; dive-domain review of layer r5-4, note 9).
+        // person aboard (dive-domain review of layer r5-4).
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
     .orderBy(asc(people.fullName));
   // Each diver with the language they read, so the crew note can name them
-  // (fifth-loop ideas, item 48). The codes alone are `[...new Set(languages)]`.
+  //. The codes alone are `[...new Set(languages)]`.
   return rows.flatMap((row) =>
     row.locale === null ? [] : [{ name: row.name, language: row.locale.split("-")[0] }],
   );
@@ -313,7 +313,7 @@ export async function tripCrewSpokenLanguages(
   return rows.map((row) => row.language);
 }
 
-/** One crew member a diver may be told about by name (issue #1181, D21). */
+/** One crew member a diver may be told about by name. */
 export type PublicCrewMember = {
   personId: string;
   /** First name only. The surname is not part of what anybody consented to. */
@@ -330,8 +330,7 @@ export type PublicCrewMember = {
 };
 
 /**
- * **The crew of one departure who have agreed to be named to divers** (issue
- * #1181, delight report D21).
+ * **The crew of one departure who have agreed to be named to divers**.
  *
  * The sibling of `tripCrewSpokenLanguages` above, and the difference between
  * them is the whole feature. That one answers *"what can this shop say to
@@ -354,7 +353,7 @@ export type PublicCrewMember = {
  * beside the consent — rather than from splitting `full_name` on whitespace.
  * That split assumed the shop had typed the given name first, so a row entered
  * "Tanaka Keiko" published the surname to an indexed page, which is not what
- * anybody agreed to (issue #1351).
+ * anybody agreed to.
  */
 export async function tripPublicCrew(
   db: DbExecutor,
@@ -438,8 +437,8 @@ export async function getShopTripTitle(
 
 /**
  * The columns {@link meetingPointOfRows} reads off one departure, for a staff
- * page that states where the boat meets without loading the whole row (the
- * manifest's plan; UX review 2026-10-13, item 18). Shop-scoped and live-only,
+ * page that states where the boat meets without loading the whole row (the manifest's plan).
+ * Shop-scoped and live-only,
  * so another tenant's id or a departure off the board reads as null.
  */
 export async function getTripMeetingPointFields(
@@ -556,7 +555,7 @@ export type TripPatch = {
    * commonest real edit — "the boat that was going to run this is in for
    * service, move it to the other hull" — impossible, with no
    * delete-and-recreate available because `deleteTrip` refuses a departure
-   * carrying bookings (issue #681).
+   * carrying bookings.
    */
   diveMode?: TripDiveMode;
   boatId?: string | null;
@@ -568,15 +567,15 @@ export type TripPatch = {
    */
   lensId?: string | null;
   isPrivate?: boolean;
-  /** The shop's own divemaster target stops applying to this departure (issue #973). */
+  /** The shop's own divemaster target stops applying to this departure. */
   selfGuided?: boolean;
   /** The dives went past no-decompression limits, so the recap says nothing about flying (H-20260916-may-diveday-assert-about). */
   exceedsNoDecoLimits?: boolean;
-  /** Lunch is served aboard, so the Day-of form asks for a lunch preference (ideas item 56). */
+  /** Lunch is served aboard, so the Day-of form asks for a lunch preference. */
   lunchAboard?: boolean;
   /**
-   * The wetsuit the boat is running today, in whole millimetres (issue
-   * #2206). `null` clears it, `undefined` leaves it alone.
+   * The wetsuit the boat is running today, in whole millimetres. `null` clears it, `undefined`
+   * leaves it alone.
    */
   wetsuitThicknessMm?: number | null;
 };
@@ -588,11 +587,11 @@ export type UpdateTripOutcome =
       /**
        * Whether the departure instant changed: the edit moved the boat. The
        * caller writes the activity log's "moved the departure" line on it,
-       * the same line the schedule builder's move writes (issue #2313).
+       * the same line the schedule builder's move writes.
        */
       startMoved: boolean;
       /**
-       * The fly-safe corrections this save sent (#2927), present whenever the
+       * The fly-safe corrections this save sent, present whenever the
        * departure is marked as decompression diving after it; `"failed"` when
        * sending threw. The save stands either way: what is owed is kept owed
        * and the next save tries again.
@@ -605,7 +604,7 @@ export type UpdateTripOutcome =
   | { ok: false; reason: "capacity_above_certificate"; detail: { limit: number } }
   | { ok: false; reason: "planned_dives_below_history"; detail: { recordedDiveCount: number } }
   | { ok: false; reason: "meeting_day_has_roll_call"; detail: { dayNumber: number } }
-  /** The hull is in the yard on `on`, the first day the edited departure would hold it (#4009). */
+  /** The hull is in the yard on `on`, the first day the edited departure would hold it. */
   | { ok: false; reason: "boat_out_of_service"; on: CalendarDate };
 
 /**
@@ -620,7 +619,7 @@ export type UpdateTripOutcome =
 /**
  * What a saved edit's new times move with it, under the same trip lock: the
  * boat's safety record follows a new start, and the departure's live booking
- * links follow a new end (issue #2711).
+ * links follow a new end.
  */
 async function followScheduleEdit(
   tx: DbExecutor,
@@ -714,8 +713,8 @@ async function countedMeetingDayMoved(
 }
 
 /**
- * **The first counted meeting day an edit would move or remove** (#2557
- * review), 1-based, or `null`. A roll-call result belongs to the meeting day
+ * **The first counted meeting day an edit would move or remove**, 1-based, or `null`. A roll-call
+ * result belongs to the meeting day
  * it was taken on (`rollCallDayOf`), so an edit may not change the window of
  * a day with a result on it, drop that day, or file any result under another
  * day. A one-day trip's own times are not meeting days and stay editable.
@@ -828,12 +827,12 @@ function patchAtTripLock(
 }
 
 /**
- * **A hull in the yard sails nothing** (loop 5, row 5; issues #3994, #4009):
+ * **A hull in the yard sails nothing**:
  * the first yard day an edit would sail into, or null. Asked only of an edit
  * that changes the hull or the days, under the window's share lock in the
  * edit's own transaction, so a window saved mid-save makes the save wait and
  * then refuse. A title, a meeting point or a self-guided toggle on a departure
- * whose hull went to the yard later changes neither, and is saved (#4026).
+ * whose hull went to the yard later changes neither, and is saved.
  */
 async function yardDayAfterEdit(
   tx: DbExecutor,
@@ -906,15 +905,15 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
       courseId: trips.courseId,
       boatId: trips.boatId,
       diveMode: trips.diveMode,
-      // Both read for the revision rule below (issue #1165): the two facts a
+      // Both read for the revision rule below: the two facts a
       // calendar client re-alerts on are when the boat leaves and where it
       // goes, so both have to be compared against what the patch asks for.
       startsAt: trips.startsAt,
       startsAtMicros: sql<string>`((extract(epoch from ${trips.startsAt}) * 1000000)::bigint)::text`,
       // Read so a moved start time is told to the crew of a running
-      // departure only (#2283).
+      // departure only.
       status: trips.status,
-      // Read so a changed return time files the activity line too (#2313).
+      // Read so a changed return time files the activity line too.
       endsAt: trips.endsAt,
       endsAtMicros: sql<string>`((extract(epoch from ${trips.endsAt}) * 1000000)::bigint)::text`,
       meetingPointLabel: trips.meetingPointLabel,
@@ -980,7 +979,6 @@ async function updateTripRecord(
     // it: the trip read "3 booked", capacity 3 was refused as "below the 4
     // divers already booked", and the fourth was a seat the desk had already
     // released — one nothing on screen showed and nobody could cancel
-    // (`dive-domain-expert` review, 2026-09-11).
     const [{ bookedCount }] = await tx
       .select({ bookedCount: count() })
       .from(bookings)
@@ -1018,7 +1016,7 @@ async function updateTripRecord(
     }
     // The same tenant rule creating a departure applies: a hull named on an
     // edit has to be this shop's own live one, or this form becomes the
-    // cross-tenant door `createTrip` closes (issue #679, PR #709). Written
+    // cross-tenant door `createTrip` closes. Written
     // here rather than imported because that PR is still open; once it lands
     // this is `validateBoat(tx, shopId, patch.boatId)` and the query goes.
     let replacementBoatName: string | null = null;
@@ -1062,7 +1060,7 @@ async function updateTripRecord(
     const changedAt = nowDate();
     const beforeArrival = tripArrivalSnapshot(existing);
 
-    // **Does this edit move the calendar?** (issue #1165.) `trips.revision` is
+    // **Does this edit move the calendar?** `trips.revision` is
     // published as RFC 5545 `SEQUENCE`, so it has to rise for the two facts a
     // subscribed client must re-alert on — the departure instant and the list
     // of sites the day visits — and for nothing else. A title, a price, a
@@ -1128,7 +1126,7 @@ async function updateTripRecord(
         ...(patch.isPrivate === undefined
           ? {}
           : { isPrivate: sql<boolean>`(${trips.isRehearsal} or ${patch.isPrivate})` }),
-        // **A course session is never self-guided** (issue #1342), the same
+        // **A course session is never self-guided**, the same
         // rule `insertTripInstance` applies to every creation door and for the
         // reason written out there: the mark silences only the shop's own
         // advisory divemaster target, and a departure running a course has an
@@ -1189,7 +1187,7 @@ async function updateTripRecord(
       }
     }
     if (drafts) await replaceTripDives(tx, tripId, drafts);
-    // The diver's "What changed" says the day's sites moved (issue #3060), in
+    // The diver's "What changed" says the day's sites moved, in
     // this transaction, so the ledger never disagrees with the dives it names.
     if (revisionMoved) {
       await recordSiteRunChange(tx, {
@@ -1237,9 +1235,9 @@ async function updateTripRecord(
         occurredAt: changedAt,
       });
     }
-    // The divers' reminders fire again for the new date (#2444).
+    // The divers' reminders fire again for the new date.
     if (startMoved) await rearmTripReminders(tx, { shopId, tripId });
-    // The crew hear a moved start time (#2283), the same notice the schedule
+    // The crew hear a moved start time, the same notice the schedule
     // board's move records (`moveTrip`).
     if (existing.status === "scheduled" && startMoved) {
       await recordCrewTimeMoved(tx, {
@@ -1252,7 +1250,7 @@ async function updateTripRecord(
       timeMoved = true;
     }
     // The line the schedule builder's move files, for the same act made from
-    // the departure's own form (#2313). Only when the times actually moved, in
+    // the departure's own form. Only when the times actually moved, in
     // this transaction, and in its own savepoint so the line can never undo the
     // edit.
     const timesMoved =
@@ -1271,7 +1269,7 @@ async function updateTripRecord(
         .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
     }
     timesChanged = timesMoved;
-    // "Working it anyway" was said about the old days (#2678 reviews).
+    // "Working it anyway" was said about the old days.
     if (timesMoved || scheduleDaysMoved) {
       await clearCrewAwayAcknowledgements(tx, { shopId, tripId });
     }
@@ -1406,7 +1404,7 @@ export async function setTripParticipantTerms(
 /**
  * Forecasts belong to the dated charter and are explicitly timestamped.
  *
- * **Deliberately never touches `trips.revision`** (issue #1165). A conditions
+ * **Deliberately never touches `trips.revision`**. A conditions
  * note is published as `SEQUENCE` by nothing: bumping the counter here would
  * re-alert every diver's calendar every time the crew typed "vis is 40ft
  * today", which is the exact notification noise the calendar boundary rules
@@ -1480,7 +1478,7 @@ export function rollCallStartedOn(tripId: SQLWrapper | string): SQL<boolean> {
 
 /**
  * Call a departure off. Putting one back is `reinstateTrip`
- * (`trips-minimum.ts`), the one door that asks the yard first (issue #4027).
+ * (`trips-minimum.ts`), the one door that asks the yard first.
  */
 export async function setTripStatus(
   // Also callable inside a transaction: callers that already take the trip row

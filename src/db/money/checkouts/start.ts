@@ -328,7 +328,7 @@ export async function startBookingCheckout(
     gearTotalCents +
     passThroughCents;
   if (totalCents === 0) return { ok: false, reason: "already_paid" };
-  // Everything but the third-party fee, which no promotion may touch (#1019).
+  // Everything but the third-party fee, which no promotion may touch.
   const discountableCents = totalCents - passThroughCents;
   // What this attempt's discount is worth, as the two snapshot columns hold
   // it: a percent as itself, a fixed amount as the minor units it actually
@@ -360,7 +360,7 @@ export async function startBookingCheckout(
     // A pending row with no hosted page is not reusable, and the erasure path
     // depends on that: `anonymizeDiver` nulls `checkout_url` on every checkout
     // minted with an erased diver's address, including a party they paid for
-    // and hold no seat on (src/features/records/anonymize.ts, issue #1722). Dropping this
+    // and hold no seat on (src/features/records/anonymize.ts). Dropping this
     // clause would hand the next caller on those same bookings the page minted
     // for the diver we just told the shop had been erased.
     hasPageFor(existing, input.customerEmail) &&
@@ -425,7 +425,7 @@ export async function startBookingCheckout(
   }
 
   // A promotion must never discount the pass-through fee: that money is
-  // remitted to a third party in full (issue #1019). Stripe cannot exempt an
+  // remitted to a third party in full. Stripe cannot exempt an
   // inline `price_data` line, so the percent is worked out here against the
   // discountable lines and handed over as a fixed amount.
   //
@@ -442,7 +442,7 @@ export async function startBookingCheckout(
   // called, and an exhausted code is refused with a reason the diver can act
   // on (layer-7 security review).
   let cappedSessionExpiresAt: Date | undefined = holdExpiresAt;
-  // Retire other pending pages over these seats, promo or not: two live ones would double-pay (#2474).
+  // Retire other pending pages over these seats, promo or not: two live ones would double-pay.
   await retireOverlappingPendingCheckouts(db, input.shopId, input.bookingIds);
   if (appliedPromo) {
     const now = nowDate();

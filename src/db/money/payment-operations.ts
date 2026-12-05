@@ -88,7 +88,7 @@ export async function recordPaymentOperationStripeObject(
  * shows a human once it ages, and which every refund claim refuses on
  * ({@link awaitingStripeReconciliation}). Resolving it `failed` was what let a
  * second Refund press mint a fresh idempotency key and reverse the money a
- * second time (fifth review, row 17).
+ * second time.
  */
 export const UNANSWERED_BY_STRIPE = "unanswered";
 
@@ -119,7 +119,7 @@ export function awaitingStripeReconciliation(): SQL {
 
 /**
  * A dashboard refund on a party checkout that no seat carries yet
- * (`parkStripeReversal` in `src/db/money/refunds/cancellation.ts`, issue #2293): a `started`
+ * (`parkStripeReversal` in `src/db/money/refunds/cancellation.ts`): a `started`
  * refund intent on a checkout, parked with the `unattributed_refund` note and
  * the amount still to match. Status is the caller's to add.
  */

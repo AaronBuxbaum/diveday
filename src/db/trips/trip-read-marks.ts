@@ -34,8 +34,8 @@ import { liveTrip } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";
 
 /**
- * **The shift catch-up strip's marks and reader** (issues #1202, #1187 and
- * #2701): where each person had read up to on a departure, and the desk lines
+ * **The shift catch-up strip's marks and reader**: where each person had read up to on a departure,
+ * and the desk lines
  * after it.
  *
  * A desk line is an `activity_events` row whose code `src/lib/records/activity.ts`
@@ -83,7 +83,7 @@ async function advanceReadMark(
 
 /**
  * Give a person their first mark on a departure at their own act, and never
- * move one they already have (issue #3886).
+ * move one they already have.
  *
  * Called by the activity recorder (`recordActivityRow`, `src/db/platform/operations.ts`)
  * for every desk line with an actor, in the same executor. Catching up starts
@@ -129,8 +129,8 @@ export type TripCatchUp = {
  * a desk-only line carries none, and an erasure redacts a flagged trail line
  * to a code the strip does not read.
  *
- * **A roster line is said only while the roster still says it** (UX review
- * 2026-10-13, item 3). The strip sits above the head count on the manifest,
+ * **A roster line is said only while the roster still says it**. The strip sits above the head
+ * count on the manifest,
  * so "Priya has checked in" over a roll call that has her at the counter's
  * start is a contradiction on a safety surface. An arrival is read through
  * the seat it names and kept only while that seat is checked in on this
@@ -220,7 +220,7 @@ export function asCatchUpEvents<
  * The four kinds the strip may only say while the rows behind them still
  * bear them out (see {@link listCatchUpSince}), and every desk-only line about
  * a seat only while that booking exists: a hard-deleted booking leaves its
- * lines behind with no booking (issue #3875). Every other kind is a statement
+ * lines behind with no booking. Every other kind is a statement
  * about something that happened, which stays true once it has.
  */
 export function rosterStillSaysIt() {

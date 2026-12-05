@@ -24,8 +24,8 @@ import {
 } from "./training-mark-resolve";
 
 /**
- * **Training marks** (issue #2275, ADR
- * 20261012-course-forms-on-charters-and-counter): a staffer says a seat on an
+ * **Training marks** (ADR 20261012-course-forms-on-charters-and-counter): a staffer says a seat on
+ * an
  * ordinary departure carries a training dive for the diver's course seat, so
  * boarding asks that course's forms on it. Never inferred: only these two
  * writers set or clear a mark, each attributed, logged and pushed to the
@@ -249,7 +249,7 @@ async function enrollmentOwesForms(
  * is (`canConfigureTrips`) — except that clearing a mark whose forms are still
  * owed, or one that no longer stands, relaxes a boarding block, so it takes
  * someone who manages the shop's forms (`canManageWaiverTemplates`) or the
- * enrollment's own rostered instructor (dive-domain review item 4). That
+ * enrollment's own rostered instructor. That
  * clear is stamped on the seat for the manifest to name, and logged.
  */
 export async function clearTrainingDive(
@@ -357,7 +357,7 @@ export type TrainingMarkRosterSeat = {
     valid: boolean;
     /**
      * An instructor of the course's session is aboard this departure for this
-     * seat (`courseInstructorAboard`, issue #2731): rostered by someone else,
+     * seat (`courseInstructorAboard`): rostered by someone else,
      * not counted off at the crew count, within the course ratio. The seat
      * then takes the course's level where the course reaches it; the row
      * warns when not.
@@ -400,7 +400,7 @@ type RosterSeatInput = {
  *
  * Each mark says whether the course's instructor is aboard
  * (`courseInstructorAboard`), for the warning beside it (dive-domain review
- * item 5) and the level the seat answers to (issue #2731).
+ * item 5) and the level the seat answers to.
  */
 export async function trainingMarksForRoster(
   db: DbExecutor,

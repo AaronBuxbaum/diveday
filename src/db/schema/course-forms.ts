@@ -45,8 +45,8 @@ export const courseForms = pgTable(
       .references(() => shops.id),
     /**
      * The form is a medical statement (signature only; no answers are screened). Such a form keeps blocking boarding
-     * whatever `COURSE_FORMS_BLOCK_BOARDING` says (ADR 20261008-course-forms,
-     * issue #2337): the dive medical always blocks, so a questionnaire a shop
+     * whatever `COURSE_FORMS_BLOCK_BOARDING` says (ADR 20261008-course-forms): the dive medical
+     * always blocks, so a questionnaire a shop
      * pasted into a course form must not become a warning when the switch is
      * off. Set by an owner or manager on the form; a property of the identity,
      * so changing it asks no student to sign again.
@@ -112,7 +112,7 @@ export const courseFormRequirements = pgTable(
     position: integer("position").notNull(),
     /**
      * Asked only of a student this age or younger on the session's first day,
-     * in the shop's zone (issue #2265): PADI's Youth Diving acknowledgment
+     * in the shop's zone: PADI's Youth Diving acknowledgment
      * (10615) is for 10- and 11-year-olds. Null asks every student.
      */
     maxAgeYears: integer("max_age_years"),
@@ -186,8 +186,8 @@ export const courseFormRecords = pgTable(
       .references(() => trips.id),
     /**
      * **The seat whose link or row the form was signed from**, when it is not
-     * the enrollment's own: a charter seat carrying a training mark (issue
-     * #2275). The record is still the enrollment's (`booking_id`); this keeps
+     * the enrollment's own: a charter seat carrying a training mark. The record is still the
+     * enrollment's (`booking_id`); this keeps
      * which door it came through, for the shop's export and an audit. Null on
      * a signature made on the course seat itself. Outside the integrity seal,
      * whose field set is fixed by version.
@@ -215,7 +215,7 @@ export const courseFormRecords = pgTable(
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
     anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => people.id),
     /**
-     * **The integrity seal over the signed evidence** (issue #2266), the
+     * **The integrity seal over the signed evidence**, the
      * release's own (`waiver_records.integrity_hash`): an HMAC over the words,
      * the form version, the booking, who signed, how and when, and a
      * guardian's co-signature, so an edit made afterwards by anyone with

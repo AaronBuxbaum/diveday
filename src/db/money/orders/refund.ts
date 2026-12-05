@@ -187,7 +187,7 @@ async function claimOrderRefund(
     // For a full refund this could not happen — Stripe's own over-refund
     // rejection caught it. A partial leaves refundable balance behind, which
     // removes that backstop and is what makes this check load-bearing rather
-    // than belt-and-braces (issue #699 security review). It belongs on the
+    // than belt-and-braces. It belongs on the
     // stuck-payment-operations panel, where a human reconciles it against the
     // Stripe dashboard, never behind a button that reverses more money. The
     // same goes for one marked unanswered: the refund was sent, no answer came
@@ -226,7 +226,7 @@ async function claimOrderRefund(
  * a policy step rather than a cliff, returning the fare and keeping the
  * non-refundable fee, releasing one diver out of a party that booked on one
  * shared checkout, and the goodwill half-refund when weather cuts a boat short
- * — were each impossible while every refund was total (issue #699).
+ * — were each impossible while every refund was total.
  *
  * **What is recorded is what Stripe says it reversed**, never what was asked
  * for. `refunded_cents` rises by `result.amountCents` and `amount_paid_cents`
@@ -289,7 +289,7 @@ export async function refundOrder(
   // transaction committed. `applyOrderUpdate` applies this against the row it
   // locks itself, and derives the resulting status from what is left there —
   // so two refunds that straddle the stale horizon add up instead of the later
-  // one erasing the earlier (issue #699 security review). The clamp lives
+  // one erasing the earlier. The clamp lives
   // there too, against the figure that is actually current.
   const reversedCents = result.amountCents ?? options.amountCents ?? order.amountPaidCents;
   const updated = await applyOrderUpdate(db, order, {
@@ -307,7 +307,7 @@ export async function refundOrder(
   // idempotency key, and sent a *second real reversal*. Left `started`, the
   // intent keeps its refund id and the next attempt gets `needs_reconciliation`
   // instead. A thrown error already behaved this way; only the null path
-  // escaped (CodeRabbit review on PR #949).
+  // escaped.
   //
   // `failed` stays the honest answer for staff — but the door they come back
   // through is reconciliation now, not another payout.

@@ -255,7 +255,6 @@ export async function seedCatalog(db: DbExecutor, shopId: string) {
     // A template is a complete, bookable catalog entry. Prices remain shop
     // editable; a demo price follows the rung, so the catalog and the widget
     // a shop frames do not read as one placeholder "$225" down the page
-    // (third UX review, item 25).
     priceCents: DEMO_PRICE_BY_RUNG[template.minimumCertificationLevel ?? "none"],
     eLearningPriceCents: template.minimumCertificationLevel === null ? null : 15000,
     minimumCertificationLevel: template.minimumCertificationLevel,
@@ -338,7 +337,7 @@ export async function seedCatalog(db: DbExecutor, shopId: string) {
   // Stamped from the app's clock rather than left to `defaultNow()`: the
   // waivers page prints each form's version date, and Postgres's `now()` is
   // the wall clock, which `DIVEDAY_CLOCK` does not reach, so every capture of
-  // that page changed at midnight (issue #2297). The writers keep the
+  // that page changed at midnight. The writers keep the
   // database's clock in production; only the seed pins it.
   const seededAt = nowDate();
   await db.update(courseForms).set({ createdAt: seededAt }).where(eq(courseForms.shopId, shopId));

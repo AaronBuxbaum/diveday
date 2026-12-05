@@ -112,7 +112,7 @@ type BookingRefundClaim<Outcome> =
  * underlying charge still had capacity. On a **shared party checkout** it does:
  * one payment intent covers several seats, so a per-seat reversal never
  * exhausts it, and one seat is refunded twice out of another seat's money while
- * that other seat still reads `paid` (issue #950). The race is older than the
+ * that other seat still reads `paid`. The race is older than the
  * partial-refund work — `git show 000b2bcc^:src/db/money/refunds.ts` has the same
  * shape — so it applied to a plain `paid` seat exactly as it does now.
  *
@@ -280,7 +280,7 @@ export async function parkStripeReversal(
     /**
      * An unattributed refund's own share of that figure — what this event took
      * that no seat carries — which staff match to seats from the Orders index
-     * (`src/features/money/unattributed-refunds.ts`, issue #2293).
+     * (`src/features/money/unattributed-refunds.ts`).
      */
     unattributedCents?: number;
   },
@@ -496,7 +496,7 @@ export async function refundBookingOnCancellation(
         // booking's entries (ADR 20260803-booking-payment-events).
         operation: "cancellation_refund",
       });
-      // After the seat, never before it: the seat-then-checkout order (#2335).
+      // After the seat, never before it: the seat-then-checkout order.
       await countCheckoutRefund(tx, plan);
     });
     await resolvePaymentOperation(db, intent.id, { status: "succeeded" });

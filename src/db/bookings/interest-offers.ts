@@ -89,7 +89,7 @@ import {
  */
 export type SeatOfferDelivery = "sent" | "fallback" | "opted_out" | "already_sent";
 
-/** How long after its last email a commercial offer may not be emailed again (#2133). */
+/** How long after its last email a commercial offer may not be emailed again. */
 const OFFER_RESEND_WINDOW_MS = 24 * HOUR_MS;
 
 const parentInterest = alias(interests, "parent_interest");
@@ -146,7 +146,7 @@ export type OfferInitiator = "shop" | "suggestion";
 
 /**
  * **The Features switch a seat offer is the send of**, or null when a staffer
- * reached out themselves (review 2026-10-23, items 4 and 10). A past-diver
+ * reached out themselves. A past-diver
  * suggestion's invite is that switch's. A diver's own wait-list ask (their own
  * row, or one carried or rolled from another date) offered by the wait list
  * itself, the nightly roll or the "Who wants in" offer, is the wait list's. A
@@ -166,7 +166,7 @@ function offerGovernedBy(
 
 /**
  * Stamp one interest as offered and email the diver — as service mail or as
- * commercial mail, by `offerMailClass` (Aaron, 2026-10-06, issue #1953):
+ * commercial mail, by `offerMailClass`:
  *
  * - **What the diver asked for** is `seat_offer` (H-20261006-staff-trip-invitation-service's test, H-20261005-one-interest-table-names D-2
  *   option b): a seat on the departure whose wait list they joined, or the
@@ -182,8 +182,8 @@ function offerGovernedBy(
  * The `offeredAt` stamp is written first in every case: "Offered" is the record
  * that staff reached out, by email or by hand.
  *
- * **A commercial offer is not emailed twice in a day** (Aaron, 2026-10-13, issue
- * #2133). Every send stamps a fresh `offeredAt`, and with it a new unsubscribe
+ * **A commercial offer is not emailed twice in a day**. Every send stamps a fresh `offeredAt`, and
+ * with it a new unsubscribe
  * token and idempotency key, so the window is held by its own mark, `emailedAt`:
  * a repeat inside `OFFER_RESEND_WINDOW_MS` of the last email is refused before
  * anything is written or sent (`already_sent`, and the composer fallback so
@@ -525,12 +525,12 @@ async function deliverTargets(
  * anytime interest is copied to one for this trip (`parent_interest_id` = the anytime
  * interest): one row per person per departure, so a diver who already has a row here
  * (waiting, or invited before) keeps it, and it gains only the deal. It is never
- * re-parented onto the list (security review of #2656, MAJOR 1): the row stays
+ * re-parented onto the list (MAJOR 1): the row stays
  * what the diver or the shop made it, so its later offers keep the person's own
  * way out and the roll keeps reading it as the wait list it is. A
  * row whose last commercial email is inside the 24-hour window is
  * `window_taken`, left exactly as it is: the blast skips that diver rather than
- * failing (#2133). Null when the interest names nobody this shop can write to.
+ * failing. Null when the interest names nobody this shop can write to.
  */
 async function departureRowToOffer(
   db: AppDb,
@@ -615,7 +615,7 @@ async function departureRowToOffer(
 /**
  * A commercial offer's send under its claim, given back when the mail does not
  * go. A retryable failure keeps it: that mail is on the retry queue and will
- * still go, so a second submit inside the window would send a second (#2133).
+ * still go, so a second submit inside the window would send a second.
  */
 async function sendClaimedOffer(
   db: AppDb,
@@ -706,7 +706,7 @@ async function sendOffer(
   // `opted_out` whether or not this deployment could have emailed them.
   if (person.courtesyEmailOptOutAt) return { delivery: "opted_out", queued: false };
   // An offer the last-minute list made possible is the list's to stop
-  // (security review of #2656, MAJOR 1): once the diver has left the list, no
+  // (MAJOR 1): once the diver has left the list, no
   // later offer goes out on the row it made, so the link in the first mail did
   // what it said. The drain asks the same before a retry
   // (`courtesyRecipientOptedOut`).
@@ -777,7 +777,7 @@ function sendOf(delivery: NotificationDelivery): OfferSend {
 type OfferSendClaim = { at: Date; previous: Date | null };
 
 /**
- * **Take a commercial offer's send, or learn it is not this call's** (#2133).
+ * **Take a commercial offer's send, or learn it is not this call's**.
  * The row is locked, read and marked in one transaction, so two submits that
  * land together cannot both pass the window: the second waits for the first's
  * mark and is refused. The claim writes both `emailedAt` (the window) and
@@ -860,7 +860,7 @@ function madeByTheList(db: AppDb): SQL {
  * it needs and the ratio its crew allows. An interest asks for a diver's seat, so the
  * divers-only limit binds. Every offer already out to someone who has not taken a
  * seat holds as many of those seats as their party asked for, so they are taken
- * off. A person-less date-request offer stops counting after 48 hours (#2914),
+ * off. A person-less date-request offer stops counting after 48 hours,
  * or by one seat for each live booking linked to that specific offer; this is
  * advice for the next offer, not a reservation or booking gate.
  * **A row a deal made off the last-minute list does not count** (ADR
@@ -868,8 +868,8 @@ function madeByTheList(db: AppDb): SQL {
  * three-seat departure to "0 invitable" and stop the roll inviting real
  * wait-listers. Only the rows the list made (`asked_by = 'shop'`, parent an
  * anytime interest): a deal that reaches a diver's own wait-list row or the shop's
- * cold invitation leaves the seats that offer holds counted (dive-domain review
- * of #2656, M3), so the roll never promises them twice. Advice for whom to offer, never a gate: the seat is still
+ * cold invitation leaves the seats that offer holds counted, so the roll never promises them twice.
+ * Advice for whom to offer, never a gate: the seat is still
  * measured under the trip's lock when the diver books. Exported for its test
  * (agency review G5 of #2226).
  */
@@ -897,7 +897,7 @@ export async function invitableSeats(db: AppDb, trip: typeof trips.$inferSelect)
   let room = (await sellableCapacity(db, trip)) - held.aboard;
   const diverLimit = diverSeatLimit(trip);
   if (diverLimit !== null) room = Math.min(room, diverLimit - held.divers);
-  // The students, its divers: a priced rider is a passenger (G5 of #2226).
+  // The students, its divers: a priced rider is a passenger.
   const ratioCap = await courseStudentSeatCap(db, trip);
   if (ratioCap !== null) room = Math.min(room, ratioCap - held.divers);
   const [outstanding] = await db
@@ -965,7 +965,7 @@ export async function invitableSeats(db: AppDb, trip: typeof trips.$inferSelect)
  * Any live booking row on it refuses too: `bookings` is unique on (trip,
  * person) and the booking form answers `already_booked` for a row it cannot
  * reactivate. A cancelled row and a no-show on a departure still ahead can be
- * booked again, so they do not refuse (#2484, `rowCanBeReactivated`).
+ * booked again, so they do not refuse (`rowCanBeReactivated`).
  */
 export async function departureOpenToDiver(
   db: DbExecutor,
@@ -1023,7 +1023,7 @@ export async function departureOpenToDiver(
       instructorCount,
       assistantCount,
     );
-    // The students, its divers: a priced rider is a passenger (G5 of #2226).
+    // The students, its divers: a priced rider is a passenger.
     if (seatCap !== null && held.divers >= seatCap) return false;
     if (course.minimumCertificationLevel) {
       const levelCards = await db
@@ -1056,14 +1056,14 @@ export async function departureOpenToDiver(
 }
 
 /**
- * **Email only, by decision** (Aaron, 2026-10-13, #2476): this is a commercial
+ * **Email only, by decision**: this is a commercial
  * message and no per-channel marketing consent exists, so a diver with a phone
  * and no email is not reached and the counter sees "not sent". SMS or WhatsApp
  * waits for that consent field; do not route this through `courtesy.ts`'s
  * transactional channel choice in the meantime.
  *
- * **"Email them this date"** on the counter's no-show panel (UX review
- * 2026-10-11, item 14). The desk already knows the fix for the diver who missed
+ * **"Email them this date"** on the counter's no-show panel. The desk already knows the fix for the
+ * diver who missed
  * the boat, another departure with room, and this sends it in one tap: a shop
  * interest for that departure, delivered the way every offer is (`deliverSeatOffer`),
  * so the diver books the seat themselves from the link. It stays immediate
@@ -1074,7 +1074,7 @@ export async function departureOpenToDiver(
  * than refused, so a second tap after "no email" was fixed works. An offer is
  * commercial, so it takes the same claim: mail to this diver for this departure
  * that went out in the last 24 hours answers `already_sent` and sends nothing
- * (#2133, and #2480's double tap at a busy counter is one email, not two). A
+ * (and #2480's double tap at a busy counter is one email, not two). A
  * send that did not go gives its claim back, so a fallback never blocks the
  * retry. The `departure_offered` line goes on the departure's trail only on a
  * sent delivery. `unavailable` covers every reason there is nothing to offer:

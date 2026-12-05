@@ -121,7 +121,7 @@ export async function activateStaffAccount(
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     // Only an account still waiting on its invite: set against an active one this would be a
-    // password write with no proof of ownership (issue #3997).
+    // password write with no proof of ownership.
     const activated = await tx
       .update(userAccounts)
       .set({ hashedPassword, status: "active", emailVerifiedAt: now, emailVerified: true })
@@ -153,7 +153,7 @@ export async function claimStaffInvite(
 ): Promise<{ userAccountId: string } | null> {
   try {
     return await db.transaction(async (tx) => {
-      // consumeAccountToken locks the account before it spends (issue #4068).
+      // consumeAccountToken locks the account before it spends.
       const claim = await consumeAccountToken(tx, { token: input.token, purpose: "invite" });
       if (!claim) return null;
       // Not invited any more: roll the claim back with it rather than burn a link for nothing.

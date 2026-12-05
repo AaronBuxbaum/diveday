@@ -138,7 +138,7 @@ export async function resolveMediaDeletion(
  * Delete one queued object, unless a dive site still holds it.
  *
  * The one path every caller's storage delete goes through, so the holder check
- * covers them all (issue #2193): the edit page decides a dive-site photo is
+ * covers them all: the edit page decides a dive-site photo is
  * free *before* it queues the delete, and a copy or an import committing a row
  * that names the photo after that read would otherwise lose it. A held photo's
  * row is dropped rather than resolved: nothing is owed any more, and a row

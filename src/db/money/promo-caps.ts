@@ -8,7 +8,7 @@ import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
  * **A capped discount's cap, held locally where Stripe cannot see it.**
  *
  * Stripe enforces a code's `max_redemptions` only when the code itself is
- * handed to a Checkout session. The pass-through-fee guard (issue #1019) hands
+ * handed to a Checkout session. The pass-through-fee guard hands
  * Stripe a one-off coupon worked out here instead, and Stripe counts that
  * against no cap at all — so on that path the cap is DiveDay's to hold, or a
  * "first 10 divers" code is unlimited for any trip with a park fee.

@@ -280,7 +280,7 @@ function openReferral(held: readonly WaiverRecord[]): WaiverRecord | undefined {
 
 /**
  * **The earlier referral a letter dated before the open one could cover**, for
- * the recording form (issue #2616): its id and its signing day as a shop-local calendar
+ * the recording form: its id and its signing day as a shop-local calendar
  * date, or null when the open referral has none, so the form asks nothing extra.
  * Read-only; `recordMedicalEvaluation` decides again on its own.
  */
@@ -320,7 +320,7 @@ function physicianFlaggedPrompts(record: WaiverRecord): Set<string> | null {
  * lift was `recordInPersonWaiver`'s attestation, whose staff-facing words are
  * "no answer needs physician sign-off": the opposite of what the diver is
  * standing there with. A staffer either attested to something untrue or left a
- * cleared diver blocked (issue #1252).
+ * cleared diver blocked.
  *
  * So this is its own act, and deliberately not a widening of that one. It never
  * writes a release, never touches the signed evidence or its integrity seal,
@@ -344,7 +344,7 @@ function physicianFlaggedPrompts(record: WaiverRecord): Set<string> | null {
  * rewrite who recorded it or when. The *other* answer is a refusal rather than
  * an overwrite — see `answer_already_recorded`.
  *
- * **Both outcomes, one act** (issue #1283). "Not cleared" asks for exactly the
+ * **Both outcomes, one act**. "Not cleared" asks for exactly the
  * same evidence and runs exactly the same refusals, because it is the same
  * conversation at the desk with the opposite result — and it is the outcome
  * with teeth, since it is the one that keeps a paying diver off the boat. What
@@ -372,13 +372,13 @@ export async function recordMedicalEvaluation(
     /**
      * The staffer's explicit word that the physician evaluated the diver's
      * **current** condition, not only the earlier referral the letter was
-     * written for (issue #2616). Read only when the letter predates the open
+     * written for. Read only when the letter predates the open
      * referral; without it that letter is refused.
      */
     earlierLetterConfirmed?: boolean;
     /**
      * The release whose diver-sent doctor's form the staffer chose to use as
-     * the evaluation (issue #2797), as the recording form showed it. Read only
+     * the evaluation, as the recording form showed it. Read only
      * with no `documentUrl`: a file the staffer attached wins. Must be one of
      * this diver's unanswered holds at this shop with a form on it, or it is
      * not evidence.
@@ -437,7 +437,7 @@ export async function recordMedicalEvaluation(
     if (input.evaluatedOn < disclosedOn) {
       // A letter older than this record can still be the one that covers it: the
       // diver re-signed the same "yes" before the shop recorded the letter
-      // (issue #2616). Only when an earlier referral that is still open (and
+      //. Only when an earlier referral that is still open (and
       // still this diver's) flagged everything this one does, the letter is on or
       // after it and inside its own year, **and the staffer confirms the
       // physician evaluated the diver's current condition**: the prompts match by
@@ -461,7 +461,7 @@ export async function recordMedicalEvaluation(
       }
     }
 
-    // **The doctor's form the diver sent** (issue #2797). The answered row is
+    // **The doctor's form the diver sent**. The answered row is
     // locked first, so a form the diver sends in the same breath either lands
     // before this read, and is used or deleted below, or waits and is refused
     // by `attachDiverMedicalForm`'s own guard. Never left on an answered row
@@ -480,7 +480,7 @@ export async function recordMedicalEvaluation(
     const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
     if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
     // A diver's file becomes evidence only when the staffer read it: typed the
-    // physician from it, and opened it since it arrived (issue #2797).
+    // physician from it, and opened it since it arrived.
     if (usedForm) {
       if (!physicianName) return { ok: false, reason: "diver_form_physician_required" };
       if (!(await staffOpenedDiverForm(tx, input.shopId, input.personId, recordedBy, usedForm))) {
@@ -647,7 +647,7 @@ export async function recordMedicalEvaluation(
     };
   });
   // A physician's answer clears or holds every seat this diver has: open and
-  // primed manifests re-read, after the commit (issue #2613).
+  // primed manifests re-read, after the commit.
   if (result.ok && !result.alreadyRecorded) {
     await publishManifestEventsForPerson(db, input.shopId, input.personId);
   }
@@ -660,9 +660,8 @@ export type RetireMedicalRefusalResult =
 
 /**
  * **A seat whose physician said no is given a fresh release** — the supersede
- * act the glossary's *Physician clearance* entry describes (Aaron, 2026-10-06:
- * "a way for people who don't clear a waiver to be able to supply a new
- * waiver").
+ * act the glossary's *Physician clearance* entry describes (2026-10-06: "a way for people who don't
+ * clear a waiver to be able to supply a new waiver").
  *
  * A recorded answer stays final for its record: nothing here writes either
  * stamp, and the refused record keeps its evaluation, its document and its
@@ -674,7 +673,7 @@ export type RetireMedicalRefusalResult =
  * than it (`isStandingRefusal`, read through `listSignedWaiversByPerson`), so
  * the seat stays blocked — "A physician did not clear this diver to dive" —
  * until the diver signs a new release, online or on paper. A clean one boards
- * them without a second physician (Aaron, 2026-10-07, issue #2158), and every
+ * them without a second physician, and every
  * surface that shows it warns that an earlier release was refused, with a
  * link to it (`overriddenRefusal`).
  *
@@ -712,8 +711,7 @@ export async function retireMedicalRefusal(
 }
 
 /**
- * The stored physician's evaluation for one waiver record, or null (issue
- * #1283).
+ * The stored physician's evaluation for one waiver record, or null.
  *
  * Shop-scoped in the query rather than by the caller, and narrowed to a record
  * that actually holds a physician's answer: a URL on a row carrying neither
@@ -738,7 +736,7 @@ export async function getMedicalClearanceDocument(
   if (!isUuid(recordId)) return null;
   const [row] = await db
     // The person as well as the file: opening a diver's medical document is an
-    // act their own record has to be able to show (issue #1283).
+    // act their own record has to be able to show.
     .select({ url: waiverRecords.medicalClearanceDocumentUrl, personId: waiverRecords.personId })
     .from(waiverRecords)
     .where(
@@ -826,7 +824,7 @@ export type RejectDiverMedicalFormResult =
   | { ok: false; reason: "not_authorized" | "no_form" };
 
 /**
- * **"Can't use this form"** (issue #2797, domain review 3): a staffer turns
+ * **"Can't use this form"**: a staffer turns
  * away a diver-sent form that is blurry, the wrong page or unsigned. The file
  * is queued for deletion, both columns are emptied so the diver can send
  * again from the doctor's page, and `medical_diver_form_not_used` names who
@@ -887,8 +885,8 @@ export async function rejectDiverMedicalForm(
 }
 
 /**
- * **The doctor's form a diver sent, for staff to open** (issue #2797, ADR
- * 20261024-diver-sent-doctors-form). Shop-scoped in the query, never through
+ * **The doctor's form a diver sent, for staff to open** (ADR 20261024-diver-sent-doctors-form).
+ * Shop-scoped in the query, never through
  * an erased record, and the diver's id rides along for the trail the route
  * writes. A URL, never bytes: fetching is `src/lib/platform/storage`'s job.
  */
@@ -945,8 +943,8 @@ export async function getDiverMedicalFormForHold(
 type HeldRecord = typeof waiverRecords.$inferSelect;
 
 /**
- * **What the doctor's page shows before anything is unlocked** (fifth-loop
- * ideas, item 17; H-20261014-physician-form-for-referral and ADR 20261016-doctor-referral-page, both amended by
+ * **What the doctor's page shows before anything is unlocked**
+ * (H-20261014-physician-form-for-referral and ADR 20261016-doctor-referral-page, both amended by
  * the layer r5-3 reviews). Only the diver's name, and which of three things the
  * answers section says:
  *
@@ -960,7 +958,7 @@ type HeldRecord = typeof waiverRecords.$inferSelect;
 export type DoctorReferral = {
   fullName: string;
   answers: "locked" | "whole" | "unfinished";
-  /** The diver already sent the signed form from this page (issue #2797). */
+  /** The diver already sent the signed form from this page. */
   formSent: boolean;
   /** The language the diver reads (`people.locale`); null when no signal was captured. */
   locale: string | null;
@@ -1101,8 +1099,8 @@ export async function getDoctorReferral(
 }
 
 /**
- * Whether the doctor's page takes a signed form for this release (issue
- * #2797): `open` while the page itself opens and nothing was sent, `sent`
+ * Whether the doctor's page takes a signed form for this release: `open` while the page itself
+ * opens and nothing was sent, `sent`
  * once one was, `closed` otherwise. The action asks this **before** it stores
  * anything, so a refusal never leaves a medical document in the bucket with
  * no row pointing at it (the reasoning at `hasUnansweredMedicalHold`).
@@ -1117,8 +1115,8 @@ export async function diverMedicalFormOpen(
 }
 
 /**
- * **Attach the signed doctor's form the diver sent** (issue #2797, ADR
- * 20261024-diver-sent-doctors-form), already re-stored through
+ * **Attach the signed doctor's form the diver sent** (ADR 20261024-diver-sent-doctors-form),
+ * already re-stored through
  * `storeMedicalClearanceDocument`.
  *
  * Once per release: the write takes only a row with nothing sent, so a second
@@ -1195,7 +1193,7 @@ export async function attachDiverMedicalForm(
  *   birth for its own sake;
  * - `mismatch` for a wrong date.
  *
- * Nothing on the record ends the tries (Aaron, 2026-11-06): a diver who
+ * Nothing on the record ends the tries: a diver who
  * fumbles their birth date or shares a phone still needs the page on the day.
  * The caller's per-diver rate limit, failing closed, paces the guesses.
  */

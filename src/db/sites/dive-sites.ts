@@ -75,8 +75,8 @@ export type DiveSiteInput = {
   /** The NOAA station this site's tide is read against; null/undefined says nothing about the tide. */
   tideStationId?: string | null;
   /**
-   * Whether the shop has said it meant that station, distance and all (issue
-   * #1731). Never written as given: `confirmedStationWrite` below lands it as
+   * Whether the shop has said it meant that station, distance and all. Never written as given:
+   * `confirmedStationWrite` below lands it as
    * true only for the pairing the row already holds.
    */
   tideStationConfirmed?: boolean;
@@ -132,7 +132,7 @@ export type DiveSiteInput = {
   /** The zoom those waypoints were drawn at, and must be rendered at. */
   routeZoom?: number;
   /**
-   * **The shop's own note about running this site** (issue #1204), with the
+   * **The shop's own note about running this site**, with the
    * staffer writing it. Undefined leaves whatever is on the row alone, which is
    * what a caller that does not manage the note means (the CSV import, a
    * template pull, a copy).
@@ -440,7 +440,7 @@ export function groupSiteLibrary(
  * not answer it "no".
  *
  * It used to return three counters, for an overview strip of tiles above the
- * list; the tiles are gone (issue #608) and so are the two aggregates only
+ * list; the tiles are gone and so are the two aggregates only
  * they read.
  */
 export async function diveSiteLibrarySize(db: AppDb, shopId: string) {
@@ -512,7 +512,7 @@ export async function refusingNameClash<T>(
   try {
     // In its own savepoint (a transaction when `db` is not one), so a clash
     // rolls back only this write and a caller's transaction stays usable: a
-    // bare 23505 there aborts it (issue #2295, the #1769 pattern).
+    // bare 23505 there aborts it (the #1769 pattern).
     return await db.transaction((savepoint) => write(savepoint));
   } catch (error) {
     if (violatesUniqueIndex(error, "dive_sites_shop_name_unique")) return SITE_NAME_TAKEN;
@@ -611,7 +611,7 @@ export async function createDiveSite(db: DbExecutor, input: DiveSiteInput) {
       routeZoom: input.routeZoom ?? DEFAULT_ROUTE_ZOOM,
       // Spelled out rather than carried by the spread above: the input holds
       // the note and its author as one object, and the row holds three columns
-      // that have to move together (issue #1204).
+      // that have to move together.
       planningNote: input.planningNote?.words.trim() || null,
       planningNoteAt: input.planningNote?.words.trim() ? nowDate() : null,
       planningNoteByPersonId: input.planningNote?.words.trim()
@@ -664,7 +664,7 @@ export async function editDiveSite(
   options: { expectedVersion?: number | null } = {},
 ) {
   const expected = options.expectedVersion;
-  // **The stamp moves only when the words do** (issue #1204). Read first,
+  // **The stamp moves only when the words do**. Read first,
   // compare, and leave all three columns untouched when the note came back
   // byte-identical — otherwise every correction to a depth would reset the
   // ninety days a planning note is shown for.
@@ -683,7 +683,7 @@ export async function editDiveSite(
       forecastLatitude: input.forecastLatitude ?? null,
       forecastLongitude: input.forecastLongitude ?? null,
       tideStationId: input.tideStationId || null,
-      // **Cleared by the same statement that moves the id** (issue #1731).
+      // **Cleared by the same statement that moves the id**.
       // `confirmedStationWrite` compares the incoming id against the one the
       // row still holds, so an acknowledgement can never follow a station a
       // staffer has just retyped.
@@ -799,8 +799,7 @@ async function fieldGuideOn(db: DbExecutor, shopId: string): Promise<boolean> {
  * A briefing posts its *whole* page, so two staffers with it open do not
  * overwrite one field between them: the second save reverts every section to
  * whatever the row held when that tab opened. It used to do that silently, and
- * the first writer's afternoon was gone with no record it had existed (issue
- * #820).
+ * the first writer's afternoon was gone with no record it had existed.
  *
  * **Refused, never merged.** Resolution is a merge UI and this does not need
  * one: the form keeps every value the staffer typed and offers a reload.
@@ -1042,7 +1041,7 @@ export async function listGlobalDiveSiteTemplates(
     filter?: DiveSiteListFilter;
     /**
      * The reading shop: the nearest templates first when it has a location,
-     * and every measure in its own depth unit (fourth review, item 46), as the
+     * and every measure in its own depth unit, as the
      * import will land it.
      */
     shop?: { latitude: number | null; longitude: number | null; depthUnit: DepthUnit };
@@ -1347,7 +1346,7 @@ export async function getDiveSiteTemplateUpdate(
     ...site,
     creatures: creatures.map((creature) => creature.catalogSlug ?? "").filter(isMarineLifeSlug),
   });
-  // In the shop's unit, as its row was imported (fourth review, item 46).
+  // In the shop's unit, as its row was imported.
   const unit = await shopDepthUnit(db, shopId);
   const baseline = diveSiteTemplateSnapshot(briefingInUnit(baselineRow.briefing, unit));
   const latestSnapshot = diveSiteTemplateSnapshot(briefingInUnit(latest.briefing, unit));
@@ -1420,7 +1419,7 @@ export async function pullDiveSiteTemplateUpdates(
     const latestSnapshot = diveSiteTemplateSnapshot(briefingInUnit(latest.briefing, unit));
     const diff = diveSiteTemplateDiff(currentSnapshot, baseline, latestSnapshot);
     // **The field guide's own fields pass through `formFieldGuide`'s rule**
-    // (review 2026-10-23, item 11): with the guide off, a template pull writes
+    //: with the guide off, a template pull writes
     // neither its species nor its tips heading, so the guide comes back as the
     // shop left it when the switch does.
     const guideOn = await fieldGuideOn(tx, shopId);
@@ -1438,7 +1437,7 @@ export async function pullDiveSiteTemplateUpdates(
         // Bumps the editor's generation like any other writer of this prose:
         // a template pull that left the number alone would hand the next save
         // from an editor opened before it the silent revert `rowVersion`
-        // exists to refuse (issue #820).
+        // exists to refuse.
         rowVersion: sql`${diveSites.rowVersion} + 1`,
         description: merged.description,
         locationName: merged.locationName,
@@ -1495,7 +1494,7 @@ export async function undoDiveSiteTemplateUpdate(db: AppDb, shopId: string, site
         // Bumps the editor's generation like any other writer of this prose:
         // a template pull that left the number alone would hand the next save
         // from an editor opened before it the silent revert `rowVersion`
-        // exists to refuse (issue #820).
+        // exists to refuse.
         rowVersion: sql`${diveSites.rowVersion} + 1`,
         description: undo.snapshot.description,
         locationName: undo.snapshot.locationName,
@@ -1589,8 +1588,7 @@ export async function listUpcomingTripsForSite(
  * predicate, the moment the desk released a seat (`bookings.status =
  * "no_show"`) this page said **Full** while the trip page and the booking
  * transaction agreed there was room, and the only person who saw the lie was
- * the one who could not sign in to check (`security-reviewer` review,
- * 2026-09-11).
+ * the one who could not sign in to check.
  *
  * The site match is an `exists` over `trip_dives` rather than a join, because a
  * two-tank day on one mooring names the site twice and a join would both
@@ -1601,7 +1599,7 @@ export type UpcomingSiteDeparture = {
   title: string;
   startsAt: Date;
   endsAt: Date;
-  /** The seats on sale: the departure's own, capped at its boat's certificate (#2321). */
+  /** The seats on sale: the departure's own, capped at its boat's certificate. */
   capacity: number;
   booked: number;
 };
@@ -1644,7 +1642,7 @@ export async function listUpcomingDeparturesForSite(
     )
     .groupBy(trips.id)
     .orderBy(asc(trips.startsAt));
-  // A diver-only read: `capacity` here is the seats on sale (#2321).
+  // A diver-only read: `capacity` here is the seats on sale.
   return rows.map(({ certifiedPassengers, ...row }) => ({
     ...row,
     capacity: sellableSeats(
@@ -1691,7 +1689,7 @@ export async function listDiveSitesForSitemap(
         isNull(shops.searchListingOptOutAt),
       ),
     );
-  // A site closed on its shop's today has no public page (loop 5, row 5).
+  // A site closed on its shop's today has no public page.
   return rows
     .filter(
       (row) =>
@@ -1715,7 +1713,7 @@ async function shopDepthUnit(db: DbExecutor, shopId: string): Promise<DepthUnit>
 }
 
 /**
- * **A depth-unit switch carries the catalog's words with it** (issue #2683).
+ * **A depth-unit switch carries the catalog's words with it**.
  * A briefing is converted to the shop's unit once, at import, so a shop that
  * flips its unit afterwards would read "12 m" under a feet header on every site
  * it copied from the catalog.
@@ -1794,7 +1792,6 @@ export async function convertImportedSiteProseToUnit(
         .update(diveSites)
         .set({
           // Bumps the editor's generation like any other writer of this prose
-          // (issue #820).
           rowVersion: sql`${diveSites.rowVersion} + 1`,
           ...Object.fromEntries(SITE_PROSE_FIELDS.map((field) => [field, after[field] ?? null])),
           landmarks: landmarks.map((landmark, index) => ({
@@ -1823,7 +1820,7 @@ export async function importGlobalDiveSiteTemplate(db: AppDb, shopId: string, te
     .where(eq(globalDiveSites.id, templateId))
     .limit(1);
   if (!row) return null;
-  // Every measure in the shop's own unit (fourth review, item 46): the copy is
+  // Every measure in the shop's own unit: the copy is
   // the shop's words from here on, and a feet shop's words say feet.
   const briefing = briefingInUnit(row.version.briefing, await shopDepthUnit(db, shopId));
   // `creatureSlugs` names catalog rows rather than repeating their words, so it

@@ -7,7 +7,7 @@ const newer = alias(notificationDeliveries, "newer_delivery");
 
 /**
  * True for a `notification_deliveries` row that no later send of the same
- * shop, booking, kind and channel has superseded (issue #2728). Every row is one send, so
+ * shop, booking, kind and channel has superseded. Every row is one send, so
  * "the status of this booking's waiver link" is its newest row: a failure a
  * later success replaced is history, not an open issue.
  *
@@ -16,7 +16,7 @@ const newer = alias(notificationDeliveries, "newer_delivery");
  * stamped in the same instant still leave exactly one latest row. Use it in a
  * `where` or a join condition over the unaliased `notificationDeliveries`.
  *
- * A row a moved departure superseded (`superseded_at`, issue #3705) is the
+ * A row a moved departure superseded (`superseded_at`) is the
  * record of an old date's reminder, never the latest of anything.
  */
 export function latestDeliveryOnly(db: DbExecutor) {

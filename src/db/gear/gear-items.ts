@@ -28,13 +28,13 @@ export type GearItemInput = {
    */
   aboardBoatId?: string | null;
   /**
-   * The regulator is kept for enriched air (issue #2207). `undefined` leaves
+   * The regulator is kept for enriched air. `undefined` leaves
    * an edited unit's answer as it was; ignored and cleared for any kind that
    * is not a regulator.
    */
   nitroxDesignated?: boolean | null;
   /**
-   * A wetsuit's thickness in whole millimetres (issue #2206). `undefined`
+   * A wetsuit's thickness in whole millimetres. `undefined`
    * leaves an edited unit's answer as it was; ignored and cleared for any
    * kind that is not a wetsuit.
    */
@@ -300,7 +300,7 @@ export async function restoreGearItem(
   try {
     // In its own savepoint (a transaction when `db` is not one), so a taken
     // tag rolls back only this update and a caller's transaction stays usable:
-    // a bare 23505 there aborts it (issue #2295, the #1769 pattern).
+    // a bare 23505 there aborts it (the #1769 pattern).
     const [item] = await db.transaction((savepoint) =>
       savepoint
         .update(gearItems)

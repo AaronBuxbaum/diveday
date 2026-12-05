@@ -260,7 +260,7 @@ export async function retireStaleCheckout(db: AppDb, existing: BookingCheckout):
  * Whether the pending row still has a hosted page, minted for this address.
  * No page (erased, above) is not reusable; and a seat's claimer is a different
  * person from the lead who paid for it before the claim, so they are never
- * handed the lead's page, receipt and Stripe customer (issue #2474).
+ * handed the lead's page, receipt and Stripe customer.
  */
 export function hasPageFor(checkout: BookingCheckout, customerEmail: string): boolean {
   return (

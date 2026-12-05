@@ -18,9 +18,10 @@ import { nowDate } from "@/lib/time/clock";
 import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
 
 /**
- * **A filed report of a missing diver tells the owners at once** (H-20261016-missing-diver-report-alerts,
- * decided 2026-10-16; the stale roll-call alert it rides beside is H-20261014-stale-roll-call-recipients,
- * `src/features/boarding/roll-call-alerts/store.ts`). Whoever filed the report chose "missing
+ * **A filed report of a missing diver tells the owners at once**
+ * (H-20261016-missing-diver-report-alerts, the stale roll-call alert it rides beside is
+ * H-20261014-stale-roll-call-recipients, `src/features/boarding/roll-call-alerts/store.ts`).
+ * Whoever filed the report chose "missing
  * diver" on purpose, so the shop does not wait for the roll call to go stale:
  * every active owner gets one email, and the devices following the
  * departure's manifest one push, for each report.
@@ -39,7 +40,7 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * **Told means every owner's email was sent.** A push is an extra and never
  * counts: a report whose owners were not all emailed is tried again, for the
  * owners not reached yet. Each sent email writes its owner into
- * `missing_alert_reached_person_ids` at once (issue #2828), which is what a
+ * `missing_alert_reached_person_ids` at once, which is what a
  * retry skips and what the all-clear is sent to. The pass takes a report under
  * a lease (`missing_alerted_at`, a conditional update, so two passes never
  * send at once) and writes `missing_alert_sent_at` only when every current
@@ -50,7 +51,7 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * filed report of the last few hours, which is the retry, and says so to the
  * cron monitor when one stays unalerted (`overdue`).
  *
- * **Raised from the roll call, or filed** (issue #2694): "Missing diver, alert
+ * **Raised from the roll call, or filed**: "Missing diver, alert
  * owners now" stamps a draft `missing_alert_raised_at`, and it is told exactly
  * as a filed report is, from the raise; filing it afterwards sends nothing
  * new. A report marked found (`missing_found_at`) is never told: a found diver
@@ -179,7 +180,7 @@ export async function sendMissingDiverAlerts(
 
   for (const report of due) {
     // Raised from the roll call, and the roll call has them back since
-    // (review 2026-10-17): nobody is paged for a diver already aboard.
+    //: nobody is paged for a diver already aboard.
     if (report.raisedAt) {
       const subjects = await affectedSubjects(db, report.shopId, report.id);
       if (await rollCallHasThemBack(db, { ...report, subjects })) continue;
@@ -206,14 +207,14 @@ export async function sendMissingDiverAlerts(
       // long title shortens the subject rather than failing every send.
       const tripTitle = notificationTripTitle(report.tripTitle);
       const owners = await ownerLogins(db, report.shopId);
-      // Who an earlier pass already reached (issue #2828): a retry pages only
+      // Who an earlier pass already reached: a retry pages only
       // the owners it has not, so nobody gets the alarm twice.
       const reached = new Set(await reachedPersonIds(db, report));
       for (const owner of owners) {
         if (reached.has(owner.personId)) continue;
         // Found meanwhile: no owner gets the alarm after the all-clear.
         if (await foundSince(db, report)) break;
-        // Written down before the send (#2828): if this process dies before
+        // Written down before the send: if this process dies before
         // the outcome is recorded, the all-clear still goes to this owner.
         await markAttempting(db, report, owner.personId);
         const delivery = await sendNotification(
@@ -276,7 +277,7 @@ export async function sendMissingDiverAlerts(
       }
     }
   }
-  // The all-clear's retry (#2828): a found report still owing an owner theirs.
+  // The all-clear's retry: a found report still owing an owner theirs.
   if (!input.reportId) {
     const owing = await db
       .select({ id: incidentReports.id, shopId: incidentReports.shopId })
@@ -374,7 +375,7 @@ async function markAttempting(
 }
 
 /**
- * **Write down how this owner's alarm went** (issue #2828), the moment it
+ * **Write down how this owner's alarm went**, the moment it
  * did: sent moves them from attempting to reached; a failure the provider
  * reported takes them out, so the all-clear never goes to an owner known not
  * to have been told. A write that fails here leaves them attempting, which
@@ -448,14 +449,13 @@ function withinPushWindow(
 export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
 
 /**
- * **One quiet all-clear per owner** (issue #2694, decided by Aaron
- * 2026-10-17): when a missing diver is marked found, each owner the alarm
+ * **One quiet all-clear per owner**: when a missing diver is marked found, each owner the alarm
  * reached gets one email saying the diver reported missing on this departure
  * was found, and when, and how many are still reported missing on it (a
  * count, never a name). Email only: no push wakes the boat's followers, who
  * are the ones who found them.
  *
- * **Who is owed one** (issue #2828, H-20261016-missing-diver-report-alerts amendment 2026-10-24): the owners
+ * **Who is owed one** (H-20261016-missing-diver-report-alerts amendment 2026-10-24): the owners
  * the alarm reached (`missing_alert_reached_person_ids`) and any whose send
  * never reported back (`missing_alert_attempting_person_ids`, the process
  * died mid-send), never one whose send is known to have failed, and never
@@ -691,7 +691,7 @@ async function sendAllClearTo(
 
 /**
  * The login of each person the alarm reached that the shop still lets it
- * reach, this shop's only (#2828, security review): an active login on a
+ * reach, this shop's only: an active login on a
  * person neither removed nor erased. Not filtered by role: an owner demoted
  * since, still active, saw the alarm and is owed the all-clear. A login the
  * shop turned off, or a person it removed, gets nothing.

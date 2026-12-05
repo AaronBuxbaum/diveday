@@ -4,8 +4,8 @@ import { WAIVER_SEALED_FIELDS, type WaiverSealedField } from "@/lib/waivers/waiv
 import type { WaiverStateFields } from "@/lib/waivers/waivers";
 
 /**
- * **A waiver record as every status read needs it** (code review 2026-10-10,
- * item 17): every column except the ones only the signing page, the signed
+ * **A waiver record as every status read needs it**: every column except the ones only the signing
+ * page, the signed
  * copy and the integrity audit read.
  *
  * - `templateBody` — the full release text as signed, the widest column on the
@@ -52,7 +52,7 @@ export type WaiverStateRecord = WaiverStateFields;
 const allColumns = getTableColumns(waiverRecords);
 
 /**
- * **A waiver record as the integrity readers need it** (#2358): every column
+ * **A waiver record as the integrity readers need it**: every column
  * any seal version covers, and the seal (`WAIVER_SEALED_FIELDS`,
  * src/lib/waivers/waiver-integrity.ts). Never the bearer token, the unsigned draft,
  * the delivery columns or the shop's later acts on the row, none of which a

@@ -1,5 +1,5 @@
 /**
- * **A release's drafts, one per door** (issue #4130): what a counter code, a
+ * **A release's drafts, one per door**: what a counter code, a
  * mailed release link or the seat's thread typed before signing. Each door
  * reads and writes only its own row, so two doors typing at once never erase
  * each other. Callers reach a door only through a key `waivers-completion.ts`

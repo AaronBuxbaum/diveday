@@ -127,7 +127,7 @@ export async function createDiverPackageOrder(
     /** The invoice line, composed by the caller from its own bundle. */
     lineDescription: string;
     /**
-     * A gift (issue #4629): the dives go to this person's email when the order
+     * A gift: the dives go to this person's email when the order
      * is paid, and the gift mail on `sendOn`. The buyer above pays and keeps
      * the receipt.
      */

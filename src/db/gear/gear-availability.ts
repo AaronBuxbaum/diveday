@@ -37,14 +37,14 @@ export type AvailableGearUnit = {
   kind: GearItemKind;
   label: string;
   size: string | null;
-  /** A regulator kept for enriched air (issue #2207); null for every other kind. */
+  /** A regulator kept for enriched air; null for every other kind. */
   nitroxDesignated: boolean | null;
-  /** A wetsuit's thickness in millimetres (issue #2206); null when not said and on every other kind. */
+  /** A wetsuit's thickness in millimetres; null when not said and on every other kind. */
   thicknessMm: number | null;
   /**
    * The unit's most urgent clock, so the picker can say "service overdue"
    * in the option itself. Informing at the moment of the decision, never
-   * hiding the unit — the dock decides (dive-domain review, 2026-08-20).
+   * hiding the unit — the dock decides.
    */
   serviceState: GearServiceState;
   /**
@@ -56,7 +56,7 @@ export type AvailableGearUnit = {
   /**
    * Where a tank's oxygen cleaning stands today, the day the counter fills it
    * (`o2CleanStanding`; issue #3005: the rental's tank line reads the same day), so the counter can warn on an EANx fill without a
-   * current one (issue #2719); null for every other kind. Informs, never gates.
+   * current one; null for every other kind. Informs, never gates.
    */
   o2Clean: O2CleanStanding | null;
   /** Only the counter's opt-in read includes reasons for units it cannot lend. */
@@ -240,7 +240,7 @@ export async function listAvailableGearUnits(
       o2Clean:
         unit.kind === "tank"
           ? // The day of the fill, today, as the rental's own record reads it
-            // (issue #3005), not the window's last day the service screen uses.
+            //, not the window's last day the service screen uses.
             o2CleanStanding(clocksByItem.get(unit.id) ?? [], options.todayLocal)
           : null,
     };

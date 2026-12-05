@@ -85,7 +85,7 @@ export type RecordSelfDeclaredCardsInput = {
   noCertification?: boolean;
   /**
    * **The card the diver described, when they described one** — both optional,
-   * both meaningless without a `level`, and neither gates anything (issue #630).
+   * both meaningless without a `level`, and neither gates anything.
    *
    * They are written onto the same `pending`, `selfDeclaredAt`-stamped row the
    * level lands on, which changes nothing about how that row is *read*: the
@@ -244,8 +244,7 @@ function isRealCard() {
  * `recordNoCertification` asks the identical question inline rather than
  * through here, because it needs the nitrox *rows* a second time to archive the
  * diver's own earlier claims; this answers existence and stops. The two must
- * stay in step — the whole reason this exists is that they were not
- * (`security-reviewer`, 2026-08-20).
+ * stay in step — the whole reason this exists is that they were not.
  *
  * A specialty card counts only when it is real (`isRealCard`), like a nitrox
  * card: a diver can type a specialty claim on their own readiness link.
@@ -361,7 +360,7 @@ async function recordNoCertification(
   for (const claim of liveLevels) {
     await tx
       .update(cards)
-      // Replaced by a sighted card: never a card's Undo (#3701).
+      // Replaced by a sighted card: never a card's Undo.
       .set({ deletedAt: now, deletionKind: "system" })
       .where(
         and(
@@ -381,7 +380,7 @@ async function recordNoCertification(
   for (const claim of liveNitrox) {
     await tx
       .update(cards)
-      // Replaced by a sighted card: never a card's Undo (#3701).
+      // Replaced by a sighted card: never a card's Undo.
       .set({ deletedAt: now, deletionKind: "system" })
       .where(
         and(
@@ -414,7 +413,6 @@ async function recordNoCertification(
       // attribution too would let a diver's later answer erase the shop's audit
       // of its correction — the same shape as the 2026-08-14 bug this ADR
       // records, one column over — and leave no record that a staffer disagreed
-      // (`security-reviewer`/`dive-domain-expert`, 2026-08-15).
       // A set `clearedByPersonId` with a null `clearedAt` is a real and
       // readable state: *corrected once, and stated again since*.
     })
@@ -605,8 +603,8 @@ async function recordLevel(
  *
  * `selfDeclared` is the whole point of the shape. A shop's own record wins when
  * it has one: a verified card renders as a plain level, and a claim, or a card
- * a staffer typed that nobody has verified (`verifiedLevel`, `nitroxVerified`;
- * #2428), carries the mark. That ordering also means the mark can never be
+ * a staffer typed that nobody has verified (`verifiedLevel`, `nitroxVerified`), carries the mark.
+ * That ordering also means the mark can never be
  * *missing* from a claim — the alternative reading, where an unmarked level
  * might be either, is exactly the laundering this feature was written to avoid.
  *

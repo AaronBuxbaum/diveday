@@ -205,7 +205,7 @@ export const shopIntegrations = pgTable(
      * Disconnect used to `DELETE` this row, and the two `ON DELETE CASCADE`
      * children went with it — the undelivered outbox and, worse, the QuickBooks
      * idempotency map, so reconnecting after an errored token re-created every
-     * already-synced customer (issue #1015). The unique index below is partial
+     * already-synced customer. The unique index below is partial
      * over live rows precisely so a reconnect can insert a fresh row beside the
      * stamped one.
      */
@@ -308,7 +308,7 @@ export const integrationDeliveries = pgTable(
  * gone wrong — an errored token, a re-auth. Hanging it off the connection row
  * meant the mapping either cascaded away with the disconnect or, once the
  * disconnect went soft, sat orphaned beside a new row that started with an
- * empty map: both spellings of the same duplicate (issue #1015). A connection
+ * empty map: both spellings of the same duplicate. A connection
  * is a credential; the mapping is a fact about the shop's own books, and it
  * outlives any one credential.
  */

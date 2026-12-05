@@ -28,7 +28,7 @@ import { people, shops } from "./core";
 
 /**
  * A one-time bearer link that proves a shop controls the front-desk address it
- * typed into settings (issue #1288). Minted on every save that changes
+ * typed into settings. Minted on every save that changes
  * `shops.contact_email` and on a "resend" tap; the link goes to that address
  * and nowhere else, so opening it is the proof. Same lifecycle as
  * the account tokens rather than the never-expiring unsubscribe tokens: a fresh
@@ -65,7 +65,7 @@ export const notificationKind = pgEnum("notification_kind", [
   "booking_handoff",
   // The diver's own rescue for a trip-prep link that aged out: they ask from
   // the dead page, and a replacement goes to the address already on the
-  // booking (issue #850). Tracked like every other per-booking message so a
+  // booking. Tracked like every other per-booking message so a
   // shop can see that one was sent and whether it landed.
   "readiness_link",
   // Scheduled pre-trip reminders; one delivery row per booking per cadence
@@ -89,7 +89,7 @@ export const notificationKind = pgEnum("notification_kind", [
   // shop can see the diver was told.
   "booking_cancelled",
   // The departure moved: old time, new time, where to go if that moved too
-  // (src/db/trips/trip-rescheduled.ts, ux review 2026-10-11 item 1). Tracked per
+  // (src/db/trips/trip-rescheduled.ts). Tracked per
   // booking, by whichever channel carried it, so the roster can show who
   // heard.
   "trip_rescheduled",
@@ -140,7 +140,7 @@ export const notificationProviderStatus = pgEnum("notification_provider_status",
 ]);
 
 /**
- * One row per send the shop made about a booking (issue #2728): the attempt
+ * One row per send the shop made about a booking: the attempt
  * trail is the rows, and "the latest status" of a booking's message is its
  * newest row for that kind (`latestDeliveryOnly`, `src/db/messages/latest-delivery.ts`).
  * The once-only kinds (`ONCE_ONLY_DELIVERY_KINDS`) are the exception: a partial
@@ -226,7 +226,7 @@ export const emailBounces = pgTable(
     bounceType: text("bounce_type"),
     /** SES's `bounceSubType`, such as `General`, `NoEmail` or `MailboxFull`. */
     bounceSubType: text("bounce_sub_type"),
-    /** The SMTP codes from the diagnostic (`550 5.1.1`), never its free text (issue #2531). */
+    /** The SMTP codes from the diagnostic (`550 5.1.1`), never its free text. */
     smtpStatus: text("smtp_status"),
     /** The complaint's feedback type (`abuse`), when the mailbox provider gave one. */
     complaintType: text("complaint_type"),
@@ -285,7 +285,7 @@ export const notificationSendQueue = pgTable(
      * only as a SHA-256 digest, so an unsealed payload here would be the one
      * place a backup, a replica or a support query hands its reader working
      * credentials — for a mailbox, a password reset, a staff invite or a
-     * signed waiver (issue #1297).
+     * signed waiver.
      *
      * Null once a row is finished (`sent`, or `failed` by a path that clears
      * it). Two `failed` paths keep it on purpose, see the handles note below. A
@@ -294,7 +294,7 @@ export const notificationSendQueue = pgTable(
     payloadSealed: text("payload_sealed"),
     /**
      * Six auxiliary columns, lifted out of the payload because it is sealed and
-     * no `->>` can reach inside it (issue #1297). Legal erasure matches on them:
+     * no `->>` can reach inside it. Legal erasure matches on them:
      * `scrub` (src/features/records/anonymize.ts) drops a person's queued mail by
      * `recipient_email`, `subject_email` and `booking_id`, and the merge sweep by
      * `recipient_person_id`. As typed columns those matches cannot silently miss
@@ -318,13 +318,12 @@ export const notificationSendQueue = pgTable(
      * done row holds no personal data and the 90-day prune can take it
      * (`RETENTION_DAYS.notification_send_queue`). `retry_subject_unbound` means
      * the row's binding no longer matches its payload; the drain refuses to
-     * infer identity, and nothing re-offers the code, so it is finished too
-     * (issue #3312).
+     * infer identity, and nothing re-offers the code, so it is finished too.
      *
      * One `failed` path keeps them: `sealed_payload_unreadable` is parked for a
      * restored key. The drain re-offers it on each daily pass until
      * `recovery_attempts` reaches `UNREADABLE_RETRY_MAX_ATTEMPTS`
-     * (`drainableStatus`, issue #1340). The final park clears everything.
+     * (`drainableStatus`). The final park clears everything.
      *
      * `booking_id` deliberately carries no foreign key: it is a match handle
      * for a sweep, not a relationship, and a real reference would make an
@@ -352,7 +351,7 @@ export const notificationSendQueue = pgTable(
     recipientPersonId: uuid("recipient_person_id"),
     recipientTripId: uuid("recipient_trip_id"),
     /**
-     * **A held send** (issue #2730, ADR 20260906-before-you-ask decision 2):
+     * **A held send** (ADR 20260906-before-you-ask decision 2):
      * a send that has been tapped and not yet left, the row the eight-second
      * Undo takes back. Ids only, never a name or an address
      * (`src/lib/messages/held-sends.ts`): the executor joins those when the hold
@@ -376,7 +375,7 @@ export const notificationSendQueue = pgTable(
     /**
      * The subset of those passes that found the payload unreadable and parked
      * the row again — a counter of its own, because two different bounds used
-     * to read `attempts` and they meant different things by it (issue #1719).
+     * to read `attempts` and they meant different things by it.
      *
      * The fortnight a parked row waits for a restored key is counted here; the
      * three daily passes an ordinary provider failure is retried for are
@@ -530,7 +529,7 @@ export const inboundMessages = pgTable(
      */
     bookingId: uuid("booking_id").references(() => bookings.id),
     /**
-     * Whether the channel vouched for `from_address` (#2311): WhatsApp
+     * Whether the channel vouched for `from_address`: WhatsApp
      * always, email only when SES's DMARC or aligned SPF check passed — the
      * same answer that decides whether the message may be matched to a diver
      * (`recordInboundMessage`). Stored so the after-hours ping's count reads
@@ -539,7 +538,7 @@ export const inboundMessages = pgTable(
      */
     senderAuthenticated: boolean("sender_authenticated").notNull().default(false),
     /**
-     * SES did not pass it as not-spam (#2311): FAIL, GRAY, PROCESSING_FAILED
+     * SES did not pass it as not-spam: FAIL, GRAY, PROCESSING_FAILED
      * or no verdict at all. Filed anyway — a diver's reply from hotel Wi-Fi
      * trips it often enough that dropping it would lose real answers — but it
      * never pages a staffer and is never counted as a diver waiting. False on
@@ -573,7 +572,7 @@ export const inboundMessages = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("inbound_messages_person_id_idx").on(table.personId),
     uniqueIndex("inbound_messages_channel_provider_message_unique").on(
       table.channel,
@@ -649,7 +648,7 @@ export const staffReplies = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("staff_replies_person_id_idx").on(table.personId),
     index("staff_replies_shop_person_sent_idx").on(table.shopId, table.personId, table.sentAt),
     index("staff_replies_inbound_message_idx").on(table.inboundMessageId),
@@ -678,8 +677,8 @@ export const shopWhatsappAccounts = pgTable(
       .references(() => shops.id),
     /**
      * Meta's id for the sending number — the path segment of the Cloud API send
-     * endpoint, and **the tenant key for everything inbound** (H-20260916-may-dive-chain-share, issue
-     * #1767). Meta names it in `value.metadata.phone_number_id` on every
+     * endpoint, and **the tenant key for everything inbound** (H-20260916-may-dive-chain-share).
+     * Meta names it in `value.metadata.phone_number_id` on every
      * webhook change, and `shopIdForWhatsAppEvent` turns it into the shop whose
      * bookings a reply keyword acts on. The unique index below is why that
      * resolution has one answer.

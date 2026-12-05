@@ -42,8 +42,7 @@ import { livePerson, liveTrip, notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
 
 /**
- * **Telling the booked divers a departure moved** (ux review 2026-10-11, item
- * 1; glossary "Reschedule notice").
+ * **Telling the booked divers a departure moved** (glossary "Reschedule notice").
  *
  * Moving a departure, on the board or on the trip page, bumped
  * `trips.revision` so every subscribed calendar re-alerted, and told no booked
@@ -57,7 +56,7 @@ import { seatHeld } from "./trips-queries";
  * the boat (`booked`, checked in or not), to the email or phone on *that seat's
  * own person record* — never the booker's, never a party lead's, never an
  * address the hold carried (it carries ids only). A seat whose identity is
- * still held (#2082) is skipped: the address on that record may be somebody
+ * still held is skipped: the address on that record may be somebody
  * else's, the same rule the reminders keep. A cancelled seat, a no-show, and
  * a deleted person are not on the list at all.
  */
@@ -67,7 +66,7 @@ export type RescheduleNoticeOutcome = {
   told: number;
   /** Seats whose tracked channel failed or had nowhere to go. */
   failed: number;
-  /** Seats waiting for staff to confirm who the diver is (#2082). */
+  /** Seats waiting for staff to confirm who the diver is. */
   identityHeld: number;
 };
 
@@ -96,7 +95,7 @@ async function rescheduleAudienceCount(
 export type HeldRescheduleNotice = { id: string; runAt: Date; told: number };
 
 /**
- * Whether a held notice is about the meeting point alone (#2443): the time it
+ * Whether a held notice is about the meeting point alone: the time it
  * would tell the divers they had is the time the departure still has. The
  * staff row says "the new meeting point" for it rather than "the new time".
  */
@@ -174,7 +173,7 @@ export async function holdRescheduleNotice(
     /**
      * Whether this move moved the meeting point. Absent for "Tell them", which
      * reads what was recorded (`trips.divers_told_meeting_point`) and never a
-     * form (#2446).
+     * form.
      */
     meetingPointMoved?: boolean;
     actorPersonId: string | null;
@@ -368,7 +367,7 @@ export async function sendRescheduleNotices(
   const previousStartsAt = new Date(payload.previousStartsAt);
   const timeMoved = previousStartsAt.getTime() !== trip.startsAt.getTime();
   // Moved and moved back before the cron swept a closed tab's hold. A save
-  // that moved only the meeting point still has that to say (#2443).
+  // that moved only the meeting point still has that to say.
   if (!timeMoved && !payload.meetingPointMoved) return outcome;
   // Nothing to tell about a departure that has already left: for a
   // multi-day course, once its last day has.
@@ -622,7 +621,7 @@ async function tellSeatWithinFence(
     return "failed";
   }
   const locale = recipientLocale(person.locale, shop.defaultLocale);
-  // A STOP-listed phone-only seat mints nothing (#2451); the one-seat path
+  // A STOP-listed phone-only seat mints nothing; the one-seat path
   // checks here what the whole-departure path checks in a batch.
   const refusedText =
     !person.email && Boolean(phone) && !channels.whatsApp && (await isSmsOptedOut(db, phone ?? ""));
@@ -638,7 +637,7 @@ async function tellSeatWithinFence(
           delivered: true,
         })
       : null;
-  // The link is the booking's one live delivered link (issue #2711): a send
+  // The link is the booking's one live delivered link: a send
   // that did not go leaves it as it was, for the next send to carry.
   const settle = async (delivery: NotificationDelivery): Promise<"told" | "failed"> =>
     delivery.status === "sent" ? "told" : "failed";
@@ -651,7 +650,7 @@ async function tellSeatWithinFence(
     timezone: shop.timezone,
     trip,
     seatMoved: Boolean(seatMovedAt),
-    // A save that moved only the meeting point says the place alone (#2443).
+    // A save that moved only the meeting point says the place alone.
     timeMoved: previousStartsAt.getTime() !== trip.startsAt.getTime(),
     meetingPoint,
     readinessUrl,
@@ -784,7 +783,7 @@ export async function sendSeatMoveNotice(
 }
 
 /**
- * **The notice a held seat missed, sent once staff confirm the diver** (#2445).
+ * **The notice a held seat missed, sent once staff confirm the diver**.
  *
  * `sendRescheduleNotices` skips a seat whose identity is held, and leaves the
  * start the seat last knew on the booking (`reschedule_missed_from`). When the
@@ -851,7 +850,7 @@ export async function sendMissedRescheduleNotice(
   if (!timeMoved && !owed.place) return "nothing";
   if (!(await stillAhead(db, row.trip, now))) return "nothing";
   // A notice that did not go, by a refusal or a throw, is still owed: put the
-  // claim back, keeping any earlier start a later skip has recorded since (#2445).
+  // claim back, keeping any earlier start a later skip has recorded since.
   const putBack = () =>
     db
       .update(bookings)

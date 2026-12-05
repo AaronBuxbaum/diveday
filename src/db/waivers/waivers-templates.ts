@@ -96,7 +96,7 @@ export async function getCurrentWaiverGeneration(
   db: DbExecutor,
   shopId: string,
   /**
-   * Read the generation in force at this instant instead (issue #3002): the
+   * Read the generation in force at this instant instead: the
    * newest version saved at or before it. A reading as of a departure that
    * has since sailed then measures the release she sailed on against the
    * terms that stood, not ones the shop wrote later. Falls back to the
@@ -139,7 +139,7 @@ export type SaveWaiverTemplateResult = {
   /**
    * False when the submitted text was character-for-character the current
    * version and nothing was written. Callers report it differently — "saved"
-   * against an unchanged release is a lie with consequences (issue #720).
+   * against an unchanged release is a lie with consequences.
    */
   versioned: boolean;
 };
@@ -156,7 +156,7 @@ export type SaveWaiverTemplateResult = {
  * blocked, and the sign-once carry-across that covers a shop's regulars is
  * neutralised in the same instant. A staffer who opens the editor to *read* the
  * release and presses Save on the way out had done all of that, and been told
- * "Saved" (issue #720). So an identical body saves nothing and says so.
+ * "Saved". So an identical body saves nothing and says so.
  *
  * The comparison is exact, on the trimmed text, and deliberately dumb. Whether
  * a *real* edit is material enough to require re-signing is a legal question
@@ -207,7 +207,7 @@ export async function recordWaiverTemplate(
     // The questions are part of the version, so a changed list is a new one,
     // through the same materiality choice a body edit takes; an identical
     // list (compared deep, after the body's own normalisation) is not, for
-    // the same reason an identical body is not (#720).
+    // the same reason an identical body is not.
     if (
       current &&
       current.title === title &&
@@ -264,7 +264,7 @@ export async function recordWaiverTemplate(
  * someone who already signed. It also counted records belonging to people the
  * shop has deleted or erased — `anonymizeDiver` leaves the completed record
  * standing — i.e. people who will never sign anything again. Counting distinct
- * live `people` makes the noun true (issue #790).
+ * live `people` makes the noun true.
  *
  * **And the operational half, which is the half that changes a decision.** A
  * three-season shop read "the release that 812 divers have signed": accurate,
@@ -283,9 +283,9 @@ export async function recordWaiverTemplate(
  * relationship and the professional liability their agency or the shop carries.
  * A release signed by an employee does not create employer coverage, and asking
  * for one blurs which relationship is which. So DiveDay neither counts crew here
- * nor chases them for a signature (issue #842, settled 2026-08-27; the glossary's
- * "waiver / release" entry carries the reasoning, and a shop whose counsel wants
- * otherwise still has the paper/in-person path).
+ * nor chases them for a signature (settled 2026-08-27, the glossary's "waiver / release" entry
+ * carries the reasoning, and a shop whose counsel wants otherwise still has the paper/in-person
+ * path).
  *
  * **A divemaster who *is* also a diver on a departure is counted**, because then
  * they hold a booking like anyone else — the rule is about the seat, not the job.
@@ -366,7 +366,7 @@ export async function standingWaiverExposure(
     // holding a live seat is on the manifest, is in the readiness queue, and
     // does owe a fresh signature. Dropping them here would make this number
     // *smaller than the boat*, which is the one direction it must never err
-    // (`dive-domain-expert`, on issue #790). A shop merging a duplicate diver
+    //. A shop merging a duplicate diver
     // mid-season is the ordinary way that happens.
     .innerJoin(people, and(eq(people.id, waiverRecords.personId), isNull(people.anonymizedAt)))
     .leftJoin(bookings, and(eq(bookings.personId, waiverRecords.personId), seatNotCancelled))

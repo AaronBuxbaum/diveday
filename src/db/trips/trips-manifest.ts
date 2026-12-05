@@ -53,7 +53,7 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  * rail; it does not get to be nondeterministic.
  *
  * The tie-break used to be `asc(bookings.id)`, and that was the wrong half of
- * the promise (issue #1720). A `defaultRandom()` uuid makes one database
+ * the promise. A `defaultRandom()` uuid makes one database
  * answer the same way every time — and it was immune to a name edit, which
  * this key is not: correcting a walk-up's name re-orders that diver inside
  * their own tie group, so a sheet printed at 06:40 and the screen at 06:55 can
@@ -64,13 +64,13 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  * `DiverRowTrigger.tsx` and the departure log both render
  * `String(index + 1).padStart(2, "0")` straight off it. "01" deciding itself
  * by coin flip per seed is how six unchanged visual captures came to need a
- * hand review on every pull request (issue #1720, reproduced on #1739), and it
+ * hand review on every pull request (reproduced on #1739), and it
  * is the same defect `arrival-provenance.ts` was reviewed for on 2026-09-11.
  *
  * **That re-numbering is the accepted cost, by ruling — do not re-raise it.**
  * The product owner decided it on 2026-09-16 (H-20260916-tiebreaker-user-visible-list,
- * `docs/product/human-decisions/H-20260916-tiebreaker-user-visible-list.md`;
- * issue #1759): keep the name, add no `bookings.seq`. A name-ordered rail is the
+ * `docs/product/human-decisions/H-20260916-tiebreaker-user-visible-list.md`): keep the name, add no
+ * `bookings.seq`. A name-ordered rail is the
  * one a second caller can check in a single pass down the list; a monotonic
  * column would buy immunity to a rename at the price of a number no human can
  * predict or explain. The cost is bounded to one party-sized block, and the
@@ -118,7 +118,7 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  * the manifest.
  *
  * `checkedIn` is the desk's sighting read from the arrival trail
- * (`seatCheckedIn`); the seat's own status has no arrival word (issue #2702).
+ * (`seatCheckedIn`); the seat's own status has no arrival word.
  */
 export async function getTripRoster(db: DbExecutor, shopId: string, tripId: string) {
   return db
@@ -146,5 +146,5 @@ export function tripRosterWhere(shopId: string, tripId: string) {
   );
 }
 
-/** The roster's order, stated in full above `getTripRoster` (issue #1753). */
+/** The roster's order, stated in full above `getTripRoster`. */
 export const tripRosterOrder = [asc(bookings.createdAt), asc(people.fullName), asc(bookings.id)];

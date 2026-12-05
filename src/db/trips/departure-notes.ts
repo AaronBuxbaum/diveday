@@ -113,7 +113,7 @@ async function departureNotesHeld(db: DbExecutor, shopId: string, tripId: string
 /**
  * When the departure's last day starts, or null for a one-day departure's lone
  * row (its start is the trip's own). A multi-day course takes notes until this
- * day sails, not its first (#2393).
+ * day sails, not its first.
  */
 export async function lastDayStartsAt(db: DbExecutor, tripId: string): Promise<Date | null> {
   const [day] = await db

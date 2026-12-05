@@ -618,7 +618,7 @@ export async function seedHistory(
     },
   ];
   // A thin year before, so Reports has a last year to compare with
-  // (src/db/seed/last-year.ts, market sheet 2026-10-22, item 4).
+  // (src/db/seed/last-year.ts, market sheet 2026-10-22).
   tripPlan.push(...LAST_YEAR_SAILINGS);
 
   const histTrips = await seedSailedTrips(db, shopId, tripPlan);
@@ -1048,7 +1048,7 @@ async function equipHistoryBoats(
 
 /**
  * **Where a sailed departure went, on what, and what kind of day it was**
- * (market sheet 2026-10-22, item 2). The back-fill sailed with no hull, no
+ * (market sheet 2026-10-22). The back-fill sailed with no hull, no
  * site and no kind, so Reports' "By boat" summed to a fraction of the month,
  * "By kind of trip" put most of it under Other, and a night dive's money sat
  * beside "After dark $0". Read off the title, the way the shop named the day:
@@ -1117,8 +1117,8 @@ async function sailedTripPlaces(
 }
 
 /**
- * **How far ahead a sailed seat was sold** (market sheet 2026-10-22, item 2;
- * glossary "Booking lead time"). Every back-fill seat was booked minutes
+ * **How far ahead a sailed seat was sold** (market sheet 2026-10-22, glossary "Booking lead time").
+ * Every back-fill seat was booked minutes
  * before its boat left, so Reports said "half the seats sold on the day" of
  * every weekday alike. A weekend boat sells weeks out, a Friday boat the week
  * before, and a midweek boat to the people who decide the day before; the
@@ -1204,7 +1204,7 @@ async function insertHistoryCards(
 /**
  * The rail's head counts, and the desk's arrivals before them: everyone who
  * dived came through the desk first, and the arrival trail is the only record
- * of a check-in (issue #2702). A `dived` plan's seat is `booked`. Arrivals are
+ * of a check-in. A `dived` plan's seat is `booked`. Arrivals are
  * aligned on plan index, as `bookingRows` is.
  */
 async function writeHistoryTrails(

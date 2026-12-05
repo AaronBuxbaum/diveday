@@ -30,7 +30,7 @@ import { at } from "./clock";
  * Rows are stored exactly as `recordTripActivity` stores them — a code from
  * `src/lib/records/activity.ts` and the names its sentence needs — so the demo's trail
  * renders through the same path a real shop's does, in whichever language the
- * reader has chosen (issue #1655). These fourteen are desk work DiveDay does
+ * reader has chosen. These fourteen are desk work DiveDay does
  * not record for itself, so they carry `demo_` codes and nothing in `src/app`
  * writes them.
  */

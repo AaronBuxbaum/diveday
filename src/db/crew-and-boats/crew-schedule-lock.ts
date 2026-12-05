@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 
 /**
- * **The crew schedule's own lock**, per shop (issue #4474).
+ * **The crew schedule's own lock**, per shop.
  *
  * Crew writers (`setTripCrew`, `changeTripCrewOutcome`, `moveTripCrewMember`,
  * `seatStandingCrew`) take it exclusively; a training-plan write takes it

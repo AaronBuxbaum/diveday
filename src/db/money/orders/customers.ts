@@ -9,11 +9,11 @@ import { livePerson } from "@/db/trips/trips-live";
 /** Someone an order or a recorded purchase may name as its customer. */
 export type OrderableCustomer = { id: string; fullName: string; email: string | null };
 
-/** How many matches the customer picker shows at once (issue #4601). */
+/** How many matches the customer picker shows at once. */
 const ORDER_CUSTOMER_MATCHES = 8;
 
 /**
- * **The customer picker's search** (issue #4601). It used to list every live
+ * **The customer picker's search**. It used to list every live
  * person in the shop as one `<select>`: fine at pilot size, a page of
  * thousands of options for a shop with years of divers. Now it answers a typed
  * name, email or phone (`personSearchMatch`) with the first few matches, and

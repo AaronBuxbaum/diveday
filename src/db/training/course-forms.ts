@@ -87,7 +87,7 @@ export type CourseFormSummary = {
   version: number;
   versionId: string;
   updatedAt: Date;
-  /** A medical statement: keeps blocking boarding whatever the switch says (#2337). */
+  /** A medical statement: keeps blocking boarding whatever the switch says. */
   medicalScreening: boolean;
 };
 
@@ -95,7 +95,7 @@ export type CourseFormSummary = {
  * Every live form of a shop with its current version, oldest first; forms
  * created in the same instant by title, then by id. The seed stamps every
  * form with one time, and an id is random, so without the title the list
- * reordered on every reseed (issue #2512).
+ * reordered on every reseed.
  */
 export async function listCourseForms(
   db: DbExecutor,
@@ -237,7 +237,7 @@ export async function recordCourseFormVersion(
         .set({ medicalScreening: input.medicalScreening })
         .where(and(eq(courseForms.id, form.id), eq(courseForms.shopId, input.shopId)));
       // Not a version, so this line is the mark's whole history: who flipped a
-      // gate the boarding rail reads, and which way (issue #2337).
+      // gate the boarding rail reads, and which way.
       const [actor] = await tx
         .select({ name: people.fullName })
         .from(people)
@@ -333,8 +333,8 @@ export async function listCourseFormRequirements(
 }
 
 /**
- * The age bound on each of a course's live form requirements that has one
- * (issue #2265), by form id, for the course editor's box.
+ * The age bound on each of a course's live form requirements that has one,
+ * by form id, for the course editor's box.
  */
 export async function listCourseFormAgeBounds(
   db: DbExecutor,
@@ -372,8 +372,7 @@ export const COURSE_FORM_MAX_AGE_MAX = 120;
  * forms, or a bound on a medical-screening form, which every student answers.
  * `setCourseFormRequirements` asks it inside its transaction; the course
  * editor asks it first, so a refused list refuses the editor's whole save
- * while the course is still as it was (dive-domain review, visual review
- * 2026-10-24).
+ * while the course is still as it was.
  */
 export async function courseFormListRefusal(
   db: DbExecutor,
@@ -415,12 +414,12 @@ export async function courseFormListRefusal(
  * new position.
  *
  * `maxAgeYears`, when given, is the whole answer for every listed form: a
- * form it names is asked only of students at or under that age (issue
- * #2265), and one it leaves out asks everyone. Absent, each kept row keeps
+ * form it names is asked only of students at or under that age, and one it leaves out asks
+ * everyone. Absent, each kept row keeps
  * its bound and a new one has none. A bound out of range is refused whole,
  * and so is one on a medical-screening form, which every student answers.
  *
- * **Asking fewer students is taking a form off** (reviews of #2265, G1):
+ * **Asking fewer students is taking a form off**:
  * dropping a form, putting a bound on a form everyone was asked, or lowering
  * a bound. A writer without `mayNarrow` (an owner's or manager's call,
  * `canPersonManageWaiverTemplates`) is refused all three; adding a form,
@@ -545,7 +544,7 @@ export async function attachStandardCourseForms(
     titles: readonly string[];
     offeredBefore?: readonly string[];
     /**
-     * The age bound the template puts on a form, by its title (issue #2265):
+     * The age bound the template puts on a form, by its title:
      * set on the requirement this attaches, never on one the shop already has.
      */
     maxAgeByTitle?: ReadonlyMap<string, number>;
@@ -648,7 +647,7 @@ export async function attachStandardCourseForms(
     const bound = medicalForms.has(formId) ? undefined : boundByTitle.get(titleKey(title));
     if (required.has(formId)) {
       // Asked of everyone already, and the template, new in this version,
-      // names an age for it (reviews G2/H5 of #2265): the agency's bound
+      // names an age for it: the agency's bound
       // applies. A shop's own age on it stands.
       const row = current.find((entry) => entry.formId === formId);
       if (bound !== undefined && row && row.maxAgeYears === null) {
@@ -814,7 +813,7 @@ export async function requiredCourseFormsForTrips(
       title: asked.title,
       position: current.position,
       ...(current.medicalScreening ? { medicalScreening: true } : {}),
-      // Measured on the session's first day in the shop's zone (issue #2265).
+      // Measured on the session's first day in the shop's zone.
       // A medical statement is everyone's, whatever a row says (G3).
       ...(current.maxAgeYears !== null && !current.medicalScreening
         ? {
@@ -967,7 +966,7 @@ async function enrollmentRow(db: DbExecutor, shopId: string, bookingId: string) 
         eq(bookings.shopId, shopId),
         seatNotCancelled,
         // A snorkeler or a rider on a course session is not enrolled, and owes
-        // none of its forms (issue #2226).
+        // none of its forms.
         eq(bookings.participantType, "diver"),
         eq(people.shopId, shopId),
         eq(trips.shopId, shopId),
@@ -1034,8 +1033,8 @@ async function linksTakenBackSince(
 
 /**
  * **The enrollment a booking's forms belong to.** A course seat is its own. A
- * seat on an ordinary departure that staff marked as a training dive (issue
- * #2275) resolves to the course seat its mark names, through the one resolver
+ * seat on an ordinary departure that staff marked as a training dive resolves to the course seat
+ * its mark names, through the one resolver
  * every reader shares (`resolveTrainingMarks`): the forms asked, the
  * signatures read and the record written are all the enrollment's, so signing
  * once covers both seats and a record never lands on the charter. A mark that
@@ -1119,7 +1118,7 @@ export async function getCourseFormsForBooking(
     ) ?? [];
   if (required.length === 0) return { enrollment, required, outstanding: [] };
   // The enrollment's, never the asked-for seat's: a charter seat carrying a
-  // training mark reads the course seat's records (issue #2275).
+  // training mark reads the course seat's records.
   const signatures = await courseFormSignaturesForBookings(db, shopId, [enrollment.bookingId]);
   const owed = courseFormGaps({
     shopId,
@@ -1571,8 +1570,8 @@ async function lockCourseFormInputs(
 
 /**
  * A new record clears a blocker on every seat this enrollment's forms are
- * asked on — the course seat and any charter its training mark names (issue
- * #2275) — so each of the student's manifests re-reads. After the commit.
+ * asked on — the course seat and any charter its training mark names — so each of the student's
+ * manifests re-reads. After the commit.
  */
 async function publishSigned(
   db: AppDb,
@@ -1657,7 +1656,7 @@ async function insertRecord(
     })
     .returning();
   if (record) {
-    // Sealed in the transaction that wrote the evidence (issue #2266), over
+    // Sealed in the transaction that wrote the evidence, over
     // the row as stored, the way the release seals its own.
     await tx
       .update(courseFormRecords)
@@ -1758,10 +1757,10 @@ export async function recordPaperCourseForm(
     const roles = await loadActiveStaffRoles(tx, input.shopId, input.recordedByPersonId);
     if (!roles || !isStaff(roles)) return { ok: false, reason: "staff_not_found" };
     const enrollment = await enrollmentFor(tx, input.shopId, input.bookingId);
-    // A held seat is not yet known to be this student's (#2082): a paper copy
+    // A held seat is not yet known to be this student's: a paper copy
     // recorded against it could be somebody else's signature.
     if (!enrollment || enrollment.identityHeld) return { ok: false, reason: "unavailable" };
-    // From a charter seat's row (a training mark, issue #2275), the staffer
+    // From a charter seat's row (a training mark), the staffer
     // attests a course's form for a session that is not this departure's: the
     // shop's forms manager, or the instructor someone else rostered on it
     // (security review U4), as for clearing a mark with forms owed.
@@ -1947,7 +1946,7 @@ export async function courseUpcomingEnrollment(
 
 /**
  * **Refiles a diver's signed course forms under the record a merge keeps**,
- * keeping every honest seal honest (issue #2266). `person_id` is inside the
+ * keeping every honest seal honest. `person_id` is inside the
  * seal, so a bare repoint would make every valid record read as tampered.
  * Each record's seal is checked before the move, under a row lock: one that
  * verified is re-sealed at its own version over the new owner; an unsealed

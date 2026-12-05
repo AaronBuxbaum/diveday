@@ -37,7 +37,7 @@ export type ExecutedDiveInput = {
   observedConditions?: Record<string, unknown> | null;
   notRecorded?: string[];
   /**
-   * One species the crew saw, as a `MARINE_LIFE_CATALOG` slug (issue #1190).
+   * One species the crew saw, as a `MARINE_LIFE_CATALOG` slug.
    *
    * Absent or null clears it — like every other field here, this upsert
    * replaces the row rather than patching it, so the form always sends the
@@ -56,7 +56,7 @@ export type ExecutedDiveInput = {
    */
   keepObservedSpecies?: boolean;
   /**
-   * Why the actual site is not the planned one (issue #1184). Absent or null
+   * Why the actual site is not the planned one. Absent or null
    * clears it, like every other field on this replacing upsert.
    */
   planChangeReason?: PlanChangeReason | null;
@@ -95,8 +95,7 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
 /**
  * Which of these people already had a **dive day** at this shop in the local
  * days before a departure — the "multiple days of diving" half of DAN's
- * 18-hour preflight clause (issue #1439; the reading of it is in
- * `src/lib/safety/fly-safe.ts`).
+ * 18-hour preflight clause (the reading of it is in `src/lib/safety/fly-safe.ts`).
  *
  * A `Set` rather than a boolean because the recap run answers a whole boat at
  * once, and this must stay a **fixed number of queries per departure**, never
@@ -122,8 +121,8 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
  * `src/features/after-the-dive/recap/store.ts` already uses for the prior-visit count: a live booking,
  * on a live departure the shop still says ran.
  *
- * **The boat's roll call outranks a status word written later at a desk**
- * (issue #1836). `bookings.status = "cancelled"` and `trips.status =
+ * **The boat's roll call outranks a status word written later at a desk**.
+ * `bookings.status = "cancelled"` and `trips.status =
  * "cancelled"` can both be written after the boat came back, by doors that
  * check neither the clock nor the roll call: a refund, a chargeback, a
  * re-papered charter, or "Remove from trip" used to tidy yesterday's boat once
@@ -137,7 +136,7 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
  * diver the single-day figure, which is the failure this reader exists to
  * prevent.
  *
- * The dive-day rule itself is shared (`src/db/trips/dive-days.ts`, issue #1694):
+ * The dive-day rule itself is shared (`src/db/trips/dive-days.ts`):
  * this reader calls its two halves apart so the roll call can outrank the
  * desk's, and that escape is the only way it may disagree with the others.
  * It deliberately makes the opposite trade from the counter's identity prompt
@@ -160,8 +159,8 @@ export async function peopleWhoDivedBefore(
  * the window that the shop marked past no-decompression limits
  * (`trips.exceeds_no_deco_limits`, H-20260916-may-diveday-assert-about). DAN gives no preflight figure for
  * such a dive, so a morning decompression boat silences the afternoon boat's
- * figure too (`flySafeFrom`'s `decompressionRecently`; dive-domain review of
- * issue #1555). Same evidence rule, seat by seat: a flagged seat counts when
+ * figure too (`flySafeFrom`'s `decompressionRecently`). Same evidence rule, seat by seat: a flagged
+ * seat counts when
  * the desk or the roll call says that seat sailed.
  */
 export async function diveDaysBefore(
@@ -210,7 +209,7 @@ export async function diveDaysBefore(
         eq(trips.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
         // The half of the one dive-day rule nothing outranks
-        // (`src/db/trips/dive-days.ts`, issue #1694): a `no_show` is never a dive
+        // (`src/db/trips/dive-days.ts`): a `no_show` is never a dive
         // day, the roll call included, and a deleted departure is not a day.
         // `cancelled` is the opposite case and is *not* filtered here. A
         // cancellation is a re-papering of the sale — it can land days later,
@@ -374,7 +373,7 @@ function standingSailedSubjects<
  * every reason to believe it had saved. What is written here is what
  * `buildIncidentExport` later reads into a sealed document for an investigator
  * or a treating physician, and a dive that silently failed to save is a hole in
- * that document nobody knows is there (issue #1018).
+ * that document nobody knows is there.
  */
 export type ExecutedDiveRefusal =
   | "unknown_trip"
@@ -465,7 +464,7 @@ export async function upsertExecutedDive(
       return { ok: false, reason: "plan_change_note_too_long" };
     }
     // **The catalog, not the site's field guide** — a correction to the first
-    // version of this, which had it backwards (dive-domain review, 2026-09-04).
+    // version of this, which had it backwards.
     //
     // A site's guide is a *briefing selection*: at most eight faces
     // (`MAX_SITE_CREATURES`) a shop picks because that reef shows them
@@ -555,7 +554,7 @@ export async function upsertExecutedDive(
     // unknown-trip answer rather than inventing a sixth reason.
     if (!row) return { ok: false, reason: "unknown_trip" };
     // The crew who were not on this dive read "The dive plan changed." on the
-    // manifest's catch-up strip (issue #1202). Written inside this transaction
+    // manifest's catch-up strip. Written inside this transaction
     // so a handoff line can never go missing from a save that succeeded, and
     // written on any save carrying a reason: a second save of the same dive
     // groups into the same one sentence, and the person who saved it never sees

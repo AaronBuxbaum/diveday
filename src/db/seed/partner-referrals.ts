@@ -6,7 +6,7 @@ import { demoEmail } from "@/lib/messages/simulator-email";
 
 /**
  * **Three seats a hotel sent** — what the partner link in the embed catalogue
- * has always promised and nothing has ever shown (issue #1285).
+ * has always promised and nothing has ever shown.
  *
  * A shop hands a resort an attributed link (`partnerLinkUrl`,
  * src/lib/public-site/embed-snippets.ts); a diver arriving on it has the partner remembered

@@ -156,7 +156,7 @@ export const courses = pgTable(
     /**
      * **The rung this course leaves its students on**, or null for a course
      * that issues none — a specialty, a refresher, a taster, or a course the
-     * shop built without a template (issue #2059). Agency fact like the gate
+     * shop built without a template. Agency fact like the gate
      * above it: copied from the template when the course is made, carried by
      * a template update (`COURSE_TEMPLATE_SYNC_FIELDS`), and offered to no
      * editor. It replaced a lookup by `source_template_slug`, which kept
@@ -206,8 +206,8 @@ export const courses = pgTable(
      */
     nitroxCompatible: boolean("nitrox_compatible").notNull().default(true),
     /**
-     * **The rental kinds the course fee includes** (fifth-loop ideas, item 16;
-     * issue #2796), in catalog order; empty means none, which is every course
+     * **The rental kinds the course fee includes**, in catalog order; empty means none, which is
+     * every course
      * until its shop says otherwise. Ticking "gear included" in the editor
      * presets the scuba unit (`SCUBA_UNIT_PRESET`, src/lib/gear/rentals.ts). On a
      * session of a course that includes any, the booking form rents nothing,
@@ -233,7 +233,7 @@ export const courses = pgTable(
      * the day-by-day plan — so a second writer does not overwrite one field,
      * they revert every section to whatever it held when their tab opened. Two
      * tabs, no warning, and the first writer's work gone with no record that it
-     * existed (issue #820).
+     * existed.
      *
      * The page carries this number back as a hidden field and the save compares
      * it. A mismatch is **refused, never merged**: resolution is a merge UI and

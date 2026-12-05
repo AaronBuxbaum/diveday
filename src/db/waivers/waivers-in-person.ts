@@ -62,7 +62,7 @@ export type InPersonWaiverOutcome =
         /**
          * A guardian was named and it is the diver's own name.
          *
-         * Its own reason rather than `guardian_invalid`'s company (issue 1539),
+         * Its own reason rather than `guardian_invalid`'s company,
          * because it is the one cause here an *honest* submission produces: a
          * father and son who share a legal name (#1454's family). The staffer
          * typing it in can act on that, and cannot act on "invalid" — and
@@ -81,8 +81,8 @@ export type InPersonWaiverOutcome =
          * sure about. Recorded there, it cannot be taken back by clearing a
          * flag later.
          *
-         * Refused at the writer rather than left to the surfaces
-         * (`dive-domain-expert` review of issue #1696). The counter only hid its
+         * Refused at the writer rather than left to the surfaces.
+         * The counter only hid its
          * control because `identity` outranks `waiver` in `KIND_SEVERITY`
          * (`src/features/day/today/today.ts`) and `blockerFixFor` offers one fix at a time —
          * re-rank that table for an unrelated reason and the control comes back
@@ -140,10 +140,10 @@ type WaiverSigner = {
   dateOfBirth: string | null;
   /**
    * The seat's booker said "Under 18". With no seat, any of the person's
-   * seats still ahead that says so (issue #2553), as the diver record reads.
+   * seats still ahead that says so, as the diver record reads.
    */
   minorDeclared: boolean;
-  /** The seat's trip and kind, so a lapse is read where the roster reads it (#2611); null with no seat. */
+  /** The seat's trip and kind, so a lapse is read where the roster reads it; null with no seat. */
   seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
 };
 
@@ -259,8 +259,8 @@ async function standingWaiverRecord(
     now: Date;
     /**
      * The seat's trip, when a seat is the subject: its release is measured at
-     * the trip-scoped instant the roster uses (`waiverClockInstant`, issue
-     * #2611), so a release that runs out before the trip is replaced here
+     * the trip-scoped instant the roster uses (`waiverClockInstant`), so a release that runs out
+     * before the trip is replaced here
      * instead of reported as "already signed".
      */
     seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
@@ -363,8 +363,8 @@ export async function recordInPersonWaiver(
       relationship: string;
       /**
        * The staffer's explicit assertion that the co-signer and the diver
-       * genuinely share a name and that they watched both of them sign (issue
-       * #1573). Honoured only when the names do actually match — see the
+       * genuinely share a name and that they watched both of them sign. Honoured only when the
+       * names do actually match — see the
        * refusal below — and never reachable from the online path, whose
        * `GuardianInput` has no such field.
        *
@@ -385,7 +385,7 @@ export async function recordInPersonWaiver(
   if (!input.medicalAttested) return { ok: false, reason: "medical_attestation_required" };
   const bookingSubject = "bookingId" in input.subject ? input.subject.bookingId : null;
   // Set only when this call wrote a new release, so the manifest events go out
-  // after the commit and not for an idempotent no-op (issue #2613).
+  // after the commit and not for an idempotent no-op.
   let signedPersonId: string | null = null;
   const outcome = await db.transaction(async (tx): Promise<InPersonWaiverOutcome> => {
     const attestedBy = await activeStaffAttestorId(tx, input.shopId, input.recordedByPersonId);
@@ -425,7 +425,7 @@ export async function recordInPersonWaiver(
       // Separated from the two above on purpose. Those mean the request did not
       // come from the form; this one is what the form produces for a family who
       // share a legal name, and it is the last door before somebody gives up or
-      // writes something untrue on a liability release (issue 1539).
+      // writes something untrue on a liability release.
       //
       // **The refusal is still the default** (issue #1573, owner decision
       // 2026-09-10). It stops a minor signing as their own guardian, which is
@@ -510,7 +510,7 @@ export async function recordInPersonWaiver(
         recordedByPersonId: attestedBy,
         consentedAt: evidence.consentedAt,
         signedAt: evidence.signedAt,
-        // Sealed below with the rest (issue #4045).
+        // Sealed below with the rest.
         signedVia: "desk",
         completedAt: now,
         ...(guardian && guardianRelationship

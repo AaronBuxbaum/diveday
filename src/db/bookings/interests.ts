@@ -171,7 +171,7 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
     if (existing) {
       // Asking again is how a joiner updates what they said, the party too,
       // and how a diver the shop invited cold says they want in. Only under
-      // their own name (security review of #2656, minor 3): this form is
+      // their own name (minor 3): this form is
       // unauthenticated, and a submit with this address under another name
       // may be a second human, who must not rewrite the shop's invitation.
       if (nameMatches && (existing.partySize !== partySize || existing.askedBy !== "diver")) {
@@ -205,8 +205,8 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
 }
 
 /**
- * **The desk puts a diver already on file on a full trip's wait list** (Aaron,
- * 2026-10-23): the staffer picks the record instead of typing the diver again,
+ * **The desk puts a diver already on file on a full trip's wait list**: the staffer picks the
+ * record instead of typing the diver again,
  * so the list never grows a second person row. It is the diver asking, by
  * phone or at the counter, so the entry is theirs (`askedBy: "diver"`) exactly
  * as a typed one is, and a cold invitation already on the list becomes theirs
@@ -323,7 +323,7 @@ async function lockFullDeparture(
   // decision has to be the one the booking door would make, or the two
   // disagree about the same boat. A seat a staffer released at the counter
   // is free, so the honest answer to "can I join the wait list?" is
-  // `trip_available`: go and book it (issue #1209).
+  // `trip_available`: go and book it.
   //
   // A wait list is for a diver's seat, so "available" means a diver could
   // book one: a boat with room aboard but every diver's seat taken is still
@@ -337,7 +337,7 @@ async function lockFullDeparture(
   const held = await heldSeatCounts(tx, shopId, trip.id);
   const withParty = { aboard: held.aboard + partySize - 1, divers: held.divers + partySize - 1 };
   // A course session also seats its students at the crew's ratio, as the
-  // sale and the roll measure it (issue #2679): full at the ratio is full.
+  // sale and the roll measure it: full at the ratio is full.
   const ratioCap = await courseStudentSeatCap(tx, trip);
   if (
     seatRefusal("diver", { ...trip, capacity }, withParty) === null &&
@@ -346,7 +346,7 @@ async function lockFullDeparture(
     return { ok: false, reason: "trip_available" };
   }
   // **The wait list is a Features switch**, asked after the seat question
-  // (review 2026-10-23, item 7): a boat with a seat open answers "go and book
+  //: a boat with a seat open answers "go and book
   // it" whatever the switch says. Off, no door anywhere offers the list (the
   // public trip page, the roster, a new diver's form), and a post that reaches
   // here anyway finds no list to join. Interests already on file stay.
@@ -568,7 +568,7 @@ export type DateAsk = {
   /** The staffer who wrote down a phone call; absent for the diver's own form. */
   createdByPersonId?: string | null;
   /**
-   * A boat for the asker's own group (loop 5, row 11). The caller decides
+   * A boat for the asker's own group. The caller decides
    * whether the shop offers it; a course question is never one.
    */
   charter?: boolean;
@@ -634,7 +634,7 @@ export async function askForDate(
 }
 
 /**
- * **Close a date interest, or open it again** (third UX review, item 13). `booked`
+ * **Close a date interest, or open it again**. `booked`
  * is the seat a staffer made from the request; `done` is the staffer's tick;
  * `null` is Reopen. Scoped by shop and scope, so an id from a form reaches
  * nothing outside this shop's date interests. A `booked` stamp never overwrites an
@@ -1022,8 +1022,8 @@ export type AnytimeInterestsCovering = {
 
 /**
  * **The specialty cards on file, read only when the departure asks for one**:
- * the fit check folds them as it folds the rung (dive-domain review of #2656,
- * m1). A live row is a card; the table holds no unsighted claims. The send
+ * the fit check folds them as it folds the rung. A live row is a card; the table holds no unsighted
+ * claims. The send
  * (`listAnytimeInterestsCovering`) and the Who wants in panel (`getTripGuests`)
  * both read it, so the panel never hides someone the send would reach.
  */

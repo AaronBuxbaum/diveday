@@ -56,8 +56,8 @@ import { livePerson, liveTrip } from "./trips-live";
  */
 
 /**
- * The columns of a staff member every `listStaff` caller reads, and no more
- * (app audit 2026-10-07, item 28). A person row also carries contact details,
+ * The columns of a staff member every `listStaff` caller reads, and no more.
+ * A person row also carries contact details,
  * a date of birth, an emergency contact and insurance; none of the callers
  * (Today's queue, the trip overview, staffing, the crew pickers) renders
  * them, and the compiler is what proves it - a caller reaching for a dropped
@@ -94,7 +94,6 @@ export async function listStaff(
     )
     // Name, then id so two namesakes keep their places between loads, then the
     // role enum's own order (most senior first) so each person's roles do too
-    // (issue #2176).
     .orderBy(asc(people.fullName), asc(people.id), asc(personRoles.role));
   const byId = new Map<string, { person: StaffPerson; roles: string[] }>();
   for (const { person, role } of rows) {
@@ -128,7 +127,7 @@ export type CrewMoveConflict = {
   otherTitle?: string;
   /**
    * Which other departure, for a clash; absent for a blackout. The clash list
-   * dedupes on the person-and-departure pair (issue #1777), as
+   * dedupes on the person-and-departure pair, as
    * {@link CrewClash} does.
    */
   otherTripId?: string;
@@ -159,7 +158,7 @@ export type CrewMoveConflicts = {
  * and `changeTripCrew` refuse exactly this overlap, so a looser reading would
  * flag states the model deliberately allows; and a morning two-tank plus an
  * afternoon single is an ordinary double shift. A warning that is routinely
- * wrong is one crews click past (#757, #1203).
+ * wrong is one crews click past.
  *
  * Tenancy is proved through `trips` on both sides, because `trip_assignments`
  * carries no `shop_id` of its own (CR-007). Reads only.
@@ -215,7 +214,7 @@ export type CrewClash = {
 };
 
 /**
- * **The clash a departure is standing in right now** (issue #1695): no
+ * **The clash a departure is standing in right now**: no
  * proposed move, no panel open.
  *
  * `setTripCrew` and `changeTripCrew` refuse to *write* this state, so a shop
@@ -233,7 +232,7 @@ export type CrewClash = {
  *
  * **A read, never a row**: computed from the roster each time, so nothing goes
  * stale or needs clearing (`.claude/rules/db.md`). **Information, not a gate**:
- * a move neither refuses a clash nor drops the crew (issue #1345); the owner
+ * a move neither refuses a clash nor drops the crew; the owner
  * assigns crew.
  *
  * The subject must be `scheduled` too, and **not home yet**: a departure a
@@ -262,7 +261,7 @@ export async function crewClashes(
 export type CrewClashOnLegs = CrewClash & { legs: DepartureWindow[] };
 
 /**
- * {@link crewClashes} for many departures in **one query** (H-20260916-may-one-hull-carry, issue #1776):
+ * {@link crewClashes} for many departures in **one query** (H-20260916-may-one-hull-carry):
  * Today asks it of every boat in its window, and the departure page is this
  * with one id.
  *
@@ -371,15 +370,15 @@ export async function crewClashesByTrip(
 }
 
 /**
- * **What moving this departure would ask of the people on it** (issue #1310):
+ * **What moving this departure would ask of the people on it**:
  * the part of the move preview that depends on where the boat is going.
  *
  * Two lists, because they are two kinds of fact:
  *
  * - **Double-booked**: on another departure whose window overlaps, inferred
  *   from `trip_assignments`.
- * - **Away**: the crew member told the shop so (`crew_availability_blocks`,
- *   #1235). It *informs, never gates*, so the crew stay assigned and no clash
+ * - **Away**: the crew member told the shop so (`crew_availability_blocks`). It *informs, never
+ * gates*, so the crew stay assigned and no clash
  *   appears; without this list a move onto an approved holiday would be silent.
  *
  * Over-hours is unmodelled and left alone.
@@ -428,7 +427,7 @@ export async function crewMoveConflicts(
   ]);
 
   // **One line per person per other departure**, deduped on the pair and never
-  // on the name (issue #1777; the shape `crewClashes` keeps): two crew members
+  // on the name (the shape `crewClashes` keeps): two crew members
   // may share a name, and one person can be on two other departures the
   // proposed hours both overlap. The left join also repeats a row per leg of
   // the other boat, which this collapses.
@@ -491,8 +490,7 @@ export async function getTripCrewAssignments(
 /**
  * {@link getTripCrewAssignments} for many departures in one statement, keyed by
  * trip; a departure with no crew is absent. The series' standing-crew apply
- * compares every upcoming date at once rather than reading them one by one
- * (code review 2026-10-13, item 35).
+ * compares every upcoming date at once rather than reading them one by one.
  */
 export async function getTripCrewAssignmentsByTrip(
   db: DbExecutor,
@@ -602,7 +600,7 @@ export async function setTripCrew(
   const changed = await db.transaction(async (tx) => {
     // Shared: erasure and merge still exclude this write, and a boarding
     // capture elsewhere in the shop no longer waits for it. Crew writers and
-    // plan writes serialize on the crew schedule's own lock (issue #4474).
+    // plan writes serialize on the crew schedule's own lock.
     await lockBoardingCertificationEvidence(tx, shopId, "boarding");
     await lockCrewSchedule(tx, shopId, "crew");
     const [trip] = await tx
@@ -727,7 +725,7 @@ export async function setTripCrew(
     // edit that says nothing about roles preserves them instead of blanking
     // them.
     await tx.delete(tripAssignments).where(eq(tripAssignments.tripId, tripId));
-    // Whoever came off takes "working it anyway" with them (issue #2678).
+    // Whoever came off takes "working it anyway" with them.
     await clearCrewAwayAcknowledgements(tx, { shopId, tripId, personIds: dropped });
     // The crew hear about it: everyone who came on, everyone who came off,
     // anyone who stayed in a different role — never the people whose place did
@@ -828,7 +826,7 @@ export async function crewBusyElsewhere(
         liveTrip(),
         eq(trips.shopId, shopId),
         // A called-off departure holds nobody's day, as in
-        // `overlappingCrewDepartures` (review 2b, 2026-10-12).
+        // `overlappingCrewDepartures` (review 2b).
         eq(trips.status, "scheduled"),
         ne(trips.id, tripId),
         inArray(tripAssignments.personId, [...personIds]),
@@ -895,7 +893,7 @@ export async function seatStandingCrew(
   }
   const staff = input.crew.filter((member) => shopRoles.has(member.personId));
   // Crew writers' own lock, so a crew edit committing beside this roll is
-  // read by the overlap check below (issue #4474).
+  // read by the overlap check below.
   await lockCrewSchedule(tx, input.shopId, "crew");
   const busy = await crewBusyElsewhere(
     tx,
@@ -975,8 +973,7 @@ export type TripCrewChange = {
  * Why a crew change was turned down, when the reason is one a staffer at a dock
  * can do something about.
  *
- * **`crew_clash` is the only refusal whose fix is not "try again"** (issue
- * #1695, dive-domain-expert review 2026-09-12). The person being assigned is
+ * **`crew_clash` is the only refusal whose fix is not "try again"**. The person being assigned is
  * already rostered on another departure whose hours overlap this one, which is
  * the same physical impossibility `crewClashes` reports a departure already
  * standing in — and the panel that now explains that state in exact words told
@@ -1079,7 +1076,7 @@ async function courseCrewKeepsInstructor(
     shopRoles: roleSets.get(personId) ?? [],
   }));
   if (reviewManifestChange({ courseRequiresInstructor: true, proposedCrew }).blocking) return false;
-  // The roster's claim, as in `setTripCrew` (H-20260825-staff-credentials-renewal-clock, issue #1853).
+  // The roster's claim, as in `setTripCrew` (H-20260825-staff-credentials-renewal-clock).
   return countInWaterCrew(proposedCrew).instructorCount > 0;
 }
 
@@ -1366,8 +1363,8 @@ export type CrewMoveRefusal =
 export type CrewMoveOutcome = { ok: true } | { ok: false; refusal: CrewMoveRefusal };
 
 /**
- * **Move one crew member from one departure to another in one step** (issues
- * #4258, #4474): off the first and onto the second, keeping their job aboard,
+ * **Move one crew member from one departure to another in one step**: off the first and onto the
+ * second, keeping their job aboard,
  * or neither.
  *
  * Every guard the two separate taps would ask, in one transaction:
@@ -1547,7 +1544,7 @@ export async function tripCrewByTrip(
 export type CrewMoveTarget = { id: string; title: string; startsAt: Date };
 
 /**
- * **Where a crew member here could go instead** (issue #4474): this shop's
+ * **Where a crew member here could go instead**: this shop's
  * other live, scheduled departures in the same window (`from`..`to`, the shop
  * day the caller worked out in the shop's zone) that have not left yet.
  * `moveTripCrewMember` is still the gate: a clash or a roll-call history is

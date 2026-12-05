@@ -97,7 +97,7 @@ export function signedAtFor(index: number): Date {
 const SIGNING_LEAD_MS = 45 * 60_000;
 
 /**
- * **A release is signed before the boat it covers sails** (issue #2698). The
+ * **A release is signed before the boat it covers sails**. The
  * spread above knows nothing of departures, so a release it lays "35 minutes
  * ago" reads, on a boat that left at dawn, as signed hours after boarding, and
  * the departure log is the record an insurer reads. A signature later than the
@@ -243,7 +243,7 @@ export async function seedWaiverEvidence(db: DbExecutor, shopId: string): Promis
       integrityHash: hash,
       integrityVersion: hash ? WAIVER_INTEGRITY_VERSION_SIGNED : null,
     };
-    // Checked when it was sealed, as `completeWaiver` stamps it (issue #2562).
+    // Checked when it was sealed, as `completeWaiver` stamps it.
     const checkedAt = resealed.completedAt ?? resealed.signedAt ?? resealed.createdAt;
     updates.push({
       id: record.id,

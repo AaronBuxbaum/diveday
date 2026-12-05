@@ -26,8 +26,8 @@ const ANSWERS: Record<string, ShopAnswer["answer"]> = {
 };
 
 /**
- * **One medical alert for the crew** (glossary *Medical alert for the crew*,
- * issue #2960), so the manifest chip, the recorded read and the signed record's
+ * **One medical alert for the crew** (glossary *Medical alert for the crew*), so the manifest chip,
+ * the recorded read and the signed record's
  * card each have something to show.
  *
  * A diver on tomorrow's crewed departure re-signed the release online

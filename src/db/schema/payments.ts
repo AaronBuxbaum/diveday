@@ -49,8 +49,7 @@ export const dealStatus = pgEnum("deal_status", ["pending", "active", "disabled"
 
 /**
  * **A deal: one discount a shop mints on its own Stripe account.** Two kinds
- * share the row, told apart by `trip_id` (ADR 20261103-a-deal-is-one-row,
- * issue #2720):
+ * share the row, told apart by `trip_id` (ADR 20261103-a-deal-is-one-row):
  *
  * - **A shop-wide code** (`trip_id` null): staff-authored, with a scope, an
  *   optional window and an optional cap (docs ADR 20260729-shop-promo-codes).
@@ -301,8 +300,8 @@ export const paymentStatus = pgEnum("payment_status", [
   "paid",
   "waived",
   /**
-   * Money came back but not all of it — the shop still holds some (issue
-   * #699). `amount_cents` is what it still holds, on the same "what is
+   * Money came back but not all of it — the shop still holds some. `amount_cents` is what it still
+   * holds, on the same "what is
    * collected right now" basis a full refund already used when it wrote zero.
    *
    * **This clears the boarding gate.** It is in `PAYMENT_CLEARED`
@@ -365,15 +364,15 @@ export const paymentEventOperation = pgEnum("payment_event_operation", [
   "stripe_dashboard_refund",
   /**
    * A refund Stripe accepted and later reported `failed` or `canceled`
-   * (`charge.refund.updated`, issue #2291): the money came back to the shop,
+   * (`charge.refund.updated`): the money came back to the shop,
    * so the seat goes back to what it was before that refund.
    */
   "refund_failed",
 ]);
 
 /**
- * A booking's money, as an append-only list of entries (DATA-M3, issue #2716,
- * ADR 20260803-booking-payment-events). Each row is one **transition** of the
+ * A booking's money, as an append-only list of entries (DATA-M3, ADR
+ * 20260803-booking-payment-events). Each row is one **transition** of the
  * booking's payment state; the newest row by `seq` *is* that state, and the
  * `booking_payments` view below is nothing but that fold. There is no second
  * copy to drift from it: a refund appends a row, it never overwrites the
@@ -484,7 +483,7 @@ export const bookingPaymentEvents = pgTable(
 
 /**
  * A booking's current payment state: the newest `booking_payment_events` row
- * per booking, nothing else (issue #2716). A view, not a table, so it cannot
+ * per booking, nothing else. A view, not a table, so it cannot
  * disagree with the entries it folds and nothing can write it; every write is
  * `setBookingPayment` appending an entry. `updated_at` is when that newest
  * transition happened. A booking with no entries has no row here, which every
@@ -575,8 +574,8 @@ export const orderStatus = pgEnum("order_status", [
   "void",
   "uncollectible",
   /**
-   * Part of what was captured has been sent back and part is still held
-   * (issue #699). Distinct from `refunded`, which means nothing is left:
+   * Part of what was captured has been sent back and part is still held.
+   * Distinct from `refunded`, which means nothing is left:
    * `amount_paid_cents` is still positive here and still counts as revenue,
    * and a further refund of the remainder is still allowed.
    */
@@ -600,8 +599,7 @@ export const orderCollection = pgEnum("order_collection", [
   "bank_transfer",
   "other",
   /**
-   * Charged to a hotel guest's room (fifth-loop ideas, item 57; ADR
-   * 20261009-counter-payments, amended 2026-10-16): the resort's front desk
+   * Charged to a hotel guest's room (ADR 20261009-counter-payments): the resort's front desk
    * collects it and settles with the shop monthly. Counter money like cash,
    * with the room number, and the hotel when the shop names one.
    */
@@ -680,7 +678,7 @@ export const orders = pgTable(
     amountPaidCents: integer("amount_paid_cents").notNull().default(0),
     /**
      * The running total sent back, in minor units — the sum of every refund
-     * this order has had, and never reset (issue #699).
+     * this order has had, and never reset.
      *
      * `amount_paid_cents` is the money still held and falls as this rises, so
      * the two together are the whole story: gross captured is their sum. It
@@ -727,7 +725,7 @@ export const orders = pgTable(
     roomHotel: text("room_hotel"),
     /**
      * When the nightly sweep last tried and failed to void this unpaid public
-     * package invoice, and how many times it has (issue #2304). Null and zero
+     * package invoice, and how many times it has. Null and zero
      * on every order it has not refused; a refused one waits a few nights
      * before the next try, so a few invoices Stripe will never void cannot
      * fill the sweep's batch (`src/features/money/stale-package-invoices.ts`).
@@ -741,7 +739,7 @@ export const orders = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("orders_person_id_idx").on(table.personId),
     uniqueIndex("orders_stripe_invoice_unique").on(table.stripeInvoiceId),
     index("orders_stripe_payment_intent_idx").on(table.stripePaymentIntentId),
@@ -799,8 +797,8 @@ export const orders = pgTable(
     check("orders_auto_void_failures_nonnegative", sql`${table.autoVoidFailures} >= 0`),
     /**
      * A Stripe invoice carries all three ids. Money taken at the counter
-     * carries none, or, when it settled an invoice already sent (fourth UX
-     * review, item 19), that invoice's three ids and never a PaymentIntent:
+     * carries none, or, when it settled an invoice already sent, that invoice's three ids and never
+     * a PaymentIntent:
      * Stripe took no card for it. The ids stay so diver erasure still files
      * the Stripe customer's deletion request (`src/features/records/anonymize.ts`).
      */
@@ -817,8 +815,8 @@ export const orders = pgTable(
 );
 
 /**
- * **A dive package bought for someone else** (issue #4629, ADR
- * 20260822-a-package-is-entitlements-not-money, amendment 2026-11-16). One row
+ * **A dive package bought for someone else** (ADR 20260822-a-package-is-entitlements-not-money).
+ * One row
  * per gifted order. The buyer is the order's `person_id`: they pay and get the
  * receipt. The dives go straight to `recipient_person_id`, the person at the
  * email the buyer typed, when the order is paid; there is no claim step and no
@@ -923,11 +921,11 @@ export const stripeWebhookEvents = pgTable(
 export const checkoutStatus = pgEnum("checkout_status", ["pending", "completed", "expired"]);
 
 /**
- * What a checkout pays for (issue #2718). `fare` is a seat: the one purpose
+ * What a checkout pays for. `fare` is a seat: the one purpose
  * whose completion settles the covered bookings through the payment gate. `tip`
  * is a post-trip tip on the diver's recap page: always exactly one booking,
  * never a deposit or a promotion, and its completion settles nothing but the
- * checkout itself (ADR 20260726-post-trip-tipping, amended 2026-11-03). Every
+ * checkout itself (ADR 20260726-post-trip-tipping). Every
  * read of this table names the purposes it means (`fareCheckout()` /
  * `tipCheckout()` in `src/db/money/checkout-purpose.ts`): the checkout-purpose guard
  * (`scripts/check-checkout-purpose.mjs`).
@@ -955,8 +953,8 @@ export const bookingCheckouts = pgTable(
      * Stripe mints a Customer only when it settles (or attempts to) and never
      * for an abandoned one: **null means no Customer object was created**, not
      * that a write was missed. Recorded so diver erasure can raise a real
-     * obligation against it instead of guessing (issue #1621, ADR
-     * 20260803-processor-erasure-obligations) — the same class of pointer
+     * obligation against it instead of guessing (ADR 20260803-processor-erasure-obligations) — the
+     * same class of pointer
      * `orders.stripe_customer_id` already carries, and excluded from the shop
      * export for the same reason.
      *
@@ -970,8 +968,7 @@ export const bookingCheckouts = pgTable(
      * either way is the manual half — `pushSessionTargets` raises
      * `stripe_checkout_session_snapshot` for every session row regardless of
      * this column, so an owner still files Stripe's data-deletion request and
-     * erasure never reports that nothing is owed (`security-reviewer`,
-     * 2026-09-12).
+     * erasure never reports that nothing is owed.
      */
     stripeCustomerId: text("stripe_customer_id"),
     /** Stripe's hosted payment page; shown again as the recovery link while the session is open. */
@@ -1243,8 +1240,8 @@ export const bookingCheckoutBookings = pgTable(
  * with the amount and the evidence deadline.
  *
  * Never moves money and never rewrites the order or the seat. A dispute the
- * shop lost is written as a reversal line of its own (`reversed_at`, issue
- * #2292): the order still says what was paid, and the order page and Reports'
+ * shop lost is written as a reversal line of its own (`reversed_at`): the order still says what was
+ * paid, and the order page and Reports'
  * money out show what the bank took back.
  */
 export const paymentDisputes = pgTable(
@@ -1271,7 +1268,7 @@ export const paymentDisputes = pgTable(
     /** Set once the dispute is decided (won, lost, or a warning closed). */
     closedAt: timestamp("closed_at", { withTimezone: true }),
     /**
-     * The reversal line (issue #2292): when the dispute closed `lost`, so its
+     * The reversal line: when the dispute closed `lost`, so its
      * amount left the shop's money. Set by the first lost close and never
      * cleared or moved, so a replayed close writes no second reversal. Null
      * for every dispute not lost.
@@ -1357,7 +1354,7 @@ export const stripePayouts = pgTable(
 
 /**
  * A refund Stripe accepted and then reported **failed or canceled**
- * (`charge.refund.updated`, issue #2291): the card was closed, the bank sent
+ * (`charge.refund.updated`): the card was closed, the bank sent
  * it back. The money is in the shop's Stripe balance again, so the refund
  * recorded on the order or checkout is reversed in the same transaction this
  * row is written in, and the diver is owed it.
@@ -1499,8 +1496,8 @@ export const paymentOperationIntents = pgTable(
     /** The Stripe object id once known, even if the local finalize write then failed. */
     stripeObjectId: text("stripe_object_id"),
     /**
-     * Set only on a parked unattributed reversal (`parkStripeReversal`, issue
-     * #2293): the money a dashboard refund on a party checkout took that no
+     * Set only on a parked unattributed reversal (`parkStripeReversal`): the money a dashboard
+     * refund on a party checkout took that no
      * seat carries yet. Staff match it to seats from the Orders index; each
      * match takes what the seat held off this figure, and the row resolves at
      * zero. Null on every other intent.

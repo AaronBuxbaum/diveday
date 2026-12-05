@@ -179,7 +179,7 @@ export async function getShopOfflineErasureEpoch(
 /**
  * {@link getShopById}, once per render per executor: for the staff gate
  * (`requireShopSurface`) and the shop home, which resolve the session's shop
- * by id in the same render (app audit 2026-10-07, item 2).
+ * by id in the same render.
  *
  * Unlike {@link shopBySlugCached} this keeps the executor argument, and keys on
  * its identity: the pool is one object for the life of the process, so every
@@ -307,7 +307,7 @@ export async function setShopBuddyCredit(db: AppDb, shopId: string, buddyCreditC
 
 /**
  * The shop's own emergency reference — the numbers a crew dials during, carried
- * into the offline manifest snapshot (issue #688). Replaced wholesale: it is one
+ * into the offline manifest snapshot. Replaced wholesale: it is one
  * card the shop retypes, not a set of independently-edited fields.
  */
 export async function setShopEmergencyReference(
@@ -351,7 +351,7 @@ export async function setShopShoreAlertContact(
       .returning();
     // A changed or cleared address withdraws the stop links the old one was
     // mailed, so after the same address comes back and confirms again no
-    // older alert's link takes it off (issue #3721, security review S1).
+    // older alert's link takes it off.
     if (current?.email && current.email.toLowerCase() !== contact.email?.toLowerCase()) {
       await withdrawUnspentCapabilities(tx, { purpose: "shore_alert_stop", shopId });
     }
@@ -388,7 +388,7 @@ export async function shoreAlertConsentRecorderName(
  * minor unit and nothing converts on a switch, so a shop moving `usd → mxn`
  * after pricing a $95 trip is left with a ninety-five *peso* trip (ADR
  * 20260731-shop-currency). Before any of that exists the change is free, and
- * saying so to a shop on its first afternoon would be noise (issue #712).
+ * saying so to a shop on its first afternoon would be noise.
  *
  * **Every place the shop sets a price counts, not only `trips.price_cents`.**
  * The first version asked about priced trips and orders alone, which is the
@@ -484,7 +484,7 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
  * Stamp that the shop has looked at its units — what completes the setup
  * checklist's currency-and-depth step. Onboarding derives both from the
  * timezone, and a derived default nobody confirmed is the same failure with
- * extra steps (issue #712).
+ * extra steps.
  */
 export async function markShopUnitsConfirmed(db: AppDb, shopId: string, now = nowDate()) {
   const [shop] = await db
@@ -511,7 +511,7 @@ export async function setShopDockDayRhythm(db: AppDb, shopId: string, rhythm: Do
 
 /**
  * Sets "Crew arrive N minutes before divers" (ux-delight sheet 2026-10-22,
- * item 2; H-20261022-crew-arrive-before-divers), or clears it with null so crew read the divers' time. The
+ * H-20261022-crew-arrive-before-divers), or clears it with null so crew read the divers' time. The
  * action narrows the value through `parseCrewLeadMinutes`; the table's CHECK
  * holds the same bounds.
  */
@@ -525,8 +525,8 @@ export async function setShopCrewLead(db: AppDb, shopId: string, minutes: number
 }
 
 /**
- * Sets the shop's minimum turnaround between departures, in minutes (issue
- * #2141). Advice for the schedule builder's Move panel only; the route narrows
+ * Sets the shop's minimum turnaround between departures, in minutes. Advice for the schedule
+ * builder's Move panel only; the route narrows
  * the value through `parseMinTurnaroundMinutes`, and the table's CHECK holds
  * the same bounds.
  */
@@ -540,7 +540,7 @@ export async function setShopMinTurnaround(db: AppDb, shopId: string, minutes: n
 }
 
 /**
- * How the shop takes money at the desk (fifth-loop ideas, item 21), or null
+ * How the shop takes money at the desk, or null
  * to say nothing. Read wherever a seat is "due at the shop".
  */
 export async function setShopDeskPayment(
@@ -663,7 +663,7 @@ export async function recordShopRentals(
  * address differs from what was on file (case-insensitively -- the same
  * comparison the confirm consumes against). Saving the same address again
  * keeps its confirmation; a confirm-then-edit would otherwise carry the old
- * proof onto a new inbox (issue #1288).
+ * proof onto a new inbox.
  */
 export async function setShopContact(
   db: AppDb,

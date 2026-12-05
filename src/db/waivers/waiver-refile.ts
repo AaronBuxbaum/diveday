@@ -16,7 +16,7 @@ import { listSignedWaiversByPerson } from "./waivers-audit";
 
 /**
  * Refiles a diver's releases under another diver record, keeping every seal
- * that was honest an honest seal (issue #2080).
+ * that was honest an honest seal.
  *
  * `person_id` is inside the seal, so a bare repoint makes a valid release read
  * as tampered. Each release's seal is checked *before* the move: one whose
@@ -28,7 +28,7 @@ import { listSignedWaiversByPerson } from "./waivers-audit";
  * covers the record they were erased under.
  *
  * An unsigned release with no seat that moves is set aside in the same
- * statement (issue #4020): signed, it would cover every seat the diver holds,
+ * statement: signed, it would cover every seat the diver holds,
  * so the survivor must not end up with two of them, each with a live link.
  * `superseded_at` is outside the seal, and a set-aside release opens through
  * no link. A signed release, and an unsigned one on a seat, move as they are.
@@ -104,7 +104,7 @@ export async function refileWaiverRecords(
         integrityHash: written.integrityHash,
         integrityVersion: written.integrityVersion,
         // The row as written, re-checked: a refile never launders a failed
-        // seal, and the cache says so (issue #2562).
+        // seal, and the cache says so.
         ...waiverIntegrityVerdict(written, now),
       })
       .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, input.shopId)));
@@ -113,7 +113,7 @@ export async function refileWaiverRecords(
 }
 
 /**
- * **Keeps a medical hold governing after a merge** (issue #3815): sets aside
+ * **Keeps a medical hold governing after a merge**: sets aside
  * every imported release on the kept record that is newer than an uncleared
  * referral, where the merge moved either of the two. Reads the evidence the
  * seats read (`listSignedWaiversByPerson`), so "a referral on their own seat or

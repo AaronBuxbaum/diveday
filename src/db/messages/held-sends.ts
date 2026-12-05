@@ -20,7 +20,7 @@ import { heldSendValues } from "./held-send-rows";
 
 /**
  * The held sends (ADR 20260906-before-you-ask, decision 2), kept as rows of
- * the one send queue, `notification_send_queue` (issue #2730).
+ * the one send queue, `notification_send_queue`.
  *
  * A held row is a send that has been tapped and not yet left: `intent` holds
  * its ids-only payload and `next_attempt_at` is when the hold drains. Undo
@@ -314,7 +314,7 @@ async function runHeldSend(db: AppDb, row: HeldSendRow): Promise<HeldSendOutcome
       });
       return { kind: "seat_offer", ...outcome };
     }
-    // Money, not a message (issue #3030): the order's balance is recorded
+    // Money, not a message: the order's balance is recorded
     // only now, and the writers refuse an order no longer open.
     case "counter_payment": {
       const { recordHeldCounterPayment } = await import("@/db/money/counter-payment-hold");
@@ -360,7 +360,7 @@ export async function drainHeldQueueRows(
   await settleInterruptedHeldSends(db, now);
   // One row claimed, sent and settled before the next is claimed: a worker
   // that dies mid-pass leaves only the row it was sending interrupted, and the
-  // rest still queued for the next pass (security review of #2730).
+  // rest still queued for the next pass.
   for (const { id } of await dueHeldIds(db, now)) {
     const [claimed] = await claimRow(
       db,

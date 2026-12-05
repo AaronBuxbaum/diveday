@@ -73,7 +73,7 @@ export async function listPackagesOnSale(db: DbExecutor, shopId: string, now = n
 
 /**
  * **What one dive costs bought singly**, for the saving the public packages
- * page says beside each package (issue #4388): the most common per-tank price
+ * page says beside each package: the most common per-tank price
  * across the shop's upcoming public fun dives (`singleDivePrice`). Courses are
  * left out; their price carries instruction, and comparing a package with it
  * would overstate the saving. Null when nothing on the schedule is priced.
@@ -246,7 +246,8 @@ export async function listSpendableEntitlements(
 
 /**
  * How many unspent dives each of these people could put toward one departure,
- * in one read over the roster (issue #1697, H-20260916-unconfirmed-identity-withhold-cost). A person with none is
+ * in one read over the roster (H-20260916-unconfirmed-identity-withhold-cost). A person with none
+ * is
  * absent from the map.
  *
  * The roster's payment control reads it so a staffer about to take a fare can
@@ -404,7 +405,7 @@ export async function countDivesSpentOnBooking(
  * What `/ready`'s Pay step says about packages: what the diver still holds
  * (`countSpendableDives`), what this booking used (H-20261014-package-dive-is-a),
  * and the held dives by cover and end date for the optional breakdown
- * (`packageDiveGroups`, issue #4309). One read of the entitlements, so `left`
+ * (`packageDiveGroups`). One read of the entitlements, so `left`
  * is always the sum of the groups.
  */
 export async function packageDivesForBooking(
@@ -554,7 +555,7 @@ export async function grantPackageEntitlementsForPaidOrder(
     .where(and(eq(orders.id, input.orderId), eq(orders.shopId, input.shopId)))
     .limit(1);
   if (order?.status !== "paid" || !order.personId) return [];
-  // A gift's dives go straight to its recipient (issue #4629); the buyer
+  // A gift's dives go straight to its recipient; the buyer
   // keeps the order and its receipt.
   const [gift] = await db
     .select({ personId: packageGifts.recipientPersonId })

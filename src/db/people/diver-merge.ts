@@ -118,8 +118,8 @@ export type DiverMergeChoices = Partial<Record<DiverMergeField, DiverMergeSideCh
  *   signed release. Merged, one person's cards and paper describe the other.
  * - `releases_under_different_names`: a signed release is on file, and the
  *   names it was signed under and the two records' own names do not all match.
- *   A signature is refused unless the typed name matches the record's diver
- *   (issue #2080), so a release names the person who signed it, and a merge
+ *   A signature is refused unless the typed name matches the record's diver,
+ * so a release names the person who signed it, and a merge
  *   moves it onto the kept record whatever that record is called: one
  *   "Maya Rivera" release moving onto a "Carmen Diaz" record is exactly the
  *   case, with no second release anywhere.
@@ -142,7 +142,7 @@ export type DiverMergeResult =
   | {
       ok: false;
       reason: DiverMergeRefusal;
-      /** The first departure a `booking_conflict` collided on, so the notice can name it (issue #2333). */
+      /** The first departure a `booking_conflict` collided on, so the notice can name it. */
       conflictTripId?: string;
     };
 
@@ -163,7 +163,7 @@ export type DiverMergeResult =
 const SINGLETON_PER_PERSON_TABLES = singletonPersonTables();
 
 /**
- * Every list below is read off `person-columns.ts` (issue #2724), where each
+ * Every list below is read off `person-columns.ts`, where each
  * column that references `people` has one row saying what a merge does with it.
  */
 export const DIVER_HISTORY_TABLES = movedPersonTables();
@@ -395,7 +395,7 @@ export type DiverMergeSharedDeparture = {
   /**
    * The kept record's seat here is cancelled, and the merged-away
    * record's is live. Nothing on the departure needs resolving: keeping the
-   * other record instead leaves the cancelled seat behind (issue #2177).
+   * other record instead leaves the cancelled seat behind.
    */
   keptSeatOver: boolean;
 };
@@ -408,7 +408,7 @@ type MergeAssessment =
        * The merged-away record's seats that stay on it: each is cancelled, on a
        * departure the kept record
        * also holds a seat on, so the `(trip_id, person_id)` key has no room for
-       * it under the kept record (issue #2177).
+       * it under the kept record.
        */
       seatsLeftBehind: string[];
       warnings: DiverMergeWarning[];
@@ -528,7 +528,7 @@ async function assessMerge(
   // was aboard. Staff resolve that on the departure first; the preview names
   // each one so they know where to go.
   //
-  // A *cancelled* seat is not that (issue #2177). Nothing can resolve it any further (a cancelled
+  // A *cancelled* seat is not that. Nothing can resolve it any further (a cancelled
   // booking cannot be removed), so refusing on it blocked the merge forever.
   // The merged-away record's over seat simply stays on that record, keeping
   // its pointer and the departure log intact, and the kept record's seat is
@@ -924,8 +924,8 @@ function chosen<T>(
  * safety-sensitive states up front (`assessMerge`), and lets database unique
  * constraints turn every other collision into one atomic refusal. Activity
  * events are absent from the moved tables on purpose: their actor/subject ids
- * are an audit trail and must continue to name the original person (issue
- * #730); the merge appends one line of its own on the kept record instead.
+ * are an audit trail and must continue to name the original person; the merge appends one line of
+ * its own on the kept record instead.
  *
  * `choices` settles each field the two records disagree on; a field with no
  * choice keeps the kept record's value and falls back to the other's only when
@@ -1093,7 +1093,7 @@ export async function mergeDiverRecords(input: {
           // all: the stamp vanishes from the record, the certification send
           // lists and the export, with nothing saying so.
           ...noCertificationStamp(survivor, source),
-          // A staffer's "seen diving dry" (#2136) travels with its author and
+          // A staffer's "seen diving dry" travels with its author and
           // note: the earliest record wins, survivor on a tie.
           ...drysuitExperienceSeen(survivor, source),
           // The later recorded last dive: both are true, and the later one
@@ -1139,7 +1139,7 @@ export async function mergeDiverRecords(input: {
       // repoint) and per person for the last-minute list. The kept record's row
       // stands and the merged-away duplicate goes, as the singletons above.
       // Now reachable, because a cancelled seat no longer refuses a merge on a
-      // departure both records share (issue #2177).
+      // departure both records share.
       await tx.execute(
         sql`delete from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${source.id} and "scope" = 'departure' and "trip_id" in (select "trip_id" from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${survivor.id} and "scope" = 'departure')`,
       );
@@ -1180,7 +1180,7 @@ export async function mergeDiverRecords(input: {
           actorPersonId: input.actorPersonId,
         }),
       );
-      // Course forms the same way, for the same reason (issue #2266).
+      // Course forms the same way, for the same reason.
       await refileCourseFormRecords(tx, {
         shopId: input.shopId,
         fromPersonId: source.id,
@@ -1223,7 +1223,7 @@ export async function mergeDiverRecords(input: {
       for (const tableName of DIVER_HISTORY_TABLES) {
         if (tableName === "waiver_records" || tableName === "course_form_records") continue;
         // A seat that is already over, on a departure the kept record also
-        // sits on, stays on this record (`assessMerge`, issue #2177). Only the
+        // sits on, stays on this record (`assessMerge`). Only the
         // seat: what hangs off it (its release, order, notes) is the person's
         // and follows them like everything else.
         const leftBehind =
@@ -1276,7 +1276,7 @@ export async function mergeDiverRecords(input: {
         .limit(1);
       if (setAside.length > 0) {
         // The hold governs again, and the diver's trail says why an imported
-        // release no longer stands (issue #3815).
+        // release no longer stands.
         await tx.insert(activityEvents).values({
           shopId: input.shopId,
           tripId: null,
@@ -1300,7 +1300,7 @@ export async function mergeDiverRecords(input: {
       });
 
       // Links sent to an address the merged record no longer holds, the
-      // survivor's or the source's (now the survivor's), go with it (#3902).
+      // survivor's or the source's (now the survivor's), go with it.
       if (contactReplaced(survivor, mergedContact) || contactReplaced(source, mergedContact)) {
         await revokeLinksSentToOldContact(tx, {
           shopId: input.shopId,
@@ -1308,7 +1308,7 @@ export async function mergeDiverRecords(input: {
           now: mergedAt,
         });
         // The finished seats the merge leaves on the merged-away record carry
-        // recap links too, mailed to its old contact (issue #3982 review F1).
+        // recap links too, mailed to its old contact.
         await retireRecapLinks(tx, { shopId: input.shopId, personId: source.id });
       }
 

@@ -45,8 +45,8 @@ import { freeHull } from "./hulls";
 import { DEMO_WEEKLY_RUN_TITLE } from "./weekly-run";
 
 /**
- * **What a booth visitor is shown in five minutes** (market sheet 2026-10-22,
- * item 4): six facts the demo's features need before they say anything, and
+ * **What a booth visitor is shown in five minutes** (market sheet 2026-10-22): six facts the demo's
+ * features need before they say anything, and
  * nothing beyond them.
  *
  * 1. A regular three dives into a five-dive card, the other two spent on
@@ -605,7 +605,7 @@ const SHOP_CERTIFIED_HULL = "Mantis I";
  * one of them a Deep dive past 18 m. The demo cannot establish the actual
  * underwater groups and agency-specific conditions that would permit its
  * students to dive at a Deep-gated site, so it keeps the Rescue story until
- * those facts can be recorded (dive-domain review of the demo reseed, item 4).
+ * those facts can be recorded (dive-domain review of the demo reseed).
  */
 const SHOP_CERTIFIED_DIVES: readonly {
   title: string;
@@ -840,7 +840,7 @@ async function seedShopCertified(
     });
   }
 
-  // The instructor's head count (visual triage of PR #2918, item 1c): both
+  // The instructor's head count (item 1c): both
   // students and herself counted aboard at the dock on the first morning, and
   // back aboard a few minutes after each session's exit. Without it the
   // Safety tab listed a hull that sailed with nobody counted.

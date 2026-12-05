@@ -16,7 +16,7 @@ import { SERIES_HORIZON_DAYS, weekdaySetFrom } from "@/lib/trips/recurrence";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 
 /**
- * **The demo's weekly boat** (fourth review, item 51). A shop's most ordinary
+ * **The demo's weekly boat**. A shop's most ordinary
  * shape is the boat that goes every Saturday with the same skipper and
  * divemaster, and the demo had none: every departure read "One-time
  * departure", while the product page sells repeating trips that keep going.
@@ -32,7 +32,7 @@ import { at, DEMO_SHOP_TIMEZONE } from "./clock";
  * shop puts a relief on the regular boat for that date alone
  * which also shows that each date's crew is editable on its own.
  *
- * **Staffed to the shop's own ratio** (issue #2686): sixteen seats on one
+ * **Staffed to the shop's own ratio**: sixteen seats on one
  * in-water guide read "Under target" from the seventh booking, a warning the
  * first prospect to book would not have caused. The run sells twelve seats
  * and stands two guides on them, so `divers_per_divemaster`'s default of six

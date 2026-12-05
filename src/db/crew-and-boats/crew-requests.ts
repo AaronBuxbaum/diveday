@@ -35,7 +35,7 @@ import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
 import { recordCrewNotices } from "./crew-notices";
 
 /**
- * **The crew's own writes on the staffing week** (issue #1235).
+ * **The crew's own writes on the staffing week**.
  *
  * Staffing shipped as the owner's shift roster (ADR
  * 20260806-staffing-is-the-shift-roster) and every write on it was the owner's.
@@ -91,7 +91,7 @@ export async function listCrewAvailabilityBlocks(
   db: DbExecutor,
   shopId: string,
   range: { from: string; to: string },
-  /** Who is reading: the note leaves only for the person and owners and managers (#2673). */
+  /** Who is reading: the note leaves only for the person and owners and managers. */
   reader: AwayNoteReader,
   /** A declined row counts as nothing, except on the Shifts tab of the person it was declined for. */
   options: { includeDeclinedOf?: string } = {},
@@ -124,14 +124,14 @@ export async function listCrewAvailabilityBlocks(
     status: row.status,
     decisionNote: awayNoteFor({ personId: row.personId, note: row.decisionNote }, reader),
     // When the shop was told: a "working it anyway" said before it does not
-    // cover it (#2678, `crewAwayByTrip`).
+    // cover it (`crewAwayByTrip`).
     createdAt: row.createdAt,
   }));
 }
 
 /**
  * The staffing week's days away for `personId`, each note only as they may
- * read it (#2673, `canReadCrewAwayNote`), and whether they manage staff
+ * read it (`canReadCrewAwayNote`), and whether they manage staff
  * accounts, which the page's add-shift form asks too. One live role read,
  * then the blocks.
  */
@@ -352,7 +352,7 @@ export async function listCrewAssignmentRequests(
   const wanted = new Set(tripIds);
   const live = rows.filter((row) => wanted.has(row.request.tripId));
   // What each requester would be worth in the water, for the person answering
-  // (issue #1339). A second query rather than a join on the select above: one
+  //. A second query rather than a join on the select above: one
   // row per `(person, role)` would fan the requests out and silently duplicate
   // every ask made by somebody holding two roles.
   const requesterIds = live.map((row) => row.request.personId);
@@ -360,7 +360,7 @@ export async function listCrewAssignmentRequests(
   // The hint states the supervision claim ("this ask will not close the
   // gap"), so it reads the requester's recorded ratings against the
   // departure's last shop-local day, as Today, the staffing week and the trip
-  // page do (issue #2173, after #1853). Otherwise a lapsed instructor's ask
+  // page do. Otherwise a lapsed instructor's ask
   // was hinted as closing a gap the Today row on the same session says it
   // will not. The crew editor's refusals still count the roster's claim
   // (H-20260825-staff-credentials-renewal-clock), so approving the ask is never refused for a lapse.
@@ -454,7 +454,7 @@ async function shopRolesByPerson(
  * students, so approving a divemaster onto an over-ratio DSD session moves
  * capacity by nothing and the plain "Approved, and they're on the crew" reads
  * as a gap closed. The entry-level cap past its per-instructor ceiling is the
- * same case (dive-domain review of #1677): no number of assistants buys a
+ * same case: no number of assistants buys a
  * seat there either, so the gap's own `remedy` answers, not its ratio kind. Measured rather than inferred from the requester's roles,
  * because the honest sentence is about the session, and a second instructor
  * approved in the same minute must not leave this saying the wrong thing.
@@ -468,7 +468,7 @@ export async function tripRatioGapNeedsInstructor(
   tripId: string,
 ): Promise<boolean> {
   const [row] = await db
-    // The students, its divers (G5 of #2226): a priced rider is a passenger.
+    // The students, its divers: a priced rider is a passenger.
     .select({ course: courses, diveMode: trips.diveMode, booked: bookedDiversCount() })
     .from(trips)
     .leftJoin(courses, eq(courses.id, trips.courseId))

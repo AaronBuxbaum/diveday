@@ -91,7 +91,7 @@ export function tripShiftPlan(existingStartsAt: Date, newStartsAt: Date, timeZon
 
 /**
  * The legs a departure holds its hull on once shifted: each named day, or the
- * departure's own span when it has none (issue #3994). What a move and a copy
+ * departure's own span when it has none. What a move and a copy
  * ask the yard window about, through `hullHeldSpans`.
  */
 function movedLegs(
@@ -122,7 +122,7 @@ export type MoveTripOutcome =
       gearReleased: number;
     }
   | { ok: false; reason: "not_found" | "not_scheduled" | "already_sailed" | "invalid" }
-  /** The departure's hull is in the yard on a day it would land on (#3915); `on` is the first (#4026). */
+  /** The departure's hull is in the yard on a day it would land on; `on` is the first. */
   | { ok: false; reason: "boat_out_of_service"; on: CalendarDate };
 
 /**
@@ -138,7 +138,7 @@ export type MoveTripOutcome =
  * cleanly (review 20260803, D3).
  *
  * Exported so the schedule builder's move preview asks the *same* question the
- * guard does (`src/features/bookings/move-preflight/store.ts`, issue #1203). A preview with its own
+ * guard does (`src/features/bookings/move-preflight/store.ts`). A preview with its own
  * copy of this rule would drift, and the drift would show up as a panel
  * promising a move the mutation then refuses.
  *
@@ -154,7 +154,7 @@ export async function countRollCallEvidence(
 ): Promise<number> {
   // `queryAll`, not `Promise.all`: every caller of this is a transaction --
   // one checked-out pg client, which queues a fan-out and warns that pg@9 will
-  // refuse it (issue #517, the file's other reader below).
+  // refuse it (the file's other reader below).
   const [[divers], [crew]] = await queryAll(tx, [
     () =>
       tx
@@ -192,7 +192,7 @@ export async function countRollCallEvidence(
  * progress is not a schedule edit, it is a falsified record. Refuses a cancelled
  * trip for the same reason a cancelled trip is not on the board.
  *
- * **The crew hear it** (#2283): everyone on the departure but the staffer who
+ * **The crew hear it**: everyone on the departure but the staffer who
  * moved it gets a `time_moved` crew notice with the time it left before, sent
  * at once when either time is within a day and otherwise on the hour.
  * `beforeMove` is a narrow composition point for related database writes that
@@ -243,7 +243,7 @@ export async function moveTrip(
       .limit(1);
     if (!shop) return { ok: false, reason: "not_found" };
     const shift = tripShiftPlan(existing.startsAt, startsAt, shop.timezone);
-    // **A hull in the yard sails nothing** (issues #3915, #3994): every day
+    // **A hull in the yard sails nothing**: every day
     // the moved departure would hold the boat it keeps, each leg from its
     // start through its end, read in the shop's zone.
     const meetingDays = await tx
@@ -265,7 +265,7 @@ export async function moveTrip(
       .set({
         startsAt,
         endsAt: shift(existing.endsAt),
-        // A move is the material change (issue #1165): every subscribed
+        // A move is the material change: every subscribed
         // calendar has to re-alert, or a diver stands at the dock at the old
         // time. Safe to write unconditionally here — the equal-instant case
         // returned above, so reaching this line means the boat really moved.
@@ -280,7 +280,7 @@ export async function moveTrip(
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: trip.endsAt, now });
 
     // A boat moved to another day is a new morning at the desk: nobody it saw
-    // for the old date is checked in for the new one (issue #2702). A delay
+    // for the old date is checked in for the new one. A delay
     // within the day keeps the people already standing on the dock.
     const before = utcToWallTime(existing.startsAt, shop.timezone);
     const after = utcToWallTime(trip.startsAt, shop.timezone);
@@ -319,9 +319,9 @@ export async function moveTrip(
       tripId,
       window: tripReservationWindow(trip, shop.timezone),
     });
-    // The divers' reminders fire again for the new date (#2444).
+    // The divers' reminders fire again for the new date.
     await rearmTripReminders(tx, { shopId, tripId });
-    // "Working it anyway" was said about the old dates (#2678 reviews).
+    // "Working it anyway" was said about the old dates.
     await clearCrewAwayAcknowledgements(tx, { shopId, tripId });
     await recordCrewTimeMoved(tx, {
       shopId,
@@ -456,8 +456,8 @@ export async function deleteTrip(
  * membership. A duplicate is a fresh departure that looks like the old one,
  * never a second view of it.
  *
- * Refuses a copy whose hull is in the yard on any day it would meet (issue
- * #3915): null here, and {@link DUPLICATE_BOAT_OUT_OF_SERVICE} from
+ * Refuses a copy whose hull is in the yard on any day it would meet: null here, and {@link
+ * DUPLICATE_BOAT_OUT_OF_SERVICE} from
  * {@link duplicateTripOrRefusal}, which the builder calls to say why.
  */
 export async function duplicateTrip(
@@ -496,7 +496,7 @@ export async function duplicateTripOrRefusal(
     // Sequential, not `Promise.all`: a transaction is one checked-out client,
     // so concurrent queries on `tx` cannot overlap anyway -- pg queues them and
     // warns that it will stop accepting them in pg@9. The parallelism was
-    // never real; only the deprecation warning was (issue #517).
+    // never real; only the deprecation warning was.
     const dives = await tx
       .select()
       .from(tripDives)
@@ -527,7 +527,7 @@ export async function duplicateTripOrRefusal(
 
     return insertTripInstance(tx, {
       shopId,
-      // The source's gates, chosen or default, as staff left them (issue #3872).
+      // The source's gates, chosen or default, as staff left them.
       requirement: await copiedRequirement(tx, shopId, tripId),
       courseId: source.courseId ?? undefined,
       course,
@@ -672,7 +672,7 @@ export async function copyWeekFromYearBefore(
       const startsAt = shiftInstantByCalendarDays(source.startsAt, YEAR_OF_WEEKS * 7, timeZone);
       if (!(startsAt.getTime() > now.getTime())) continue;
       const copy = await duplicateTrip(tx, shopId, source.id, startsAt);
-      // A copy whose hull is in the yard that week is left off (#3915, null),
+      // A copy whose hull is in the yard that week is left off (null),
       // like one that would already have left.
       if (copy) tripIds.push(copy.id);
     }
