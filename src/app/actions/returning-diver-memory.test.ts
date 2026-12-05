@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopIdBySlug: mocks.shopIdBySlug }));
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   readReturningDiverReceipt: mocks.read,
   acknowledgeReturningDiverReceipt: mocks.acknowledge,
   revokeReturningDiverReceipt: mocks.revoke,

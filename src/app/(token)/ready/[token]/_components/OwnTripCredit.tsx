@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { readTripCredit, tripCreditBookingOptions } from "@/features/money/trip-credit";

@@ -5,7 +5,7 @@ import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_NOTES_PER_DEPARTURE } from "@/lib/trips/departure-notes";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { cancelBooking, createBooking } from "./bookings";
+import { cancelBooking, createBooking } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import {
   checkDepartureNote,

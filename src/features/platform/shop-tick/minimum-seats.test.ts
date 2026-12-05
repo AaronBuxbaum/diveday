@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { notificationDeliveries, notificationSendQueue, people } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import type { Notification } from "@/lib/messages/notifications";

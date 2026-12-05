@@ -8,7 +8,7 @@ import {
   HOUR,
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
-import { cancelBooking } from "./bookings";
+import { cancelBooking } from "./bookings/bookings";
 import { listUnaccountedForByTrip } from "./manifests";
 import { bookings as bookingsTable } from "./schema";
 

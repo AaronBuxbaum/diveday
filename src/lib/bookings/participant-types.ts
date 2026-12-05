@@ -82,7 +82,7 @@ export type SeatCounts = { aboard: number; divers: number };
  * seats left" — the cheaper answer, and the true one.
  *
  * Pure, and called from inside the booking transaction with the counts it read
- * under the trip-row lock (`createBookingRecord`, src/db/bookings/). Never a
+ * under the trip-row lock (`createBookingRecord`, src/db/bookings/bookings/). Never a
  * pre-check: a count read outside that lock is advice, not a gate.
  */
 export function seatRefusal(

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { addPartySeat, selfCancelBooking } from "@/db/bookings";
+import { addPartySeat, selfCancelBooking } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
 import { startBookingCheckout } from "@/db/money/checkouts";

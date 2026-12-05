@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear";
 import { bookings, gearReservations, shops } from "@/db/schema";

@@ -9,11 +9,11 @@ const state = vi.hoisted(() => ({
 const tripId = "11111111-1111-4111-8111-111111111111";
 const token = "private-readiness-token";
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyBookingCapability: async () =>
     state.authorized ? { tripId, shopId: "shop", bookingId: "private-booking" } : null,
 }));
-vi.mock("@/db/bookings", () => ({ getBookingPickupTime: async () => state.pickup }));
+vi.mock("@/db/bookings/bookings", () => ({ getBookingPickupTime: async () => state.pickup }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({
     id: "shop",

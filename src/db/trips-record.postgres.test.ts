@@ -3,7 +3,7 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { bookings, shops, trips } from "./schema";
 import { liveTrip } from "./trips-live";

@@ -211,7 +211,7 @@ describe("after the dive", () => {
     // how the fix for it shipped broken.** It proved the branch was written
     // above the afterglow; it could not prove the branch was reachable, and it
     // was not: `verifyBookingCapability` fails closed on a cancelled trip
-    // (`src/db/booking-capabilities.ts`), so a page that read
+    // (`src/db/bookings/bookings/booking-capabilities.ts`), so a page that read
     // `data.departureCancelled` only *after* that call had already returned
     // told every stranded diver their link had expired. The e2e spec was the
     // one thing in the repository that could catch it.

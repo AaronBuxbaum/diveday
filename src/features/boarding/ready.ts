@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { heldAtTheDoor } from "@/db/aboard-at-sea";
 import { seatCheckedIn } from "@/db/arrival-provenance";
+import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb } from "@/db/client";
 import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
@@ -12,7 +13,6 @@ import {
   toDiverRentalFit,
 } from "@/db/gear/rental-fit";
 import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/messages/inbound-messages";
-import { peopleMinorDeclared } from "@/db/minor-declared";
 import { getBookingPayment } from "@/db/money/payments";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/readiness";

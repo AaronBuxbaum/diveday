@@ -22,7 +22,7 @@ slice used.
 ## Decision
 
 - **Book first, pay immediately after, in the same motion.** The capacity-safe booking transaction
-  (`src/db/bookings/`) commits untouched; only then does the action hand the party one hosted
+  (`src/db/bookings/bookings/`) commits untouched; only then does the action hand the party one hosted
   Stripe Checkout session on the shop's connected account (quantity = party size, unit amount = the
   per-diver price) and redirect the diver to it. Payment never holds a lock inside the booking
   transaction, and a Stripe outage can only degrade to the existing book-now-pay-later flow — never

@@ -1,6 +1,6 @@
 import { revokePersonReleaseLinks } from "@/db/accounts/capabilities";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
-import { revokeBookingLinksSentToPerson } from "@/db/booking-capabilities";
+import { revokeBookingLinksSentToPerson } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import { nowDate } from "@/lib/time/clock";
 

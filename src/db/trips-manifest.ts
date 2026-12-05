@@ -1,13 +1,13 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { seatCheckedIn } from "./arrival-provenance";
-import { bookingAddress } from "./booking-address";
+import { bookingAddress } from "./bookings/booking-address";
 import type { AppDb, DbExecutor } from "./client";
 import { bookings, people } from "./schema";
 import { seatNotCancelled } from "./trips-queries";
 
 /**
  * Who is *on* a departure: booked divers and the contact addresses for the
- * seats currently held. Who *wants* in is `src/db/interests.ts`.
+ * seats currently held. Who *wants* in is `src/db/bookings/bookings/interests.ts`.
  *
  * `bookings` carries its own `shop_id` (CR-007), so every read here filters on
  * it directly rather than joining through `trips` — none of these can be called

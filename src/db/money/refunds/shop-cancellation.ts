@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { releasePackageCoverageForBooking } from "@/db/bookings";
+import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   idempotencyKeyFor,

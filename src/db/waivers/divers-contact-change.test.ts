@@ -1,7 +1,10 @@
 import { inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
-import { createBooking } from "@/db/bookings";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { createBooking } from "@/db/bookings/bookings";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

@@ -13,7 +13,7 @@ hand-moved payment, and breaks the diver's links.
 ## Decision
 
 **A staffer moves a seat by changing the booking's `trip_id` in one transaction
-(`moveBooking`, `src/db/bookings/`); `moveSeat` (`src/features/bookings/seat-diver.ts`) is the one consequence
+(`moveBooking`, `src/db/bookings/bookings/`); `moveSeat` (`src/features/bookings/seat-diver.ts`) is the one consequence
 path; the roster row's "Move to another departure" is the one door.**
 
 - **Same row.** What is keyed on the booking travels: order, payment, waiver, `/ready` link,

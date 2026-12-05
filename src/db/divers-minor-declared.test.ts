@@ -6,7 +6,7 @@ import { getDiverProfile } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { bookings, people, shops, trips } from "./schema";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

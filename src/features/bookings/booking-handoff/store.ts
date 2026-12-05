@@ -4,7 +4,7 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveDay } from "@/db/dive-days";

@@ -1,4 +1,4 @@
-import { listSeatMoveTargets } from "@/db/bookings";
+import { listSeatMoveTargets } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";

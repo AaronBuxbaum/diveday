@@ -14,7 +14,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * being true the day the prompt's own tap started carrying `fromNameMatch`
  * (issue #1556). The flag makes the seat identity-unconfirmed, and such a
  * booking reads none of the matched person's evidence and spends none of their
- * package (`src/db/bookings/`), and fails closed at the boarding gate
+ * package (`src/db/bookings/bookings/`), and fails closed at the boarding gate
  * (`src/lib/boarding/readiness.ts`). The cards arrive only after a separate confirm.
  *
  * So the prompt owes one thing in every locale: where it names the cards, it

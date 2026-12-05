@@ -2,8 +2,11 @@ import type { PGlite } from "@electric-sql/pglite";
 import { and, asc, eq, gt, isNotNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
-import { createBookingParty } from "@/db/bookings";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
 import { getBookingPayment } from "@/db/money/payments";

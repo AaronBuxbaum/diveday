@@ -4,7 +4,7 @@ import type { CourtesyProvider } from "@/lib/messages/notifications/courtesy";
 import type { SmsProvider } from "@/lib/messages/notifications/sms";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { bookings, notificationDeliveries, people, trips } from "./schema";
 import { sendRescheduleNotices } from "./trip-rescheduled";
 import { moveTrip } from "./trips";

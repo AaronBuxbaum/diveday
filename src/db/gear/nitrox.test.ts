@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, people } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";

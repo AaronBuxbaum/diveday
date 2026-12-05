@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {

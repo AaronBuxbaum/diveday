@@ -18,8 +18,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/interests", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/interests")>();
+vi.mock("@/db/bookings/interests", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/interests")>();
   return {
     ...actual,
     askForDeparture: vi.fn(),
@@ -27,7 +27,7 @@ vi.mock("@/db/interests", async (importOriginal) => {
   };
 });
 
-const { askForDeparture, askForDepartureAsKnownDiver } = await import("@/db/interests");
+const { askForDeparture, askForDepartureAsKnownDiver } = await import("@/db/bookings/interests");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { addKnownDiverToWaitlistAction, addToWaitlistAction } = await import(
   "./roster-seating-actions"

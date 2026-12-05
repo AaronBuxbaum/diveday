@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
-import type { DateInterestRow } from "@/db/interest-dates";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { callPanelHref } from "@/lib/messages/took-a-call";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
@@ -83,7 +83,7 @@ const ADDRESS_TARGET =
  * The name is the door when this interest is linked to a diver on file
  * (`personId`: an exact email match, made at capture time and again on every
  * read, so a diver added after they asked still gets their door —
- * `withRosterLinks` in `src/db/interest-dates.ts`). Most requests are strangers, so
+ * `withRosterLinks` in `src/db/bookings/bookings/interest-dates.ts`). Most requests are strangers, so
  * most rows have no door at all: a stretched row link over a list where one row
  * in four is tappable is a promise the surface cannot keep, and the row's own
  * acts — mailing them, seating them — have to stay reachable either way.

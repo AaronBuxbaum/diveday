@@ -17,7 +17,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   into blue-mantis (see the e2e rules: trouble states are seeded through
   a fact on `/api/test/shop`); `src/db/seed/front-desk.ts` says so at the row it deliberately
   seeds `succeeded`.
-- **The booking transaction** (capacity enforcement): `src/db/bookings/` — read its tests first.
+- **The booking transaction** (capacity enforcement): `src/db/bookings/bookings/` — read its tests first.
 - **Staff seating a diver**: one consequence path, `src/features/bookings/seat-diver.ts` (booking + waiver-on-join
   + activity trail + analytics). Never re-implement the post-booking side effects at a call site.
 - **Retention / pruning of append-only tables**: `src/features/records/retention/rules.ts` holds `RETENTION_DAYS` (the
@@ -48,7 +48,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   (`marineLife.*` in `diver.json`), and `MARINE_LIFE_CATALOG` is `as const`, so a species added
   without its copy is a **compile** error (ADR 20260813-marine-life-is-diveday-copy). A species
   DiveDay does not carry lands in `marine_life_requests` — a table nothing renders.
-- **Date interests** (`interests` with `scope = 'date'`, `src/db/interests.ts`, `src/db/interest-dates.ts`): `course_id`
+- **Date interests** (`interests` with `scope = 'date'`, `src/db/bookings/bookings/interests.ts`, `src/db/bookings/bookings/interest-dates.ts`): `course_id`
   is nullable and `interests_scope_columns` refuses a row naming neither a course nor an interest (ADR
   20261017-one-interest-with-a-scope).
 - **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/platform/secret-box.ts`)

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings";
+import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
 import {

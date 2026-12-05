@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { personClashesAfterMove, personClashesByTrip } from "./people/person-clashes";
 import { activityEvents, tripAssignments } from "./schema";
 import {

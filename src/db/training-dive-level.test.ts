@@ -9,7 +9,7 @@ import {
   markSeat,
   seatBlockerCodes,
 } from "@/test/training-mark-context";
-import { cancelBooking, createBooking } from "./bookings";
+import { cancelBooking, createBooking } from "./bookings/bookings";
 import { getBookingReadiness } from "./readiness";
 import { crewSubject } from "./roll-call-subject";
 import {

@@ -5,7 +5,11 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { deleteHeldRows, heldRows } from "@/test/held-sends";
-import { confirmBookingIdentity, createBookingParty, splitBookingIdentity } from "./bookings";
+import {
+  confirmBookingIdentity,
+  createBookingParty,
+  splitBookingIdentity,
+} from "./bookings/bookings";
 import { claimDueHeldSends } from "./messages/held-sends.test-support";
 import { recordSmsKeyword } from "./messages/sms-opt-outs";
 import {

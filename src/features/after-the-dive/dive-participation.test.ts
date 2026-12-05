@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { getTripManifest } from "@/db/manifests";
 import { bookings, diveParticipationNotes, rollCallEvents, shops } from "@/db/schema";
 import { listStaff } from "@/db/trips";

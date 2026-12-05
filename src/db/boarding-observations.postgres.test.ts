@@ -10,7 +10,7 @@ import {
   settleBoardingObservations,
   settleOpenBoardingObservations,
 } from "./boarding-observations";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import type { AppDb, DbExecutor } from "./client";
 import { lockCrewSchedule } from "./crew-and-boats/crew-schedule-lock";
 import { recordRollCall } from "./manifests";

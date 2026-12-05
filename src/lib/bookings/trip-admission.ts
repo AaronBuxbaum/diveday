@@ -153,7 +153,7 @@ export type TripAdmissionRefusal = ReadinessBlocker[];
 
 /**
  * Is the shortfall the level alone? The one refusal a booker's own answer can
- * be advised on (`advisable` in src/db/bookings/); a missing specialty or
+ * be advised on (`advisable` in src/db/bookings/bookings/); a missing specialty or
  * nitrox card is never talked past.
  */
 export function refusalIsLevelOnly(refusal: TripAdmissionRefusal): boolean {
@@ -281,7 +281,7 @@ export type TripAdmissionInput = {
 /**
  * The one place a booking decides whether a trip's cert gates make the seat
  * impossible. Every booking door reaches it through `createBookingRecord`
- * (src/db/bookings/), never by re-implementing it.
+ * (src/db/bookings/bookings/), never by re-implementing it.
  */
 export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // A course session's admission rule is the course's own, checked upstream —

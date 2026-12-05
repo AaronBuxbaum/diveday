@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { bookingRecipient } from "@/db/booking-address";
+import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { settledPartyPayment } from "@/db/money/checkouts";

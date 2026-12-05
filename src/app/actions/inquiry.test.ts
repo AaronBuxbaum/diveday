@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listOpenDateInterests } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
-import { listOpenDateInterests } from "@/db/interest-dates";
 import { courses, shops } from "@/db/schema";
 import { getCourseBySlug } from "@/features/training/courses/store";
 import { classroomFixture } from "@/features/trips/recovery-activities/fixture.test-support";

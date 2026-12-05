@@ -1,5 +1,8 @@
+import {
+  listDateInterestsByIds,
+  listOpenDateInterestsForDates,
+} from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
-import { listDateInterestsByIds, listOpenDateInterestsForDates } from "@/db/interest-dates";
 import { PAGE_SIZE } from "@/db/platform/paging";
 import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { readFormDraft } from "@/features/platform/form-drafts";

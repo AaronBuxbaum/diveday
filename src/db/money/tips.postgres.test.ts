@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { trips } from "@/db/schema";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";

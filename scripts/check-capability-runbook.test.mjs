@@ -75,7 +75,7 @@ describe("reading the three lists out of source text", () => {
   it("finds all three lists in the tree as it stands", async () => {
     const [urls, capabilities] = await Promise.all([
       read("src/lib/platform/capability-urls.ts"),
-      read("src/db/booking-capabilities.ts"),
+      read("src/db/bookings/bookings/booking-capabilities.ts"),
     ]);
 
     expect(parseArrayMembers(urls, "CAPABILITY_ROUTE_PREFIXES")).toContain("ready");
@@ -209,7 +209,7 @@ describe("what it leaves alone", () => {
     const [runbook, urls, capabilities] = await Promise.all([
       read("docs/engineering/capability-telemetry-runbook.md"),
       read("src/lib/platform/capability-urls.ts"),
-      read("src/db/booking-capabilities.ts"),
+      read("src/db/bookings/bookings/booking-capabilities.ts"),
     ]);
 
     const lists = [
@@ -228,7 +228,7 @@ describe("what it leaves alone", () => {
       {
         name: "CapabilityPurpose",
         label: "booking-capability purpose",
-        file: "src/db/booking-capabilities.ts",
+        file: "src/db/bookings/bookings/booking-capabilities.ts",
         members: parseUnionMembers(capabilities, "CapabilityPurpose"),
       },
     ];

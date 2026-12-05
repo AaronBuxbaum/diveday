@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "@/db/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,

@@ -5,7 +5,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { catchUpKind } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBooking, setBookingParticipantType } from "./bookings";
+import { createBooking, setBookingParticipantType } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { recordRollCall } from "./manifests";
 import { listTripReadiness } from "./readiness";

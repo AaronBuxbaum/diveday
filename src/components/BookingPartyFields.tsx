@@ -206,7 +206,7 @@ export function BookingPartyFields({
   // same no-email walk-in path a counter booking already uses — a fresh
   // person row with no email, never a second row sharing the lead's address
   // (which would collide with it as "already booked" the moment a second
-  // member opted in — see src/db/bookings/ and its "rolls back the whole
+  // member opted in — see src/db/bookings/bookings/ and its "rolls back the whole
   // party" test). On by default: most parties are a family or a couple
   // booking together, and the box is one tap to untick for the friend who
   // wants their own reminders.

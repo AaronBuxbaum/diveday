@@ -6,7 +6,7 @@ import { seatIsHeld } from "@/lib/boarding/no-show";
 import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { cancelBooking, createBooking, setBookingParticipantType } from "./bookings";
+import { cancelBooking, createBooking, setBookingParticipantType } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { departureRollCallForBooking, recordCrewRollCall, recordRollCall } from "./manifests";
 import { getBookingReadiness } from "./readiness";

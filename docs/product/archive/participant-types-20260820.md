@@ -48,7 +48,7 @@ booking spine asks:
 1. **Price.** One `trips.price_cents` becomes a price *per type*. Deposits, cancellation windows,
    promo codes, upsells, refunds and the Stripe line items all read that number today.
 2. **Capacity.** `bookSpot`'s capacity check is the product's most carefully guarded transaction
-   (`src/db/bookings/`). A boat has **two** limits and they are not the same number: how many
+   (`src/db/bookings/bookings/`). A boat has **two** limits and they are not the same number: how many
    bodies it may legally carry, and how many divers it can kit out. A snorkeller consumes the first
    and not the second. Getting this wrong overfills a boat, which is the one bug class this codebase
    treats as safety-critical.
@@ -134,7 +134,7 @@ booking, a second capacity limit on a trip, and a head count that includes every
 
 Start with docs/architecture/decisions/ — this needs an ADR before code, because it changes the
 booking spine and the manifest, and both are safety-critical surfaces under AGENTS.md's hard rules.
-Read src/db/bookings/ and its tests first: the capacity transaction is the most carefully guarded
+Read src/db/bookings/bookings/ and its tests first: the capacity transaction is the most carefully guarded
 code in the repo and the two-limit check has to be made inside it, under the same lock, never as a
 pre-check.
 

@@ -267,6 +267,6 @@ every writer and reader answers it. It gates nothing at the sale.
 Since 2026-10-24 (issue #2553, Option A) the readers with no seat in hand (the diver record's
 standing and its paper release, a counter rental) read the stamp off any of the person's seats that
 still stands: not cancelled, on a live, scheduled departure not yet over
-(`minorDeclaredOnLiveUpcomingSeat`, `src/db/minor-declared.ts`). The record then asks the staffer
+(`minorDeclaredOnLiveUpcomingSeat`, `src/db/bookings/bookings/minor-declared.ts`). The record then asks the staffer
 for a date of birth. Nothing writes a date of birth from the stamp. A canceled day's carried
 preparation reads the stamp on that day's own seat too, called off or not.

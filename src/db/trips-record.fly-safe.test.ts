@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { recordFlySafeTold } from "./safety/fly-safe-correction";
 import { bookings, trips as tripRows } from "./schema";
 import { createTrip } from "./trips";

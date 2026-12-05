@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
-import { createBooking } from "@/db/bookings";
+import {
+  issueBookingCapability,
+  revokeBookingCapabilities,
+} from "@/db/bookings/booking-capabilities";
+import { createBooking } from "@/db/bookings/bookings";
 import { bookings, people } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, splitBookingIdentity } from "@/db/bookings";
+import { createBooking, splitBookingIdentity } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { listTripActivity, pagedDiverActivity } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";

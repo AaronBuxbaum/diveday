@@ -4,7 +4,7 @@ import { FlashParams } from "@/components/FlashParams";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { type AppDb, getDb } from "@/db/client";
 import { getBookedCard } from "@/features/boarding/ready";
 import { connectionForRoute } from "@/features/platform/render-connection";

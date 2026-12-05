@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { trips } from "./schema";
 import { createTrip, pagedUpcomingTripsWithCounts } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

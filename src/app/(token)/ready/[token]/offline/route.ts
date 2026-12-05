@@ -1,4 +1,4 @@
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
 import { getShopBySlug } from "@/db/shop-setup/shops";

@@ -23,7 +23,7 @@ import {
  * record to the kept diver through `refileCourseFormRecords`
  * (`src/db/training/course-forms.ts`), which re-seals it only when it verified the
  * moment before, as a guardian's completion does. Re-matching a held seat to
- * a new diver (`splitBookingIdentity`, `src/db/bookings/`) changes
+ * a new diver (`splitBookingIdentity`, `src/db/bookings/bookings/`) changes
  * `bookings.person_id` and leaves form records where they are, still sealed
  * over the diver who signed them: a held seat cannot sign a course form
  * (H-20260724-one-person-per-email), so there is nothing on it to move.

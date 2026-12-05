@@ -6,7 +6,7 @@ import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { bookings } from "./schema";
 import { createTrip, listStaff } from "./trips";

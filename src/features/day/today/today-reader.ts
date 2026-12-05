@@ -1,5 +1,7 @@
 import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { listStaffCredentials } from "@/db/accounts/staff-credentials";
+import { countWaitingDateInterests } from "@/db/bookings/interest-dates";
+import { listOpenAnytimeWindows } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import { sharedWelcomeSeatsByTrip } from "@/db/day/welcome-cues";
 import {
@@ -8,8 +10,6 @@ import {
   listGearServiceDue,
   listOverdueGearReservations,
 } from "@/db/gear/gear";
-import { countWaitingDateInterests } from "@/db/interest-dates";
-import { listOpenAnytimeWindows } from "@/db/interests";
 import {
   listBoardedAtAnyCheckpointByTrip,
   listDepartureCrewRollCallByTrip,

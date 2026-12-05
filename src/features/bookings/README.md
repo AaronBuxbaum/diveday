@@ -20,7 +20,7 @@ buddies, the wait list and cancellations.
 
 ## Does not own
 
-The booking transaction and capacity (`src/db/bookings/`), admission (`src/lib/bookings/trip-admission.ts`),
+The booking transaction and capacity (`src/db/bookings/bookings/`), admission (`src/lib/bookings/trip-admission.ts`),
 payment for the seat (`money`) and the trip itself (`trips`).
 
 ## Invariants

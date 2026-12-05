@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { askAnytime } from "@/db/interests";
+import { askAnytime } from "@/db/bookings/interests";
 import { people, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";

@@ -7,7 +7,7 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { aboardAtSeaBookingIds } from "./aboard-at-sea";
 import { upsertExecutedDive } from "./after-the-dive/executed-dives";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
 import {

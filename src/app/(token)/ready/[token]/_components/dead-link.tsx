@@ -2,7 +2,7 @@ import {
   resolveRevokedBookingCapability,
   staleBookingCapabilityForToken,
   verifyStrandedBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import type { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getReadyPageData } from "@/features/boarding/ready";
@@ -69,7 +69,7 @@ export async function readyDeadLink({
    * verifying at all.**
    *
    * `verifyBookingCapability` fails closed on `trips.status = 'cancelled'`
-   * (`src/db/booking-capabilities.ts`) — rightly, since an outstanding
+   * (`src/db/bookings/bookings/booking-capabilities.ts`) — rightly, since an outstanding
    * capability must not keep paying, rental-fit or cancel authority for a
    * trip that no longer runs. But this page reaches for the same call as its
    * *identity* lookup, so a blow-out took the diver's link out from under

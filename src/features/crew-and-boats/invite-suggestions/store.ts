@@ -13,10 +13,10 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { departureOpenToDiver } from "@/db/bookings/interest-offers";
+import { ensureDepartureInterest } from "@/db/bookings/interests";
 import { readCertificationEvidenceFor } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { departureOpenToDiver } from "@/db/interest-offers";
-import { ensureDepartureInterest } from "@/db/interests";
 import { queryAll } from "@/db/platform/query-helpers";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import {

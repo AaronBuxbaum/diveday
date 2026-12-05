@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { askAnytime } from "@/db/bookings/interests";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { askAnytime } from "@/db/interests";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { findOrCreatePerson } from "@/db/people/people";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";

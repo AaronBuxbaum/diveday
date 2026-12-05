@@ -1,8 +1,11 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { revokeBookingCapabilities, verifyBookingCapability } from "@/db/booking-capabilities";
-import { createBooking } from "@/db/bookings";
+import {
+  revokeBookingCapabilities,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { createBooking } from "@/db/bookings/bookings";
 import {
   applyProviderEmailEvent,
   bookingConfirmationMailState,

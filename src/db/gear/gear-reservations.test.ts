@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
+import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, gearReservations, trips } from "@/db/schema";
 import { moveTrip, setTripStatus } from "@/db/trips";

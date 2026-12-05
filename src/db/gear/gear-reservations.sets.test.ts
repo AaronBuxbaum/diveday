@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
+import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { gearItems, gearReservations, gearServiceEvents } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";

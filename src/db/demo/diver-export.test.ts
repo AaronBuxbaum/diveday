@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { formBuddyTeam } from "@/db/buddy-teams";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import {

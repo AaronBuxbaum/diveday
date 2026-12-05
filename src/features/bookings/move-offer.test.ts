@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, moveBooking } from "@/db/bookings";
+import { createBooking, moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "@/db/messages/inbound-messages";
 import { shops, trips } from "@/db/schema/index";

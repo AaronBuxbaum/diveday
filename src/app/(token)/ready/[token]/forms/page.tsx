@@ -9,7 +9,7 @@ import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { staleBookingCapabilityForToken } from "@/db/booking-capabilities";
+import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import {

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { fileScopedShopContext } from "@/test/db";
-import { getBookingPickupTime } from "./bookings";
+import { getBookingPickupTime } from "./bookings/bookings";
 import { getTripManifest } from "./manifests";
 import { bookings, shops } from "./schema";
 import { getTripRoster } from "./trips";

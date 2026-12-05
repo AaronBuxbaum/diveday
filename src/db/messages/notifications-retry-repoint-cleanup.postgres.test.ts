@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { bookings, notificationSendQueue, people } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { repointHeldBooking } from "@/features/people/identity-repoint";

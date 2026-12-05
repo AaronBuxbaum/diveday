@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, isNull, lte, ne } from "drizzle-orm";
 import { recapTokenFor } from "@/db/after-the-dive/recap-links";
-import { bookingAddress } from "@/db/booking-address";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { bookingAddress } from "@/db/bookings/booking-address";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { diveDay, numberedDiveDay } from "@/db/dive-days";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";

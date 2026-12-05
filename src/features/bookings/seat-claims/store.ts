@@ -8,8 +8,8 @@ import {
   revokeBookingCapabilities,
   staleClaimSeat,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
-import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings";
+} from "@/db/bookings/booking-capabilities";
+import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { setDateInterestOutcome } from "@/db/interests";
+import { setDateInterestOutcome } from "@/db/bookings/interests";
 import { requireShopSurface } from "@/features/accounts/session";
 import { sendInterestReply } from "@/features/bookings/interest-replies";
 import { parseForm, single } from "@/features/platform/form-parse";

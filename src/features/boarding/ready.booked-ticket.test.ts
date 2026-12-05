@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { diveSites, people, shops, tripSightings, trips as tripTable } from "@/db/schema/index";
 import { listTripDives } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

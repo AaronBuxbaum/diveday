@@ -11,7 +11,7 @@ diver-triggered cancel/reschedule mutates manifest and payment/refund state thro
 diver-facing surface, which AGENTS.md's hard rules place in the same safety-critical/security-
 sensitive bucket as roll call and cert gating — a `dive-domain-expert` and `security-reviewer`
 review, not routine growth work. The diver's existing `/ready/[token]` page (readiness capability,
-`docs ADR` — see `src/db/booking-capabilities.ts`) is already the transactional self-serve surface
+`docs ADR` — see `src/db/bookings/bookings/booking-capabilities.ts`) is already the transactional self-serve surface
 for waiver, payment, and rental fit; this slice extends the same page and the same token rather than
 inventing a new one.
 
@@ -27,7 +27,7 @@ trip fills, or was never actually available, between page load and submit.
   the same `"readiness"`-purpose token every other action on that page already uses. A bearer of the
   link can only ever touch the one booking the token resolves to.
 - **Reschedule is atomic book-then-cancel, not cancel-then-rebook.** `rescheduleBooking`
-  (`src/db/bookings/`) runs inside one `db.transaction`: it books the destination trip first —
+  (`src/db/bookings/bookings/`) runs inside one `db.transaction`: it books the destination trip first —
   reusing every existing capacity/course/ratio gate via the same private booking-creation path a
   staff or public booking goes through — and only cancels the source booking once that succeeds. A
   full or newly-unavailable destination trip leaves the original booking completely untouched; the
@@ -54,7 +54,7 @@ trip fills, or was never actually available, between page load and submit.
   `?cancelled=...` — so the strict `verifyBookingCapability` can never see that redirect land; every
   self-cancel would otherwise show the generic "this link isn't available" notice instead of the
   refund-specific one, silently dropping the one piece of information the diver most needs right after
-  cancelling. `resolveRevokedBookingCapability` (`src/db/booking-capabilities.ts`) relaxes only the
+  cancelling. `resolveRevokedBookingCapability` (`src/db/bookings/bookings/booking-capabilities.ts`) relaxes only the
   revocation and cancelled-booking checks — the token hash must still genuinely match a real,
   correctly-scoped, unexpired capability row for the right purpose, the same guessing-resistance bar
   as the strict verifier — so this can't be used to fabricate a cancellation notice for a booking the

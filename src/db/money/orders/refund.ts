@@ -93,7 +93,7 @@ function isRefundableAmount(amountCents: number, remainingCents: number): boolea
  * correct, but a network round trip's worth of trust in a refusal we can make
  * here.
  *
- * The shape is the house pattern from `createBookingRecord` (src/db/bookings/)
+ * The shape is the house pattern from `createBookingRecord` (src/db/bookings/bookings/)
  * and `applyOrderUpdate` above: `SELECT … FOR UPDATE` on the always-existing
  * order row, then read-check-write entirely inside that lock. Two callers
  * serialize on the row, so the loser re-reads *after* the winner's intent has

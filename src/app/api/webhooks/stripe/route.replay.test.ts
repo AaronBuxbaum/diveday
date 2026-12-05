@@ -54,7 +54,7 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { createBookingParty } = await import("@/db/bookings");
+const { createBookingParty } = await import("@/db/bookings/bookings");
 const { markCheckoutExpiredBySessionId, startBookingCheckout } = await import(
   "@/db/money/checkouts"
 );

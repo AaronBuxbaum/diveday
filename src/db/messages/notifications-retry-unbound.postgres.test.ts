@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { notificationSendQueue } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { pruneExpiredRecords } from "@/features/records/retention/store";

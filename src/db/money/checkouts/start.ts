@@ -391,7 +391,7 @@ export async function startBookingCheckout(
     // failure below must not leave the stale figure payable as a consolation
     // prize; it is retired precisely *because* its figure is wrong, and an
     // outage does not make it right. Local only, like every other retirement on
-    // this path (`rescheduleBooking`, src/db/bookings/): the hosted session
+    // this path (`rescheduleBooking`, src/db/bookings/bookings/): the hosted session
     // stays genuinely completable at Stripe until its own longer expiry, and
     // what actually closes that loophole is `markCheckoutPaidBySessionId`
     // refusing to settle a checkout whose local status is no longer `pending`.

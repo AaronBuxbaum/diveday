@@ -7,7 +7,7 @@ import { sourceFiles, stripComments } from "@/test/source";
  * **A booking link reaches its row only through the token door** (issue #2711,
  * ADR 20261104-derived-booking-link-tokens). A link carries its row's id in the
  * clear, so a lookup written as "take the id, `where id = $1`" without the tag
- * check would make any id a key. `src/db/booking-capabilities.ts` is the one
+ * check would make any id a key. `src/db/bookings/bookings/booking-capabilities.ts` is the one
  * module that turns a token into a row (`parseVerifiedCapabilityToken`, then
  * purpose and key version); no other source file may filter
  * `booking_capabilities` by its id, in any spelling.
@@ -19,7 +19,7 @@ import { sourceFiles, stripComments } from "@/test/source";
  * security review of #2711, finding 5).
  */
 const ROOT = path.resolve(import.meta.dirname, "../../..");
-const DOOR = "src/db/booking-capabilities.ts";
+const DOOR = "src/db/bookings/bookings/booking-capabilities.ts";
 
 /** Files that name the table's SQL name as a plain identifier, never in a query. */
 const SQL_NAME_ALLOWED = new Set([

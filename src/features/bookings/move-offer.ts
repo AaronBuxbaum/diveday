@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, isNull, lte, ne, notExists, sql } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/arrival-provenance";
-import { tripAdmissionFor, tripCourseCrewCounts } from "@/db/bookings";
+import { tripAdmissionFor, tripCourseCrewCounts } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk } from "@/db/messages/inbound-messages";
 import { bookings, courses, trips } from "@/db/schema/index";

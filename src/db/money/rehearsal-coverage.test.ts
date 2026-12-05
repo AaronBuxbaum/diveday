@@ -3,7 +3,7 @@ import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWhoDivedBefore } from "@/db/after-the-dive/executed-dives";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { clearFinishedRehearsals, notificationHeldForRehearsal } from "@/db/demo/rehearsals";
 import { loadShopExportBundleInput, loadShopExportCounts } from "@/db/export";
 import { sendNotification } from "@/db/messages/notifications";
@@ -148,12 +148,12 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no link-preview card names it",
   },
   {
-    file: "src/db/bookings/seat-write.ts",
+    file: "src/db/bookings/bookings/seat-write.ts",
     holds: 'actor === "staff" || !trip.isRehearsal',
     why: "only staff seat anyone on a rehearsal",
   },
   {
-    file: "src/db/bookings/packages.ts",
+    file: "src/db/bookings/bookings/packages.ts",
     holds: "input.trip.isRehearsal",
     why: "`settlePackageCoverage`: a rehearsal seat spends no prepaid dive",
   },
@@ -168,7 +168,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no arrival card, even under a live seat token",
   },
   {
-    file: "src/db/interests.ts",
+    file: "src/db/bookings/bookings/interests.ts",
     holds: "liveTrip(), notRehearsal()",
     times: 3,
     why: "no wait list: a departure interest is only written for a departure that is not a rehearsal",
@@ -189,7 +189,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no order reaches Shopify, QuickBooks or Zapier",
   },
   {
-    file: "src/db/interest-offers.ts",
+    file: "src/db/bookings/bookings/interest-offers.ts",
     holds: "!tripRow.isRehearsal",
     times: 2,
     why: "no seat offer and no last-minute deal: `offerSeats` reads the departure when the held send fires and offers nobody on a rehearsal",
@@ -308,7 +308,7 @@ const SENDERS: Record<string, string> = {
   "src/db/crew-and-boats/crew-notices.ts": "a rehearsal's crew news is never recorded",
   "src/features/bookings/interest-replies.ts":
     "a reply answers a date request, which names no departure, so no rehearsal reaches it",
-  "src/db/interest-offers.ts":
+  "src/db/bookings/bookings/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
   "src/db/blowouts/call.ts": HELD_AT_CHOKEPOINT,
   "src/db/departure-call-texts.ts":

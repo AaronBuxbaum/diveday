@@ -1,6 +1,9 @@
 import { and, eq, gt, isNull, notInArray, or } from "drizzle-orm";
-import { bookingAddress } from "@/db/booking-address";
-import { issueBookingCapability, staleReadinessBookingForResend } from "@/db/booking-capabilities";
+import { bookingAddress } from "@/db/bookings/booking-address";
+import {
+  issueBookingCapability,
+  staleReadinessBookingForResend,
+} from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/messages/notifications";

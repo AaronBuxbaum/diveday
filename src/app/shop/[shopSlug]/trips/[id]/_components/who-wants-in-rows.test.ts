@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { DateInterestInReach } from "@/db/bookings/interest-dates";
+import type { AnytimeRecipient } from "@/db/bookings/interests";
 import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
-import type { DateInterestInReach } from "@/db/interest-dates";
-import type { AnytimeRecipient } from "@/db/interests";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
 import type { Waitlist } from "./types";

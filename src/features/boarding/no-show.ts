@@ -6,15 +6,15 @@ import {
   recordBoardingObservation,
   settleBoardingObservations,
 } from "@/db/boarding-observations";
+import { departureOpenToDiver } from "@/db/bookings/interest-offers";
+import { listDepartureInterests } from "@/db/bookings/interests";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { departureOpenToDiver } from "@/db/interest-offers";
-import { listDepartureInterests } from "@/db/interests";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { onTheWaterByRollCall } from "@/db/manifests";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { activityEvents, bookings, people, trips } from "@/db/schema/index";
-import { lockSeatDeparture } from "@/db/seat-locks";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";

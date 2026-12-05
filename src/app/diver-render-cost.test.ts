@@ -6,7 +6,10 @@ import { readAfterTheDive } from "@/app/(token)/ready/[token]/_components/after-
 import { readReadyActions } from "@/app/(token)/ready/[token]/_components/ready-date-actions";
 import { readReadyThread } from "@/app/(token)/ready/[token]/_components/thread-reads";
 import { readSchedulePage } from "@/app/s/[shopSlug]/_components/schedule-reads";
-import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";

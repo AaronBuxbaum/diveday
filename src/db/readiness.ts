@@ -65,10 +65,10 @@ import {
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
 import { loadActiveStaffRoles } from "./accounts/authz";
+import { peopleMinorDeclared } from "./bookings/minor-declared";
 import { softDeleteCard } from "./certifications/card-delete";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
-import { peopleMinorDeclared } from "./minor-declared";
 import { paymentsByBooking } from "./money/payments";
 import { isUniqueConstraintViolation, queryAll } from "./platform/query-helpers";
 import type {

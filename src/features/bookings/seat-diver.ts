@@ -7,7 +7,7 @@ import {
   type MoveBookingOutcome,
   moveBooking,
   moveParty as moveWholeParty,
-} from "@/db/bookings";
+} from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { publishManifestEvent } from "@/db/manifest-events";
 import {
@@ -578,7 +578,7 @@ async function departureOwesConfirmation(
   return Boolean(row) && !hasSailed(row.startsAt, now);
 }
 
-export type { MoveBookingRefusal as MoveSeatRefusal } from "@/db/bookings";
+export type { MoveBookingRefusal as MoveSeatRefusal } from "@/db/bookings/bookings";
 
 export type MoveSeatResult =
   | Exclude<MoveBookingOutcome, { ok: true }>

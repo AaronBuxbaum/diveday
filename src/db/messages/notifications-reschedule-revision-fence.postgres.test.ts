@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { notificationSendQueue, shops, trips } from "@/db/schema";

@@ -94,7 +94,7 @@
   **spends** the prepaid dives that cover it: `settleConfirmedPackageCoverage` settles the fare
   against the diver's package in the same transaction, which is money leaving a balance rather
   than a permission being granted. **There is no undo.** `confirmBookingIdentity`
-  (`src/db/bookings/`) is the only writer, reached from the trip roster's guest row, which is also the desk
+  (`src/db/bookings/bookings/`) is the only writer, reached from the trip roster's guest row, which is also the desk
   inside the arrivals window, and writes a trail line on the departure and on the *matched
   person's* record naming the staffer (`identity_confirmed`). The counter's own door
   (issue #1696) and its trail line went with the Check-in tab on 2026-10-05: a window
@@ -111,7 +111,7 @@
   bookings (a medical hold signed there still does), and no readiness reminder or recap is sent
   until the flag clears. See H-20260724-one-person-per-email in [human-decisions/](../human-decisions/README.md).
 - **Split off a held seat** ("Different person") — the other answer to a held seat: this booking is
-  *not* the diver it was attached to. `splitBookingIdentity` (`src/db/bookings/`) creates a new
+  *not* the diver it was attached to. `splitBookingIdentity` (`src/db/bookings/bookings/`) creates a new
   diver record, named by the staffer and prefilled with the name the seat was booked under
   (`bookings.identity_booked_as`), and moves onto it what was about the seat: the booking and the
   gear held for it. Staff notes stay with the matched person, since they were written while the

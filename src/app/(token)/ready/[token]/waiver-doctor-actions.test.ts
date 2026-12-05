@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { people, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";

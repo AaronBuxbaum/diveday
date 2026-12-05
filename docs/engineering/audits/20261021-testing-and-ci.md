@@ -578,7 +578,7 @@ Evidence:
 and
 [scripts/coverage-floors.mjs:29-41](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/scripts/coverage-floors.mjs#L29)
 measure eleven explicit files; floors range from 75% promo-caps to 100% authz/trips.
-[src/db/bookings/:1-110](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/bookings/#L1)
+[src/db/bookings/bookings/:1-110](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/bookings/bookings/#L1)
 imports policy/consequence logic from booking-gates, boat-safety, course-ratios, participant-types,
 seat-locks, certification-evidence and other modules. `src/features/bookings/seat-claims/store.ts` and
 `src/features/bookings/seat-diver.ts` are substantial safety-relevant modules outside this allowlist.

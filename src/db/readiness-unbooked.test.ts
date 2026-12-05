@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { createPerson } from "./people/people";
 import { issueShopNitroxCertification } from "./readiness";
 import { bookings, courses, tripAssignments } from "./schema";

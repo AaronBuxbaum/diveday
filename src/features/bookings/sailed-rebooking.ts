@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
+import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { departureOpenToDiver } from "@/db/interest-offers";
 import { bookings, people, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";

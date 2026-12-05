@@ -1,4 +1,4 @@
-import type { PartyCancelOutcome } from "@/db/bookings";
+import type { PartyCancelOutcome } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { recordDiverSelfCancel } from "@/db/platform/operations";
 import {

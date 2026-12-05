@@ -17,7 +17,7 @@ const ENV = ["@vitest", "environment"].join("-");
 describe("classifyTestFile", () => {
   it("sends an unregistered database fixture file to dbShared, wherever it lives", () => {
     const source = `import { seededShopContext } from "${FIXTURE}";`;
-    expect(classifyTestFile("src/db/bookings.test.ts", source)).toBe("dbShared");
+    expect(classifyTestFile("src/db/bookings/bookings.test.ts", source)).toBe("dbShared");
     expect(classifyTestFile("src/app/api/search/route.test.ts", source)).toBe("dbShared");
     expect(classifyTestFile("src/features/unregistered/store.test.ts", source)).toBe("dbShared");
     expect(
@@ -133,7 +133,7 @@ describe("partitionTestFiles", () => {
     const all = PROJECT_NAMES.flatMap((name) => groups[name]);
     expect(new Set(all).size).toBe(all.length);
     expect(all).toContain("src/test/projects.test.ts");
-    expect(all).toContain("src/db/bookings.test.ts");
+    expect(all).toContain("src/db/bookings/bookings.test.ts");
     expect(all.some((file) => file.includes("node_modules"))).toBe(false);
     for (const name of PROJECT_NAMES) expect(groups[name].length).toBeGreaterThan(0);
   });

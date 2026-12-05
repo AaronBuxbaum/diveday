@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions";
-import { askForDate } from "@/db/interests";
+import { askForDate } from "@/db/bookings/interests";
 import { requireShopSurface } from "@/features/accounts/session";
 import { discardFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
 import {

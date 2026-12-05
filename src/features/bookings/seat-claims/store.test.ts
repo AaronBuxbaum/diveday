@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
-import { cancelBooking, createBookingParty } from "@/db/bookings";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { getBookingReadiness } from "@/db/readiness";

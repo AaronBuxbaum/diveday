@@ -8,7 +8,7 @@ import {
   setBookingHotelPickup,
   setBookingLastDived,
   setBookingReEntryAsk,
-} from "@/db/bookings";
+} from "@/db/bookings/bookings";
 import { setWelcomeConsent } from "@/db/day/welcome-cues";
 import { recordRentalFitNote } from "@/db/gear/rental-fit";
 import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boarding/running-late";

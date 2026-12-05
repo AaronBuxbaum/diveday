@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { bookings, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

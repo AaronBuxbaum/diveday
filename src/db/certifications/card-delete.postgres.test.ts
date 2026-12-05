@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings";
+import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
 import { deleteCertification } from "@/db/readiness";
 import { bookings, cards, courses, people } from "@/db/schema";
 import { seedDemo } from "@/db/seed";

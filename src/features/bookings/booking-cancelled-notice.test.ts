@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { setBookingPayment } from "@/db/money/payments";
 import { notificationDeliveries, people } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

@@ -5,7 +5,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { callTripBlowout } from "./blowouts";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { people, personRoles } from "./schema";
 import { createTrip } from "./trips";
 import { changeTripCrew } from "./trips-crew";

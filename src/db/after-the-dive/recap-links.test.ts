@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";

@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { recordCancelByText } from "@/db/messages/inbound-messages";
 import { sendAndRecordNotification } from "@/db/messages/notifications";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { createTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

@@ -37,7 +37,7 @@ export const CALLER_CHECKED_LINKS: ReadonlyMap<string, CallerCheckedLink> = new 
     },
   ],
   [
-    "interests.ts:askForDate",
+    "bookings/interests.ts:askForDate",
     {
       links: ["interests.course_id -> courses"],
       reason:

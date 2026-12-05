@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { confirmCarriedFacts } from "@/db/bookings";
+import { confirmCarriedFacts } from "@/db/bookings/bookings";
 import { setBookingNitrox } from "@/db/gear/nitrox";
 import { recordRentalFit } from "@/db/gear/rental-fit";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

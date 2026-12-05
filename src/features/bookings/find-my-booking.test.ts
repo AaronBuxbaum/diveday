@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   activityEvents,
@@ -24,8 +24,8 @@ const failBooking = vi.hoisted(() => ({ id: null as string | null }));
 // for — everything else (including `hasLiveDeliveredReadinessLink` and
 // `revokeBookingCapabilities`, which most tests below still use directly)
 // passes through to the real module untouched.
-vi.mock("@/db/booking-capabilities", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/booking-capabilities")>();
+vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/booking-capabilities")>();
   return {
     ...actual,
     issueBookingCapability: vi.fn(async (db: unknown, input: { bookingId: string }) => {
@@ -36,7 +36,7 @@ vi.mock("@/db/booking-capabilities", async (importOriginal) => {
 });
 
 const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapabilities } =
-  await import("@/db/booking-capabilities");
+  await import("@/db/bookings/booking-capabilities");
 
 /**
  * **What "Can't find your link?" is allowed to do, and what it must not**

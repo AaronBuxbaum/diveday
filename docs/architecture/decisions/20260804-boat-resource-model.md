@@ -22,7 +22,7 @@ dive-operations review — is in the
 
 DiveDay has no boat entity: **a trip *is* the boat-day**. Capacity lives on the trip row
 (`trips.capacity`, `src/db/schema.ts`), the booking transaction locks and counts against it
-(`src/db/bookings/`), and every scheduled trip is publicly for sale — there is no visibility
+(`src/db/bookings/bookings/`), and every scheduled trip is publicly for sale — there is no visibility
 concept. Two deferred roadmap items block on this one gap, and the roadmap instructs that they be
 designed together
 ([roadmap §4](../../product/archive/roadmap-20261110.md#4-multi-boat--multi-shop-configuration),

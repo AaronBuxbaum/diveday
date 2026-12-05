@@ -33,7 +33,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
  * names who a lapse took down a rung, so every surface that shows a gap this
  * count opened can say why rather than showing one more shortfall. The money
  * and roster paths do not come through here: `tripCourseCrewCounts`
- * (src/db/bookings/) is the roster's claim, on purpose (H-20260825-staff-credentials-renewal-clock).
+ * (src/db/bookings/bookings/) is the roster's claim, on purpose (H-20260825-staff-credentials-renewal-clock).
  */
 export async function courseCrewCountsByTrip(
   db: AppDb,

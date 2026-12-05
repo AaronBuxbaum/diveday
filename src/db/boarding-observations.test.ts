@@ -12,7 +12,7 @@ import {
   settleBoardingObservations,
   settleOpenBoardingObservations,
 } from "./boarding-observations";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { boardingObservations, bookings, trips } from "./schema/index";
 import { getTripRoster, listStaff } from "./trips";
 import { heldSeatCounts } from "./trips-queries";

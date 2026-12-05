@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { cancelBooking, createBookingParty } from "@/db/bookings";
-import { askAnytime } from "@/db/interests";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
+import { askAnytime } from "@/db/bookings/interests";
 import { retryBookingConfirmation } from "@/db/messages/notifications";
 import {
   boats,

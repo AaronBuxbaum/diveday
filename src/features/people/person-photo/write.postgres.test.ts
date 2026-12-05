@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { issueMagicSignIn, startMagicSignIn } from "@/db/accounts/magic-sign-in";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   bookingCapabilities,

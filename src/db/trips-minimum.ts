@@ -2,7 +2,7 @@ import { and, asc, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/trips/minimum-seats";
-import { bookingAddress } from "./booking-address";
+import { bookingAddress } from "./bookings/booking-address";
 import type { AppDb } from "./client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "./crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear/gear";

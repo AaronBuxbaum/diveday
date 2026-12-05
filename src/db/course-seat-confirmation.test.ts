@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { retryBookingConfirmation, sendCourseSeatConfirmation } from "./messages/notifications";
 import { courseElearningCodes, courses, notificationDeliveries } from "./schema";
 import { recordCourseCodes } from "./training/course-codes";

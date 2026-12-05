@@ -15,10 +15,13 @@ const refuses = (command) => violationFor(command, scripts) !== null;
 
 describe("the pnpm `--` forwarding trap", () => {
   it("refuses a bare `--` after a package script, and names the fix", () => {
-    const reason = violationFor("pnpm test -- src/db/bookings.test.ts --reporter=dot", scripts);
+    const reason = violationFor(
+      "pnpm test -- src/db/bookings/bookings.test.ts --reporter=dot",
+      scripts,
+    );
     expect(reason).toMatch(/silently drop/);
     // The refusal is only useful if it hands back the command the session meant to run.
-    expect(reason).toContain("pnpm test src/db/bookings.test.ts --reporter=dot");
+    expect(reason).toContain("pnpm test src/db/bookings/bookings.test.ts --reporter=dot");
   });
 
   /**
@@ -116,7 +119,7 @@ describe("the whole suite, locally", () => {
 
   /** Every focused form AGENTS.md and the skills actually ask for. */
   it("leaves a focused run alone", () => {
-    expect(refuses("pnpm test src/db/bookings.test.ts --reporter=dot")).toBe(false);
+    expect(refuses("pnpm test src/db/bookings/bookings.test.ts --reporter=dot")).toBe(false);
     expect(refuses("pnpm test scripts/guard-bash.test.mjs")).toBe(false);
     expect(refuses("pnpm verify --push")).toBe(false);
     expect(refuses("pnpm test --changed origin/main")).toBe(false);
@@ -321,8 +324,8 @@ describe("the quiet reporter, written in", () => {
   const quiet = (command) => quietFormFor(command, new Set([...scripts, "e2e:run"]));
 
   it("appends --reporter=dot to a focused unit run and --reporter=line to a spec", () => {
-    expect(quiet("pnpm test src/db/bookings.test.ts")).toBe(
-      "pnpm test src/db/bookings.test.ts --reporter=dot",
+    expect(quiet("pnpm test src/db/bookings/bookings.test.ts")).toBe(
+      "pnpm test src/db/bookings/bookings.test.ts --reporter=dot",
     );
     expect(quiet("pnpm run test scripts/guard-bash.test.mjs")).toBe(
       "pnpm run test scripts/guard-bash.test.mjs --reporter=dot",

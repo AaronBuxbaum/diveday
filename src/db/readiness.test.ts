@@ -4,7 +4,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
-import { createBooking, createBookingParty } from "./bookings";
+import { createBooking, createBookingParty } from "./bookings/bookings";
 import { recordSelfDeclaredCards } from "./certifications/self-declared-cards";
 import { createNitroxCertification, reviewNitroxCertification } from "./gear/nitrox";
 import {

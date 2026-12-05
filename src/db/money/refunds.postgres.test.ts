@@ -20,7 +20,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-ac
  * is already in flight. Every other test of that function runs on PGlite, which
  * is single-connection: the lock is never contended there, and deleting the
  * `.for("update")` leaves the whole PGlite suite green. This file is the one
- * place that is not true — the same gap `src/db/bookings.postgres.test.ts`
+ * place that is not true — the same gap `src/db/bookings/bookings.postgres.test.ts`
  * closes for the oversell guard, stated from the money side in
  * `src/db/money/money-replay.test.ts`.
  *

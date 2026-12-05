@@ -1,4 +1,4 @@
-import type { DepartureInterestRow } from "@/db/interests";
+import type { DepartureInterestRow } from "@/db/bookings/interests";
 import type {
   getTripRequirements,
   getTripSiteRequirement,

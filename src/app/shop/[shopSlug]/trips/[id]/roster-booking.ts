@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { cancelBooking, getShopBookingTripId } from "@/db/bookings";
+import { cancelBooking, getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

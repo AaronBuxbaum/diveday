@@ -4,7 +4,7 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { countDeparturesByBoat, createBoat } from "@/features/crew-and-boats/boats/store";
 import { countDeparturesByTripLens, createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { crewSubject } from "./roll-call-subject";
 import { bookings, tripAssignments, trips } from "./schema";
 import { getTripRoster, listStaff } from "./trips";

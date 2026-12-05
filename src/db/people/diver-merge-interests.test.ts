@@ -1,6 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueInterestUnsubscribeToken, resolveInterestUnsubscribeToken } from "@/db/interests";
+import {
+  issueInterestUnsubscribeToken,
+  resolveInterestUnsubscribeToken,
+} from "@/db/bookings/interests";
 import { interests, people, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";

@@ -38,8 +38,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 // `requireShopSurface` is the gate these actions take; it stands on
 // `requireStaffSession`, which is the seam this file steers. The slug check
 // itself is exercised against the real gate in `src/app/shop/[shopSlug]/slug-actions.authz.test.ts`.
-vi.mock("@/db/bookings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/bookings")>();
+vi.mock("@/db/bookings/bookings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn() };
 });
 vi.mock("@/features/boarding/check-in/store", async (importOriginal) => {
@@ -55,7 +55,7 @@ vi.mock("@/features/accounts/session", () => {
 });
 
 const { getDb } = await import("@/db/client");
-const { getShopBookingTripId } = await import("@/db/bookings");
+const { getShopBookingTripId } = await import("@/db/bookings/bookings");
 const { checkInBooking } = await import("@/features/boarding/check-in/store");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { checkInAction, markNoShowAction, turnAwayAction, undoCheckInAction, undoNoShowAction } =

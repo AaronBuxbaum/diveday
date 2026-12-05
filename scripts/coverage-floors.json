@@ -37,7 +37,7 @@
     {
       "why": "Issue #2702 (#3829): bookings.ts swapped its checked_in branches for SQL predicates on the arrival trail, so the branch count fell and the ratio moved by under one branch; every branch this change added is covered. Measured by CI on #3829 at 6753ea8d, copied from the job log",
       "files": {
-        "src/db/bookings.ts": "89.17 -> 89.13"
+        "src/db/bookings/bookings.ts": "89.17 -> 89.13"
       }
     },
     {
@@ -62,7 +62,7 @@
     {
       "why": "Issue #2701 (#3882): bookings.ts dropped the covered `if (!turnedAway)` desk-event branch (the turned-away line now rides the trail entry), so the branch count fell and the ratio moved by under one branch; the realign and desk-line calls it gained are covered. Measured by CI on #3882 at 25febf9e, copied from the job log",
       "files": {
-        "src/db/bookings.ts": "89.47 -> 89.43"
+        "src/db/bookings/bookings.ts": "89.47 -> 89.43"
       }
     },
     {
@@ -88,7 +88,7 @@
     {
       "why": "The bookings.ts and manifests.ts floors moved to the first file of each split (create.ts, build.ts) when the files were split behind index doors; the whole-file number never fit one part, and every part now has its own floor. waiver-draft.ts was seeded at 100 from a partial run; the full suite measures 95.45. Measured by CI on this branch, copied from the coverage-summary artifact.",
       "files": {
-        "src/db/bookings/create.ts": "90.56 -> 86.84",
+        "src/db/bookings/bookings/create.ts": "90.56 -> 86.84",
         "src/db/manifests/build.ts": "91.99 -> 91.07",
         "src/features/waivers/waiver-draft.ts": "100 -> 95.45"
       }
@@ -97,19 +97,19 @@
   "src/db/aboard-at-sea.ts": 94.66,
   "src/db/accounts/account-security.ts": 94.66,
   "src/db/boarding-certification-snapshot.ts": 83.33,
-  "src/db/bookings/cancel.ts": 91.46,
-  "src/db/bookings/course-seats.ts": 93.18,
-  "src/db/bookings/create.ts": 86.84,
-  "src/db/bookings/diver-details.ts": 100,
-  "src/db/bookings/holds.ts": 100,
-  "src/db/bookings/identity.ts": 92.77,
-  "src/db/bookings/move.ts": 87.15,
-  "src/db/bookings/packages.ts": 91.66,
-  "src/db/bookings/participant-type.ts": 92.68,
-  "src/db/bookings/reads.ts": 83.33,
-  "src/db/bookings/restore.ts": 75,
-  "src/db/bookings/seat-write.ts": 95.97,
-  "src/db/bookings/types.ts": 100,
+  "src/db/bookings/bookings/cancel.ts": 91.46,
+  "src/db/bookings/bookings/course-seats.ts": 93.18,
+  "src/db/bookings/bookings/create.ts": 86.84,
+  "src/db/bookings/bookings/diver-details.ts": 100,
+  "src/db/bookings/bookings/holds.ts": 100,
+  "src/db/bookings/bookings/identity.ts": 92.77,
+  "src/db/bookings/bookings/move.ts": 87.15,
+  "src/db/bookings/bookings/packages.ts": 91.66,
+  "src/db/bookings/bookings/participant-type.ts": 92.68,
+  "src/db/bookings/bookings/reads.ts": 83.33,
+  "src/db/bookings/bookings/restore.ts": 75,
+  "src/db/bookings/bookings/seat-write.ts": 95.97,
+  "src/db/bookings/bookings/types.ts": 100,
   "src/db/certifications/certification-evidence.ts": 50,
   "src/db/training/certifications-in-training.ts": 50,
   "src/db/money/checkouts/reads.ts": 91.66,

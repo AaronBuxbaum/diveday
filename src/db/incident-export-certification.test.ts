@@ -7,7 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking } from "./bookings";
+import { cancelBooking } from "./bookings/bookings";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { mergeDiverRecords } from "./people/diver-merge";
 import { createCertification, reviewCertification } from "./readiness";

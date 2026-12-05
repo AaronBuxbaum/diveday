@@ -10,16 +10,16 @@ import {
   setBookingDietaryNote,
   setBookingParticipantType,
   setBookingPickupDetails,
-} from "@/db/bookings";
-import { getDb } from "@/db/client";
-import { recordShopActivity } from "@/db/day/shop-activity";
-import { deliverSeatOffer, type SeatOfferDelivery } from "@/db/interest-offers";
+} from "@/db/bookings/bookings";
+import { deliverSeatOffer, type SeatOfferDelivery } from "@/db/bookings/interest-offers";
 import {
   askForDeparture,
   askForDepartureAsKnownDiver,
   type DepartureAskOutcome,
   ensureDepartureInterest,
-} from "@/db/interests";
+} from "@/db/bookings/interests";
+import { getDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { getBookingPayment } from "@/db/money/payments";
 import { seatClashesAfterMove } from "@/db/people/person-clashes";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";

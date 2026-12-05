@@ -1,8 +1,8 @@
 import { cache } from "react";
-import { liveBookingLink, verifyBookingCapability } from "@/db/booking-capabilities";
-import { getBookingForTrip } from "@/db/bookings";
+import { liveBookingLink, verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { getBookingForTrip } from "@/db/bookings/bookings";
+import { getDepartureInterestForTrip } from "@/db/bookings/interests";
 import { type AppDb, getDb } from "@/db/client";
-import { getDepartureInterestForTrip } from "@/db/interests";
 import { bookingConfirmationMailState } from "@/db/messages/notification-deliveries";
 import { getLatestCheckoutForBooking } from "@/db/money/checkouts";
 import { tripMayTakeACode } from "@/db/money/shop-promos";

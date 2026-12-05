@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, gte, isNull, ne, not, notLike, or, sql } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/arrival-provenance";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -12,7 +13,6 @@ import {
   staffReplies,
   trips,
 } from "@/db/schema";
-import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, notRehearsal } from "@/db/trips-live";
 import {
   type InboundChannel,

@@ -17,7 +17,7 @@ audience, with the tag checked before any row is read.
 
 - **Token `c<v>.<id>.<tag>`** (`src/lib/bookings/booking-link-token.ts`): `v` is the key version (1 to 9),
   `id` is the row's uuid in 22 base64url characters (canonical only), and `tag` is
-  HMAC-SHA256 over version, id and purpose under an HKDF key. Only `src/db/booking-capabilities.ts`
+  HMAC-SHA256 over version, id and purpose under an HKDF key. Only `src/db/bookings/bookings/booking-capabilities.ts`
   turns a token into a row (a guard test enforces it), and a wrong tag costs no query.
 - **Keys.** Version 1 comes from `AUTH_SECRET`; it signs while `BOOKING_LINK_SECRET` is unset and
   verifies while `BOOKING_LINK_SECRET_PREVIOUS` is unset. `BOOKING_LINK_SECRET=v<n>:<secret>` (n

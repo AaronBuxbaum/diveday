@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   type GearReservationActionOutcome,
@@ -10,7 +11,6 @@ import {
   pullReturnedUnitsForService,
 } from "@/db/gear/gear";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
-import { peopleMinorDeclared } from "@/db/minor-declared";
 import { queryAll, violatesExclusionConstraint } from "@/db/platform/query-helpers";
 import {
   type CertificationReviewRefusal,

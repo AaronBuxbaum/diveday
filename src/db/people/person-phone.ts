@@ -16,7 +16,7 @@ import { phoneForStorage } from "@/lib/people/phone";
  * `findOrCreatePerson` (src/db/people/people.ts) and therefore the public booking,
  * wait-list, last-minute-list and self-registration doors,
  * `createPhoneOnlyPerson` (src/features/people/self-registration.ts), the no-email booking
- * insert (src/db/bookings/), the seat claimant's contact write
+ * insert (src/db/bookings/bookings/), the seat claimant's contact write
  * (src/features/bookings/seat-claims/store.ts), and both halves of the contact importer
  * (src/features/records/import/store.ts). That list is the contract; a new writer joins it.
  *

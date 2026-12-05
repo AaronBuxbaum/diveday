@@ -5,7 +5,7 @@ import {
   confirmBookingIdentity,
   createBooking,
   createBookingParty,
-} from "@/db/bookings";
+} from "@/db/bookings/bookings";
 import {
   bookingPaymentEvents,
   bookingPayments,

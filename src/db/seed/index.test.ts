@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createBooking } from "@/db/bookings";
-import { askForDeparture } from "@/db/interests";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBooking } from "@/db/bookings/bookings";
+import { askForDeparture } from "@/db/bookings/interests";
 import { shopSenderFor } from "@/db/messages/notifications";
 import {
   createShopPromoCode,

@@ -77,18 +77,18 @@ describe("test selection", () => {
       "scripts/mutation/fixtures/pinned/adult.test.ts",
     ]);
   });
-  // src/db/bookings/ is named by more test files than a run can finish: its baseline outran
+  // src/db/bookings/bookings/ is named by more test files than a run can finish: its baseline outran
   // five minutes on CI (#4904), so it is drilled against the tests named after it.
   it("drills a hub against the tests named after it, and leaves an ordinary module alone", () => {
     const select = buildTestIndex(ROOT);
-    const narrowed = select("src/db/bookings/create.ts");
+    const narrowed = select("src/db/bookings/bookings/create.ts");
     const hub = narrowed.files;
     expect(narrowed.narrowedFrom).toBeGreaterThan(HUB_TEST_LIMIT);
     expect(select("src/lib/bookings/trip-admission.ts").narrowedFrom).toBeUndefined();
     expect(hub.length).toBeGreaterThan(0);
     expect(hub.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
-    expect(hub).toContain("src/db/bookings.test.ts");
-    expect(hub).toContain("src/db/bookings-capacity.test.ts");
+    expect(hub).toContain("src/db/bookings/bookings.test.ts");
+    expect(hub).toContain("src/db/bookings/bookings/bookings-capacity.test.ts");
     expect(hub.every((file) => /^src\/db\/bookings[.-]/.test(file))).toBe(true);
     // Under the limit nothing is narrowed: an importer in another folder still runs.
     const ordinary = select("src/lib/bookings/trip-admission.ts").files;

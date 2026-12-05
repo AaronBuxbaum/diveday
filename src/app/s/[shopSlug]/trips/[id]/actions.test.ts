@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { getBookingReadiness } from "@/db/readiness";
 import { bookingCapabilities, bookings, cards, people, shops } from "@/db/schema";
@@ -52,12 +52,12 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/bookings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/bookings")>();
+vi.mock("@/db/bookings/bookings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, createBookingParty: vi.fn(actual.createBookingParty) };
 });
-vi.mock("@/db/booking-capabilities", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/booking-capabilities")>();
+vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/booking-capabilities")>();
   return {
     ...actual,
     issueBookingCapability: vi.fn(async (db, input) => {
@@ -102,7 +102,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 
 const { getDb } = await import("@/db/client");
 const { redirect } = await import("next/navigation");
-const { createBookingParty } = await import("@/db/bookings");
+const { createBookingParty } = await import("@/db/bookings/bookings");
 const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 const { bookSpot, joinWaitlist } = await import("./actions");
 const { cookies } = await import("next/headers");

@@ -59,8 +59,8 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 });
 
 const { eq } = await import("drizzle-orm");
-const { createBookingParty } = await import("@/db/bookings");
-const { verifyBookingCapability } = await import("@/db/booking-capabilities");
+const { createBookingParty } = await import("@/db/bookings/bookings");
+const { verifyBookingCapability } = await import("@/db/bookings/booking-capabilities");
 const { bookings, people, waiverRecords } = await import("@/db/schema");
 const { nowDate } = await import("@/lib/time/clock");
 const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");

@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { deliverSeatOffer, invitableSeats } from "@/db/interest-offers";
 import { bookings, interests, shops, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";

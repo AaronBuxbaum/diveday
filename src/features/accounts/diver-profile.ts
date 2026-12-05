@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
 import { recapTokenFor } from "@/db/after-the-dive/recap-links";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { storedPhone } from "@/db/people/person-phone";

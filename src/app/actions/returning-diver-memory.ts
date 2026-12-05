@@ -5,7 +5,7 @@ import {
   readReturningDiverReceipt,
   revokeReturningDiverReceipt,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { shopIdBySlug } from "@/db/shop-setup/shops";
 import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";

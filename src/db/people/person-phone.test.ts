@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { people, shops, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

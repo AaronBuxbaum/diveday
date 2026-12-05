@@ -9,7 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { aboardAtSeaBookingIds } from "./aboard-at-sea";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import { moveBooking } from "./bookings";
+import { moveBooking } from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { readOfflineReviewIdentity } from "./offline-review-identity";

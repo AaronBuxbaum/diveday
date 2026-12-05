@@ -2,8 +2,8 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { askForDate } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
-import { askForDate } from "@/db/interests";
 import { sendNotification } from "@/db/messages/notifications";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { blankAsAbsent, formValue, parseForm } from "@/features/platform/form-parse";

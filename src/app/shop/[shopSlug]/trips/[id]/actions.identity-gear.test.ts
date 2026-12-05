@@ -24,8 +24,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/bookings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/bookings")>();
+vi.mock("@/db/bookings/bookings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return {
     ...actual,
     confirmBookingIdentity: vi.fn(),
@@ -45,7 +45,7 @@ vi.mock("@/db/gear/rental-fit", async (importOriginal) => {
 });
 
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings");
+const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings/bookings");
 const { applyPaidRentalKindsToFit } = await import("@/db/gear/rental-fit");
 const { confirmDiverIdentityAction, splitDiverIdentityAction } = await import(
   "./roster-identity-actions"

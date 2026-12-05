@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { fileScopedShopContext } from "@/test/db";
-import { confirmBookingIdentity, createBooking, splitBookingIdentity } from "./bookings";
+import { confirmBookingIdentity, createBooking, splitBookingIdentity } from "./bookings/bookings";
 import { getTripManifest } from "./manifests";
 import { bookings, people } from "./schema";
 import { listStaff } from "./trips";

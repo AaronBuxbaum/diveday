@@ -2,8 +2,8 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { askAnytime } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
-import { askAnytime } from "@/db/interests";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";

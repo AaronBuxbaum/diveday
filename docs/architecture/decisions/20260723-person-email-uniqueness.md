@@ -25,7 +25,7 @@ notice short of staff spotting a duplicate on the roster.
   merging two records.
 - **One shared conflict-safe helper**, not four independent retrofits: `findOrCreatePerson`
   (`src/db/people/people.ts`) is now the single path every walk-in-identity write goes through
-  (`src/db/bookings/`, `src/db/waitlist.ts`, `src/features/records/import/store.ts`). It still reads first (the
+  (`src/db/bookings/bookings/`, `src/db/waitlist.ts`, `src/features/records/import/store.ts`). It still reads first (the
   common case never touches the constraint), but on an insert that loses the race, it catches the
   unique-violation and re-reads the winner instead of throwing — two concurrent calls for the same
   email always converge on one person, never a throw the caller has to handle.
@@ -115,7 +115,7 @@ notice short of staff spotting a duplicate on the roster.
 - **Concurrency-closing path is not exercisable in the current test suite:** the catch-and-reread
   branch in `findOrCreatePerson`/`createDiver`/`editDiver`/`restoreDiver`/`commitContactImport`
   only fires under a genuine race between two open transactions, which PGlite's single-connection
-  test database cannot produce (the same acknowledged limitation as `src/db/bookings/`'s row
+  test database cannot produce (the same acknowledged limitation as `src/db/bookings/bookings/`'s row
   lock). The insert runs inside a nested transaction (a savepoint via drizzle's `tx.transaction()`)
   specifically so a losing race rolls back only its own insert rather than aborting the caller's
   whole enclosing transaction — verified by reading `drizzle-orm`'s session implementation, not by

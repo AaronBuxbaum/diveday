@@ -1,12 +1,12 @@
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
-import type { AppDb } from "@/db/client";
 import {
   countWaitingDateInterests,
   type DepartureOnTheBoard,
   listClosedDateInterests,
   listDeparturesOnDates,
   listOpenDateInterests,
-} from "@/db/interest-dates";
+} from "@/db/bookings/interest-dates";
+import type { AppDb } from "@/db/client";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import { type CrewAway, crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { groupDateRequests } from "@/lib/bookings/date-requests";

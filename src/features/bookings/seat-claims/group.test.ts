@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
-import { cancelBooking, createBookingParty } from "@/db/bookings";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { bookings } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";

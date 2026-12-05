@@ -3,8 +3,8 @@
  * rosters read it. Imported through the `./waivers` barrel.
  */
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { minorDeclaredSeatFacts } from "@/db/bookings/minor-declared";
 import type { DbExecutor } from "@/db/client";
-import { minorDeclaredSeatFacts } from "@/db/minor-declared";
 import { bookings, people, waiverRecords } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";

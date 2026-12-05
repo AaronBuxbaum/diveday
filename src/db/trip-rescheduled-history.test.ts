@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { bookings, notificationDeliveries, people, trips } from "./schema";
 import { sendRescheduleNotices } from "./trip-rescheduled";
 import { moveTrip } from "./trips";

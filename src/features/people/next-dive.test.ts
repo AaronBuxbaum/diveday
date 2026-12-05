@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people/people";
 import { createCertification, upsertTripRequirements } from "@/db/readiness";

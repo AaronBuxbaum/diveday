@@ -9,7 +9,7 @@ import {
 import { getRecapPageData, getRecapPageState } from "@/features/after-the-dive/recap/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { bookings, people } from "./schema";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

@@ -33,7 +33,7 @@ import { remainingTripDefaults } from "@/lib/trips/trip-defaults";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { hasSailed } from "@/lib/trips/trips";
-import { realignTripLinkExpiry } from "./booking-capabilities";
+import { realignTripLinkExpiry } from "./bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
 import {

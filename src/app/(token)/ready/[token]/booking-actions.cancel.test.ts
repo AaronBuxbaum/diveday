@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
-vi.mock("@/db/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
+vi.mock("@/db/bookings/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
 vi.mock("@/db/money/refunds", () => ({ refundBookingOnCancellation: vi.fn() }));
 vi.mock("@/db/platform/operations", () => ({
   recordDiverSelfCancel: vi.fn(async () => ({ id: "e1" })),
@@ -31,7 +31,7 @@ vi.mock("./action-helpers", async (importOriginal) => {
   return { ...actual, contextFor: vi.fn() };
 });
 
-const { selfCancelBooking } = await import("@/db/bookings");
+const { selfCancelBooking } = await import("@/db/bookings/bookings");
 const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { recordDiverSelfCancel } = await import("@/db/platform/operations");
 const { sendBookingCancelledNotice } = await import("@/features/bookings/booking-cancelled-notice");

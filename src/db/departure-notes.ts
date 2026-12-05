@@ -21,8 +21,8 @@ import {
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
-import { bookingRecipient } from "./booking-address";
-import { type IssuedCapability, issueBookingCapabilities } from "./booking-capabilities";
+import { bookingRecipient } from "./bookings/booking-address";
+import { type IssuedCapability, issueBookingCapabilities } from "./bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { heldQueuedOfKind } from "./messages/held-send-rows";
 import { notificationProviderForDb, sendNotificationBatch } from "./messages/notifications";

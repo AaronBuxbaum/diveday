@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";

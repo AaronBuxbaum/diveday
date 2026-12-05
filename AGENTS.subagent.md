@@ -18,7 +18,7 @@ live and the rules a change must keep. Read `foo.test.ts` before `foo.ts`; tests
 | Manifests, roll call, buddy teams | `src/lib/boarding/manifests.ts`, `src/db/manifests/`, `src/db/buddy-teams.ts`, `src/app/shop/[shopSlug]/trips/[id]/manifest/` |
 | Offline manifests | `src/lib/boarding/offline-manifests.ts`, `src/lib/boarding/offline-manifest-store.ts`, `src/worker/manifest-sw.ts` |
 | Seating a diver (every staff door) | `src/features/bookings/seat-diver.ts` via `src/app/actions/seat-diver.ts` |
-| The booking transaction | `src/db/bookings/` |
+| The booking transaction | `src/db/bookings/bookings/` |
 | Schema (never `drizzle/`) | `src/db/schema/` |
 | Export, import, backups | `src/db/export/index.ts`, `src/features/records/import/store.ts`, `src/features/records/backup-export/` |
 | Payments | `src/lib/money/payments/`, `src/db/money/orders/`, `src/db/money/payments.ts`, `src/db/money/refunds/` |

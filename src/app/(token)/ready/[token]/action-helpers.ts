@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import {
   verifyBookingCapability,
   verifyStrandedBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { recordDiverOwnLocale } from "@/db/people/people";
 import { getReadyPageData, type ReadyPageData } from "@/features/boarding/ready";

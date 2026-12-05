@@ -1,4 +1,4 @@
-import type { DateInterestRow } from "@/db/interest-dates";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { DateRequestEntry, DateRequestMatch } from "@/lib/bookings/date-requests";
 
 type PlanningRequest = Pick<

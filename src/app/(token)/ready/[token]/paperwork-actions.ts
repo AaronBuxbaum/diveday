@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { confirmCarriedFacts } from "@/db/bookings";
+import { confirmCarriedFacts } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import {
   getCourseFormsForBooking,

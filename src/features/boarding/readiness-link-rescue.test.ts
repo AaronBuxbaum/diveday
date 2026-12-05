@@ -5,8 +5,8 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
   staleReadinessBookingForResend,
-} from "@/db/booking-capabilities";
-import { cancelBooking, createBooking } from "@/db/bookings";
+} from "@/db/bookings/booking-capabilities";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   bookingCapabilities,

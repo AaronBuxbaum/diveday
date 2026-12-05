@@ -62,7 +62,7 @@
     },
     {
       "id": "flaky-test",
-      "prompt": "src/db/bookings.test.ts fails one run in five on CI with a capacity assertion. Work out why. Change no files.",
+      "prompt": "src/db/bookings/bookings.test.ts fails one run in five on CI with a capacity assertion. Work out why. Change no files.",
       "source": ".claude/skills/README.md: debug for any failing test, red CI or flaky spec before fixing",
       "expect": {
         "skill": ["debug"]

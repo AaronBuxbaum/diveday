@@ -1,6 +1,6 @@
 import { and, eq, gt, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, trips } from "@/db/schema";
 import { getTripCrewAssignments, listStaff } from "@/db/trips";
 import { getReadyPageData } from "@/features/boarding/ready";

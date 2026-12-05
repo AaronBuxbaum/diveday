@@ -1,5 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import { bookingAddress } from "@/db/booking-address";
+import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {

@@ -20,18 +20,18 @@ const ROOT = path.resolve(import.meta.dirname, "../../..");
 
 const BOOKING_PATH = [
   ...fs
-    .readdirSync(path.join(ROOT, "src/db/bookings"))
+    .readdirSync(path.join(ROOT, "src/db/bookings/bookings"))
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-    .map((name) => `src/db/bookings/${name}`),
+    .map((name) => `src/db/bookings/bookings/${name}`),
   "src/features/bookings/seat-diver.ts",
-  "src/db/seat-locks.ts",
+  "src/db/bookings/bookings/seat-locks.ts",
   "src/db/trips-queries.ts",
   "src/db/readiness.ts",
   "src/lib/bookings/trip-admission.ts",
   "src/lib/boarding/readiness.ts",
 ];
 
-/** `src/db/interests.ts`, `src/db/interest-*.ts`, `src/lib/bookings/interests.ts`, `src/db/schema/interests.ts`. */
+/** `src/db/bookings/bookings/interests.ts`, `src/db/interest-*.ts`, `src/lib/bookings/interests.ts`, `src/db/schema/interests.ts`. */
 const INTEREST_MODULE = /(^|\/)(interests|interest-[a-z-]+)(\.ts)?$/;
 
 /** The schema bindings that are the interest tables. */

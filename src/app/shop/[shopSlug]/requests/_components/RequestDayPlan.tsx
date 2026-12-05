@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
-import type { DateInterestRow, DepartureOnTheBoard } from "@/db/interest-dates";
+import type { DateInterestRow, DepartureOnTheBoard } from "@/db/bookings/interest-dates";
 import { summarizeRequestDay } from "@/features/bookings/requests-page";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DateRequestEntry } from "@/lib/bookings/date-requests";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createTrip } from "@/db/trips";
 import { HOUR_MS } from "@/lib/time/clock";

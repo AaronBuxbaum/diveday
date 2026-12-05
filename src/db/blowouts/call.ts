@@ -6,8 +6,8 @@ import {
   scopedWeatherCallTripIds,
 } from "@/db/blowout-alternatives";
 import { textBlowoutSeat } from "@/db/blowout-texts";
-import { bookingRecipient } from "@/db/booking-address";
-import { releasePackageCoverageForBooking } from "@/db/bookings";
+import { bookingRecipient } from "@/db/bookings/booking-address";
+import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";

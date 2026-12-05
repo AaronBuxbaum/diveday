@@ -5,7 +5,7 @@ import {
   withSendActor,
 } from "@/lib/messages/notifications/send-actor";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import { bookingAddress } from "./booking-address";
+import { bookingAddress } from "./bookings/booking-address";
 import type { DbExecutor } from "./client";
 import { boundLockWaits } from "./platform/lock-bounds";
 import { isTransactionExecutor } from "./platform/query-helpers";

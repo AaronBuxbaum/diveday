@@ -6,7 +6,7 @@ vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
 
 const { auth } = await import("@/lib/accounts/auth");
 
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips";

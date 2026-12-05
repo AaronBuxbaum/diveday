@@ -19,7 +19,7 @@ const db = vi.hoisted(() => ({
 }));
 const card = vi.hoisted(() => ({ props: vi.fn() }));
 
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   resolveExpiredGroupHoldOrganizer: db.resolveExpiredGroupHoldOrganizer,
   resolveRevokedBookingCapability: db.resolveRevokedBookingCapability,
   staleBookingCapabilityForToken: db.staleBookingCapabilityForToken,

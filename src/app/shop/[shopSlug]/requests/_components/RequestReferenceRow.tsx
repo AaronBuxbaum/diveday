@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
-import type { DateInterestRow } from "@/db/interest-dates";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DateRequestMatch } from "@/lib/bookings/date-requests";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";

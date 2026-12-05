@@ -6,7 +6,7 @@ import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { getTripBlowout } from "./blowouts";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "./money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./money/stripe-accounts";
 import { crewNotices, people, trips } from "./schema";

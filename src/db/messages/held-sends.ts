@@ -1,8 +1,8 @@
 import { and, asc, eq, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
+import type { SeatOffersOutcome } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
 import type { ConditionsNoticeOutcome } from "@/db/conditions-notices";
 import { type SendDepartureNoteOutcome, sendDepartureNote } from "@/db/departure-notes";
-import type { SeatOffersOutcome } from "@/db/interest-offers";
 import type { CounterPaymentOutcome } from "@/db/money/counter-payment-hold";
 import { notificationSendQueue } from "@/db/schema";
 import type { RescheduleNoticeOutcome } from "@/db/trip-rescheduled";
@@ -303,7 +303,7 @@ async function runHeldSend(db: AppDb, row: HeldSendRow): Promise<HeldSendOutcome
       return { kind: "departure_note", outcome };
     }
     case "seat_offer": {
-      const { offerSeats } = await import("@/db/interest-offers");
+      const { offerSeats } = await import("@/db/bookings/interest-offers");
       const outcome = await offerSeats(db, {
         shopId: row.shopId,
         shopSlug: await shopSlugOf(db, row.shopId),

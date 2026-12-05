@@ -309,7 +309,7 @@ export function readFunctions(
 
 /**
  * The database modules the sweep covers: every `src/db` source file, in its area folder or in a
- * folder module (`src/db/bookings/bookings/`), no tests, no test support, no schema, seed or export.
+ * folder module (`src/db/bookings/bookings/bookings/`), no tests, no test support, no schema, seed or export.
  */
 export function dbModuleSources(root: string): Record<string, string> {
   const dir = path.join(root, "src/db");

@@ -1,4 +1,4 @@
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { bookingRecipient } from "@/db/booking-address";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { bookingRecipient } from "@/db/bookings/booking-address";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { recordNotificationDelivery } from "@/db/messages/notifications";

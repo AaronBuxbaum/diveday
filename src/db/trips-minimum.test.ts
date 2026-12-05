@@ -7,7 +7,7 @@ import {
   minimumSeatsDecisionAt,
 } from "@/lib/trips/minimum-seats";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { pagedShopActivity } from "./day/shop-activity";
 import { activityEvents, crewNotices, trips } from "./schema";
 import { getTripWithBooked, listStaff, setTripCrew } from "./trips";

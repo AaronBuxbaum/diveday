@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { createBooking } from "./bookings";
+import { createBooking } from "./bookings/bookings";
 import { bookings, people, personRoles, shops, tripAssignments } from "./schema";
 import { createTrip } from "./trips-create";
 import { setTripCrew } from "./trips-crew";

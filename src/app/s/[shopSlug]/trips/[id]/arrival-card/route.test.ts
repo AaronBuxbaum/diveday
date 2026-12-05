@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { cancelBooking, setBookingPickupDetails } from "@/db/bookings";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { cancelBooking, setBookingPickupDetails } from "@/db/bookings/bookings";
 import { bookingCapabilities, shops, trips } from "@/db/schema";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

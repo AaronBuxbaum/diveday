@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { splitBookingIdentity } from "@/db/bookings";
+import { splitBookingIdentity } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
 import { bookings, waiverRecords } from "@/db/schema";
 import { physicianReferrals } from "@/features/crew-and-boats/invite-suggestions/store";

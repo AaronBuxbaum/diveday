@@ -12,13 +12,13 @@ import {
   createBookingParty,
   restoreBooking,
   setBookingParticipantType,
-} from "./bookings";
+} from "./bookings/bookings";
+import { askForDeparture } from "./bookings/interests";
 import { formBuddyTeam } from "./buddy-teams";
 import type { AppDb } from "./client";
 import { openGearReservation } from "./gear/gear";
 import { setBookingNitrox } from "./gear/nitrox";
 import { recordRentalFit } from "./gear/rental-fit";
-import { askForDeparture } from "./interests";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { setBookingPayment } from "./money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./money/stripe-accounts";

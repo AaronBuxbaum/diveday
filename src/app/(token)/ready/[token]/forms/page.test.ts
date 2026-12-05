@@ -5,7 +5,7 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
 import {
   createCourseForm,

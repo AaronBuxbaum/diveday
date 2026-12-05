@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "@/db/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { startBookingCheckout } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";

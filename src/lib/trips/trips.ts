@@ -74,7 +74,7 @@ export function hasReturned(endsAt: Date, now: Date): boolean {
  * So it was measured, against a real Postgres, every seat declaring (the most
  * expensive per-seat write), on a departure sized exactly to the party so the
  * last seat always fills the boat — `createBookingParty — cost of an atomic
- * party` in `src/db/bookings.postgres.test.ts`, which prints these numbers on
+ * party` in `src/db/bookings/bookings.postgres.test.ts`, which prints these numbers on
  * every run of CI's `real-postgres` job:
  *
  *     6 seats  102ms  (17.0 ms/seat)

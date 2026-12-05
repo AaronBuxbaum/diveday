@@ -1,5 +1,5 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips";

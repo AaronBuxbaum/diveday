@@ -12,7 +12,7 @@ import {
   wallTimeToUtc,
 } from "@/lib/time/zoned";
 import { arrivalTrailHighWater } from "./arrival-provenance";
-import { realignTripLinkExpiry } from "./booking-capabilities";
+import { realignTripLinkExpiry } from "./bookings/booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "./crew-and-boats/crew-notices";

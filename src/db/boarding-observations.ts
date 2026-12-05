@@ -13,7 +13,7 @@ import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasReturned } from "@/lib/trips/trips";
 import { loadActiveStaffRoles } from "./accounts/authz";
-import { courseSeatRefusal } from "./bookings";
+import { courseSeatRefusal } from "./bookings/bookings";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEvent } from "./manifest-events";
 import { nextOfflineGeneration } from "./offline-generation";

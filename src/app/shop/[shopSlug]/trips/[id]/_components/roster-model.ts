@@ -5,7 +5,7 @@ import type {
 } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import type { AboardHold } from "@/db/aboard-at-sea";
-import type { SameNameHeldSeat } from "@/db/bookings";
+import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { listBookingNotes } from "@/db/platform/operations";
 import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";

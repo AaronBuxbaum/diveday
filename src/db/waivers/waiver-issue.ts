@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { bookingAddress, bookingRecipient } from "@/db/booking-address";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   withErasureCoordinatedBookingSend,

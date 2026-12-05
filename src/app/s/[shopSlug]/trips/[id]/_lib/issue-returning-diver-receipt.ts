@@ -1,5 +1,8 @@
-import { type IssuedCapability, issueReturningDiverReceipt } from "@/db/booking-capabilities";
-import type { getBookingForTrip } from "@/db/bookings";
+import {
+  type IssuedCapability,
+  issueReturningDiverReceipt,
+} from "@/db/bookings/booking-capabilities";
+import type { getBookingForTrip } from "@/db/bookings/bookings";
 import type { DbExecutor } from "@/db/client";
 import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/bookings/returning-diver";
 import { log } from "@/lib/platform/log";

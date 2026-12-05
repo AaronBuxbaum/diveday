@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { offerDepartureToDiver } from "@/db/bookings/interest-offers";
 import { getDb } from "@/db/client";
-import { offerDepartureToDiver } from "@/db/interest-offers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in";
 import {

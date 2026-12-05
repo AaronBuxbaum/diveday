@@ -1,7 +1,7 @@
 import { and, count, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { standingArrivalStatus } from "@/db/arrival-provenance";
-import { moveBooking, splitBookingIdentity } from "@/db/bookings";
+import { moveBooking, splitBookingIdentity } from "@/db/bookings/bookings";
 import { getTripManifest, recordRollCall } from "@/db/manifests";
 import { getBookingReadiness } from "@/db/readiness";
 import {

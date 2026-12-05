@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTripSeries, getTripSeriesById } from "@/db/trips";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";

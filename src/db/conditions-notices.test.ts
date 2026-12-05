@@ -4,7 +4,7 @@ import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { createBookingParty } from "./bookings";
+import { createBookingParty } from "./bookings/bookings";
 import { sendConditionsNotices } from "./conditions-notices";
 import { people, trips } from "./schema";
 import { createTrip } from "./trips";

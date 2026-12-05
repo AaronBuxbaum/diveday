@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
-import { cancelBooking, restoreBooking } from "./bookings";
+import { cancelBooking, restoreBooking } from "./bookings/bookings";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";

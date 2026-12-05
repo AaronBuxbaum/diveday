@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { deliverSeatOffer } from "@/db/bookings/interest-offers";
 import { getDb } from "@/db/client";
-import { deliverSeatOffer } from "@/db/interest-offers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { CARD_KINDS, setCardProcessed } from "@/features/certifications/agency-processing";
 import { createInvitationUnderCooldown } from "@/features/crew-and-boats/invite-suggestions";

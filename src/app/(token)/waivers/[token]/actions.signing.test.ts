@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueCapability } from "@/db/accounts/capabilities";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createBookingParty } from "@/db/bookings";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
 import { activityEvents, bookingCapabilities, capabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

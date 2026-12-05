@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 import { diveDaysBefore, listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import { bookingRecipient } from "@/db/booking-address";
+import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import {

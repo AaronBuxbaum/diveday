@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
+import {
+  issueBookingCapability,
+  revokeBookingCapabilities,
+} from "@/db/bookings/booking-capabilities";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext, markSeat } from "@/test/training-mark-context";
 import {

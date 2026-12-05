@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { seatCheckedIn } from "@/db/arrival-provenance";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   departureRollCallForBooking,
@@ -19,7 +20,6 @@ import {
   priorVisits,
   trips,
 } from "@/db/schema/index";
-import { lockSeatDeparture } from "@/db/seat-locks";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 
 import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/boarding/arrival";

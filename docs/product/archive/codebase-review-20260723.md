@@ -132,7 +132,7 @@ not an estimate.
   before writing booking payment rows. `applyOrderUpdate` similarly commits order truth before
   cascading it to bookings. If the second write fails, replay observes an already-final provider
   record and can permanently leave readiness/payment truth stale.
-- **Owned paths:** `src/db/money/checkouts/`, `src/db/money/orders/`, `src/db/bookings/`, payment tests.
+- **Owned paths:** `src/db/money/checkouts/`, `src/db/money/orders/`, `src/db/bookings/bookings/`, payment tests.
 - **Acceptance criteria:**
   - local checkout/order and booking-payment transitions commit in one transaction;
   - reconciliation always derives booking state idempotently from the latest provider snapshot,

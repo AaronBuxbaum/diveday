@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
-import { revokeBookingCapabilities } from "@/db/booking-capabilities";
-import { movableSameNameSeats } from "@/db/bookings";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { movableSameNameSeats } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";

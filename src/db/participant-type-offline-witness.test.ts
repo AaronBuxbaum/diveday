@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { createBooking, setBookingParticipantType } from "./bookings";
+import { createBooking, setBookingParticipantType } from "./bookings/bookings";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { tripRequirements, trips } from "./schema";
 import { seedRollCallEvidence } from "./seed/roll-call-evidence";

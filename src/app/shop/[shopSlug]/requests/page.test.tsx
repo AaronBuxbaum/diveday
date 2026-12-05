@@ -21,7 +21,7 @@ vi.mock("@/db/accounts/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
-vi.mock("@/db/interest-dates", () => ({
+vi.mock("@/db/bookings/interest-dates", () => ({
   countWaitingDateInterests: vi.fn(async () => 0),
   listOpenDateInterests: vi.fn(),
   listClosedDateInterests: vi.fn(async () => []),
@@ -33,7 +33,7 @@ vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
 const { canPersonConfigureTrips } = await import("@/db/accounts/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(
-  "@/db/interest-dates"
+  "@/db/bookings/interest-dates"
 );
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: RequestsPage } = await import("../(inbox-section)/requests/page");

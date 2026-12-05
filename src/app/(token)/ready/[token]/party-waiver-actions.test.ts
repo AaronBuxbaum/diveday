@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createBookingParty } from "@/db/bookings";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { bookingCapabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";

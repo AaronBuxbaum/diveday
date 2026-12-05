@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { courses, tripAssignments } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips";

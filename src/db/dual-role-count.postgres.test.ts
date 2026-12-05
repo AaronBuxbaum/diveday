@@ -14,7 +14,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { cancelBooking } from "./bookings";
+import { cancelBooking } from "./bookings/bookings";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { boats, people, personRoles, rollCallEvents, tripAssignments } from "./schema";
 import { seedDemo } from "./seed";

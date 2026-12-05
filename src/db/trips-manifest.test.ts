@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { getDepartureInterestForTrip, listDepartureInterests } from "./bookings/interests";
 import type { AppDb } from "./client";
-import { getDepartureInterestForTrip, listDepartureInterests } from "./interests";
 import { bookings, interests, people, trips } from "./schema";
 import { getTripRoster, listTripDiverContacts } from "./trips-manifest";
 

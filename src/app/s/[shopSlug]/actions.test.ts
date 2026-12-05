@@ -44,7 +44,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 
 const { requestFindMyBookingAction } = await import("./actions");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { createBooking } = await import("@/db/bookings");
+const { createBooking } = await import("@/db/bookings/bookings");
 const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
 
 beforeEach(() => {

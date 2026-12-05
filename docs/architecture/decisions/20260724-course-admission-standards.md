@@ -72,7 +72,7 @@ students per instructor, +2 per certified assistant (a Divemaster assigned as tr
 DiveDay's role model), capped at 12 per instructor. **As of
 [20260802-dsd-instructor-manual-ratio](20260802-dsd-instructor-manual-ratio.md), this 8→12:1 figure
 governs Open Water training dives only — a DSD session (`courses.isIntroCourse`) now enforces its
-own, tighter, real Instructor Manual ratio (2:1 open water) instead.** `src/db/bookings/`'s
+own, tighter, real Instructor Manual ratio (2:1 open water) instead.** `src/db/bookings/bookings/`'s
 `createBookingRecord`
 applies it to a course session only when **both** `courses.agency === "padi"` **and** the course
 carries no `minimum_certification_level` — the existing "DSD/OW, no pre-existing C-card gate"
@@ -208,7 +208,7 @@ scope and machinery around that figure, not the figure itself.
   the prerequisite can select the entry-level booking cap as described above.
 - Which booking-cap ratio (if any) a session carries is decided by `courseRatioKind()`,
   with `courseRatioRule()`/`courseSeatCapacity()` on top of it — consumed by booking and staffing
-  advisory callers (`src/db/bookings/` for both `createBookingRecord` and `restoreBooking`, and
+  advisory callers (`src/db/bookings/bookings/` for both `createBookingRecord` and `restoreBooking`, and
   `courseCrewGap`'s consumers in `src/features/crew-and-boats/staffing/store.ts`, `src/features/day/today/today-reader.ts`, and the trip Overview
   page). The predicate was previously written inline in three of those, which is how it would
   drift again.
@@ -265,7 +265,7 @@ scope and machinery around that figure, not the figure itself.
 ### Recorded, not fixed: the cap counts seats, not students
 
 The ratio is applied to the **trip's booked count**, because the course lives on the trip
-(`trips.course_id`), not on the booking (`src/db/bookings/` counts every non-cancelled booking on
+(`trips.course_id`), not on the booking (`src/db/bookings/bookings/` counts every non-cancelled booking on
 the trip). Two consequences follow, both pre-existing and both sharpened by the tighter 2:1 figure:
 
 - **A mixed boat over-refuses.** A departure carrying 2 DSD participants and 8 certified fun divers

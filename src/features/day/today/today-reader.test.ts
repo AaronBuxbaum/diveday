@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking } from "@/db/bookings";
+import { cancelBooking } from "@/db/bookings/bookings";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { listTripReadiness } from "@/db/readiness";

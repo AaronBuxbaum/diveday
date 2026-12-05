@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
+import {
+  issueBookingCapability,
+  revokeBookingCapabilities,
+} from "@/db/bookings/booking-capabilities";
 import { bookings } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

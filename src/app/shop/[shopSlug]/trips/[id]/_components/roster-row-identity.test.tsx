@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { SameNameHeldSeat } from "@/db/bookings";
+import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   emptyMedicalAnswers,

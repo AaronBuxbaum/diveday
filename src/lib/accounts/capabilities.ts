@@ -46,7 +46,7 @@ export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
  * This file is the source of the `capability_purpose` pg enum, so the union
  * and the database cannot drift. It is named for the table rather than for
  * `booking_capabilities`, whose own `CapabilityPurpose` union in
- * `src/db/booking-capabilities.ts` folds in here when that table moves.
+ * `src/db/bookings/bookings/booking-capabilities.ts` folds in here when that table moves.
  */
 export const CAPABILITY_PURPOSES = [
   "interest_unsubscribe",
@@ -177,7 +177,7 @@ type CapabilityPolicyFields = SubjectFields & {
  * 20261104-derived-booking-link-tokens). A purpose here is a stored row, and
  * one that expires names its `ttlMs` in this table. A booking link is not a
  * purpose here: it derives from its row by HMAC and keeps its own trip-relative
- * expiry (`src/db/booking-capabilities.ts`), so it never had a time limit to
+ * expiry (`src/db/bookings/bookings/booking-capabilities.ts`), so it never had a time limit to
  * state in a policy.
  *
  * An `idempotent` purpose acts through `verifyCapability`, which answers for a

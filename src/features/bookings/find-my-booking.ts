@@ -1,5 +1,8 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
-import { hasLiveDeliveredReadinessLink, issueBookingCapability } from "@/db/booking-capabilities";
+import {
+  hasLiveDeliveredReadinessLink,
+  issueBookingCapability,
+} from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/messages/notifications";

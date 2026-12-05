@@ -5,7 +5,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/bookings", () => ({ expireGroupHolds: vi.fn() }));
+vi.mock("@/db/bookings/bookings", () => ({ expireGroupHolds: vi.fn() }));
 vi.mock("@/db/seed/boat-at-sea", () => ({ bringDemoBoatsAtSeaHome: vi.fn() }));
 vi.mock("@/db/trips", () => ({
   cancelDeparturesBelowMinimum: vi.fn(),
@@ -40,7 +40,7 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
 }));
 
-const { expireGroupHolds } = await import("@/db/bookings");
+const { expireGroupHolds } = await import("@/db/bookings/bookings");
 const { getDb } = await import("@/db/client");
 const { bringDemoBoatsAtSeaHome } = await import("@/db/seed/boat-at-sea");
 const { cancelDeparturesBelowMinimum } = await import("@/db/trips");

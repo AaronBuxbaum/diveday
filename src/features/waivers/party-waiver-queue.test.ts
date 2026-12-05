@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as capabilitiesDb from "@/db/accounts/capabilities";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import * as operationsDb from "@/db/platform/operations";
 import * as readinessDb from "@/db/readiness";
 import { listTripReadiness } from "@/db/readiness";

@@ -1,8 +1,8 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { setDateInterestOutcome } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { setDateInterestOutcome } from "@/db/interests";
 import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound-messages";
 import { startPaymentOperation } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";

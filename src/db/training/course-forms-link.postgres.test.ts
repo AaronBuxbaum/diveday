@@ -1,7 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import { issueBookingCapability, revokeBookingCapabilities } from "@/db/booking-capabilities";
-import { moveBooking } from "@/db/bookings";
+import {
+  issueBookingCapability,
+  revokeBookingCapabilities,
+} from "@/db/bookings/booking-capabilities";
+import { moveBooking } from "@/db/bookings/bookings";
 import {
   bookingCapabilities,
   bookings,

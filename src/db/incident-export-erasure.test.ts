@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking, restoreBooking, splitBookingIdentity } from "./bookings";
+import { cancelBooking, restoreBooking, splitBookingIdentity } from "./bookings/bookings";
 import { activityEvents, bookings, people } from "./schema";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

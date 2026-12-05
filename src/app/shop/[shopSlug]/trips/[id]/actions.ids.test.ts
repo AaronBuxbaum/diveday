@@ -29,8 +29,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/bookings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/bookings")>();
+vi.mock("@/db/bookings/bookings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn(), cancelBooking: vi.fn() };
 });
 vi.mock("@/db/waivers/waivers", async (importOriginal) => {
@@ -39,7 +39,7 @@ vi.mock("@/db/waivers/waivers", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { cancelBooking, getShopBookingTripId } = await import("@/db/bookings");
+const { cancelBooking, getShopBookingTripId } = await import("@/db/bookings/bookings");
 const { recordInPersonWaiver } = await import("@/db/waivers/waivers");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const {

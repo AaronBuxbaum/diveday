@@ -6,7 +6,7 @@ import { turnAwayReasons } from "@/lib/boarding/turn-away";
 import type { RosterChangeCode } from "@/lib/safety/incident-export";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking, restoreBooking } from "./bookings";
+import { cancelBooking, restoreBooking } from "./bookings/bookings";
 import { type RosterTripActivityEntry, recordTripActivity } from "./platform/operations";
 import { getBookingReadiness } from "./readiness";
 import { activityEvents, bookings, people } from "./schema";

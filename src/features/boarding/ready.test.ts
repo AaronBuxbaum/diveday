@@ -5,7 +5,7 @@ import {
   confirmCarriedFacts,
   createBooking,
   setBookingLastDived,
-} from "@/db/bookings";
+} from "@/db/bookings/bookings";
 import { getRentalFit, toDiverRentalFit } from "@/db/gear/rental-fit";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
 import { setBookingPayment } from "@/db/money/payments";

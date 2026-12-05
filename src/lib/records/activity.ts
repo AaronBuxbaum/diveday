@@ -76,7 +76,7 @@ type ActivityParamShapes = {
    * A staffer attested that a booking flagged `identity_unconfirmed` really is
    * the diver it was attached to, **on the trip roster**. The trail is what
    * makes that tap safe: it hands a stranger a matched diver's waiver, cards
-   * and prepaid dives, and every staff role can make it (`src/db/bookings/`,
+   * and prepaid dives, and every staff role can make it (`src/db/bookings/bookings/`,
    * `confirmBookingIdentity`).
    */
   identity_confirmed: { actor: string; diver: string };

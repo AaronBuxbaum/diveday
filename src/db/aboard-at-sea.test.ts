@@ -5,8 +5,13 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { aboardAtSeaBookingIds, departureMayBeAtSea, departuresMayBeAtSea } from "./aboard-at-sea";
-import * as bookingCapabilitiesModule from "./booking-capabilities";
-import { cancelBooking, createBooking, createBookingParty, selfCancelBooking } from "./bookings";
+import * as bookingCapabilitiesModule from "./bookings/booking-capabilities";
+import {
+  cancelBooking,
+  createBooking,
+  createBookingParty,
+  selfCancelBooking,
+} from "./bookings/bookings";
 import type { AppDb } from "./client";
 import { crewSubject } from "./roll-call-subject";
 import {

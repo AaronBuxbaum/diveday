@@ -1,8 +1,11 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hasLiveDeliveredReadinessLink, verifyBookingCapability } from "@/db/booking-capabilities";
-import { createBooking, getBookingForTrip } from "@/db/bookings";
+import {
+  hasLiveDeliveredReadinessLink,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { createBooking, getBookingForTrip } from "@/db/bookings/bookings";
 import { bookings, waiverRecords } from "@/db/schema";
 import { getTripWithBooked } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

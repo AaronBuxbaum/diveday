@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createBookingParty, expireGroupHolds } from "@/db/bookings";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBookingParty, expireGroupHolds } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
 import { bookings } from "@/db/schema";

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
-import { issueBookingCapability } from "@/db/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { setShopPassThroughFee } from "@/db/shop-setup/shops";

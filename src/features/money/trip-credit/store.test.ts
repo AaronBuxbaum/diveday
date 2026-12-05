@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   queueBookingRefundOnShopCancellation,
@@ -312,7 +312,7 @@ it("rejects malformed journal grant rows at the database boundary", async () => 
 
 it("preserves credit fare coverage when a diver stops diving after departure", async () => {
   const { db, shop, actor, trip, booking, diver, grant, redeem } = await fixture();
-  const { setBookingParticipantType } = await import("@/db/bookings");
+  const { setBookingParticipantType } = await import("@/db/bookings/bookings");
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await db
@@ -342,7 +342,7 @@ it("preserves credit fare coverage when a diver stops diving after departure", a
 
 it("refuses a higher fare correction and a credit-covered move without changing source evidence", async () => {
   const { db, shop, actor, trip, booking, grant, redeem } = await fixture();
-  const { moveBooking, setBookingParticipantType } = await import("@/db/bookings");
+  const { moveBooking, setBookingParticipantType } = await import("@/db/bookings/bookings");
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await db.update(trips).set({ snorkelerPriceCents: 15_000 }).where(eq(trips.id, trip.id));

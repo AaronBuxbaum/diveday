@@ -23,7 +23,7 @@ hosting itself.
   Preview deployments get their own branch database by default (see Consequences).
 - **Runtime driver:** `drizzle-orm/node-postgres` (`pg`) against `DATABASE_URL` (Neon's pooled,
   PgBouncer connection string) — real session-based transactions, matching
-  `src/db/bookings/`'s multi-step capacity-enforcement transaction, which the HTTP-batch
+  `src/db/bookings/bookings/`'s multi-step capacity-enforcement transaction, which the HTTP-batch
   `neon-http` driver cannot express (no branching on an intermediate query result mid-transaction).
   `src/db/client.ts`'s `getDb()` picks this branch whenever `DATABASE_URL` is set; both adapters
   bootstrap the required seeded demo shop, while PGlite (auto-migrated) remains the fallback when

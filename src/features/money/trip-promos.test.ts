@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
-import { askAnytime, askForDeparture } from "@/db/interests";
+import { cancelBooking } from "@/db/bookings/bookings";
+import { askAnytime, askForDeparture } from "@/db/bookings/interests";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { cards, deals, people, shops } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips";

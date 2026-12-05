@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { callTripBlowout, getTripBlowout } from "@/db/blowouts";
-import { createBooking } from "@/db/bookings";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createTrip } from "@/db/trips";
 import { nowDate } from "@/lib/time/clock";

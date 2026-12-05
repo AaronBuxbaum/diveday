@@ -23,8 +23,8 @@ import {
 } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
-import { bookingAddress, bookingRecipient } from "./booking-address";
-import { issueBookingCapability } from "./booking-capabilities";
+import { bookingAddress, bookingRecipient } from "./bookings/booking-address";
+import { issueBookingCapability } from "./bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { lastDayStartsAt } from "./departure-notes";
 import { withErasureCoordinatedBookingSend } from "./erasure-coordinated-send";

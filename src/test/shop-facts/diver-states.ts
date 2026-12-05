@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
+import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { askAnytime } from "@/db/interests";
 import { bookings, people, rentalFitProfiles, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 import { handoffHref } from "@/features/bookings/booking-handoff/rules";

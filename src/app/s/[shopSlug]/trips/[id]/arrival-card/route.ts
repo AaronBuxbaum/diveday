@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { arrivalDockCallLine } from "@/components/arrival-card-facts";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
-import { getBookingPickupTime } from "@/db/bookings";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { getBookingPickupTime } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";

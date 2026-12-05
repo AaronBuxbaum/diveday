@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { askForDate } from "@/db/interests";
+import { askForDate } from "@/db/bookings/interests";
 import {
   bookings,
   dateRequestOfferBookings,

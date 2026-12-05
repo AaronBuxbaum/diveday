@@ -4,7 +4,7 @@ const verifyBookingCapability = vi.fn();
 const getReadyPageData = vi.fn();
 
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyBookingCapability: (...args: unknown[]) => verifyBookingCapability(...args),
 }));
 vi.mock("@/features/boarding/ready", () => ({

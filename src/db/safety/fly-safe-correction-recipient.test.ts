@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries } from "@/db/messages/notifications";
 import { bookings, people, trips } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

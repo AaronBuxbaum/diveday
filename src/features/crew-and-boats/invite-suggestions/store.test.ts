@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripAdmissionFor } from "@/db/bookings";
+import { tripAdmissionFor } from "@/db/bookings/bookings";
 import {
   bookings,
   cards,
