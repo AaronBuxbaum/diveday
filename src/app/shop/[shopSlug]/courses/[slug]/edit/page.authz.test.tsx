@@ -72,8 +72,8 @@ vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
 }));
-vi.mock("@/lib/platform/storage/limits", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform/storage/limits")>()),
+vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/image-limits")>()),
   MAX_IMAGE_MB: 5,
   MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION: 8,
 }));

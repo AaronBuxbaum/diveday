@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
+import { isManagedStorageUrl } from "@/lib/platform/blob-host";
 import { parseBrandColor } from "@/lib/shop-setup/brand";
 import { shopAddressLines } from "@/lib/shop-setup/shop-address";
 import { shopNameUnderReview } from "@/lib/shop-setup/shop-name-review";

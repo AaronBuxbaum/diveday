@@ -3,10 +3,10 @@ import { z } from "zod";
 import { thrownErrorToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import { encodeS3KeyPath, sha256S3Payload, signS3RequestHeaders } from "../s3-signing";
 import type { ImageStorageProvider, ImageUpload, StoredImage } from "./index";
-import { encodeS3KeyPath, sha256S3Payload, signS3RequestHeaders } from "./s3-signing";
 
-export { encodeS3KeyPath } from "./s3-signing";
+export { encodeS3KeyPath } from "../s3-signing";
 
 export const s3StorageConfigSchema = z.object({
   bucket: z.string().trim().min(1),

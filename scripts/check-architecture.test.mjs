@@ -187,9 +187,9 @@ describe("an index is a door", () => {
   it("refuses a file past the index of any src/lib or src/db directory that has one", async () => {
     const root = await fixture({
       "src/lib/platform/storage/index.ts": "export const upload = 1;\n",
-      "src/lib/platform/storage/limits.ts": "export const MAX = 1;\n",
+      "src/lib/platform/image-limits.ts": "export const MAX = 1;\n",
       "src/lib/platform/storage/s3.ts": 'import { MAX } from "./limits";\n',
-      "src/app/page.tsx": 'import { MAX } from "@/lib/platform/storage/limits";\n',
+      "src/app/page.tsx": 'import { MAX } from "@/lib/platform/image-limits";\n',
       "src/components/Ok.tsx":
         'import { upload } from "@/lib/platform/storage";\nimport { x } from "@/lib/platform/storage/index";\n',
       "src/db/schema/index.ts": "export {};\n",
@@ -203,7 +203,7 @@ describe("an index is a door", () => {
     });
     expect(flat(await collectViolations(root)).sort()).toEqual([
       expect.stringContaining(
-        'src/app/page.tsx: imports @/lib/platform/storage/limits \u2014 src/lib/platform/storage is a module, reach it through "@/lib/platform/storage"',
+        'src/app/page.tsx: imports @/lib/platform/image-limits \u2014 src/lib/platform/storage is a module, reach it through "@/lib/platform/storage"',
       ),
       expect.stringContaining(
         'src/db/demo-refresh.ts: imports ./seed/boat-at-sea \u2014 src/db/seed is a module, reach it through "@/db/seed"',

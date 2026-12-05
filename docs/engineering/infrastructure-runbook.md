@@ -902,7 +902,7 @@ it, and `MEDIA_PUBLIC_URL_BASE` is that domain. Set, it also answers on a name D
 distribution, not a name we control: a stack recreated after a `cdk destroy`, moved to another
 account, or migrated to another region gets a different one, and on that day every course photo,
 dive-site image, shop logo and recap picture ever written breaks at once. Worse than breaks — those
-rows also stop matching `managedStorageOrigins` (`src/lib/platform/storage/blob-host.ts`), which is what gates
+rows also stop matching `managedStorageOrigins` (`src/lib/platform/blob-host.ts`), which is what gates
 media deletion and the public-page ingest allowlist. A CNAME is the one thing that makes the stored
 URL outlive the distribution behind it. [region-migration.md](region-migration.md) already lists
 `MEDIA_PUBLIC_URL_BASE` among the values a region move changes; this is how it stops being one.

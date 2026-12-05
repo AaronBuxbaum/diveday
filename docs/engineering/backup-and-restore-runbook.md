@@ -490,7 +490,7 @@ Photos are still the gap §3 describes: the dump carries the blob *URLs*, not th
 
 The `diveday-media` S3 bucket is where every uploaded image and imported waiver document lives,
 written through the seam in `src/lib/platform/storage/` and recognised by `isManagedStorageUrl`
-(`src/lib/platform/storage/blob-host.ts`), which matches the configured bucket's own origins and nothing
+(`src/lib/platform/blob-host.ts`), which matches the configured bucket's own origins and nothing
 else. It replaced Vercel Blob on 2026-08-26 (AWS-8).
 
 The stack enables versioning and expires noncurrent versions after 30 days. Current objects do

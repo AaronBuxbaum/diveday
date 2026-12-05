@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
+import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/image-limits";
 import {
   MAX_ELEARNING_CODE_LENGTH,
   MAX_ELEARNING_CODES_PER_PASTE,

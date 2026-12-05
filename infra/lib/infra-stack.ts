@@ -2779,7 +2779,7 @@ exports.handler = async (event) => {
         ],
         onFailure:
           "CloudFormation refusing the alias with InvalidViewerCertificate means the certificate is not ISSUED, is not in us-east-1, or does not cover the name -- check all three before re-deploying. A CNAMEAlreadyExists means the name is claimed by another distribution in any AWS account, including one of yours.",
-        note: "Do the DNS CNAME *before* the deploy, not after. The deploy is what flips MEDIA_PUBLIC_URL_BASE to the new name, and a name that does not resolve yet means every photo 404s in the window between. Pre-pilot, the reverse ordering costs a redeploy rather than an incident, but there is no reason to take it. Rows written before this ran keep their cloudfront.net URLs and keep working, but stop being recognised as our own storage by src/lib/platform/storage/blob-host.ts, which gates deletion and the ingest allowlist -- which is fine on a pre-pilot database and is exactly the breakage this action exists to stop happening again later.",
+        note: "Do the DNS CNAME *before* the deploy, not after. The deploy is what flips MEDIA_PUBLIC_URL_BASE to the new name, and a name that does not resolve yet means every photo 404s in the window between. Pre-pilot, the reverse ordering costs a redeploy rather than an incident, but there is no reason to take it. Rows written before this ran keep their cloudfront.net URLs and keep working, but stop being recognised as our own storage by src/lib/platform/blob-host.ts, which gates deletion and the ingest allowlist -- which is fine on a pre-pilot database and is exactly the breakage this action exists to stop happening again later.",
       },
       {
         id: "ses-inbound-rule-set-active",
@@ -4389,7 +4389,7 @@ exports.handler = async () => {
     ) {
       throw new Error(
         `mediaDomainName ${JSON.stringify(domainName)} is not a hostname. It is interpolated ` +
-          "into MEDIA_PUBLIC_URL_BASE, which src/lib/platform/storage/blob-host.ts turns into an origin " +
+          "into MEDIA_PUBLIC_URL_BASE, which src/lib/platform/blob-host.ts turns into an origin " +
           "allowlist, next.config.ts turns into an image-optimizer allowlist, and " +
           "src/features/platform/content-security-policy.ts turns into an img-src source.",
       );

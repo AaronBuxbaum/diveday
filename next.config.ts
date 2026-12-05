@@ -3,7 +3,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { securityHeaderRules } from "@/features/platform/security-headers";
 import { applyDevOrigin } from "./scripts/dev-origin.mjs";
-import { managedImageRemotePatterns } from "./src/lib/platform/storage/blob-host";
+import { managedImageRemotePatterns } from "./src/lib/platform/blob-host";
 
 const isE2EBuild = process.env.DIVEDAY_E2E === "1";
 /**
@@ -257,7 +257,7 @@ const nextConfig: NextConfig = {
     // account, and made DiveDay's origin the apparent fetcher of it.
     //
     // `managedImageRemotePatterns` is the same list `isManagedStorageUrl`
-    // already keeps (src/lib/platform/storage/blob-host.ts): the CloudFront domain from
+    // already keeps (src/lib/platform/blob-host.ts): the CloudFront domain from
     // `MEDIA_PUBLIC_URL_BASE`, plus the two virtual-hosted forms of
     // `MEDIA_BUCKET_NAME` for a deployment that overrides the base back to the
     // bucket. Same three shapes as before, named rather than wildcarded — so a
@@ -318,7 +318,7 @@ const nextConfig: NextConfig = {
     // (docs/architecture/decisions/20260718-card-image-storage.md and friends).
     // 16 MB covers the worst single Server Action body this app sends today: the
     // course editor's hero photo (5 MB) plus MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION
-    // (src/lib/platform/storage/limits.ts) new gallery photos at 5 MB each, plus multipart
+    // (src/lib/platform/image-limits.ts) new gallery photos at 5 MB each, plus multipart
     // overhead (CR-011, docs/architecture/decisions/20260723-upload-transport-limit.md).
     serverActions: { bodySizeLimit: "16mb" },
   },

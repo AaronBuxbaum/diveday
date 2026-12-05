@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MAX_IMAGE_BYTES } from "../image-limits";
 import {
   deleteS3Image,
   deleteStoredImage,
@@ -16,7 +17,6 @@ import {
   storeImportReceiptDocument,
   storeImportWaiverDocument,
 } from "./index";
-import { MAX_IMAGE_BYTES } from "./limits";
 
 let realJpeg: Buffer;
 
