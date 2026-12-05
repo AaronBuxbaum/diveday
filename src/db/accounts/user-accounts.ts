@@ -86,7 +86,7 @@ export async function markEmailVerified(
  * authorized it (see consumeAccountToken). Also revokes every session
  * already issued for this account — the same reasoning
  * `setStaffAccountStatus`/`removeStaffMember` (src/features/accounts/staff-accounts.ts) and
- * person erasure (src/features/records/anonymize.ts) already apply on disable/removal:
+ * person erasure (src/features/records/anonymize/) already apply on disable/removal:
  * "I think someone has my password" is the whole point of a reset, and a
  * session issued before it must not keep working after (security review
  * finding).

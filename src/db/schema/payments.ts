@@ -787,7 +787,7 @@ export const orders = pgTable(
      * carries none, or, when it settled an invoice already sent, that invoice's three ids and never
      * a PaymentIntent:
      * Stripe took no card for it. The ids stay so diver erasure still files
-     * the Stripe customer's deletion request (`src/features/records/anonymize.ts`).
+     * the Stripe customer's deletion request (`src/features/records/anonymize/`).
      */
     check(
       "orders_stripe_ids_match_collection",

@@ -10,7 +10,7 @@
  *
  * **There is no customer/contact dormancy clock.** Canonical person and interest
  * records are not removed for inactivity; requested erasure is separate
- * (`src/features/records/anonymize.ts`). Related operational rows may have their own windows.
+ * (`src/features/records/anonymize/`). Related operational rows may have their own windows.
  * `setup_requests` records a prospective shop and has its own window rationale
  * below.
  *
@@ -45,7 +45,7 @@
  * `booking_arrival_events` are deliberately unbounded.** Desk arrivals,
  * roll-call marks and buddy pairings are evidence for reconstructing a departure.
  * The requested-erasure sweep handles person references and matching
- * denormalized names (`src/features/records/anonymize.ts`; ADR 20260804-buddy-teams).
+ * denormalized names (`src/features/records/anonymize/`; ADR 20260804-buddy-teams).
  *
  * **`boarding_observations` is deliberately unbounded.** Each row is the desk
  * seeing a diver at the dock, and what became of it (the seat taken back, or
@@ -81,7 +81,7 @@
  * **`trip_change_events` and `review_moderation_events` are deliberately
  * unbounded.** The shop activity log reads these as the record of changes and
  * moderation; a note on the diver's own review is redacted on erasure, a mention is not, and staff
- * identities resolve live (`src/features/records/anonymize.ts`). Chosen over the activity
+ * identities resolve live (`src/features/records/anonymize/`). Chosen over the activity
  * window (ADR 20260813-review-moderation-has-a-floor).
  *
  * **`notification_send_queue` is pruned only after its sealed payload clears.**
@@ -254,7 +254,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * It is also the longest window on personal data anywhere here: `params`
    * holds the actor's and the diver's names as words (`src/lib/records/activity.ts`),
    * not ids resolved live. Erasure redacts them on request, by id and by name
-   * (`src/features/records/anonymize.ts`); this window bounds only what nobody asked to
+   * (`src/features/records/anonymize/`); this window bounds only what nobody asked to
    * erase. ADR 20260803-append-only-retention says the same.
    *
    * **Not every code keeps it**: a desk-only line keeps

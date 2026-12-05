@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -95,6 +95,12 @@ export const LAMBDA_NODE_MAJOR = 26;
 export const ES_LIB = "es2024";
 
 /** Each file, what it must say, and the sentence that explains the drift. */
+/**
+ * The AWS stack's source is `infra/lib/infra-stack.ts` plus every file in `infra/lib/stack/`; a
+ * Lambda runtime or bundling target set in any of them counts, so they are read as one text.
+ */
+export const STACK_SOURCE = "infra/lib/stack/*";
+
 const DECLARATIONS = [
   {
     file: "package.json",
@@ -133,7 +139,7 @@ const DECLARATIONS = [
     where: "the @types/node major",
   },
   {
-    file: "infra/lib/infra-stack.ts",
+    file: STACK_SOURCE,
     find: (text) =>
       [
         ...new Set(
@@ -144,7 +150,7 @@ const DECLARATIONS = [
     where: "every Lambda runtime",
   },
   {
-    file: "infra/lib/infra-stack.ts",
+    file: STACK_SOURCE,
     find: (text) => [...new Set(text.match(/target: "node\d+"/g) ?? [])].join(", "),
     want: `target: "node${LAMBDA_NODE_MAJOR}"`,
     where: "the esbuild bundling target",
@@ -225,6 +231,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await Promise.all(
       files.map(async (file) => {
         try {
+          if (file === STACK_SOURCE) {
+            const folder = path.join(ROOT, "infra/lib/stack");
+            const names = (await readdir(folder)).filter((name) => name.endsWith(".ts")).sort();
+            const parts = await Promise.all(
+              ["infra/lib/infra-stack.ts", ...names.map((name) => `infra/lib/stack/${name}`)].map(
+                (name) => readFile(path.join(ROOT, name), "utf8"),
+              ),
+            );
+            return [file, parts.join("\n")];
+          }
           return [file, await readFile(path.join(ROOT, file), "utf8")];
         } catch {
           return [file, undefined];

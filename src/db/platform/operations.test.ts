@@ -539,7 +539,7 @@ describe("a diver's own activity trail", () => {
   /**
    * The reader does no redaction of its own, and must not: an erased person's
    * lines are rewritten to `[redacted]` once, inside the erasure transaction
-   * (`src/features/records/anonymize.ts`). A read-time filter would be a second, weaker copy
+   * (`src/features/records/anonymize/`). A read-time filter would be a second, weaker copy
    * of that rule — and the weaker copy is the one that gets forgotten. This
    * asserts the outcome the staffer sees either way.
    */

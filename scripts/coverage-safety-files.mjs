@@ -9,7 +9,16 @@ import { REVIEWS, reviewPath } from "./check-pr-body.mjs";
  */
 const EXPLICIT = [
   "src/features/boarding/check-in/rules.ts",
-  "src/features/records/anonymize.ts",
+  "src/features/records/anonymize/activity.ts",
+  "src/features/records/anonymize/bookings.ts",
+  "src/features/records/anonymize/context.ts",
+  "src/features/records/anonymize/erase.ts",
+  "src/features/records/anonymize/forms.ts",
+  "src/features/records/anonymize/history.ts",
+  "src/features/records/anonymize/messages.ts",
+  "src/features/records/anonymize/money.ts",
+  "src/features/records/anonymize/names.ts",
+  "src/features/records/anonymize/person.ts",
   "src/features/certifications/card-restore.ts",
   "src/features/certifications/certification-junior.ts",
   "src/features/boarding/check-in/store.ts",

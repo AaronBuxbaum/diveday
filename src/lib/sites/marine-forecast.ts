@@ -507,3 +507,26 @@ function forecastAt(
     validAt: new Date(unixTime * 1_000),
   };
 }
+
+/**
+ * A fixed forecast for the e2e fleet and an offline dev server, which have no
+ * route to Open-Meteo: a light easterly and small seas in warm water, so the
+ * visual baseline has numbers on screen. Never served in a real deployment;
+ * the caller asks `runtimeMode().syntheticFixtures` first.
+ */
+export function fixtureMarineForecast(validAt: Date): AutomatedMarineForecast {
+  const day = new Date(validAt);
+  day.setUTCHours(0, 0, 0, 0);
+  return {
+    waterTemperatureC: 25,
+    surface: { waveHeightMeters: 0.5, waveDirection: "e", wavePeriodSeconds: 6 },
+    wind: { speedKnots: 9, gustsKnots: 13, direction: "ne" },
+    current: null,
+    sun: {
+      sunrise: new Date(day.getTime() + 10.5 * 3_600_000),
+      sunset: new Date(day.getTime() + 24.25 * 3_600_000),
+    },
+    source: "Open-Meteo marine forecast",
+    validAt,
+  };
+}

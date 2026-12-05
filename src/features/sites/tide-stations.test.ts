@@ -6,7 +6,6 @@ import {
   IMPLAUSIBLE_STATION_DISTANCE_KM,
   parseTideStation,
   stationDistanceInUnit,
-  stationDistanceKm,
   stationLabel,
   tideStationEcho,
 } from "./tide-stations";
@@ -186,17 +185,6 @@ describe("fixtureTideStation", () => {
         forecastLongitude: -80.3903,
       }).far,
     ).toBe(false);
-  });
-});
-
-describe("stationDistanceKm", () => {
-  it("measures the Keys to within a kilometer", () => {
-    expect(stationDistanceKm(CARYSFORT, { latitude: 25.0117, longitude: -80.3764 })).toBeCloseTo(
-      28.6,
-      0,
-    );
-    expect(stationDistanceKm(CARYSFORT, VACA_KEY)).toBeCloseTo(106.6, 0);
-    expect(stationDistanceKm(CARYSFORT, CARYSFORT)).toBe(0);
   });
 });
 

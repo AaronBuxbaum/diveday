@@ -1,6 +1,6 @@
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
-import { diveSites, shops } from "@/db/schema";
+import { diveSites, executedDives, shops, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
@@ -45,6 +45,8 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
         timezone: DEMO_SHOP_TIMEZONE,
         unitsConfirmedAt: at(-30, 9),
         contactEmail: demoEmail("reefline.desk"),
+        // Its Morning Report is public, so the area page has a crew record to show.
+        morningReportEnabled: true,
         addressStreet: "88 Marina Way",
         latitude: 25.09,
         longitude: -80.44,
@@ -179,4 +181,30 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
       });
     }
   }
+
+  // Yesterday's morning on French Reef, as the crew logged it after the dive:
+  // the record Reef Line's Morning Report and The water today both show.
+  const [yesterday] = await db
+    .insert(trips)
+    .values({
+      shopId: reefLine.id,
+      title: "Morning Two-Tank Reef",
+      startsAt: at(-1, 8),
+      endsAt: at(-1, 12),
+      capacity: 12,
+      plannedDives: 1,
+      priceCents: 11_000,
+    })
+    .returning({ id: trips.id });
+  if (!yesterday) throw new Error("seedListedShops: yesterday's departure did not insert");
+  await db.insert(executedDives).values({
+    shopId: reefLine.id,
+    tripId: yesterday.id,
+    diveNumber: 1,
+    actualSiteId: frenchReef.id,
+    enteredAt: at(-1, 9),
+    exitedAt: at(-1, 9, 50),
+    // i18n-exempt: the crew's own words, as typed.
+    observedConditions: { visibility: "60–70 ft", current: "Light, running north" },
+  });
 }

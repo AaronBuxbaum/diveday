@@ -60,7 +60,7 @@ describe("MarketingFooterView", () => {
   it("makes every link a 44px target both ways, with a rounded ring", () => {
     render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={null} />);
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(10);
+    expect(links).toHaveLength(11);
     for (const link of links) {
       expect(link).toHaveClass("inline-flex", "min-h-11", "items-center", "rounded-lg", "px-2");
     }

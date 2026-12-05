@@ -5,6 +5,7 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { staffShopRoot } from "@/lib/platform/staff-destinations";
+import { WATER_INDEX_PATH } from "@/lib/public-site/public-routes";
 
 /**
  * Every footer link is a 44px target with the control radius, so its focus
@@ -50,6 +51,9 @@ export function MarketingFooterView({
           </Link>
           <Link href="/groups" className={`${footerLinkClass}`}>
             {t("nav.groups")}
+          </Link>
+          <Link href={WATER_INDEX_PATH} className={`${footerLinkClass}`}>
+            {t("nav.water")}
           </Link>
           {/* The status page shipped on 2026-09-07 with nothing pointing at
               it, and it is `noindex` by design (src/app/(marketing)/status/page.tsx), so

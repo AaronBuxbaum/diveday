@@ -295,7 +295,7 @@ export const notificationSendQueue = pgTable(
     /**
      * Six auxiliary columns, lifted out of the payload because it is sealed and
      * no `->>` can reach inside it. Legal erasure matches on them:
-     * `scrub` (src/features/records/anonymize.ts) drops a person's queued mail by
+     * `scrub` (src/features/records/anonymize/) drops a person's queued mail by
      * `recipient_email`, `subject_email` and `booking_id`, and the merge sweep by
      * `recipient_person_id`. As typed columns those matches cannot silently miss
      * a row whose payload shape drifted. All nullable, because a kind may carry

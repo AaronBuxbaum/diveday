@@ -117,6 +117,11 @@ export const DELIBERATELY_IDENTICAL = new Map([
   // Spanish-speaking coastguard reads back as "MMSI".
   ["staff/boats.json mmsiLabel", "maritime radio acronym"],
   ["staff/manifest.json emergency.mmsiLabel", "maritime radio acronym"],
+  ["diver.json waterToday.compass.n", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.ne", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.e", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.se", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.s", "compass point, the same letter in Spanish"],
   ["diver.json common.certification.agencies.padi", "agency acronym"],
   ["diver.json common.certification.agencies.ssi", "agency acronym"],
   ["diver.json common.certification.agencies.naui", "agency acronym"],

@@ -526,7 +526,7 @@ describe("startBookingCheckout", () => {
     // What an erasure leaves behind: the row stays `pending` and unexpired, and
     // covers exactly this party, but its hosted page is gone because it was
     // minted with an address a diver asked to have destroyed
-    // (`anonymizeDiver`, src/features/records/anonymize.ts). Reuse must not
+    // (`anonymizeDiver`, src/features/records/anonymize/). Reuse must not
     // resurrect it — there is nothing to hand back — and must not refuse the
     // party either.
     await db

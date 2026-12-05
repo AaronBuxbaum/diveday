@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 // Hoisted deliberately (`publicHoistPattern` in pnpm-workspace.yaml), and the
@@ -14,6 +14,7 @@ import {
   LAMBDA_NODE_MAJOR,
   NODE_FLOOR,
   NODE_MAJOR,
+  STACK_SOURCE,
 } from "./check-node-version.mjs";
 import { installedNodeRanges } from "./installed-node-ranges.mjs";
 import { GUARDS } from "./rules-registry.mjs";
@@ -33,13 +34,22 @@ function repoFiles() {
     ".nvmrc",
     ".github/actions/setup/action.yml",
     "README.md",
-    "infra/lib/infra-stack.ts",
     "infra/lib/visual-bucket-pruner.test.ts",
     "tsconfig.json",
     "src/worker/tsconfig.json",
   ]) {
     files.set(file, readFileSync(path.join(ROOT, file), "utf8"));
   }
+  files.set(
+    STACK_SOURCE,
+    [
+      "infra/lib/infra-stack.ts",
+      ...readdirSync(path.join(ROOT, "infra/lib/stack")).map((n) => `infra/lib/stack/${n}`),
+    ]
+      .filter((name) => name.endsWith(".ts"))
+      .map((name) => readFileSync(path.join(ROOT, name), "utf8"))
+      .join("\n"),
+  );
   return files;
 }
 
@@ -162,7 +172,7 @@ describe("findNodeVersionDrift", () => {
     // so a stale explicit pin is invisible in the diff and visible only in the
     // synthesized template.
     const files = repoFiles();
-    const stack = "infra/lib/infra-stack.ts";
+    const stack = STACK_SOURCE;
     files.set(
       stack,
       files
@@ -179,7 +189,7 @@ describe("findNodeVersionDrift", () => {
 
   it("catches a bundling target compiled for a runtime that will not run it", () => {
     const files = repoFiles();
-    const stack = "infra/lib/infra-stack.ts";
+    const stack = STACK_SOURCE;
     files.set(
       stack,
       files.get(stack).replace(`target: "node${LAMBDA_NODE_MAJOR}"`, 'target: "node22"'),

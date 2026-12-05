@@ -4027,6 +4027,7 @@
     "switch": "Switch",
     "about": "About",
     "groups": "For trip leaders",
+    "water": "The water today",
     "status": "Status",
     "privacy": "Privacy",
     "terms": "Terms",
@@ -5451,6 +5452,52 @@
       "doorBody": "DiveDay gets every diver’s card, waiver, and sizes in before the dock, for every trip you run.",
       "doorLink": "See how DiveDay works",
       "selfReported": "As each diver gave them. Cards not checked."
+    }
+  },
+  "waterToday": {
+    "title": "The water today",
+    "indexDescription": "Wind, seas, water temperature, and tides where people dive, with the boats that still have seats.",
+    "regions": {
+      "florida-keys": "Florida Keys",
+      "southeast-florida": "Southeast Florida",
+      "florida-panhandle": "Florida Panhandle"
+    },
+    "listLabel": "Dive areas",
+    "areaDescription": "Wind, seas, water temperature, and tides off {area}, and what the boats here saw yesterday.",
+    "dateLine": "{date} · times in {zone}",
+    "forecastFor": "Forecast for {time}",
+    "wind": "Wind",
+    "windValue": "{direction} {speed} kt",
+    "windCalm": "{speed} kt",
+    "gusts": "Gusts to {speed} kt",
+    "seas": "Seas",
+    "water": "Water",
+    "tides": "Tides",
+    "high": "High {time}",
+    "low": "Low {time}",
+    "sun": "Sunrise {sunrise}, sunset {sunset}",
+    "noForecast": "The forecast didn’t answer just now. Check back in a few minutes.",
+    "reportsTitle": "From the boats yesterday",
+    "visibility": "Visibility {value}",
+    "current": "Current {value}",
+    "reportBy": "{shop} crew",
+    "unnamedSite": "Site not named",
+    "boatsToday": "Boats with space today",
+    "boatsTomorrow": "Boats with space tomorrow",
+    "boatLine": "{shop} · {count, plural, one {# seat} other {# seats}}",
+    "book": "Book",
+    "sitesTitle": "Sites off {area}",
+    "sources": "Wind, seas, and water temperature from <forecast>Open-Meteo</forecast>. Tides from <tides>NOAA Tides and Currents</tides>. Yesterday’s dives as the crews logged them.",
+    "noVerdict": "Nobody here guesses how good the diving will be.",
+    "compass": {
+      "n": "N",
+      "ne": "NE",
+      "e": "E",
+      "se": "SE",
+      "s": "S",
+      "sw": "SW",
+      "w": "W",
+      "nw": "NW"
     }
   }
 }

@@ -5,6 +5,7 @@ import { cacheLife } from "next/cache";
 import { getDb } from "@/db/client";
 import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import { listDiveSitesForSitemap } from "@/db/sites/dive-sites";
+import { WATER_AREAS } from "@/features/public-site/water-areas";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/public-site/feature-pages";
@@ -17,6 +18,8 @@ import {
   publicPackagesPath,
   publicReviewsPath,
   publicSchedulePath,
+  WATER_INDEX_PATH,
+  waterAreaPath,
 } from "@/lib/public-site/public-routes";
 
 /**
@@ -58,6 +61,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The diver's door back to a lost link: what a
     // diver searching "DiveDay booking" should land on.
     { path: FIND_YOUR_BOOKING_PATH, priority: 0.5 },
+    // The water today: a page per area a diver opens in the morning.
+    { path: WATER_INDEX_PATH, priority: 0.6 },
+    ...WATER_AREAS.map((area) => ({ path: waterAreaPath(area.slug), priority: 0.6 })),
     { path: "/switching", priority: 0.7 },
     { path: "/switching/spreadsheet", priority: 0.8 },
     { path: "/switching/alongside", priority: 0.8 },

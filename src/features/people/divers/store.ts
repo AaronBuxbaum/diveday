@@ -318,7 +318,7 @@ export async function editDiver(
  * operations, and the record itself is untouched — this is removal from the
  * active lists, not erasure. Erasing a diver's identity and medical data is a
  * separate, one-way, owner-only operation (`anonymizeDiver`,
- * `src/features/records/anonymize.ts`, ADR 20260802-diver-data-erasure).
+ * `src/features/records/anonymize/`, ADR 20260802-diver-data-erasure).
  */
 export async function deleteDiver(db: AppDb, shopId: string, personId: string) {
   return db.transaction(async (tx) => {

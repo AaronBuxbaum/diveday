@@ -166,7 +166,7 @@ const UNSCOPED_REASONS: Record<string, string> = {
   retention_prune_state:
     "global scheduler cursor holding only a table code, with no shop or person key",
   auth_verifications:
-    "better-auth's `verification` model: no foreign key, names its person as text in `identifier`. Both paths sweep it by that column, and so does the erasure (src/features/records/anonymize.ts) — a pending row holds an address and a live token",
+    "better-auth's `verification` model: no foreign key, names its person as text in `identifier`. Both paths sweep it by that column, and so does the erasure (src/features/records/anonymize/) — a pending row holds an address and a live token",
   global_dive_sites: "DiveDay’s own catalog of sites, shared by every shop and owned by none",
   global_dive_site_versions: "the catalog's own history, beside the table above",
   notification_rate_limit_state:

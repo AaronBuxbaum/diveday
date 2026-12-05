@@ -65,7 +65,7 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   "sms_opt_outs",
   // People, and what a shop knows about one. The standing decision at the top
   // of src/features/records/retention/rules.ts is that this data is kept until somebody asks for
-  // it gone: the erasure path is the requested one (`src/features/records/anonymize.ts`),
+  // it gone: the erasure path is the requested one (`src/features/records/anonymize/`),
   // never a dormancy timer.
   "people",
   "person_roles",
@@ -160,7 +160,7 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   // Course forms (ADR 20261008-course-forms): the same signed evidence as the
   // release, on the same footing. The forms, their versions and a course's
   // list of them are the shop's own configuration; a signed record is erased
-  // by the erasure path (`src/features/records/anonymize.ts`), never aged out.
+  // by the erasure path (`src/features/records/anonymize/`), never aged out.
   "course_forms",
   "course_form_versions",
   "course_form_requirements",

@@ -4027,6 +4027,7 @@
     "switch": "Cambiar",
     "about": "Quiénes somos",
     "groups": "Para líderes de viaje",
+    "water": "El agua hoy",
     "status": "Estado",
     "privacy": "Privacidad",
     "terms": "Términos",
@@ -5451,6 +5452,52 @@
       "doorBody": "DiveDay reúne la tarjeta, la exención y las tallas de cada buceador antes del muelle, en cada salida que hagas.",
       "doorLink": "Mira cómo funciona DiveDay",
       "selfReported": "Tal como los dio cada buceador. Tarjetas sin verificar."
+    }
+  },
+  "waterToday": {
+    "title": "El agua hoy",
+    "indexDescription": "Viento, oleaje, temperatura del agua y mareas donde se bucea, con los barcos que aún tienen lugares.",
+    "regions": {
+      "florida-keys": "Cayos de Florida",
+      "southeast-florida": "Sureste de Florida",
+      "florida-panhandle": "Panhandle de Florida"
+    },
+    "listLabel": "Zonas de buceo",
+    "areaDescription": "Viento, oleaje, temperatura del agua y mareas frente a {area}, y lo que vieron ayer los barcos de aquí.",
+    "dateLine": "{date} · horas en {zone}",
+    "forecastFor": "Pronóstico para las {time}",
+    "wind": "Viento",
+    "windValue": "{direction} {speed} nudos",
+    "windCalm": "{speed} nudos",
+    "gusts": "Ráfagas de hasta {speed} nudos",
+    "seas": "Oleaje",
+    "water": "Agua",
+    "tides": "Mareas",
+    "high": "Pleamar {time}",
+    "low": "Bajamar {time}",
+    "sun": "Amanecer {sunrise}, atardecer {sunset}",
+    "noForecast": "El pronóstico no respondió ahora. Vuelve a mirar en unos minutos.",
+    "reportsTitle": "Desde los barcos ayer",
+    "visibility": "Visibilidad {value}",
+    "current": "Corriente {value}",
+    "reportBy": "Tripulación de {shop}",
+    "unnamedSite": "Sitio sin nombre",
+    "boatsToday": "Barcos con lugar hoy",
+    "boatsTomorrow": "Barcos con lugar mañana",
+    "boatLine": "{shop} · {count, plural, one {# lugar} other {# lugares}}",
+    "book": "Reservar",
+    "sitesTitle": "Sitios frente a {area}",
+    "sources": "Viento, oleaje y temperatura del agua de <forecast>Open-Meteo</forecast>. Mareas de <tides>NOAA Tides and Currents</tides>. Las inmersiones de ayer, tal como las anotaron las tripulaciones.",
+    "noVerdict": "Aquí nadie adivina qué tan buena estará la inmersión.",
+    "compass": {
+      "n": "N",
+      "ne": "NE",
+      "e": "E",
+      "se": "SE",
+      "s": "S",
+      "sw": "SO",
+      "w": "O",
+      "nw": "NO"
     }
   }
 }
