@@ -234,6 +234,16 @@
   hold while the crew holds it (over Scheduled and Boarding), else Scheduled. Names drop only once
   the boat has sailed. Past three minutes without a refresh it says "Not updated since"
   (`src/features/boarding/dock-board/`).
+- **Area** — a stretch of water The water today has a page for, kept by hand in
+  `src/features/public-site/water-areas.ts`: a name, a time zone, one offshore point the forecast
+  is read at, and a NOAA tide station. A shop or catalog site belongs to every area whose point is
+  within 40 km of it, so one shop can sit in two. Not the dive-site catalog's areas
+  (`src/content/dive-areas.ts`), which file sites by address.
+- **The water today** — DiveDay's public page per area (`/water/<area>`, listed at `/water`): wind,
+  seas, water temperature, tides and sun for the morning, yesterday's crew records from listed shops
+  inside the area whose Morning Report is on, and those shops' public fun dives with open seats today
+  (tomorrow when today has none). Numbers and records only; it never says how good the diving will
+  be (`src/features/public-site/water-today/`).
 - **Morning Report** — a shop's public page (`/s/<shop>/conditions`) behind its own Features switch,
   off until the owner turns it on; while on, the dive record's Visibility and Current fields say
   they are shown there. It lists the last seven days of dives crew recorded after the dive (site,
