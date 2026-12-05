@@ -1,5 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { createCertification, reviewCertification, upsertTripRequirements } from "@/db/readiness";
+import {
+  createCertification,
+  reviewCertification,
+  upsertTripRequirements,
+} from "@/db/boarding/readiness";
 import { type DiveSpecialty, diveSites } from "@/db/schema/index";
 import { getTripRoster, listStaff, listTripDives } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

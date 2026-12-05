@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { bookings, cards, people, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { nowDate } from "@/lib/time/clock";

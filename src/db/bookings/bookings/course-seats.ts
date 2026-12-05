@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";

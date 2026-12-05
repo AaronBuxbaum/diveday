@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/buddy-teams";
+import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/boarding/buddy-teams";
 import { tripAssignments } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

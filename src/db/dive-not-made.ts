@@ -2,8 +2,8 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle
 import { isStaff } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
-import { boatHasLeft } from "./aboard-at-sea";
 import { loadActiveStaffRoles } from "./accounts/authz";
+import { boatHasLeft } from "./boarding/aboard-at-sea";
 import type { AppDb, DbExecutor } from "./client";
 import { recordTripActivity } from "./platform/operations";
 import {

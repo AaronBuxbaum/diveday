@@ -1,6 +1,6 @@
 import { cache } from "react";
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { listTripsReadiness } from "@/db/readiness";
 import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";

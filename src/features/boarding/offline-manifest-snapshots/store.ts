@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { getTripManifests } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getTripManifests } from "@/db/manifests";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,

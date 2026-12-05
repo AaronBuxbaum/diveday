@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import {
   drainNotificationRetries,
   sendAndRecordNotification,

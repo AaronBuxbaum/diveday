@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { listUnaccountedForByTrip } from "@/db/manifests";
 import { boats, shops, trips } from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windows";
 import { liveTrip } from "@/db/trips";

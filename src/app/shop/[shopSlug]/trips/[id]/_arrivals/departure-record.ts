@@ -1,10 +1,10 @@
-import type { AppDb } from "@/db/client";
 import {
   departureRollCallTakenTripIds,
   listCountedAboardBlockedByTrip,
   listDepartureRollCallByTrip,
   readAfterDiveRollCallByTrip,
-} from "@/db/manifests";
+} from "@/db/boarding/manifests";
+import type { AppDb } from "@/db/client";
 import type { SailedRollCall } from "@/features/bookings/sailed-rebooking";
 import { type latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
 import type { MeetingWindow } from "@/lib/trips/trip-phase";

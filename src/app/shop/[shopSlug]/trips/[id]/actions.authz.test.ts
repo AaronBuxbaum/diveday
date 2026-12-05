@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { and, eq, isNotNull, isNull, not } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { seatCheckedIn } from "@/db/arrival-provenance";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";

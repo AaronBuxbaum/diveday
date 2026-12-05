@@ -1,15 +1,15 @@
 import { and, desc, eq, isNotNull, isNull, lte } from "drizzle-orm";
 import { diveDaysBefore, listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import { deskTrailSaysArrived } from "@/db/arrival-provenance";
-import { bookingAddress } from "@/db/bookings/booking-address";
-import { levelCardLevel } from "@/db/certifications/card-columns";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { numberedDiveDay } from "@/db/dive-days";
+import { deskTrailSaysArrived } from "@/db/boarding/arrival-provenance";
 import {
   departureRollCallTakenTripIds,
   listAfterDiveRollCallByTrip,
   listDepartureRollCallByTrip,
-} from "@/db/manifests";
+} from "@/db/boarding/manifests";
+import { bookingAddress } from "@/db/bookings/booking-address";
+import { levelCardLevel } from "@/db/certifications/card-columns";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { numberedDiveDay } from "@/db/dive-days";
 import { refreshCheckoutFromStripe } from "@/db/money/checkouts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/money/tips";

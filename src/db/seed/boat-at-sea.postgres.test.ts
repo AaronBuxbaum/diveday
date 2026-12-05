@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { crewSubject } from "@/db/roll-call-subject";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import {
   executedDives,
   people,

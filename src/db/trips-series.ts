@@ -45,11 +45,11 @@ import {
   type ServiceWindow,
 } from "@/lib/trips/service-window";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
-import { departuresMayBeAtSea } from "./aboard-at-sea";
 import { type BlowoutRefundMode, callDayBlowout } from "./blowouts";
+import { departuresMayBeAtSea } from "./boarding/aboard-at-sea";
+import { recordedRollCallRows } from "./boarding/roll-call-history";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
 import { queryAll } from "./platform/query-helpers";
-import { recordedRollCallRows } from "./roll-call-history";
 import {
   boats,
   bookingPayments,

@@ -1,15 +1,15 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
+import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
-import { publishManifestEvent } from "@/db/manifest-events";
 import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getBookingPayment } from "@/db/money/payments";
 import { currentTripCreditCoverage } from "@/db/money/trip-credit-ledger";
 import { recordDeskLine, recordTripActivity } from "@/db/platform/operations";
-import { getBookingReadiness } from "@/db/readiness";
-import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
-import { newestMarkFirst } from "@/db/roll-call-order";
-import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

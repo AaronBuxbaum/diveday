@@ -11,7 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { seatCheckedIn, standingArrivalStatus } from "./arrival-provenance";
+import { seatCheckedIn, standingArrivalStatus } from "./boarding/arrival-provenance";
 import { moveBooking, restoreBooking, selfCancelBooking } from "./bookings/bookings";
 import { bookingArrivalEvents, bookings, rollCallEvents, trips } from "./schema";
 import { getTripRoster, listStaff } from "./trips";

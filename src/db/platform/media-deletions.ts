@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   type MediaDeletionAttempt,

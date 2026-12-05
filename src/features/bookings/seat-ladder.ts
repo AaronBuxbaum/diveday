@@ -67,7 +67,7 @@ export type SeatEvidence = "none" | "desk_arrival" | "desk_release" | "dock" | "
 /**
  * What the shop recorded at the dock for this booking: the newest
  * `roll_call_events` row at the `departure` checkpoint, or null where the crew
- * recorded nothing (`departureRollCallForBooking`, src/db/manifests/).
+ * recorded nothing (`departureRollCallForBooking`, src/db/boarding/manifests/).
  */
 export type DepartureRollCall = "boarded" | "not_boarded" | null;
 
@@ -139,7 +139,7 @@ export function sailingUnsaid(ladder: SeatLadder): boolean {
  * the counter queue writes none at all, its door shuts six hours after the
  * departure (`noShowGate`, src/lib/boarding/no-show.ts), and a diver the crew board
  * after it is written has the seat handed straight back (`reclaimReleasedSeat`,
- * src/db/manifests/). A page that opened on it would be reading a shop's desk
+ * src/db/boarding/manifests/). A page that opened on it would be reading a shop's desk
  * work as evidence about the water. So the diver who overslept, or who was held
  * at the desk on a medical hold and never left the dock, opened the durable link
  * already sitting in their inbox and got a printable dive record for a day they

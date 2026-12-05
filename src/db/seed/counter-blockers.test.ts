@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listTripReadiness } from "@/db/readiness";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { seededShopContext } from "@/test/db";
 

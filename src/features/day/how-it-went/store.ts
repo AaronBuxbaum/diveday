@@ -1,8 +1,8 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
+import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { rentalFitByBooking } from "@/db/gear/rental-fit";
-import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/manifests";
 import { activityEvents } from "@/db/schema/index";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import type { TripManifest } from "@/lib/boarding/manifests";

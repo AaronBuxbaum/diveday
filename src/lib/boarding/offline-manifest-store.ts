@@ -292,7 +292,7 @@ export class OfflineManifestError extends Error {
  * text can be trusted to have crossed no erasure. `erasure`: a newer epoch,
  * so somebody in the shop was erased since, and only that person's own notes
  * go (issue #3569); every other note stays for the server, which judges each
- * one against its own signed token (`src/db/manifests/`).
+ * one against its own signed token (`src/db/boarding/manifests/`).
  */
 function refreshForSnapshot(
   previousToken: string | undefined,

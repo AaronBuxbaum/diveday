@@ -3,7 +3,7 @@
  * past no-decompression limits): once the plan is closed, and on a cancelled
  * trip only when the dock count put someone aboard. The cancel and blow-out
  * writers refuse a boat that may have left the dock (`src/db/blowouts/`,
- * `src/db/aboard-at-sea.ts`), so this is the rare record of a boat scrubbed
+ * `src/db/boarding/aboard-at-sea.ts`), so this is the rare record of a boat scrubbed
  * with people aboard; a trip nobody boarded has nothing to record.
  */
 export function safetyRecordShown({

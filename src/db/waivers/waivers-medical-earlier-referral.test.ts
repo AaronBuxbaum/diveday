@@ -1,7 +1,7 @@
 import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { getBookingReadiness, upsertTripRequirements } from "@/db/readiness";
 import { activityEvents, bookings, people, shops, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

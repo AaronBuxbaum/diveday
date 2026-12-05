@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import {
   courseCertifiesOnTrip,
   holdsVerifiedLevel,
@@ -11,7 +10,8 @@ import {
   issueShopNitroxCertification,
   issueShopSpecialtyCertification,
   studentOnSeat,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { getDb } from "@/db/client";
 import { diveSpecialty } from "@/db/schema";
 import { type PaperCourseFormOutcome, recordPaperCourseForm } from "@/db/training/course-forms";
 import { requireShopSurface } from "@/features/accounts/session";

@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, min, ne, sql } from "drizzle-orm";
+import { markBookingId, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { markBookingId, seatMarks } from "@/db/roll-call-subject";
 import {
   notificationRateLimitState,
   people,

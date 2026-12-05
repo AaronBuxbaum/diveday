@@ -78,7 +78,7 @@ describe("offline manifest policy", () => {
   // must agree — it used to ignore checkpoint entirely and always re-check
   // readiness, silently refusing exactly the board the UI implies will
   // succeed. This mirrors the server's own gate (`recordRollCall` in
-  // src/db/manifests/: `status === "boarded" && checkpoint === "departure"`).
+  // src/db/boarding/manifests/: `status === "boarded" && checkpoint === "departure"`).
   it("still allows boarding a not-ready diver after a numbered dive as a pure headcount", () => {
     const saved = snapshot();
     // A missing/uncleared medical, unresolved at departure.

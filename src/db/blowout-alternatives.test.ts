@@ -8,8 +8,8 @@ import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { listNonBoatOfferOptions } from "./blowout-alternatives";
 import { callDayBlowout, callTripBlowout, resumeTripBlowout } from "./blowouts";
+import { recordRollCall } from "./boarding/manifests";
 import { createBooking } from "./bookings/bookings";
-import { recordRollCall } from "./manifests";
 import { shops, tripBlowoutDivers, tripBlowouts, trips } from "./schema";
 import { createTrip } from "./trips";
 

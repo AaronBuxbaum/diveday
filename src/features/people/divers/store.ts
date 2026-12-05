@@ -21,9 +21,9 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { revokePersonCapabilities } from "@/db/accounts/capabilities";
+import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveDay, numberedDiveDay } from "@/db/dive-days";
-import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/manifests";
 import { listOrdersForPerson } from "@/db/money/orders";
 import { listPersonBookingPayments } from "@/db/money/payments";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";

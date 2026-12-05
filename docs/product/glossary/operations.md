@@ -163,7 +163,7 @@
 - **Check-in** — a recorded arrival for a booked diver. It confirms the live readiness
   result and appends an `arrived` **arrival event**; the seat's own status stays `booked`, because
   arrival is not a seat word (issue #2702). A diver is checked in while their seat is `booked` and the
-  newest arrival event is `arrived` (`seatCheckedIn`, `src/db/arrival-provenance.ts`; `isCheckedIn`,
+  newest arrival event is `arrived` (`seatCheckedIn`, `src/db/boarding/arrival-provenance.ts`; `isCheckedIn`,
   `src/lib/boarding/presence.ts`). It is not boarding, which remains a separate
   departure-time manifest decision. A staffer's tap at the counter (the departure's guest list, inside the arrivals window) writes it. Readiness is confirmed **wherever the tap is applied**, which
   since the counter went offline-capable is at the desk for a live tap and at reconciliation —
@@ -228,14 +228,14 @@
   sentences**, because the desk's next act differs: a diver counted aboard is fine and there is
   nothing to do, while a diver the crew recorded missing means call the boat and open the manifest
   (`already_boarded` / `already_missing_after_dive`). One reader answers both
-  (`onTheWaterByRollCall`, `src/db/manifests/`), over the diver roll call *and* the crew roll
+  (`onTheWaterByRollCall`, `src/db/boarding/manifests/`), over the diver roll call *and* the crew roll
   call — a staffer can hold a seat on a trip they crew, and **missing crew** outranks a missing
   diver — and it applies `standingResultMeansSailed` (`src/lib/boarding/roll-call.ts`), the one predicate
   every reader of this question shares rather than inventing a second definition of who is on the
   water. The same word at the **departure** checkpoint is the benign half and stays markable,
   because "never left the dock" is the ordinary absence this mark exists to record. When the crew
   get there second, **both** statements take the released seat straight back rather than refusing a
-  body somebody is looking at (`reclaimReleasedSeat`, `src/db/manifests/`): for one slice only
+  body somebody is looking at (`reclaimReleasedSeat`, `src/db/boarding/manifests/`): for one slice only
   the boarding did, which left a mark standing over a diver in the water on the ordering the
   offline manifest makes ordinary — after-dive taps are made with no signal and sync hours later.
   **From both halves of the head count, because the refusal reads both.** `recordCrewRollCall`
@@ -1072,7 +1072,7 @@
   they stayed. Spanish: "Sin contar en el muelle".
 - **No roll call taken** — the same silence on a departure with no dock roll call at all, under a
   band that says so rather than a guess. Whether a roll call was taken is read from the events
-  themselves (`departureRollCallTakenTripIds`, `src/db/manifests/`: any `departure` checkpoint
+  themselves (`departureRollCallTakenTripIds`, `src/db/boarding/manifests/`: any `departure` checkpoint
   event recording `boarded` or `not_boarded`), never from whether a seat reads boarded now, so a
   departure whose whole roster stayed ashore, or whose boarded seats were later cancelled, never
   reads it. Spanish: "Sin pase de lista".
@@ -1426,7 +1426,7 @@
   (`bookings.party_lead_booking_id`). On the manifest's buddy panel the divers not yet teamed read
   "Came together: …" and "Came alone: …", and "Team up each party" makes each party of two or
   three a **buddy team** in one tap (`planPartyTeams`, `formPartyTeams` in
-  `src/db/buddy-teams.ts`). **One tap never guesses about who may dive with whom** (dive-domain
+  `src/db/boarding/buddy-teams.ts`). **One tap never guesses about who may dive with whom** (dive-domain
   review of layer r5-4): it leaves for the divemaster, saying why on a "Left for you" line, every
   party on an intro or a course departure, one with a diver under 12, one whose "Under 18" box
   disagrees with a date of birth, one with a minor whose date of birth is not on file, one with a
@@ -1585,7 +1585,7 @@
   one direction that takes an alarm off the screen — while it still may never resurrect a superseded
   "aboard", which is the stale optimism reconciliation exists to overrule.
 - **Boat mode** — the high-contrast palette (navy and safety yellow, Atkinson Hyperlegible) for reading a screen on deck (ADR 20261001-logbook, decision 6). By day it is light, white ground and navy ink, because sun washes a dark screen out; with the device in its dark scheme it is Night Dive, navy ground and white ink (H-20261006-boat-mode-dark-sun). The roll call always wears it; anyone can put the rest of a device in it from the staff identity menu (`src/lib/platform/boat-mode.ts`). A manual switch only: there is no light sensor, water lock or glare skin. The roll call's **touch guard** is separate from it and always on.
-- **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding-observations.ts`, `src/lib/boarding/boarding-observations.ts`.
+- **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding/boarding-observations.ts`, `src/lib/boarding/boarding-observations.ts`.
 - **Booked twice** — one person on two departures whose hours overlap, with a seat on at least one side (a divemaster booked as a diver on the other boat, or one diver holding two seats): a warning on both departures and on the Trips board, read from committed rows after every move, never a refusal. Crew on two overlapping boats is still refused at the write (**Crew clash**). `personClashesByTrip`, `src/db/people/person-clashes.ts`.
 - **Boarding** — the fast pre-departure pass: get every ready diver aboard before the boat leaves,
   waiver/cert/payment confirmed at a glance. It is not a separate surface — it is the **Manifest's**

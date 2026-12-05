@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { recordRollCall } from "@/db/manifests";
-import { getBookingReadiness } from "@/db/readiness";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, rollCallEvents, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips-queries";
 import { nowDate } from "@/lib/time/clock";

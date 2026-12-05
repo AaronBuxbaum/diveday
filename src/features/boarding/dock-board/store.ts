@@ -6,8 +6,8 @@ import {
   touchCapability,
   withdrawUnspentCapabilities,
 } from "@/db/accounts/capabilities";
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { listTripsReadiness } from "@/db/readiness";
 import { boats, people, shops, tripAssignments, trips } from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trip-meeting-windows";
 import { liveTrip, notRehearsal } from "@/db/trips";

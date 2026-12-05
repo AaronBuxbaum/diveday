@@ -46,7 +46,7 @@ sweep, and no `seat_released_at` column.
    confirmed once; a `not_boarded` or `cleared` tap at the rail releases nothing, because a mis-tap
    at the boat must never sell a diver's seat out from under them. In the other direction the rail
    overrules: boarding a diver the desk released takes the seat straight back
-   (`reclaimReleasedSeat`, `src/db/manifests/`) rather than refusing a body somebody is looking
+   (`reclaimReleasedSeat`, `src/db/boarding/manifests/`) rather than refusing a body somebody is looking
    at, and carrying more people than seats is then something the manifest *says*
    (`summary.overCapacity`) rather than something it prevents.
 

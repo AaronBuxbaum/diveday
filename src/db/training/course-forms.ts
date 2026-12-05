@@ -1,13 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import {
   lockBookingCapabilityForToken,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   activityEvents,

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { people, privatePersonPhotoUploads, shops } from "@/db/schema";
 import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";

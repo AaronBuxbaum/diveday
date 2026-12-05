@@ -1,8 +1,8 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { liveTrip, seatHeld } from "@/db/trips";

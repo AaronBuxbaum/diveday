@@ -1,6 +1,6 @@
 import { and, asc, eq, gte } from "drizzle-orm";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { listTripReadiness } from "@/db/readiness";
 import { bookings, trips } from "@/db/schema/index";
 import {
   liveTrip,

@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,
   reviewCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
+import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { cards, people } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";

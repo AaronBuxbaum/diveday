@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { getTripManifest, recordRollCall } from "@/db/manifests";
-import { listChecklistItems } from "@/db/pre-departure-check";
+import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
+import { listChecklistItems } from "@/db/boarding/pre-departure-check";
 import {
   bookings,
   people,

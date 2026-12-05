@@ -10,10 +10,10 @@ import { EVERY_WEEKDAY, weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { callTripBlowout, getTripBlowout } from "./blowouts";
+import { crewSubject } from "./boarding/roll-call-subject";
 import { createBookingParty } from "./bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "./money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./money/stripe-accounts";
-import { crewSubject } from "./roll-call-subject";
 import { bookings, courses, people, tripRequirements, tripSeries, trips } from "./schema";
 import { listDiveSites } from "./sites/dive-sites";
 import {

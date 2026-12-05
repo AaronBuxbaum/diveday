@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifest } from "@/db/manifests";
 import * as operations from "@/db/platform/operations";
 import {
   activityEvents,

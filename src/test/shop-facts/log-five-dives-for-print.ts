@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
 import { boats, bookings, courses, people, trips } from "@/db/schema/index";
 import { listStaff } from "@/db/trips";
 import { seedOperationalTrust } from "./operational-trust";

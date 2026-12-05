@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { bookingArrivalEvents } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

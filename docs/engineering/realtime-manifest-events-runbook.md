@@ -8,7 +8,7 @@ and cannot see: **Neon direct (unpooled) connections.**
 - Cost and transport: [20260804-manifest-push-transport](../architecture/decisions/20260804-manifest-push-transport.md)
 - The bounds this runbook operates: [20260806-manifest-listen-connection-ceiling](../architecture/decisions/20260806-manifest-listen-connection-ceiling.md)
 
-Code: `src/db/manifest-events.ts` (the connection and the dispatcher),
+Code: `src/db/boarding/manifest-events.ts` (the connection and the dispatcher),
 `src/app/api/trips/[id]/manifest-events/route.ts` (the stream),
 `src/components/OfflineManifestManager.tsx` (the viewer and its fallbacks).
 
@@ -234,7 +234,7 @@ through the same listener set with the same `{shopId, tripId}` filtering, and no
 connection is ever dialled, so none of the lifecycle above runs.
 
 `connectAndListen` takes an injectable `createClient` (`NotifyClient` in
-`src/db/manifest-events.ts`) so `src/db/manifest-events-listen.test.ts` can drive
+`src/db/boarding/manifest-events.ts`) so `src/db/boarding/manifest-events-listen.test.ts` can drive
 LISTEN issuance, notification filtering, reconnect backoff, the idle close and the
 `53300` path against a fake client. What no test in this repo covers, because no
 real Postgres is involved, is the wire behaviour: whether a real Neon connection

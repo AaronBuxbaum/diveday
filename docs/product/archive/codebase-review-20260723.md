@@ -95,7 +95,7 @@ not an estimate.
   emergency contacts and rental fit, toggle nitrox, and start payment. A leaked historical URL
   therefore keeps write authority indefinitely.
 - **Owned paths:** `src/lib/readiness-links.ts`, `src/app/(token)/ready/[token]/**`,
-  `src/db/readiness.ts`, `src/db/schema.ts`, associated tests, migration, and an ADR update.
+  `src/db/boarding/readiness.ts`, `src/db/schema.ts`, associated tests, migration, and an ADR update.
 - **Acceptance criteria:**
   - readiness capabilities have an explicit purpose, issued-at time, expiry, and revocation or
     version mechanism;

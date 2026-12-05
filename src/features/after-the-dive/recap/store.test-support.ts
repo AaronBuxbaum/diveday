@@ -1,5 +1,5 @@
+import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { getTripManifest, recordRollCall } from "@/db/manifests";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import type { seededShopContext } from "@/test/db";
 

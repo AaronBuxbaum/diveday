@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listTripReadiness } from "@/db/readiness";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { shops } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { advanceClock } from "@/test/clock";

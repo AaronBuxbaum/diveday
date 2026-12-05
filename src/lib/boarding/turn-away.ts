@@ -162,7 +162,7 @@ export type TurnAwayGateInput = {
    * status (issue #2702). Read with the seat under its lock by the writer.
    */
   checkedIn: boolean;
-  /** As `NoShowGateInput.onTheWater`: `onTheWaterByRollCall` (src/db/manifests/). */
+  /** As `NoShowGateInput.onTheWater`: `onTheWaterByRollCall` (src/db/boarding/manifests/). */
   onTheWater: "boarded" | "missing_after_dive" | "uncertain" | null;
   tripStatus: "scheduled" | "cancelled";
   startsAt: Date;

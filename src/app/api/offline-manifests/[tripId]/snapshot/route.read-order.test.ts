@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getTripManifests } from "@/db/manifests";
+import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, people, trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
 import {

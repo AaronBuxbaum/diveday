@@ -263,7 +263,7 @@ export function CertificationEntries({
  *
  * **Capture, never clearance.** The card lands `pending` and must be verified
  * through staff review or an agency check before it counts toward readiness
- * (`src/db/readiness.ts`). Submission alone does not clear the diver's gate.
+ * (`src/db/boarding/readiness.ts`). Submission alone does not clear the diver's gate.
  *
  * Before this, the checklist named "we still need your certification card" and
  * offered no way to answer it, so the card arrived as a photo in a reply-to

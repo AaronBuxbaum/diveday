@@ -1,11 +1,11 @@
 import { and, asc, eq, gt, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { isNewerMark } from "@/db/boarding/roll-call-order";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { isNewerMark } from "@/db/roll-call-order";
-import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookingReferrals,
   bookings,

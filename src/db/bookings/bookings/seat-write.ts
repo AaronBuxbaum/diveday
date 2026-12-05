@@ -1,5 +1,6 @@
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
-import { arrivalTrailHighWater } from "@/db/arrival-provenance";
+import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
   completeDateRequestOfferParty,
   dateRequestOfferBookingFor,
@@ -8,7 +9,6 @@ import {
 } from "@/db/bookings/date-request-offer-bookings";
 import type { DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import type { CreatePersonInput } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";

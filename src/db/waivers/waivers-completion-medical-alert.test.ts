@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { tripAdmissionFor } from "@/db/bookings/bookings";
-import { listTripReadiness } from "@/db/readiness";
 import { bookings, people, personRoles, waiverRecords } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { MEDICAL_ALERT_MAX } from "@/lib/safety/medical-alert";

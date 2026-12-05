@@ -5,15 +5,15 @@ import {
   type RecordObservationOutcome,
   recordBoardingObservation,
   settleBoardingObservations,
-} from "@/db/boarding-observations";
+} from "@/db/boarding/boarding-observations";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { onTheWaterByRollCall } from "@/db/boarding/manifests";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import { listDepartureInterests } from "@/db/bookings/interests";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEvent } from "@/db/manifest-events";
-import { onTheWaterByRollCall } from "@/db/manifests";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trip-primary-site";
@@ -183,7 +183,7 @@ export async function markBookingNoShow(
     const gate = noShowGate({
       bookingStatus: seat.status,
       // Read without a lock of its own, and correct only because the rail takes
-      // the *booking* row `FOR UPDATE` too (`recordRollCall`, src/db/manifests/).
+      // the *booking* row `FOR UPDATE` too (`recordRollCall`, src/db/boarding/manifests/).
       // That is the shared object: while this transaction holds it, no roll
       // call can commit, so "the crew has not put them on the water" cannot go
       // stale between this line and the update below. Before that lock existed

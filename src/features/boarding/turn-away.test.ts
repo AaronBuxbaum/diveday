@@ -1,9 +1,9 @@
 import { and, count, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { moveBooking, splitBookingIdentity } from "@/db/bookings/bookings";
-import { getTripManifest, recordRollCall } from "@/db/manifests";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -372,7 +372,7 @@ describe("turnBookingAway", () => {
   /**
    * The rail outranks the desk: the crew recording this diver not back aboard
    * after a dive takes the released seat back, and the reason goes with it
-   * (`reclaimReleasedSeat`, src/db/manifests/). Without the clear, the
+   * (`reclaimReleasedSeat`, src/db/boarding/manifests/). Without the clear, the
    * schema's check would refuse the boarding write itself.
    */
   it("gives the seat back with no reason when the crew say the diver sailed", async () => {

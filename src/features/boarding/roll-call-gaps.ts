@@ -10,11 +10,15 @@
  * need it, and nothing in `src/db` may import a feature.
  */
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+  recountApplies,
+  recountKey,
+  rollCallProjectionForDb,
+} from "@/db/boarding/roll-call-causal-store";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { standingNotMadeDivesOf } from "@/db/dive-not-made";
-import { recountApplies, recountKey, rollCallProjectionForDb } from "@/db/roll-call-causal-store";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   courses,
@@ -175,7 +179,7 @@ export type OpenRollCall = {
  * population below.
  *
  * **A second reader now mirrors this pair, so keep them saying one thing.** The
- * counter's no-show refusal asks `onTheWaterByRollCall` (src/db/manifests/)
+ * counter's no-show refusal asks `onTheWaterByRollCall` (src/db/boarding/manifests/)
  * whether the crew's roll call puts a diver on the water, and it is this
  * asymmetry read the other way round: the population counted at risk here is
  * the population the desk may not call absent. Widen who is at risk and that
@@ -239,7 +243,7 @@ export type OpenRollCall = {
  * - the roster is the manifest's roster — every booking that is not cancelled;
  * - a diver's result at a checkpoint is their *latest* event there, and a
  *   latest `cleared` is an undo that returns them to awaiting
- *   (`listLatestRollCallsByCheckpoint`, src/db/manifests/);
+ *   (`listLatestRollCallsByCheckpoint`, src/db/boarding/manifests/);
  * - a trip still underway raises only a checkpoint that was **started and
  *   abandoned** (at least one result and at least one diver still awaiting).
  *   A four-hour two-tank runs dive one's count about ninety minutes in; if the
@@ -409,7 +413,7 @@ export async function listRollCallGaps(
           inArray(rollCallEvents.tripId, tripIds),
         ),
       )
-      // `seq` is the final key for the same reason `src/db/manifests/` gives:
+      // `seq` is the final key for the same reason `src/db/boarding/manifests/` gives:
       // `created_at` is transaction time, so a batched write inside one
       // transaction leaves the order arbitrary — and Today's missing-diver row
       // and the manifest must never disagree about who is still in the water.

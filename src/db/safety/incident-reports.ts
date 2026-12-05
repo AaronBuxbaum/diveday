@@ -14,12 +14,11 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import type { AppDb, DbExecutor } from "@/db/client";
 import {
   type MissingDiverAllClearOutcome,
   sendMissingDiverAlerts,
   sendMissingDiverAllClear,
-} from "@/db/missing-diver-alerts";
+} from "@/db/boarding/missing-diver-alerts";
 import {
   affectedSubjects,
   backAboard,
@@ -27,7 +26,8 @@ import {
   standingNotBackAboardSince,
   subjectOnDeparture,
   subjectRollCallEvents,
-} from "@/db/missing-subject";
+} from "@/db/boarding/missing-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
@@ -118,7 +118,7 @@ async function loadIncidentViewer(
   return { personId, roles, onCrew: crew.length > 0 };
 }
 
-export type { MissingSubject } from "@/db/missing-subject";
+export type { MissingSubject } from "@/db/boarding/missing-subject";
 
 export type IncidentWriteRefusal =
   | "not_found"

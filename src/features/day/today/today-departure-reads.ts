@@ -1,6 +1,9 @@
 import { and, asc, eq, gte, isNotNull, lt, or, sql } from "drizzle-orm";
+import {
+  listDepartureCrewRollCallByTrip,
+  listDepartureRollCallByTrip,
+} from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { listDepartureCrewRollCallByTrip, listDepartureRollCallByTrip } from "@/db/manifests";
 import { tripScheduleDays, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips";
 import {

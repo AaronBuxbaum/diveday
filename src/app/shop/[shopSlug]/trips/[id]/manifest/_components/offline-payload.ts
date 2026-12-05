@@ -1,4 +1,7 @@
-import type { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
+import type {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { readOfflineManifestRoster } from "@/features/boarding/offline-manifest-snapshots";
 import type { OpenSnag } from "@/features/crew-and-boats/boat-snags";
 import { depthWarningText } from "@/i18n/depth-labels";

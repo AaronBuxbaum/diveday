@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createChecklistItem } from "@/db/pre-departure-check";
+import { createChecklistItem } from "@/db/boarding/pre-departure-check";
 import { preDepartureChecklistItems } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {

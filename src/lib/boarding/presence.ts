@@ -30,7 +30,7 @@ export function hasArrived(standing: StandingArrival | undefined): boolean {
  * seen. Both halves, always — a released (`no_show`) or cancelled seat keeps
  * its `arrived` row standing, and reading the trail alone would put the diver
  * the desk wrote off back on the counter as through it. The SQL spelling of
- * the same rule is `seatCheckedIn` (src/db/arrival-provenance.ts); the two
+ * the same rule is `seatCheckedIn` (src/db/boarding/arrival-provenance.ts); the two
  * must agree.
  *
  * Never "aboard": a diver checked in at 06:40 can be seasick on the ramp at

@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { recordRollCall } from "@/db/manifests";
+import { recordRollCall } from "@/db/boarding/manifests";
 import { paymentEntries } from "@/db/money/payments";
 import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";

@@ -52,7 +52,7 @@ export const rollCallSubjectKind = pgEnum("roll_call_subject_kind", ROLL_CALL_SU
  * without rewriting what staff recorded earlier.
  *
  * **Every read names its subject kind** (`seatMarks()` or `crewMarks()` in
- * `src/db/roll-call-subject.ts`): a diver count that picked up a crew row, or
+ * `src/db/boarding/roll-call-subject.ts`): a diver count that picked up a crew row, or
  * the reverse, would put somebody aboard who is not. The roll-call subject
  * guard (`scripts/check-roll-call-subject.mjs`) refuses a read that does not.
  *
@@ -635,7 +635,7 @@ export const arrivalStatus = pgEnum("arrival_status", ["arrived", "cleared"]);
  * **This table is the only record of an arrival** (issue #2702, ADR
  * 20261104-arrival-is-a-trail): `bookings.status` says what the shop decided
  * about the seat and has no arrival word to mirror it with. A reader asks
- * `seatCheckedIn` (`src/db/arrival-provenance.ts`); the only writers are
+ * `seatCheckedIn` (`src/db/boarding/arrival-provenance.ts`); the only writers are
  * `checkInBooking` / `undoCheckInBooking` (`src/features/boarding/check-in/store.ts`). A projection
  * could not answer the three questions an offline queue asks — has this exact
  * tap already been applied, is the device's copy older than what stands now,
@@ -724,7 +724,7 @@ export const bookingArrivalEvents = pgTable(
  * check constraint below). Crew carry no uniqueness rule on purpose: one
  * divemaster commonly leads several groups on one boat.
  *
- * The writers live in src/db/buddy-teams.ts, one per act, each writing every
+ * The writers live in src/db/boarding/buddy-teams.ts, one per act, each writing every
  * row it needs in one transaction. Dissolving deletes the membership rows —
  * `buddy_team_events` below is the append-only record that outlives them.
  * Teams inform the roll call's attention state and never gate readiness,

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getTripManifest } from "@/db/manifests";
-import { listTripReadiness } from "@/db/readiness";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import {
   boats,
   buddyTeamMembers,

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ownerLogins } from "@/db/accounts/owner-logins";
+import { sendMissingDiverAlerts } from "@/db/boarding/missing-diver-alerts";
 import type { AppDb } from "@/db/client";
-import { sendMissingDiverAlerts } from "@/db/missing-diver-alerts";
 import {
   discardIncidentDraft,
   fileIncidentReport,

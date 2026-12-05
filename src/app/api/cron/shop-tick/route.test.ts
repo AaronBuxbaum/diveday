@@ -25,10 +25,10 @@ vi.mock("@/db/crew-and-boats/crew-notices", () => ({ sendDueCrewNotices: vi.fn()
 vi.mock("@/features/boarding/roll-call-alerts/store", () => ({
   sendStaleRollCallAlerts: vi.fn(),
 }));
-vi.mock("@/db/missing-diver-alerts", () => ({ sendMissingDiverAlerts: vi.fn() }));
+vi.mock("@/db/boarding/missing-diver-alerts", () => ({ sendMissingDiverAlerts: vi.fn() }));
 vi.mock("@/features/messages/desk-pings", () => ({ sendTrailingDeskPings: vi.fn() }));
 vi.mock("@/features/bookings/seat-sold-alerts", () => ({ sendSeatSoldAlerts: vi.fn() }));
-vi.mock("@/db/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
+vi.mock("@/db/boarding/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
 vi.mock("@/db/money/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
 vi.mock("@/features/money/trip-credit", () => ({ grantBuddyCredits: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
@@ -52,10 +52,10 @@ const { sendDueRecaps } = await import("@/features/after-the-dive/recap/recap-se
 const { sendDueHowItWentEmails } = await import("@/features/day/how-it-went/email");
 const { sendDueCrewNotices } = await import("@/db/crew-and-boats/crew-notices");
 const { sendStaleRollCallAlerts } = await import("@/features/boarding/roll-call-alerts/store");
-const { sendMissingDiverAlerts } = await import("@/db/missing-diver-alerts");
+const { sendMissingDiverAlerts } = await import("@/db/boarding/missing-diver-alerts");
 const { sendTrailingDeskPings } = await import("@/features/messages/desk-pings");
 const { sendSeatSoldAlerts } = await import("@/features/bookings/seat-sold-alerts");
-const { settleOpenBoardingObservations } = await import("@/db/boarding-observations");
+const { settleOpenBoardingObservations } = await import("@/db/boarding/boarding-observations");
 const { sendDuePackageGifts } = await import("@/db/money/package-gifts");
 const { grantBuddyCredits } = await import("@/features/money/trip-credit");
 const Sentry = await import("@sentry/nextjs");

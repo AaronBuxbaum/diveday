@@ -1,6 +1,7 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
   revokeBookingCapabilities,
   verifyBookingCapability,
@@ -11,7 +12,6 @@ import {
   bookingConfirmationMailState,
 } from "@/db/messages/notification-deliveries";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingCapabilities,
   bookings,

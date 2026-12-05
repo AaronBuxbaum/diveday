@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { formBuddyTeam } from "@/db/buddy-teams";
+import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk, recordMoveAsk } from "@/db/messages/inbound-messages";
 import { listTripActivity } from "@/db/platform/operations";

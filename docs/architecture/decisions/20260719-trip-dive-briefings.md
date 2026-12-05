@@ -60,7 +60,7 @@ Two things change, neither of them schema:
    rather than nothing: a departure planned second-tank-first stored null and so offered no
    forecast, no `LOCATION`, and no directions. This can only add a site the trip already visits, so
    it changes no gate — readiness and the depth advisory already union this pointer with every
-   `trip_dives` site (`tripVisitedSites`, `src/db/readiness.ts`).
+   `trip_dives` site (`tripVisitedSites`, `src/db/boarding/readiness.ts`).
 
 The trip's requirements note is the safety-relevant half. `getTripSiteRequirement` was already the
 union across every visited site, while the sentence naming the source of the rule read
@@ -92,7 +92,7 @@ behavior need not be preserved (H-20260815-no-legacy: no legacy), so both are de
   `dive_sites` through `trip_dives` alone (`tripVisitedSites`, `tripRequirementSummaries`,
   `getTripMaxDepthMeters`), so a trip whose dives span several sites still requires the
   certification, specialty and nitrox of every one of them, whichever tank carries the strictest
-  site. The tests in `src/db/readiness.test.ts` pin that, including a gate that lives only on the
+  site. The tests in `src/db/boarding/readiness.test.ts` pin that, including a gate that lives only on the
   last dive.
 - **"Trips at this site" asks every dive.** Site reviews and past-diver invitations use
   `tripVisitsSite` / the dive rows, not the first site, so a second-tank visit counts.

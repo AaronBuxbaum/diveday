@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
 import { people, shops } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

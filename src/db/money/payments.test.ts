@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { getBookingReadiness, upsertTripRequirements } from "@/db/readiness";
 import { type PaymentStatus, paymentStatus } from "@/db/schema";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

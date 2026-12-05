@@ -527,7 +527,7 @@ export const bookedSnorkelersCount = () =>
  *
  * **And a released seat with an open boarding observation** (issue #4474): the
  * desk saw that diver at the dock, the observation is recorded and waiting for
- * its seat (`src/db/boarding-observations.ts`), and until it is applied or
+ * its seat (`src/db/boarding/boarding-observations.ts`), and until it is applied or
  * dismissed the freed seat is theirs, not the next buyer's. Counted here, the
  * one occupancy read every gate shares, so a sale, a move, a restore and the
  * observation's own allocation all see the same number.

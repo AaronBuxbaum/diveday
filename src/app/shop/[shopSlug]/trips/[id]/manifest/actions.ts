@@ -14,11 +14,11 @@ import {
   formPartyTeams,
   planPartyTeams,
   removeBuddyTeamMember,
-} from "@/db/buddy-teams";
+} from "@/db/boarding/buddy-teams";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
 import { getDb } from "@/db/client";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { addInternalNote } from "@/db/platform/operations";
-import { recordPreDepartureCheck } from "@/db/pre-departure-check";
 import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trip-read-marks";
 import { requireShopSurface } from "@/features/accounts/session";
@@ -336,7 +336,7 @@ const privateNoteSchema = z.object({
  * parallel fields a caller could pair up wrongly.
  *
  * Every rule about a member (same trip, active seat, assigned crew, not
- * already teamed) is re-proved server-side in `src/db/buddy-teams.ts`; this
+ * already teamed) is re-proved server-side in `src/db/boarding/buddy-teams.ts`; this
  * only checks the shape.
  */
 //
@@ -349,7 +349,7 @@ const privateNoteSchema = z.object({
 // name lookup keyed on the caller's spelling missed. The result was an
 // `ok: true` that wrote `[null, null]` into the append-only safety trail and
 // left this departure's incident export throwing forever, from any staff
-// account, by editing a checkbox value in devtools. `src/db/buddy-teams.ts`
+// account, by editing a checkbox value in devtools. `src/db/boarding/buddy-teams.ts`
 // now resolves names off the returned row rather than the caller's string, so
 // this is the outer of two layers, not the only one.
 const memberTokenSchema = z

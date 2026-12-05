@@ -2,13 +2,13 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { canPersonMergeDiver } from "@/db/accounts/authz";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
-import { seatCheckedIn } from "@/db/arrival-provenance";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,
-} from "@/db/boarding-certification-snapshot";
+} from "@/db/boarding/boarding-certification-snapshot";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import {
   movedPersonTables,
   refusedPersonOnlyTables,

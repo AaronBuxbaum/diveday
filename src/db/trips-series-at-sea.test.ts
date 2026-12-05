@@ -4,7 +4,7 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
-import { crewSubject } from "./roll-call-subject";
+import { crewSubject } from "./boarding/roll-call-subject";
 import { tripStageEvents } from "./schema";
 import {
   cancelFutureSeriesTrips,

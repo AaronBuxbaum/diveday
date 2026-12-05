@@ -1,8 +1,8 @@
 import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { recordRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
-import { recordRollCall } from "@/db/manifests";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -145,7 +145,7 @@ async function checkInAtTheDesk(ctx: Awaited<ReturnType<typeof context>>): Promi
 }
 
 /** The seat's arrival statements, newest first — the three keys every reader of
- * this trail orders by (`src/db/arrival-provenance.ts`). */
+ * this trail orders by (`src/db/boarding/arrival-provenance.ts`). */
 async function arrivalTrail(db: Awaited<ReturnType<typeof context>>["db"], bookingId: string) {
   const rows = await db
     .select({ status: bookingArrivalEvents.status })

@@ -72,7 +72,8 @@ import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
 import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,
-} from "@/db/boarding-certification-snapshot";
+} from "@/db/boarding/boarding-certification-snapshot";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
@@ -82,7 +83,6 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
-import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import * as schema from "@/db/schema/index";
 import {

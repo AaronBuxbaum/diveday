@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { upsertTripRequirements } from "@/db/readiness";
 import { bookings, cards, courses, people, tripAssignments } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
-import type { OpenBoardingObservation } from "@/db/boarding-observations";
+import type { OpenBoardingObservation } from "@/db/boarding/boarding-observations";
 import type { PersonClash } from "@/db/people/person-clashes";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";

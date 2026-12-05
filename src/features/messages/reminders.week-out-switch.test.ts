@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { getBookingReadiness, upsertTripRequirements } from "@/db/readiness";
 import { notificationDeliveries, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";

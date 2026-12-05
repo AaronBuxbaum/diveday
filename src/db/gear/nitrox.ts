@@ -1,14 +1,14 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { softDeleteCard } from "@/db/certifications/card-delete";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import {
   activeCertificationReviewerId,
   type CardSighting,
   type CertificationReviewRefusal,
   reviewNoteFor,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { softDeleteCard } from "@/db/certifications/card-delete";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   type CertificationAgency,
@@ -186,7 +186,7 @@ export async function reviewNitroxCertification(
 }
 
 /**
- * The nitrox twin of `unreviewCertification` (src/db/readiness.ts) — the
+ * The nitrox twin of `unreviewCertification` (src/db/boarding/readiness.ts) — the
  * inverse of the one-tap confirm, for the toast's Undo. A card that needed a
  * sighting is refused there and here: this tap authorizes a gas fill, and a
  * revert that left a sighted number on a row nobody had sighted is exactly
@@ -206,7 +206,7 @@ export async function unreviewNitroxCertification(
  * The write behind {@link unreviewNitroxCertification}, with no manifest event,
  * for a caller inside a transaction (`undoAgencyCheck`): the event goes out
  * after the commit. The twin of `reverseCertificationReview`
- * (src/db/readiness.ts), with the same two guards: the review this Undo was
+ * (src/db/boarding/readiness.ts), with the same two guards: the review this Undo was
  * offered for is still the one standing (issue #2612), and only the agency
  * check's own Undo reverses an agency-checked review (issue #2592).
  */

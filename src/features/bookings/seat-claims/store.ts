@@ -1,7 +1,9 @@
 import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { type AboardHold, heldAtTheDoor } from "@/db/aboard-at-sea";
-import { seatCheckedIn, standingArrivalStatus } from "@/db/arrival-provenance";
+import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
+import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
   type IssuedCapability,
   mintBookingCapabilities,
@@ -11,12 +13,10 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingPayments,
   bookings,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createChecklistItem, listChecklistItems } from "@/db/pre-departure-check";
+import { createChecklistItem, listChecklistItems } from "@/db/boarding/pre-departure-check";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

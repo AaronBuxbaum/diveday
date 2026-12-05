@@ -102,7 +102,7 @@ export function buildDiverStatus(
   nextBookingReadiness: ReadinessResult | null,  // src/lib/boarding/readiness.ts; null = no upcoming booking
 ): DiverStatusRow[];
 // The page evaluates readiness for the next booking through the existing entry
-// (`calculateReadiness` composed with `getTripSiteRequirement`, src/db/readiness.ts), as the
+// (`calculateReadiness` composed with `getTripSiteRequirement`, src/db/boarding/readiness.ts), as the
 // Today queue does — never a second detector — and hands the result in. Record-level facts
 // (no waiver on file, open balance) come off the profile. The `contact` row's trigger is no
 // emergency contact on file — the same condition as the roster's `missing_contact` filter

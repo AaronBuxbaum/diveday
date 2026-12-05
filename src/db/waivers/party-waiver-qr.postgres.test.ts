@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { bookings, people, tripRequirements, trips, waiverRecords } from "@/db/schema";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
 import { nowDate } from "@/lib/time/clock";

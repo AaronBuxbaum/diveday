@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingReadiness, listTripReadiness } from "@/db/readiness";
+import { getBookingReadiness, listTripReadiness } from "@/db/boarding/readiness";
 import { bookings, people, personRoles, shops, userAccounts, waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PartyTeamPlan, TripBuddyTeam } from "@/db/buddy-teams";
+import type { PartyTeamPlan, TripBuddyTeam } from "@/db/boarding/buddy-teams";
 import { partyLeftReasonText } from "@/i18n/buddy-labels";
 import { partyLeftReason } from "@/lib/boarding/party-teams";
 import { buddyBuilderView } from "./buddy-builder-view";

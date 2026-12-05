@@ -1,6 +1,6 @@
 import { and, eq, gte, isNotNull } from "drizzle-orm";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { boats, bookings, cards, people, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips-live";
 import { seatHeld } from "@/db/trips-queries";

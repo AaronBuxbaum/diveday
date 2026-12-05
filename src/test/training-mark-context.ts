@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, isNotNull, ne, notInArray } from "drizzle-orm";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   people,

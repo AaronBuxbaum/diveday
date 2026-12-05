@@ -138,7 +138,7 @@ Read src/db/bookings/bookings/ and its tests first: the capacity transaction is 
 code in the repo and the two-limit check has to be made inside it, under the same lock, never as a
 pre-check.
 
-Then src/lib/boarding/manifests.ts, src/db/roll-call*.ts and the offline manifest: every checkpoint count must
+Then src/lib/boarding/manifests.ts, src/db/boarding/roll-call*.ts and the offline manifest: every checkpoint count must
 include riders and snorkellers. A non-diver silently missing from a head count is the failure this
 slice exists to prevent, so write that test first and watch it fail.
 

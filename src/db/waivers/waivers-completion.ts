@@ -11,9 +11,9 @@ import {
   type VerifiedCapability,
   verifyCapability,
 } from "@/db/accounts/capabilities";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { recordDiverActivity } from "@/db/platform/operations";
 import type { DraftGuardian, MedicalAnswers, WaiverDraft, WaiverSignedVia } from "@/db/schema";
 import { activityEvents, bookings, capabilities, people, waiverRecords } from "@/db/schema";

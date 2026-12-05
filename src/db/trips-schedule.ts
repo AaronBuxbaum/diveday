@@ -11,17 +11,17 @@ import {
   wallTimeDeltaMs,
   wallTimeToUtc,
 } from "@/lib/time/zoned";
-import { arrivalTrailHighWater } from "./arrival-provenance";
+import { arrivalTrailHighWater } from "./boarding/arrival-provenance";
+import { publishManifestEvent } from "./boarding/manifest-events";
+import { nextOfflineGeneration } from "./boarding/offline-generation";
+import { crewMarks, seatMarks } from "./boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "./bookings/booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "./crew-and-boats/crew-notices";
 import { rewindowTripGearReservations } from "./gear/gear";
-import { publishManifestEvent } from "./manifest-events";
 import { rearmTripReminders } from "./messages/reminder-rearm";
-import { nextOfflineGeneration } from "./offline-generation";
 import { queryAll } from "./platform/query-helpers";
-import { crewMarks, seatMarks } from "./roll-call-subject";
 import { rebindDepartureBoatSafetyTime } from "./safety/boat-safety";
 import type { Trip } from "./schema";
 import {

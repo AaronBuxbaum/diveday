@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings/bookings";
-import type { AppDb } from "@/db/client";
 import {
   getBookingReadiness,
   getBookingsReadiness,
   listTripReadiness,
   upsertTripRequirements,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
 import { cards, type certificationLevel, courses, tripAssignments, trips } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips";
 import { nowMs } from "@/lib/time/clock";

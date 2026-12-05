@@ -1,7 +1,7 @@
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getBookingForTrip } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { codeForConfirmation } from "@/db/training/course-codes";
 import { getTripWithBooked } from "@/db/trips";

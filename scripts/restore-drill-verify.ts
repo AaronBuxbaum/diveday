@@ -30,10 +30,10 @@
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { getTripManifest } from "@/db/boarding/manifests";
 import { verifyCredentials } from "@/db/certifications/credentials";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { getTripManifest } from "@/db/manifests";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";

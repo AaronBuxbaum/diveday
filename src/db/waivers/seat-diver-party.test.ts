@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookings,

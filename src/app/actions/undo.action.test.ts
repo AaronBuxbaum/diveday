@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { createNitroxCertification } from "@/db/gear/nitrox";
 import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
-import { createCertification, createSpecialtyCertification } from "@/db/readiness";
 import { activityEvents, cards, internalNotes, people } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";

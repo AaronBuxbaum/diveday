@@ -1,17 +1,17 @@
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
-import { seatCheckedIn } from "@/db/arrival-provenance";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import {
   departureRollCallForBooking,
   listAfterDiveRollCallByTrip,
   listDepartureBoardedBookingIds,
   type OnTheWater,
-} from "@/db/manifests";
+} from "@/db/boarding/manifests";
+import { getBookingReadiness, listTripsReadiness } from "@/db/boarding/readiness";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { recordActivityRow } from "@/db/platform/operations";
-import { getBookingReadiness, listTripsReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -68,7 +68,7 @@ export type CheckInQueueRow = {
   bookingStatus: "booked" | "no_show";
   /**
    * The desk has this diver seen: the seat is held and the arrival trail's
-   * newest word is `arrived` (`seatCheckedIn`, src/db/arrival-provenance.ts).
+   * newest word is `arrived` (`seatCheckedIn`, src/db/boarding/arrival-provenance.ts).
    * Not a seat status (issue #2702): a released seat keeps its sighting
    * standing, and this reads false on it.
    */

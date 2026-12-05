@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
 import {
   bookings,
   cards,

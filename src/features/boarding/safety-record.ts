@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
+import { listStandingDepartureMarksByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { listStandingDepartureMarksByTrip } from "@/db/manifests";
 import { bookings, trips } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";

@@ -1,6 +1,10 @@
+import {
+  getTripRequirements,
+  getTripSiteRequirement,
+  listTripReadiness,
+} from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { listTripPrepDivers } from "@/db/gear/rental-fit";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
 import { getTripWithBooked } from "@/db/trips";
 
 /**

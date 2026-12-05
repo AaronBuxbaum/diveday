@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";

@@ -1,12 +1,13 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
-import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import type { AppDb, DbExecutor } from "@/db/client";
 import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
-} from "@/db/erasure-coordinated-send";
+} from "@/db/boarding/erasure-coordinated-send";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   retryBookingConfirmation,
   sendAndRecordNotification,
@@ -16,7 +17,6 @@ import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-out
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   capabilities,

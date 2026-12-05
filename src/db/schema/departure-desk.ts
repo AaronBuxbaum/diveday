@@ -145,7 +145,7 @@ export const boardingObservationState = pgEnum("boarding_observation_state", [
  * foreign-key checks can still wait behind reset or erasure; a timeout before
  * commit is not a durable receipt. The seat
  * is then allocated under the departure's lock (`settleBoardingObservations`,
- * `src/db/boarding-observations.ts`): at once when the lock is free, otherwise
+ * `src/db/boarding/boarding-observations.ts`): at once when the lock is free, otherwise
  * by the retry after the response and the shop tick.
  *
  * While the row is open (`pending` or `conflict`) the seat counts as held in

@@ -5,7 +5,7 @@ import { getDayCloseout } from "@/features/day/today/closeout-reader";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { recordCrewRollCall, recordRollCall } from "./manifests";
+import { recordCrewRollCall, recordRollCall } from "./boarding/manifests";
 import { personRoles, tripAssignments } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";

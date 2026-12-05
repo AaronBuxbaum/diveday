@@ -1,18 +1,18 @@
 import { and, count, eq, inArray } from "drizzle-orm";
-import { departureMayBeAtSea } from "@/db/aboard-at-sea";
 import {
   currentBlowoutOffers,
   scopedNonBoatPreferenceIds,
   scopedWeatherCallTripIds,
 } from "@/db/blowout-alternatives";
 import { textBlowoutSeat } from "@/db/blowout-texts";
+import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
-import { publishManifestEvent } from "@/db/manifest-events";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import {
   queueBookingRefundOnShopCancellation,

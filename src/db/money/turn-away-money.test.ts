@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingCheckouts,

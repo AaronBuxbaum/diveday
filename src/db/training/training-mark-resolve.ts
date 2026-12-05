@@ -1,10 +1,10 @@
 import { and, asc, countDistinct, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { recountApplies, rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { recountApplies, rollCallProjectionForDb } from "@/db/roll-call-causal-store";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   courses,

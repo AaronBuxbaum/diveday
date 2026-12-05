@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { crewSubject } from "@/db/roll-call-subject";
 import {
   incidentReportPeople,
   incidentReports,

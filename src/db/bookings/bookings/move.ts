@@ -1,5 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
-import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/arrival-provenance";
+import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import {
   dateRequestOfferBookingFor,
@@ -11,9 +13,7 @@ import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getBookingPayment } from "@/db/money/payments";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { recordSeatChange } from "@/db/platform/operations";
-import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

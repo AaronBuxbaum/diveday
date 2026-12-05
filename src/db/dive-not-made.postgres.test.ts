@@ -3,8 +3,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { recordCrewRollCall } from "./boarding/manifests";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
-import { recordCrewRollCall } from "./manifests";
 import {
   diveNotMadeEvents,
   people,

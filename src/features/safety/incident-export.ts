@@ -2,17 +2,17 @@ import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/buddy-teams";
-import type { AppDb } from "@/db/client";
-import { getTripManifests } from "@/db/manifests";
-import { survivingPersonNames } from "@/db/people/people";
+import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/boarding/buddy-teams";
+import { getTripManifests } from "@/db/boarding/manifests";
 import {
   latestPreDepartureChecksForTrip,
   listChecklistItemsForTrip,
-} from "@/db/pre-departure-check";
-import { listTripReadiness } from "@/db/readiness";
-import { auditMarkFirst } from "@/db/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/roll-call-subject";
+} from "@/db/boarding/pre-departure-check";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { auditMarkFirst } from "@/db/boarding/roll-call-order";
+import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import type { AppDb } from "@/db/client";
+import { survivingPersonNames } from "@/db/people/people";
 import {
   departureBoatId,
   departureBoatSafetySnapshot,

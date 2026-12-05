@@ -1,13 +1,13 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import {
   createChecklistItem,
   deleteChecklistItem,
   listChecklistItems,
   recordPreDepartureCheck,
-} from "@/db/pre-departure-check";
-import { createCertification, reviewCertification } from "@/db/readiness";
+} from "@/db/boarding/pre-departure-check";
+import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import {
   addIncidentAddendum,
   fileIncidentReport,

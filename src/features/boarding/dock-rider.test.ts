@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getTripManifests, recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getTripManifests, recordRollCall } from "@/db/manifests";
-import { getBookingReadiness, upsertTripRequirements } from "@/db/readiness";
 import {
   activityEvents,
   boats,

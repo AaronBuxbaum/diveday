@@ -1,8 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import {
+  reviewSpecialtyCertification,
+  unreviewSpecialtyCertification,
+} from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
-import { reviewSpecialtyCertification, unreviewSpecialtyCertification } from "@/db/readiness";
 import { cards, people, shops } from "@/db/schema";
 import {
   certificationForAgencyCheck,

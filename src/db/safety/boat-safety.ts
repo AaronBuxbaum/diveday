@@ -1,8 +1,11 @@
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
+import {
+  latestPreDepartureChecksForTrip,
+  listChecklistItemsAsOf,
+} from "@/db/boarding/pre-departure-check";
 import type { DbExecutor } from "@/db/client";
 import { latestServiceClocks } from "@/db/gear/gear";
 import { queryAll } from "@/db/platform/query-helpers";
-import { latestPreDepartureChecksForTrip, listChecklistItemsAsOf } from "@/db/pre-departure-check";
 import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";

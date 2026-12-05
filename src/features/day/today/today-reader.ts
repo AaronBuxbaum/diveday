@@ -1,5 +1,10 @@
 import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { listStaffCredentials } from "@/db/accounts/staff-credentials";
+import {
+  listBoardedAtAnyCheckpointByTrip,
+  listDepartureCrewRollCallByTrip,
+  listDepartureRollCallByTrip,
+} from "@/db/boarding/manifests";
 import { countWaitingDateInterests } from "@/db/bookings/interest-dates";
 import { listOpenAnytimeWindows } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
@@ -10,11 +15,6 @@ import {
   listGearServiceDue,
   listOverdueGearReservations,
 } from "@/db/gear/gear";
-import {
-  listBoardedAtAnyCheckpointByTrip,
-  listDepartureCrewRollCallByTrip,
-  listDepartureRollCallByTrip,
-} from "@/db/manifests";
 import { countUnansweredMessages } from "@/db/messages/inbound-messages";
 import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
 import { openOrdersForBookings } from "@/db/money/orders";
@@ -214,7 +214,7 @@ async function readTodayWave(
     // Each booking's latest departure result, not just a head count. The card
     // needs to tell "already aboard" from "still ashore" from "never left the
     // dock", and one number cannot (issue #698). Read through the one reader
-    // that owns the question (`src/db/manifests/`) — a second hand-written
+    // that owns the question (`src/db/boarding/manifests/`) — a second hand-written
     // copy of this query used to live here, and only one of the two carried the
     // cancelled-booking guard.
     listDepartureRollCallByTrip(

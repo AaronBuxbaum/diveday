@@ -44,4 +44,4 @@ This does not infer cross-device chronology. Fast and slow clocks, a clock corre
 
 ## Generations survive a restore
 
-Meeting and seat generations are random fingerprints (`src/db/offline-generation.ts`): only equality is compared. A restore rewinds the database, and a sequential counter would hand the lost branch's number to a different edit; a random step makes the rewound branch draw a new one, so evidence captured on the lost branch is held for review. `restore-drill.postgres.test.ts` demonstrates this on a real server.
+Meeting and seat generations are random fingerprints (`src/db/boarding/offline-generation.ts`): only equality is compared. A restore rewinds the database, and a sequential counter would hand the lost branch's number to a different edit; a random step makes the rewound branch draw a new one, so evidence captured on the lost branch is held for review. `restore-drill.postgres.test.ts` demonstrates this on a real server.

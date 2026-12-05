@@ -1,4 +1,9 @@
-import { type AboardHold, aboardAtSeaBookingIds } from "@/db/aboard-at-sea";
+import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
+import {
+  getTripRequirements,
+  getTripSiteRequirement,
+  listTripReadiness,
+} from "@/db/boarding/readiness";
 import { sameNameHeldSeats as findSameNameHeldSeats } from "@/db/bookings/bookings";
 import { listDateInterestsInReach } from "@/db/bookings/interest-dates";
 import {
@@ -19,7 +24,6 @@ import {
   listDiverNotesForTrip,
   listTripActivity,
 } from "@/db/platform/operations";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
 import type { DiveSpecialty } from "@/db/schema/index";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/training/course-codes";
 import { trainingMarksForRoster } from "@/db/training/training-marks";

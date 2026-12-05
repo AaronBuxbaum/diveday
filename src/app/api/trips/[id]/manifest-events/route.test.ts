@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import {
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
   publishManifestEvent,
   subscribeManifestEvents,
-} from "@/db/manifest-events";
+} from "@/db/boarding/manifest-events";
+import type { AppDb } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import type { DiveDaySession } from "@/lib/accounts/auth";

@@ -4,9 +4,9 @@
  */
 import { and, eq, isNull } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";

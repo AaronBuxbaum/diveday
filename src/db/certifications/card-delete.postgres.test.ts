@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { deleteCertification } from "@/db/boarding/readiness";
 import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
-import { deleteCertification } from "@/db/readiness";
 import { bookings, cards, courses, people } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";

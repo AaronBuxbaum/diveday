@@ -3,13 +3,13 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonManageSafetyChecklist } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import {
   createChecklistItem,
   deleteChecklistItem,
   listChecklistItems,
   reorderChecklistItems,
-} from "@/db/pre-departure-check";
+} from "@/db/boarding/pre-departure-check";
+import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";

@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingReadiness } from "@/db/readiness";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, people, personRoles, userAccounts, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
@@ -232,7 +232,7 @@ describe("staff records a paper / in-person signature", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests/`. This writer authorized its
+ * roll-call writers in `src/db/boarding/manifests/`. This writer authorized its
  * attestor with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role` — and checked neither
  * `people.deleted_at` nor `user_accounts.status`. So the two cases

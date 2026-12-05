@@ -1,11 +1,11 @@
 import { and, eq, gt, isNull, notInArray, or } from "drizzle-orm";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import {
   issueBookingCapability,
   staleReadinessBookingForResend,
 } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";

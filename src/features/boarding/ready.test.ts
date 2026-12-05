@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
+  createCertification,
+  getBookingReadiness,
+  reviewCertification,
+  upsertTripRequirements,
+} from "@/db/boarding/readiness";
+import {
   cancelBooking,
   confirmCarriedFacts,
   createBooking,
@@ -10,12 +16,6 @@ import { getRentalFit, toDiverRentalFit } from "@/db/gear/rental-fit";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import {
-  createCertification,
-  getBookingReadiness,
-  reviewCertification,
-  upsertTripRequirements,
-} from "@/db/readiness";
 import {
   bookings,
   cards,

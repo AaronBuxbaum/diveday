@@ -1,14 +1,14 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
-import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
-import { findOrCreatePerson } from "@/db/people/people";
 import {
   createCertification,
   createSpecialtyCertification,
   deleteCertification,
   reviewCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import type { AppDb } from "@/db/client";
+import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
+import { findOrCreatePerson } from "@/db/people/people";
 import { cards, people, shops } from "@/db/schema";
 import { calculateReadiness, isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";

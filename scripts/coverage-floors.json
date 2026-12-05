@@ -49,13 +49,13 @@
     {
       "why": "The after-dive folds in manifests.ts now share one query (#3823, merged in #3873): the shared standing fold's dock guard can't be reached from that after-dive-only query, so its branch is dead on this path. The layer above rewrites the fold per meeting day.",
       "files": {
-        "src/db/manifests.ts": "89.1 -> 88.88"
+        "src/db/boarding/manifests.ts": "89.1 -> 88.88"
       }
     },
     {
       "why": "Roll call by meeting day (#2557): manifests.ts and roll-call-alerts.ts now fold marks per meeting day, and the single-day path skips the later-day branches (an earlier day's missing diver held past the cut, a claim compared to a later day's end). Those branches are tested where the fold lives, in src/lib/boarding/roll-call-days.test.ts and the two-Saturday suites.",
       "files": {
-        "src/db/manifests.ts": "88.88 -> 87.91",
+        "src/db/boarding/manifests.ts": "88.88 -> 87.91",
         "src/features/boarding/roll-call-alerts/store.ts": "90.47 -> 89.02"
       }
     },
@@ -74,7 +74,7 @@
     {
       "why": "Dead-code sweep (#4604) deleted extensionChecks and isRollCallAccountedFor, covered branches that raised these files' percentages; the batched off-cadence scan (#4610) added departuresMayBeAtSea, now tested for the underway case",
       "files": {
-        "src/db/aboard-at-sea.ts": "96.66 -> 93.93",
+        "src/db/boarding/aboard-at-sea.ts": "96.66 -> 93.93",
         "src/lib/certifications/cert-check-extension.ts": "87.69 -> 82.25",
         "src/lib/boarding/manifests.ts": "97.29 -> 97.22"
       }
@@ -89,14 +89,14 @@
       "why": "The bookings.ts and manifests.ts floors moved to the first file of each split (create.ts, build.ts) when the files were split behind index doors; the whole-file number never fit one part, and every part now has its own floor. waiver-draft.ts was seeded at 100 from a partial run; the full suite measures 95.45. Measured by CI on this branch, copied from the coverage-summary artifact.",
       "files": {
         "src/db/bookings/bookings/create.ts": "90.56 -> 86.84",
-        "src/db/manifests/build.ts": "91.99 -> 91.07",
+        "src/db/boarding/manifests/build.ts": "91.99 -> 91.07",
         "src/features/waivers/waiver-draft.ts": "100 -> 95.45"
       }
     }
   ],
-  "src/db/aboard-at-sea.ts": 94.66,
+  "src/db/boarding/aboard-at-sea.ts": 94.66,
   "src/db/accounts/account-security.ts": 94.66,
-  "src/db/boarding-certification-snapshot.ts": 83.33,
+  "src/db/boarding/boarding-certification-snapshot.ts": 83.33,
   "src/db/bookings/bookings/cancel.ts": 91.46,
   "src/db/bookings/bookings/course-seats.ts": 93.18,
   "src/db/bookings/bookings/create.ts": 86.84,
@@ -116,32 +116,32 @@
   "src/db/money/checkouts/reprice.ts": 88.57,
   "src/db/money/checkouts/settle.ts": 87.83,
   "src/db/money/checkouts/start.ts": 91.6,
-  "src/db/erasure-coordinated-send.ts": 90.19,
+  "src/db/boarding/erasure-coordinated-send.ts": 90.19,
   "src/db/export/crew-roll-call.ts": 58.33,
   "src/db/waivers/join-waiver-owed.ts": 100,
-  "src/db/manifest-events.ts": 75.92,
-  "src/db/manifests/aboard-reads.ts": 84.28,
-  "src/db/manifests/build.ts": 91.07,
-  "src/db/manifests/checkpoint-reads.ts": 93.75,
-  "src/db/manifests/crew-roll-call.ts": 92.59,
-  "src/db/manifests/crew.ts": 100,
-  "src/db/manifests/roll-call-gates.ts": 88.52,
-  "src/db/manifests/roll-call.ts": 94.97,
+  "src/db/boarding/manifest-events.ts": 75.92,
+  "src/db/boarding/manifests/aboard-reads.ts": 84.28,
+  "src/db/boarding/manifests/build.ts": 91.07,
+  "src/db/boarding/manifests/checkpoint-reads.ts": 93.75,
+  "src/db/boarding/manifests/crew-roll-call.ts": 92.59,
+  "src/db/boarding/manifests/crew.ts": 100,
+  "src/db/boarding/manifests/roll-call-gates.ts": 88.52,
+  "src/db/boarding/manifests/roll-call.ts": 94.97,
   "src/db/safety/medical-alerts.ts": 95.71,
   "src/db/gear/nitrox.ts": 83.6,
-  "src/db/offline-crew-roll-call-capture.ts": 90.32,
-  "src/db/offline-roll-call-capture.ts": 95.34,
-  "src/db/offline-roll-call-frontier.ts": 76.47,
-  "src/db/pre-departure-check.ts": 86.66,
+  "src/db/boarding/offline-crew-roll-call-capture.ts": 90.32,
+  "src/db/boarding/offline-roll-call-capture.ts": 95.34,
+  "src/db/boarding/offline-roll-call-frontier.ts": 76.47,
+  "src/db/boarding/pre-departure-check.ts": 86.66,
   "src/db/money/promo-caps.ts": 87.5,
-  "src/db/readiness.ts": 87.61,
+  "src/db/boarding/readiness.ts": 87.61,
   "src/db/money/refunds/cancellation.ts": 88.57,
   "src/db/money/refunds/external.ts": 86.25,
   "src/db/money/refunds/shop-cancellation.ts": 83.78,
-  "src/db/roll-call-causal-store.ts": 76.76,
-  "src/db/roll-call-history.ts": 66.66,
-  "src/db/roll-call-order.ts": 100,
-  "src/db/roll-call-subject.ts": 93.75,
+  "src/db/boarding/roll-call-causal-store.ts": 76.76,
+  "src/db/boarding/roll-call-history.ts": 66.66,
+  "src/db/boarding/roll-call-order.ts": 100,
+  "src/db/boarding/roll-call-subject.ts": 93.75,
   "src/db/schema/certifications.ts": 100,
   "src/db/schema/erasure.ts": 100,
   "src/db/schema/offline-manifests.ts": 100,

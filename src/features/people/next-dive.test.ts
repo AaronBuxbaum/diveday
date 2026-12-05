@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createCertification, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people/people";
-import { createCertification, upsertTripRequirements } from "@/db/readiness";
 import { bookings, cards, courses, people, tripAssignments, trips } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips";
 import { createTripLens } from "@/features/trips/trip-lenses";

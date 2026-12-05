@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
-import type { AboardHold } from "@/db/aboard-at-sea";
+import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MoveSeatControl } from "./MoveSeatControl";
 import type { SeatMove } from "./roster-model";

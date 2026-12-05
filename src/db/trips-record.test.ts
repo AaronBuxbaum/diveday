@@ -9,8 +9,8 @@ import {
   boatTripFixture,
   tripBoatPatch,
 } from "@/test/substrate-fixtures/db/trip-boat-test-fixtures";
+import { crewSubject } from "./boarding/roll-call-subject";
 import type { AppDb } from "./client";
-import { crewSubject } from "./roll-call-subject";
 import { bookings, people, shops, tripChangeEvents, trips, userAccounts } from "./schema";
 import { listDiveSites } from "./sites/dive-sites";
 import { listTripChangeEvents } from "./trip-change-events";

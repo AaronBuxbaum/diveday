@@ -26,7 +26,7 @@ const BOOKING_PATH = [
   "src/features/bookings/seat-diver.ts",
   "src/db/bookings/bookings/seat-locks.ts",
   "src/db/trips-queries.ts",
-  "src/db/readiness.ts",
+  "src/db/boarding/readiness.ts",
   "src/lib/bookings/trip-admission.ts",
   "src/lib/boarding/readiness.ts",
 ];

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/messages/notifications";
 import { getBookingPayment } from "@/db/money/payments";
 import type { CancellationRefundOutcome } from "@/db/money/refunds";

@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { getGearItemDetail } from "@/db/gear/gear-register";
-import { getTripManifest } from "@/db/manifests";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { listTripReadiness } from "@/db/readiness";
 import { boats, bookings, people, shops, trips } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { liveTrip } from "@/db/trips-live";

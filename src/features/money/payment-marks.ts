@@ -6,7 +6,7 @@
  */
 import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { seatCheckedIn } from "@/db/arrival-provenance";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";

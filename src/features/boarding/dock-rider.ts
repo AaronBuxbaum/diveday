@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { getBookingReadiness } from "@/db/readiness";
 import { bookings, people } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import {

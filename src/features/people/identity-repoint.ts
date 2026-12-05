@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { movableSameNameSeats } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {

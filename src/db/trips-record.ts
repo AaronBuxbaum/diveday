@@ -33,6 +33,9 @@ import { remainingTripDefaults } from "@/lib/trips/trip-defaults";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { hasSailed } from "@/lib/trips/trips";
+import { publishManifestEvent } from "./boarding/manifest-events";
+import { nextOfflineGeneration } from "./boarding/offline-generation";
+import { recordedRollCallRows } from "./boarding/roll-call-history";
 import { realignTripLinkExpiry } from "./bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
@@ -43,11 +46,8 @@ import {
 } from "./crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "./day/shop-activity";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear/gear";
-import { publishManifestEvent } from "./manifest-events";
 import { rearmTripReminders } from "./messages/reminder-rearm";
-import { nextOfflineGeneration } from "./offline-generation";
 import { recordDeskLine } from "./platform/operations";
-import { recordedRollCallRows } from "./roll-call-history";
 import {
   captureDepartureBoatSafety,
   departureBoatSafetySnapshot,

@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import {
   type BookingOutcome,
   createBooking,
@@ -9,7 +10,6 @@ import {
   moveParty as moveWholeParty,
 } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { publishManifestEvent } from "@/db/manifest-events";
 import {
   sendCourseSeatConfirmation,
   sendStaffSeatingConfirmation,

@@ -1,5 +1,5 @@
+import { upsertTripRequirements } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
-import { upsertTripRequirements } from "@/db/readiness";
 import { diveSites, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { demoEmail } from "@/lib/messages/simulator-email";

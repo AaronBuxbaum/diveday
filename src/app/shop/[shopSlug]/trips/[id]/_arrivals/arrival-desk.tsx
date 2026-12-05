@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
+import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { withErasureCoordinatedPersonSend } from "@/db/boarding/erasure-coordinated-send";
 import type { AppDb } from "@/db/client";
-import { withErasureCoordinatedPersonSend } from "@/db/erasure-coordinated-send";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { people, shops, waiverRecords } from "@/db/schema/index";
 import {

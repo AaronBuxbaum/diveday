@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEvent } from "@/db/manifest-events";
 import { queryAll } from "@/db/platform/query-helpers";
 import { activityEvents, bookings, courses, people, shops, tripDives, trips } from "@/db/schema";
 import { livePerson, liveTrip } from "@/db/trips-live";

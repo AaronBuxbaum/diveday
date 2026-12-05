@@ -15,7 +15,7 @@ Whether a removal at sea is refused or confirmed, and what the correction is.
 
 **Decided 2026-10-16 (Product owner: Aaron Buxbaum, in the "Improvement loop" thread, "Do all recommended decisions and actions in the list"), the recommended option:** no. A diver marked Aboard on a boat that has left cannot be removed by anyone. Remove on that row says why and changes nothing. The first wording sent staff to mark the diver ashore; the review below replaced it.
 
-Built 2026-10-16 (safety build, layer 1): `cancelBooking` refuses in its transaction under the trip and seat locks (`src/db/aboard-at-sea.ts`); the diver's own cancel link and a party lead's cancel keep the seat too, and the diver's page, reply keywords and the party-cancel preview do not offer what they would refuse.
+Built 2026-10-16 (safety build, layer 1): `cancelBooking` refuses in its transaction under the trip and seat locks (`src/db/boarding/aboard-at-sea.ts`); the diver's own cancel link and a party lead's cancel keep the seat too, and the diver's page, reply keywords and the party-cancel preview do not offer what they would refuse.
 
 Sharpened the same day by three `dive-domain-expert` reviews (captain and auditor frames, then a re-review). Nothing is held until the boat has **left**: its scheduled time, the rule the blow-out uses (`departureUnderway`); a crew stage past Boarding; or any after-dive roll-call event, diver or crew list, even one since undone, because no after-dive checkpoint is taken at the dock. Once it has left, the seat is held when:
 

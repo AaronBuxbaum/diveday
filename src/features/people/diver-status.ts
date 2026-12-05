@@ -30,7 +30,7 @@ import { hasSailed } from "@/lib/trips/trips";
  *
  * **No second detector.** Everything trip-bound comes from the readiness
  * engine the Today queue and the manifest already read
- * (`calculateReadiness` via `src/db/readiness.ts`), handed in by the caller;
+ * (`calculateReadiness` via `src/db/boarding/readiness.ts`), handed in by the caller;
  * this module only decides which of those blockers surface here, in what
  * order, and what the fix beside each one is. The record-level facts — a card
  * nobody has looked at, a release never signed, money outstanding, no

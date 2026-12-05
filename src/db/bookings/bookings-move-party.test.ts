@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { formBuddyTeam } from "@/db/buddy-teams";
+import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips";

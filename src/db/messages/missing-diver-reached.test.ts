@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  sendMissingDiverAlerts,
+  sendMissingDiverAllClear,
+} from "@/db/boarding/missing-diver-alerts";
 import type { AppDb } from "@/db/client";
-import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "@/db/missing-diver-alerts";
 import { markMissingDiverFound, raiseMissingDiverAlert } from "@/db/safety/incident-reports";
 import { incidentReports, personRoles, userAccounts } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";

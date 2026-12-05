@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { dismissBoardingObservation } from "@/db/boarding-observations";
+import { dismissBoardingObservation } from "@/db/boarding/boarding-observations";
 import { requireShopSurface } from "@/features/accounts/session";
 import { settleDockObservations } from "@/features/boarding/no-show";
 import { shopPath } from "@/lib/platform/staff-notices";

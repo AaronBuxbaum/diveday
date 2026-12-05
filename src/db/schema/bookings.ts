@@ -286,7 +286,7 @@ export const bookings = pgTable(
      * when a cancelled or released row was booked again, a Remove was undone,
      * or the seat was moved (issue #2702). Rows at or below it belong to that
      * earlier life and say nothing about this one, so `seatCheckedIn`
-     * (src/db/arrival-provenance.ts) reads only the rows after it. A sequence
+     * (src/db/boarding/arrival-provenance.ts) reads only the rows after it. A sequence
      * rather than a time, so a frozen clock that stamps the reopening and the
      * next check-in with one instant cannot put either on the wrong side. Null
      * on a row that has only ever been one seat. The desk taking its own

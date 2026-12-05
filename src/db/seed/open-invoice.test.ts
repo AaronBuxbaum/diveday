@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { countOpenTripOrders } from "@/db/money/orders";
-import { listTripReadiness } from "@/db/readiness";
 import { orders } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";

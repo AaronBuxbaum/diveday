@@ -1,8 +1,8 @@
 import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEvent } from "@/db/manifest-events";
 import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { isStaff } from "@/lib/accounts/authz";

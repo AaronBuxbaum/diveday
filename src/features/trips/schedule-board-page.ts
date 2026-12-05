@@ -1,5 +1,5 @@
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
-import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
+import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
 import {
   listDateInterestsByIds,
   listOpenDateInterestsForDates,

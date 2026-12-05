@@ -18,7 +18,7 @@ connection primitive — and the surface being refreshed is specifically the *of
 where the whole point is tolerating unreliable signal. A push channel only helps a connected device; it
 cannot replace the reconnect/visibility/interval fallback a boat losing signal still needs.
 
-`recordRollCall` (`src/db/manifests/`) is the single choke point for every roll-call write — both the
+`recordRollCall` (`src/db/boarding/manifests/`) is the single choke point for every roll-call write — both the
 live manifest page's server action and the offline-sync API route (`src/app/api/offline-manifests/sync`)
 call it. It is the one place "the live manifest changed" can be raised for every writer at once.
 
@@ -61,7 +61,7 @@ alongside its existing interval:
   the manager's own poll/visibility fallback — but it is the same gap the platform cutoff already
   produced, at the same cadence, and that fallback is the backstop this record already designates for
   a push that never arrives.
-- **Fan-out — one shared LISTEN client per warm process, not one per viewer:** `src/db/manifest-events.ts`
+- **Fan-out — one shared LISTEN client per warm process, not one per viewer:** `src/db/boarding/manifest-events.ts`
   lazily opens a single dedicated `pg.Client` per process and issues `LISTEN manifest_events`; every SSE
   request in that process subscribes to the same in-memory dispatcher, filtering by `{shopId, tripId}`.
   This is *why* it's a shared client rather than per-connection: `NOTIFY`/`LISTEN` needs a persistent
@@ -151,7 +151,7 @@ today's expected concurrency (a handful of staff phones per shop); if Neon's dir
 becomes a real constraint, the escape hatch is the third-party-service alternative above, or moving
 publish/subscribe to a single dedicated long-running process (a small always-on Node service) instead of
 riding serverless instances. `connectAndListen`'s `pg.Client` is injectable (`NotifyClient` in
-`src/db/manifest-events.ts`) specifically so `src/db/manifest-events-listen.test.ts` can drive LISTEN
+`src/db/boarding/manifest-events.ts`) specifically so `src/db/boarding/manifest-events-listen.test.ts` can drive LISTEN
 issuance, notification filtering/parsing, and reconnect-with-backoff against a fake client — that suite
 covers the module's own logic. What it cannot cover, because no real Postgres server is involved, is the
 actual wire-level behavior: whether a real Neon connection really delivers a `NOTIFY` fired from a

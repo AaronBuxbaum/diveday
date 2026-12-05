@@ -12,8 +12,8 @@ import {
   resumeTripBlowout,
   tripBlowoutCause,
 } from "./blowouts";
+import { recordRollCall } from "./boarding/manifests";
 import { createBookingParty } from "./bookings/bookings";
-import { recordRollCall } from "./manifests";
 import { drainNotificationRetries } from "./messages/notifications";
 import { setBookingPayment } from "./money/payments";
 import { refundBookingsForShopCancelledTrip } from "./money/refunds";

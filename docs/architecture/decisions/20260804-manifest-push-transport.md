@@ -330,7 +330,7 @@ and the WebSocket design stays on the shelf.
 **Escape hatch and migration cost.** If the trigger fires, the WebSocket migration is: one API Gateway
 WebSocket API + authorizer Lambda + connection registry in CDK; a token-minting route in the Next app;
 `recordRollCall` calling `PostToConnection` instead of `pg_notify`; `OfflineManifestManager` swapping
-`EventSource` for `WebSocket`; and deletion of `src/db/manifest-events.ts`'s `LISTEN` client. Call it a
+`EventSource` for `WebSocket`; and deletion of `src/db/boarding/manifest-events.ts`'s `LISTEN` client. Call it a
 few days including the `security-reviewer` pass that the tenant-scoped registry requires. The
 poll/reconnect/visibility-return fallback in `OfflineManifestManager` is untouched by any of this and
 remains the backstop under every option here — which is what makes all of them reversible, and which

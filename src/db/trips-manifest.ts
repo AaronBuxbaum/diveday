@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { seatCheckedIn } from "./arrival-provenance";
+import { seatCheckedIn } from "./boarding/arrival-provenance";
 import { bookingAddress } from "./bookings/booking-address";
 import type { AppDb, DbExecutor } from "./client";
 import { bookings, people } from "./schema";

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { crewSubject } from "@/db/roll-call-subject";
 import { rollCallEvents as rollCallEventsTable, tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips";

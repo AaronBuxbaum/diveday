@@ -1,12 +1,12 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { onTheWaterByRollCall } from "@/db/boarding/manifests";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEvent } from "@/db/manifest-events";
-import { onTheWaterByRollCall } from "@/db/manifests";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { nextOfflineGeneration } from "@/db/offline-generation";
-import { getBookingReadiness } from "@/db/readiness";
 import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";

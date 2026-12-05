@@ -6,6 +6,7 @@ import {
   canPersonOverrideGearRequest,
   canPersonReadMedicalClearanceDocument,
 } from "@/db/accounts/authz";
+import { getBookingsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { canPersonExportShopData } from "@/db/export";
 import { countGearItems } from "@/db/gear/gear";
@@ -15,7 +16,6 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accou
 import { listDiverMergeCandidates } from "@/db/people/diver-merge";
 import { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
 import { PAGE_SIZE } from "@/db/platform/paging";
-import { getBookingsReadiness } from "@/db/readiness";
 import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { countComputerDives } from "@/features/after-the-dive/computer-dives";
 import { assistsAvailable } from "@/features/ai/assists";

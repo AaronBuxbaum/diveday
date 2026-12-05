@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { listTripReadiness } from "@/db/readiness";
 import { boats, diveSites, shops as shopsTable, tripAssignments, tripDives } from "@/db/schema";
 import { markShopUnitsConfirmed } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";

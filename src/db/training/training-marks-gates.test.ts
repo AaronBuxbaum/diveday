@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { subscribeManifestEvents } from "@/db/boarding/manifest-events";
+import { getTripManifest } from "@/db/boarding/manifests";
 import {
   issueBookingCapability,
   revokeBookingCapabilities,
 } from "@/db/bookings/booking-capabilities";
 import { cancelBooking, setBookingParticipantType } from "@/db/bookings/bookings";
-import { subscribeManifestEvents } from "@/db/manifest-events";
-import { getTripManifest } from "@/db/manifests";
 import {
   activityEvents,
   bookings,

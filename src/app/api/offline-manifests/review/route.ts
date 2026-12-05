@@ -3,7 +3,7 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { recordRollCall } from "@/db/manifests";
+import { recordRollCall } from "@/db/boarding/manifests";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import {
   offlineRollCallWitnessEnabled,

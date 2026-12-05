@@ -1,14 +1,14 @@
 import { and, asc, eq, isNull, not, sql } from "drizzle-orm";
-import { type AboardHold, aboardAtSeaBookingIds } from "@/db/aboard-at-sea";
-import { seatCheckedIn, standingArrivalStatus } from "@/db/arrival-provenance";
+import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
+import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
-import { publishManifestEvent } from "@/db/manifest-events";
 import { getBookingPayment } from "@/db/money/payments";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
 import { bookings, people, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";

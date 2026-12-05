@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import {
   consumeBookingCapability,
   issueBookingCapability,
@@ -8,7 +9,6 @@ import {
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveDay } from "@/db/dive-days";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { getRentalFit } from "@/db/gear/rental-fit";
 import { sendAndRecordNotification } from "@/db/messages/notifications";

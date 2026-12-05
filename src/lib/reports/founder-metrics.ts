@@ -20,7 +20,7 @@ import { DAY_MS } from "@/lib/time/clock";
  *    counts when a departure that day had a diver *boarded at the departure
  *    roll call*. That one fact carries the whole definition, because the
  *    departure roll call refuses to board a diver whose readiness has not
- *    cleared (`recordRollCall`, src/db/manifests/): a boarded diver is a
+ *    cleared (`recordRollCall`, src/db/boarding/manifests/): a boarded diver is a
  *    booking, a readiness clearance and a recorded checkpoint at once.
  * 2. **The funnel** — demo entries and set-up requests by the page that sent
  *    them, counted from DiveDay's own rows rather than from a dashboard.

@@ -76,7 +76,7 @@ export const howItWentSchema = z.object({
 
 /**
  * **A filed incident report of kind "missing diver"** (H-20261016-missing-diver-report-alerts, decided
- * 2026-10-16; `sendMissingDiverAlerts`, src/db/missing-diver-alerts.ts). Staff
+ * 2026-10-16; `sendMissingDiverAlerts`, src/db/boarding/missing-diver-alerts.ts). Staff
  * safety mail to each of the shop's owners at once, once per report: whoever
  * filed it chose "missing diver" on purpose, so the shop does not wait for the
  * roll call to go stale.
@@ -112,7 +112,7 @@ export const incidentMissingDiverSchema = z.object({
 
 /**
  * **The all-clear after a missing-diver alert** (issue #2694, decided by Aaron
- * 2026-10-17; `sendMissingDiverAllClear`, src/db/missing-diver-alerts.ts): the
+ * 2026-10-17; `sendMissingDiverAllClear`, src/db/boarding/missing-diver-alerts.ts): the
  * diver reported missing on this departure was found. One quiet email to each
  * owner, at most once per report, and no push. The fact, when, and the
  * report's link behind the staff sign-in; nobody named.

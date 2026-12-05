@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb } from "@/db/client";
-import { tripRequirementSummaries } from "@/db/readiness";
 import { bookings, trips as tripTable } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips";

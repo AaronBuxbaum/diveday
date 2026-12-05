@@ -22,9 +22,9 @@ import {
   canPersonReadMedicalAlertOnTrip,
   emergencyMedicalAlertStanding,
 } from "@/db/accounts/authz";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { listTripReadiness } from "@/db/readiness";
 import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
 import { livePerson, liveTrip } from "@/db/trips-live";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";

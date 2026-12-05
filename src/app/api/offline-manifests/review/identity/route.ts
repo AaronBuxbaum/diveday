@@ -3,7 +3,7 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { readOfflineReviewIdentity } from "@/db/offline-review-identity";
+import { readOfflineReviewIdentity } from "@/db/boarding/offline-review-identity";
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,

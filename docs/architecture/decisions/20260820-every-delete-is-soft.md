@@ -98,7 +98,7 @@ ends at the next anchor, which closes that without shrinking the line count — 
 would trade the hole for the false failures the generous window exists to avoid, and a false failure
 teaches people to reach for `diveday:allow-deleted-trips:`, which is worse than either. Tightening
 the rule turned up no other reads sitting in the same blind spot. The missing predicate is fixed and
-`src/db/readiness.test.ts` pins it; the rule itself is pinned by `scripts/check-live-trips.test.mjs`,
+`src/db/boarding/readiness.test.ts` pins it; the rule itself is pinned by `scripts/check-live-trips.test.mjs`,
 which stages the two-queries-in-one-array shape directly.
 
 ## Alternatives considered

@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import * as readinessModule from "@/db/boarding/readiness";
 import * as selfDeclaredCardsModule from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { recordRentalFit } from "@/db/gear/rental-fit";
 import { listTripActivity, pagedDiverActivity } from "@/db/platform/operations";
-import * as readinessModule from "@/db/readiness";
 import {
   bookingCapabilities,
   bookings,

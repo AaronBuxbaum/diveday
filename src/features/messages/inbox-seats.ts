@@ -1,5 +1,5 @@
 import { and, asc, count, eq, gt, inArray, not } from "drizzle-orm";
-import { seatCheckedIn } from "@/db/arrival-provenance";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { bookings, buddyTeamMembers, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";

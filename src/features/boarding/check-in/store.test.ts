@@ -1,8 +1,8 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
-import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/manifests";
-import { listTripsReadiness } from "@/db/readiness";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/boarding/manifests";
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -524,7 +524,7 @@ describe("searching the counter by phone", () => {
 
 /**
  * Security review of the live-roles work, following 40d0a09's fix to the three
- * roll-call writers in `src/db/manifests/`. This writer authorized its
+ * roll-call writers in `src/db/boarding/manifests/`. This writer authorized its
  * recorder with the same hand-rolled `person_roles` join — `people.id` /
  * `people.shopId` / `person_roles.role`, here against a local copy of
  * `STAFF_ROLES` — and checked neither `people.deleted_at` nor

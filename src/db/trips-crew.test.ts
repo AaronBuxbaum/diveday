@@ -4,9 +4,9 @@ import { deleteDiver } from "@/features/people/divers/store";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
 import { fileScopedShopContext } from "@/test/db";
+import { getTripManifest, recordCrewRollCall } from "./boarding/manifests";
 import { createBooking } from "./bookings/bookings";
 import type { AppDb } from "./client";
-import { getTripManifest, recordCrewRollCall } from "./manifests";
 import type { Course } from "./schema";
 import { bookings, courses, crewAvailabilityBlocks, people, personRoles, shops } from "./schema";
 import {

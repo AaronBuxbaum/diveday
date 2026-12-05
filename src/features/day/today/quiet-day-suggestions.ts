@@ -1,5 +1,5 @@
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { listTripsReadiness } from "@/db/readiness";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
 import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/day/operational-window";

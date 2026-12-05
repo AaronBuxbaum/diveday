@@ -4,7 +4,7 @@ import { nowDate } from "@/lib/time/clock";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { listExecutedDives, upsertExecutedDive } from "./after-the-dive/executed-dives";
-import { getTripManifest, recordRollCall } from "./manifests";
+import { getTripManifest, recordRollCall } from "./boarding/manifests";
 import { bookings, courses, people, tripDives, trips } from "./schema";
 import { listStaff } from "./trips";
 import { createTrip, normalizedDiveCount } from "./trips-create";

@@ -166,7 +166,7 @@ it("leaves early-morning room to add a separate fixture shift on each target wee
 it("seeds known fictional credential evidence on live crew boardings, not offline ones", async () => {
   const { db, shop } = await seededShopContext();
   const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/roll-call-subject");
+  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
   const rows = await db
     .select()
     .from(rollCallEvents)
@@ -189,7 +189,7 @@ it("seeds known fictional credential evidence on live crew boardings, not offlin
 it("adds fictional credentials only to explicitly authored live departure fixtures", async () => {
   const { db, shop } = await seededShopContext();
   const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/roll-call-subject");
+  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
   const [prior] = await db
     .select()
     .from(rollCallEvents)
@@ -225,7 +225,7 @@ it("adds fictional credentials only to explicitly authored live departure fixtur
 it("does not rewrite pre-existing live boarding evidence when seeding the staff rota", async () => {
   const { db, shop } = await seededShopContext();
   const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/roll-call-subject");
+  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
   const [prior] = await db
     .select()
     .from(rollCallEvents)

@@ -31,11 +31,11 @@
 
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
-import { sortBuddyMemberRowsByTeam } from "@/db/buddy-teams";
+import { sortBuddyMemberRowsByTeam } from "@/db/boarding/buddy-teams";
+import { countRollCallMarks, splitRollCallRows } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { shopRehearsalIds } from "@/db/demo/rehearsals";
 import { queryBatches } from "@/db/platform/query-helpers";
-import { countRollCallMarks, splitRollCallRows } from "@/db/roll-call-subject";
 import {
   bookingCheckoutBookings,
   bookingReferrals,

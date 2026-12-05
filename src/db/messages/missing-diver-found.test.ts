@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sendMissingDiverAlerts, sendMissingDiverAllClear } from "@/db/missing-diver-alerts";
+import {
+  sendMissingDiverAlerts,
+  sendMissingDiverAllClear,
+} from "@/db/boarding/missing-diver-alerts";
 import {
   addIncidentAddendum,
   fileIncidentReport,

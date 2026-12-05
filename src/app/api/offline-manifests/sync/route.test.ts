@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifest } from "@/db/manifests";
 import {
   bookingArrivalEvents,
   bookings,
@@ -294,7 +294,7 @@ describe("POST /api/offline-manifests/sync", () => {
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     // Crew rather than a diver deliberately: crew carry no readiness, so
     // `boarded` cannot be refused for a reason that has nothing to do with the
-    // ordering under test. The diver half is pinned in src/db/manifests.test.ts,
+    // ordering under test. The diver half is pinned in src/db/boarding/manifests.test.ts,
     // where a signed waiver makes boarding admissible.
     const crew = (await getTripManifest(db, shop.id, trip.id))?.crew ?? [];
     const member = crew[0];
@@ -431,7 +431,7 @@ describe("POST /api/offline-manifests/sync", () => {
 
   it("rejects boarding a diver who isn't ready instead of silently applying it", async () => {
     // Seeded bookings start blocked (no waiver signed yet) — see
-    // src/db/manifests.test.ts's "derives every active booking ... blocked".
+    // src/db/boarding/manifests.test.ts's "derives every active booking ... blocked".
     const { db, shop, trip, booking, staffPersonId } = await seededContext();
     vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));

@@ -7,7 +7,7 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { ChoiceRow, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripBuddyTeam } from "@/db/buddy-teams";
+import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { scopedId } from "@/lib/trips/element-id";
 import { BuddyDragGroups } from "./BuddyDragGroups";

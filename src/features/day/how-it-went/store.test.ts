@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordRollCall } from "@/db/manifests";
+import { recordRollCall } from "@/db/boarding/manifests";
 import { activityEvents } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

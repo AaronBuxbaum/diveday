@@ -17,7 +17,7 @@ const GATES = [
   "src/lib/bookings/trip-admission-gate.ts",
   "src/lib/waivers/medical.ts",
   "src/lib/public-site/referrals.ts",
-  "src/db/readiness.ts",
+  "src/db/boarding/readiness.ts",
   "src/db/waivers/waivers-medical.ts",
 ];
 

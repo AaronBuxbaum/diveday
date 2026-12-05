@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { recordRollCall } from "@/db/boarding/manifests";
 import { recordShopActivity } from "@/db/day/shop-activity";
-import { recordRollCall } from "@/db/manifests";
 import {
   recordDiverActivity,
   recordDiverSelfCancel,

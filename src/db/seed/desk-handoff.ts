@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, lt, max, ne } from "drizzle-orm";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordActivityRow, recordDeskLine } from "@/db/platform/operations";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingArrivalEvents,

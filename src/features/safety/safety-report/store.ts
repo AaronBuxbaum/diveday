@@ -1,8 +1,13 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import {
+  crewMarks,
+  markBookingId,
+  markCrewPersonId,
+  seatMarks,
+} from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import { listShopIncidentReports } from "@/db/safety/incident-reports";
 import {
   activityEvents,

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { deleteCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { deleteCertification } from "@/db/readiness";
 import { activityEvents, bookings, cards, courses, people, tripAssignments } from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";

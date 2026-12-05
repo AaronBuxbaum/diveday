@@ -1,4 +1,7 @@
-import type { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
+import type {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { OpenSnag } from "@/features/crew-and-boats/boat-snags";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";

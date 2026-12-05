@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifest } from "@/db/manifests";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   crewAvailabilityBlocks,

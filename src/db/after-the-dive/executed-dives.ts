@@ -1,9 +1,14 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import {
+  crewMarks,
+  markBookingId,
+  markCrewPersonId,
+  seatMarks,
+} from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/dive-days";
 import { recordDeskLine } from "@/db/platform/operations";
-import { newestMarkFirst } from "@/db/roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   diveSites,
@@ -264,7 +269,7 @@ type ContestedSeat = { personId: string; tripId: string; exceedsNoDecoLimits: bo
 /**
  * Which people a standing roll-call result puts at sea on their contested
  * seat's departure. Both halves of the head count, as `onTheWaterByRollCall`
- * (src/db/manifests/) reads them: the diver trail answers for the seat, the
+ * (src/db/boarding/manifests/) reads them: the diver trail answers for the seat, the
  * crew trail for a staffer who holds a seat on a departure they also crew.
  *
  * One query per trail however many seats are contested, each reaching the

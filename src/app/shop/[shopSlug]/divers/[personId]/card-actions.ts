@@ -3,15 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { clearNoCertificationDeclaration } from "@/db/certifications/self-declared-cards";
-import type { AppDb } from "@/db/client";
-import {
-  createNitroxCertification,
-  deleteNitroxCertification,
-  reviewNitroxCertification,
-  unreviewNitroxCertification,
-} from "@/db/gear/nitrox";
-import { getShopPersonName } from "@/db/people/people";
 import {
   type CardSighting,
   type CertificationReviewRefusal,
@@ -24,7 +15,16 @@ import {
   reviewSpecialtyCertification,
   unreviewCertification,
   unreviewSpecialtyCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { clearNoCertificationDeclaration } from "@/db/certifications/self-declared-cards";
+import type { AppDb } from "@/db/client";
+import {
+  createNitroxCertification,
+  deleteNitroxCertification,
+  reviewNitroxCertification,
+  unreviewNitroxCertification,
+} from "@/db/gear/nitrox";
+import { getShopPersonName } from "@/db/people/people";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
 import { formValue, readForm } from "@/features/platform/form-parse";

@@ -6,7 +6,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { cancelDeparture } from "./aboard-at-sea";
+import { cancelDeparture } from "./boarding/aboard-at-sea";
 import { confirmBookingIdentity, createBooking } from "./bookings/bookings";
 import { claimDueHeldSends } from "./messages/held-sends.test-support";
 import { bookings, people, shops, tripScheduleDays, trips } from "./schema";

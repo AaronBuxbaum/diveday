@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, notInArray } from "drizzle-orm";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { getBookingReadiness } from "@/db/readiness";
-import { seatMarks } from "@/db/roll-call-subject";
 import { bookings, people, rollCallEvents, trips, waiverRecords } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";

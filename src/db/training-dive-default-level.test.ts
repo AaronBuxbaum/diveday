@@ -8,7 +8,7 @@ import {
   markSeat,
   seatBlockerCodes,
 } from "@/test/training-mark-context";
-import { getTripRequirements, upsertTripRequirements } from "./readiness";
+import { getTripRequirements, upsertTripRequirements } from "./boarding/readiness";
 import {
   cards,
   courses,

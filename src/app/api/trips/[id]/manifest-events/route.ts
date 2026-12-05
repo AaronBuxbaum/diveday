@@ -1,17 +1,17 @@
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import {
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
   subscribeManifestEvents,
-} from "@/db/manifest-events";
+} from "@/db/boarding/manifest-events";
+import { getDb } from "@/db/client";
 import { getTripWithBooked } from "@/db/trips";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { uuidParam } from "@/lib/platform/uuid";
 
-// Node runtime, not Edge: the shared LISTEN client (src/db/manifest-events.ts)
+// Node runtime, not Edge: the shared LISTEN client (src/db/boarding/manifest-events.ts)
 // needs the `pg` driver. See ADR 20260726-manifest-push-refresh. Cache
 // Components requires the Node.js runtime for every route (edge is no
 // longer an option), so the explicit `runtime` export is now redundant and

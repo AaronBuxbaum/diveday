@@ -1,12 +1,12 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import {
   issueBookingCapability,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
-import { listTripReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingCapabilities,

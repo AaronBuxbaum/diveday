@@ -146,8 +146,8 @@ describe("coverage-floors", () => {
 
   it("requires a floor for every non-test substrate and feature file the safety reviewer patterns match", () => {
     const fixture = [
-      "src/db/readiness.ts",
-      "src/db/readiness.test.ts",
+      "src/db/boarding/readiness.ts",
+      "src/db/boarding/readiness.test.ts",
       "src/features/bookings/seat-diver.ts",
       "src/db/seed/nitrox.ts",
       "src/db/seed/medical-alert.ts",
@@ -165,7 +165,7 @@ describe("coverage-floors", () => {
       "scripts/manifest-thing.mjs",
     ];
     expect(matchedSafetyFiles(fixture)).toEqual([
-      "src/db/readiness.ts",
+      "src/db/boarding/readiness.ts",
       "src/db/schema/erasure.ts",
       "src/features/bookings/seat-diver.ts",
       "src/features/records/anonymization.ts",
@@ -179,8 +179,8 @@ describe("coverage-floors", () => {
     const floors = JSON.parse(readFileSync(path.join(root, FLOORS_PATH), "utf8"));
     expect(SAFETY_FILES).toEqual(safetyFilesOnDisk(root));
     for (const file of [
-      "src/db/readiness.ts",
-      "src/db/manifests/build.ts",
+      "src/db/boarding/readiness.ts",
+      "src/db/boarding/manifests/build.ts",
       "src/db/gear/nitrox.ts",
     ]) {
       expect(SAFETY_FILES).toContain(file);

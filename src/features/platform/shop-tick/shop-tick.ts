@@ -1,9 +1,9 @@
-import { settleOpenBoardingObservations } from "@/db/boarding-observations";
+import { settleOpenBoardingObservations } from "@/db/boarding/boarding-observations";
+import { sendMissingDiverAlerts } from "@/db/boarding/missing-diver-alerts";
 import { expireGroupHolds } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { sendDueCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { drainNotificationRetries } from "@/db/messages/notifications";
-import { sendMissingDiverAlerts } from "@/db/missing-diver-alerts";
 import { sendDuePackageGifts } from "@/db/money/package-gifts";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed";
 import { sendDueRecaps } from "@/features/after-the-dive/recap";

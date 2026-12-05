@@ -12,7 +12,7 @@ import {
   listUnaccountedForByTrip,
   recordCrewRollCall,
   recordRollCall,
-} from "./manifests";
+} from "./boarding/manifests";
 import { tripStageEvents } from "./schema";
 import { tripDetailsAreEditable } from "./trip-editability";
 import { changeTripCrewOutcome, getTripCrewIds } from "./trips";

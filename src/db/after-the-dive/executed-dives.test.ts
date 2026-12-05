@@ -1,8 +1,8 @@
 import { and, eq, like, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import {
   activityEvents,
   bookingArrivalEvents,

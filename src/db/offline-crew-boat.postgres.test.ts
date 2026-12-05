@@ -6,8 +6,8 @@ import {
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { getTripManifest, recordCrewRollCall } from "./boarding/manifests";
 import type { AppDb } from "./client";
-import { getTripManifest, recordCrewRollCall } from "./manifests";
 import { boats } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";

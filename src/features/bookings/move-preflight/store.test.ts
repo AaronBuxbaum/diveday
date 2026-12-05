@@ -1,8 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordRollCall } from "@/db/manifests";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { countTripOrders } from "@/db/money/orders";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   gearReservations,

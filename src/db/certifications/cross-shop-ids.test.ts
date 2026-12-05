@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { deleteChecklistItem, reorderChecklistItems } from "@/db/pre-departure-check";
+import { deleteChecklistItem, reorderChecklistItems } from "@/db/boarding/pre-departure-check";
 import { cards, preDepartureChecklistItems, staffShifts } from "@/db/schema";
 import { deleteStaffShift } from "@/features/crew-and-boats/staffing/store";
 import {

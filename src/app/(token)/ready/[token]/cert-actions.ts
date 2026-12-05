@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { createNitroxCertification } from "@/db/gear/nitrox";
-import { createCertification, createSpecialtyCertification } from "@/db/readiness";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { isDiver } from "@/lib/bookings/participant-types";

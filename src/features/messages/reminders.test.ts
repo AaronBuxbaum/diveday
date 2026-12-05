@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings/bookings";
-import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import {
   createCertification,
   deleteCertification,
   getBookingReadiness,
   reviewCertification,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import {
   bookingCapabilities,
   bookings,

@@ -1,10 +1,10 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   courseFormRecords,

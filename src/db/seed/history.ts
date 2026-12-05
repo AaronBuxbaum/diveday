@@ -1009,7 +1009,7 @@ async function equipHistoryBoats(
   // says "Boarded", so a demo history manifest showed a green boarding pill
   // beside a red "Requirements not configured" on the same line. That is the
   // exact pairing the boarding gate exists to prevent (`recordRollCall` refuses
-  // to create it, src/db/manifests/), so the demo was teaching the opposite of
+  // to create it, src/db/boarding/manifests/), so the demo was teaching the opposite of
   // the product. Plain reef-trip gates: a signed release and an Open Water card,
   // both of which every diver in the history cohort holds.
   await db.insert(tripRequirements).values(

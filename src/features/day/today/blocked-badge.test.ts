@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { upsertTripRequirements } from "@/db/readiness";
+import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";

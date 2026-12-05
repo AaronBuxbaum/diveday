@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
-import { crewSubject } from "@/db/roll-call-subject";
 import {
   bookingArrivalEvents,
   bookings as bookingsTable,
@@ -587,7 +587,7 @@ describe("day close-out (in-memory PGlite)", () => {
       // statement — made by somebody looking at the empty space — so it is
       // the one the count follows, exactly as the dive-day readers were
       // changed to do on 2026-09-11 (`standingArrivalStatus`,
-      // src/db/arrival-provenance.ts). A sighting at the desk at 06:40 is not
+      // src/db/boarding/arrival-provenance.ts). A sighting at the desk at 06:40 is not
       // a body on the boat at 06:50.
       //
       // The rail is the statement that *does* outrank it, and it needs no

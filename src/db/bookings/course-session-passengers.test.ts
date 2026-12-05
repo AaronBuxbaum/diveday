@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
-import { tripRatioGapNeedsInstructor } from "@/db/crew-and-boats/crew-requests";
 import {
   issueShopCertification,
   issueShopNitroxCertification,
   issueShopSpecialtyCertification,
   studentOnSeat,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import type { AppDb } from "@/db/client";
+import { tripRatioGapNeedsInstructor } from "@/db/crew-and-boats/crew-requests";
 import { bookings, courses, people, shops, trips } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { createTrip, listStaff, setTripCrew, setTripParticipantTerms } from "@/db/trips";

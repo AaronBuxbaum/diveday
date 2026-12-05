@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { DbExecutor } from "@/db/client";
 import { privatePersonPhotoUploads } from "@/db/schema";
 

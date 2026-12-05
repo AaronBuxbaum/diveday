@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
+import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
-import { crewMarks } from "@/db/roll-call-subject";
 import {
   crewAvailabilityBlocks,
   people,

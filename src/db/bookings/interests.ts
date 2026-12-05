@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import {
   listCertificationSummaries,
@@ -7,7 +8,6 @@ import {
 } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { findOrCreatePerson } from "@/db/people/people";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import {
   bookings,
   cards,

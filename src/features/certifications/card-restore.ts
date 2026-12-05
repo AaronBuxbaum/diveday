@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { activityEvents, cards, people } from "@/db/schema/index";
 import { livePerson } from "@/db/trips";

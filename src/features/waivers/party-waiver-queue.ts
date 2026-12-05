@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { listTripReadiness } from "@/db/readiness";
 import { bookings, shops, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
 import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";

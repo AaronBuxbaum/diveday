@@ -1,9 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
 import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
-} from "@/db/erasure-coordinated-send";
+} from "@/db/boarding/erasure-coordinated-send";
+import type { AppDb } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
 import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";

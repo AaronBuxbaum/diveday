@@ -20,7 +20,7 @@ import {
   deskCodesFeeding,
 } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
-import { seatCheckedIn } from "./arrival-provenance";
+import { seatCheckedIn } from "./boarding/arrival-provenance";
 import type { AppDb, DbExecutor } from "./client";
 import { activityEvents, bookings, people, tripHelpRequests, tripReadMarks, trips } from "./schema";
 import { liveTrip } from "./trips-live";

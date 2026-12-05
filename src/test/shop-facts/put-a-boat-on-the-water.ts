@@ -1,8 +1,8 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { diveSites, people, tripAssignments, tripDives, trips } from "@/db/schema/index";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import { recordTripSighting } from "@/features/sites/trip-sightings";

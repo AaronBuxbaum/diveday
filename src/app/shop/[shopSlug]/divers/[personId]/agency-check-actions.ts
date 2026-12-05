@@ -2,8 +2,8 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
+import { reviewCertification, reviewSpecialtyCertification } from "@/db/boarding/readiness";
 import { reviewNitroxCertification } from "@/db/gear/nitrox";
-import { reviewCertification, reviewSpecialtyCertification } from "@/db/readiness";
 import { diveSpecialty } from "@/db/schema";
 import {
   addAgencyListedCards,

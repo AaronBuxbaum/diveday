@@ -8,7 +8,9 @@ import { shopDayOf } from "@/lib/day/shop-day";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { hasReturned, hasSailed } from "@/lib/trips/trips";
-import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "./boarding/boarding-certification-snapshot";
+import { publishManifestEvent } from "./boarding/manifest-events";
+import { crewMarks, markCrewPersonId } from "./boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "./client";
 import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewNotices } from "./crew-and-boats/crew-notices";
@@ -18,8 +20,6 @@ import {
   crewHaveScheduledShifts,
   crewWithScheduledShifts,
 } from "./crew-and-boats/crew-shift-scheduling";
-import { publishManifestEvent } from "./manifest-events";
-import { crewMarks, markCrewPersonId } from "./roll-call-subject";
 import {
   people,
   personRoles,

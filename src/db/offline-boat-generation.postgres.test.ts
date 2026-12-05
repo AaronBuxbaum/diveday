@@ -14,7 +14,7 @@ import {
   listDepartureRollCallByTrip,
   onTheWaterByRollCall,
   recordRollCall,
-} from "./manifests";
+} from "./boarding/manifests";
 import { boats, rollCallEvents, trips } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";

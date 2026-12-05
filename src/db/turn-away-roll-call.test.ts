@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { recordRollCall } from "./manifests";
+import { recordRollCall } from "./boarding/manifests";
 import { bookings, rollCallEvents } from "./schema";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { recordDiveNotMade, undoDiveNotMade } from "@/db/dive-not-made";
-import { crewSubject } from "@/db/roll-call-subject";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate, nowMs } from "@/lib/time/clock";

@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { getTripManifests } from "@/db/boarding/manifests";
+import {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { getTripManifests } from "@/db/manifests";
-import { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
 import { departureBoatSafetyFor } from "@/db/safety/boat-safety";
 import { bookings, tripAssignments } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";

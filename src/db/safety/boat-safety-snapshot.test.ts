@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { recordCrewRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear";
-import { recordCrewRollCall } from "@/db/manifests";
 import {
   boats,
   departureBoatSafetySnapshots,

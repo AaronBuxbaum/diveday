@@ -11,8 +11,8 @@ import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { getDb } from "@/db/client";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import {
   type DeadClaimCause,
   type DeadClaimShop,

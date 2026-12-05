@@ -1,8 +1,8 @@
 import { and, asc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
 import { shops, trips } from "@/db/schema";
 import {

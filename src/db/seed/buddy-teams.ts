@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { oldestMarkFirst } from "@/db/roll-call-order";
-import { seatMarks } from "@/db/roll-call-subject";
 import {
   bookings,
   buddyTeamEvents,

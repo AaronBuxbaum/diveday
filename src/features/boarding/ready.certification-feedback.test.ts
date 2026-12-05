@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import {
+  createCertification,
+  getBookingReadiness,
+  upsertTripRequirements,
+} from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { createCertification, getBookingReadiness, upsertTripRequirements } from "@/db/readiness";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

@@ -5,8 +5,8 @@
  */
 import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { publishManifestEventsForPerson } from "@/db/manifest-events";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {

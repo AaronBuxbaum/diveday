@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "@/db/manifests";
-import { listTripsReadiness } from "@/db/readiness";
+import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "@/db/boarding/manifests";
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import { bookings as bookingsTable, trips as tripsTable } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { ReadinessResult } from "@/lib/boarding/readiness";

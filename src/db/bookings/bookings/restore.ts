@@ -1,12 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
-import { arrivalTrailHighWater } from "@/db/arrival-provenance";
+import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,
 } from "@/db/bookings/date-request-offer-bookings";
 import type { AppDb } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
-import { nextOfflineGeneration } from "@/db/offline-generation";
 import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";

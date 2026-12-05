@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people/people";
 import {
   createCertification,
   reviewCertification,
   unreviewCertification,
   upsertTripRequirements,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { createPerson } from "@/db/people/people";
 import { bookings as bookingsTable } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";

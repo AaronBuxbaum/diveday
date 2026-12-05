@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
+import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
 import { bookings, trips } from "@/db/schema/index";
 import { anActiveStaffPerson } from "./active-staff";
 

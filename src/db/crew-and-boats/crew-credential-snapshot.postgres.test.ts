@@ -1,7 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
-import { recordCrewRollCall } from "@/db/manifests";
+import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";

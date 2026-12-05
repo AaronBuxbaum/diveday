@@ -295,7 +295,8 @@ const SENDERS: Record<string, string> = {
     "`followersOf` reads the departure with `notRehearsal()`, so no push of any kind",
   "src/features/boarding/roll-call-alerts/store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or push",
-  "src/db/manifest-events.ts": "calls `pushManifestChanged`, which reads with `notRehearsal()`",
+  "src/db/boarding/manifest-events.ts":
+    "calls `pushManifestChanged`, which reads with `notRehearsal()`",
   "src/features/messages/reminders.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/db/safety/fly-safe-correction.ts":
@@ -328,7 +329,7 @@ const SENDERS: Record<string, string> = {
   "src/features/money/party-payment-receipt.ts":
     "a rehearsal starts no card checkout, so nothing settles; the email is also held at the chokepoint",
   "src/features/bookings/seat-already-held.ts": HELD_AT_CHOKEPOINT,
-  "src/db/missing-diver-alerts.ts":
+  "src/db/boarding/missing-diver-alerts.ts":
     "refuses a rehearsal's report itself, before any email or push; the email is also held at the chokepoint",
   "src/app/s/[shopSlug]/trips/[id]/actions.ts":
     "the public trip page, which a rehearsal never reaches",

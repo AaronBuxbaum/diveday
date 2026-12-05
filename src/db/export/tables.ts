@@ -10,10 +10,10 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import { auditMarkFirst } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
 import { tipAmountCents, tipCheckout } from "@/db/money/checkout-purpose";
 import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/people/person-columns";
-import { auditMarkFirst } from "@/db/roll-call-order";
 import {
   activityEvents,
   boatSnags,

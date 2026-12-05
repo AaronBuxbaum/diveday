@@ -274,7 +274,7 @@ checked at subscribe time only — bounded by its own `STREAM_TTL_MS` retirement
 `EventSource` reconnects into a fresh `GET` that runs the whole gate again.
 
 Still open, and the reason these fixes were needed one route at a time: `recordRollCall`
-(`src/db/manifests/`) authorizes with its own `person_roles` join that checks neither
+(`src/db/boarding/manifests/`) authorizes with its own `person_roles` join that checks neither
 `people.deleted_at` nor `user_accounts.status`, so the *writer* still accepts a deleted person or a
 disabled account holding a stale role row. Every route above it now refuses them, but a future call
 site would inherit the hole. And `src/lib/accounts/auth.config.ts` sets no `session.maxAge`, so NextAuth's

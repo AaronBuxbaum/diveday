@@ -1,6 +1,6 @@
 import { and, eq, gte } from "drizzle-orm";
+import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
 import { bookings, cards, people, trips } from "@/db/schema/index";
 import { seatHeld } from "@/db/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";

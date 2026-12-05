@@ -1,5 +1,5 @@
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { tripRequirementSummaries } from "@/db/readiness";
 import {
   countShopTrips,
   pagedUpcomingTripsWithCounts,

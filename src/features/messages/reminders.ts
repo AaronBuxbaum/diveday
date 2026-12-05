@@ -1,8 +1,9 @@
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { listTripsReadiness } from "@/db/boarding/readiness";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import {
   notificationProviderForDb,
   recordNotificationDelivery,
@@ -10,7 +11,6 @@ import {
 } from "@/db/messages/notifications";
 import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
-import { listTripsReadiness } from "@/db/readiness";
 import {
   correctFlySafeForBooking,
   deliveryCarriesFigure,

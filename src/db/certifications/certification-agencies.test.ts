@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createNitroxCertification } from "@/db/gear/nitrox";
 import {
   createCertification,
   createSpecialtyCertification,
   getBookingReadiness,
   reviewCertification,
   upsertTripRequirements,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { createNitroxCertification } from "@/db/gear/nitrox";
 import { type CertificationAgency, cards, certificationAgency } from "@/db/schema";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

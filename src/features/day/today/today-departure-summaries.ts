@@ -1,14 +1,14 @@
 import { and, asc, eq, gt, gte, inArray, lte, notExists } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
 import {
   listBoardedAtAnyCheckpointByTrip,
   listDepartureCrewRollCallByTrip,
   listDepartureRollCallByTrip,
-} from "@/db/manifests";
-import { listTripsReadiness } from "@/db/readiness";
-import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
-import { newestMarkFirst } from "@/db/roll-call-order";
-import { seatMarks } from "@/db/roll-call-subject";
+} from "@/db/boarding/manifests";
+import { listTripsReadiness } from "@/db/boarding/readiness";
+import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
+import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
+import type { AppDb } from "@/db/client";
 import {
   boats,
   bookings,

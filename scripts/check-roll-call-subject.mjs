@@ -33,7 +33,7 @@ import { filesUnder } from "./files-under.mjs";
  * The same scan refuses sorting a roll-call mark by hand (`asc(`/`desc(`/a bare
  * `.orderBy(` on `occurredAt`, `createdAt` or `seq`, a raw `${T.x} desc`, a raw
  * `${T.seq}`) and comparing two marks' order columns (`gt(`, `lt(`, …) anywhere but
- * `src/db/roll-call-order.ts`. Newest wins on `occurred_at`, `created_at`,
+ * `src/db/boarding/roll-call-order.ts`. Newest wins on `occurred_at`, `created_at`,
  * `seq`; the rule was written by hand 39 times, and forgetting `seq` once
  * left every test green and a diver reading as back aboard (ADR
  * 20260815-roll-call-order-is-a-property-of-the-data). Projecting `seq` to
@@ -48,7 +48,7 @@ const QUERY_WINDOW = 40;
 const ALLOW = /diveday:roll-call-both-subjects:/;
 const IS_TEST = /\.test\.tsx?$/;
 const TABLE = "rollCallEvents";
-const ORDER_HOME = "src/db/roll-call-order.ts";
+const ORDER_HOME = "src/db/boarding/roll-call-order.ts";
 // A filter, not a mention: projecting `subjectKind` does not scope a query.
 const NAMES_SUBJECT = /\b(?:seatMarks|crewMarks)\(|\beq\(\s*\w+\.subjectKind\b|subject_kind\s*=/;
 
@@ -157,7 +157,7 @@ async function main() {
       `Roll-call marks ordered by hand:\n${orderings.map((line) => `- ${line}`).join("\n")}`,
     );
     console.error(
-      "Use `newestMarkFirst()`, `oldestMarkFirst()` or `isNewerMark()` from src/db/roll-call-order.ts, or `compareMarkOrder` from src/lib/boarding/roll-call.ts in memory: the order is occurred_at, created_at, seq, and a hand-written copy is how one of them goes missing.",
+      "Use `newestMarkFirst()`, `oldestMarkFirst()` or `isNewerMark()` from src/db/boarding/roll-call-order.ts, or `compareMarkOrder` from src/lib/boarding/roll-call.ts in memory: the order is occurred_at, created_at, seq, and a hand-written copy is how one of them goes missing.",
     );
   }
   if (violations.length > 0) {
@@ -167,7 +167,7 @@ async function main() {
         .join("\n")}`,
     );
     console.error(
-      "Add `seatMarks()` or `crewMarks()` (src/db/roll-call-subject.ts) to the query: the table holds both seat and crew marks, and a count that reads both puts somebody aboard who is not.",
+      "Add `seatMarks()` or `crewMarks()` (src/db/boarding/roll-call-subject.ts) to the query: the table holds both seat and crew marks, and a count that reads both puts somebody aboard who is not.",
     );
     console.error(
       "A query that reads both halves by design says `diveday:roll-call-both-subjects: <why>` in a comment inside it or just above it.",

@@ -7,10 +7,10 @@ import {
   qualifyingAlternatives,
 } from "@/lib/trips/blowout";
 import { departureUnderway } from "@/lib/trips/day-blowout";
-import { departureMayBeAtSea } from "./aboard-at-sea";
+import { departureMayBeAtSea } from "./boarding/aboard-at-sea";
+import { getTripRequirements, getTripSiteRequirement } from "./boarding/readiness";
 import type { DbExecutor } from "./client";
 import { queryAll } from "./platform/query-helpers";
-import { getTripRequirements, getTripSiteRequirement } from "./readiness";
 import { bookings, trips } from "./schema";
 import { liveTrip } from "./trips-live";
 import { seatNotCancelled, tripSellableSeatsSql } from "./trips-queries";

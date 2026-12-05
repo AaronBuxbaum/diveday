@@ -1,12 +1,16 @@
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import { tripBlowoutCause } from "@/db/blowouts";
-import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
+import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
+import {
+  getTripRequirements,
+  getTripSiteRequirement,
+  listTripReadiness,
+} from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { listCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { personClashesByTrip } from "@/db/people/person-clashes";
-import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
 import { flySafeToldUncorrected } from "@/db/safety/fly-safe-correction";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import {

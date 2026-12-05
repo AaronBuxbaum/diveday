@@ -37,7 +37,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   migration, raced for real in `gear-reservations.postgres.test.ts`): catch 23P01 via
   `violatesExclusionConstraint`, never pre-check availability as truth. Service clocks are the
   newest `gear_service_events` row per kind and **inform, never gate**.
-- **Buddy teams**: `src/db/buddy-teams.ts` (its table is `buddy_team_members`; every word a human
+- **Buddy teams**: `src/db/boarding/buddy-teams.ts` (its table is `buddy_team_members`; every word a human
   reads says "team"). A team is two or more, a member is a booking **or** a crew person, and
   every act appends to `buddy_team_events` — informs, never gates (ADR 20260804-buddy-teams).
 - **Starting content a shop copies and then owns**: `src/content/dive-site-templates.ts` and

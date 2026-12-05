@@ -36,7 +36,7 @@ monthly run rate. The report retains this history separately with its source and
 | Area | What source establishes | What still needs account or runtime evidence |
 | --- | --- | --- |
 | Manifest SSE | [Route](../../src/app/api/trips/[id]/manifest-events/route.ts) retires streams after 240 seconds, before its route ceiling. | Viewer time is not billed GB-hours; measure memory, execution and reconnect outcomes. |
-| PostgreSQL LISTEN | [Subscriber](../../src/db/manifest-events.ts) shares one listener per warm process with viewers and closes it after 120 idle seconds. | Count warm processes and actual connections, not one database connection per tablet. |
+| PostgreSQL LISTEN | [Subscriber](../../src/db/boarding/manifest-events.ts) shares one listener per warm process with viewers and closes it after 120 idle seconds. | Count warm processes and actual connections, not one database connection per tablet. |
 | External monitoring | [Global stack](../../infra/lib/global-stack.ts) defines Route 53 health checks and SNS alarms. | Verify deployed checks and an alert drill before claiming coverage. Do not buy a duplicate canary on this document's authority. |
 | Database dumps | [Infrastructure stack](../../infra/lib/infra-stack.ts) schedules weekly dumps. | Verify successful artifact age and restoration; a schedule is not a completed backup. |
 | Media | S3 implementation has replaced Vercel Blob. | Attribute actual storage, requests and transfer before projecting costs. |

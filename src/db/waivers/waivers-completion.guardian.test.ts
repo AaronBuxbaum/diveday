@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getTripManifest } from "@/db/manifests";
-import { getBookingReadiness } from "@/db/readiness";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
 import { clearTrainingDive } from "@/db/training/training-marks";
 import { listStaff } from "@/db/trips";

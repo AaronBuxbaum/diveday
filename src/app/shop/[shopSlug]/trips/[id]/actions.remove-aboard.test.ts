@@ -17,7 +17,7 @@ import {
  * **A diver marked aboard a boat that has left stays on the roster** (H-20261015-aboard-diver-removal-at).
  * An owner, who may refund, is refused all the same: no cancellation, no
  * refund, no email, no trail line, and the row says why. `cancelBooking`'s own
- * contract is `src/db/aboard-at-sea.test.ts`.
+ * contract is `src/db/boarding/aboard-at-sea.test.ts`.
  */
 
 const ctx = fileScopedShopContext();

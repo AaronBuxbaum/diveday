@@ -613,7 +613,7 @@ needs it calls `context({ fresh: true })`, with the reason in a comment beside `
 the last of which is the surprising one:
 
 - **A test that opens its own transaction** gets a savepoint instead of a top-level one — and the
-  outer transaction has already frozen `now()`. `src/db/manifests.test.ts`'s same-transaction,
+  outer transaction has already frozen `now()`. `src/db/boarding/manifests.test.ts`'s same-transaction,
   same-timestamp tie-break tests would still pass and prove less, and so would any test that needs
   `created_at` to advance between two writes (`src/db/money/tips.test.ts`'s "most recently started"), or
   forces a `created_at` tie on purpose (`src/db/waivers/waivers-trip-status.test.ts`).

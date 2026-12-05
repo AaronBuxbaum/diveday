@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
 import { rollCallEvents } from "@/db/schema";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,

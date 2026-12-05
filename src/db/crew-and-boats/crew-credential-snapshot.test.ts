@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
-import { recordCrewRollCall } from "@/db/manifests";
+import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

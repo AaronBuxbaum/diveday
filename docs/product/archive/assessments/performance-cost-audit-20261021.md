@@ -521,7 +521,7 @@ therefore opens roughly 15 streams/hour, even with no business event. Three tabs
 are about 360 stream openings, before browser freezing or disconnects; no dollar amount is implied.
 
 The implementation already shares one direct LISTEN connection per warm process and closes it after
-120 seconds with no subscribers (`src/db/manifest-events.ts:21-37,115-124`), and caps subscribers at
+120 seconds with no subscribers (`src/db/boarding/manifest-events.ts:21-37,115-124`), and caps subscribers at
 500 per instance (`:40-59`). These are important existing protections. The missing view is
 fleet-wide active instances/connections, hidden-tab hours, and cost per useful event; 500 per instance
 is not a deployment-wide connection cap.
@@ -725,7 +725,7 @@ The stale risks are independently contradicted by current code:
 - Realtime uses `src/app/api/trips/[id]/manifest-events/route.ts`, not the old path in the cost
   document. It retires after 240 seconds (`:46,216`), rather than deliberately timing out at 300.
 - LISTEN uses one connection per warm process with viewers, not per tablet
-  (`src/db/manifest-events.ts:114-126`); idle connections close after 120 seconds (`:37`).
+  (`src/db/boarding/manifest-events.ts:114-126`); idle connections close after 120 seconds (`:37`).
 - Production rate limiting requires the Upstash pair in the environment registry
   (`config/env-registry.mjs:774-786`) and emits a warning on unexpected fallback
   (`src/lib/platform/rate-limit.ts:232-248`). The static report cannot establish that production currently
@@ -883,7 +883,7 @@ in an unversioned, separate bucket (`:1192-1213`). Media has only incomplete-upl
 The old cost document multiplies 120 tablets × four hours × 30 days into 14,400 function-hours
 and describes this as GB-hours, then associates 120 viewers with 120 direct LISTEN connections.
 Current code shares a listener per warm instance and permits up to 500 subscribers per instance
-(`src/db/manifest-events.ts:37-59,114-126`). Each stream reconnects about every 242 seconds
+(`src/db/boarding/manifest-events.ts:37-59,114-126`). Each stream reconnects about every 242 seconds
 (`manifest-events/route.ts:46,57`), so a four-hour viewing session creates approximately 60 opens,
 with auth/trip lookup work on each. That request-count estimate is useful; the cost estimate needs
 instance memory, active CPU, concurrency packing and real deployment billing mode.

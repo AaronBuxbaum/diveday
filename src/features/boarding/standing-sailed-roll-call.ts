@@ -1,8 +1,8 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { isNewerMark } from "@/db/boarding/roll-call-order";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { isNewerMark } from "@/db/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/roll-call-subject";
 import { rollCallEvents, trips } from "@/db/schema/index";
 
 /**
