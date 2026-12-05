@@ -127,6 +127,7 @@ import {
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
+import { CURATED_TIMEZONE_KEYS, TIMEZONE_GROUP_KEYS } from "./timezone-picker-labels";
 import {
   ACTION_KIND_KEYS,
   blockerActionLabelText,
@@ -779,6 +780,20 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
+    module: "timezone-picker-labels.ts",
+    map: "TIMEZONE_GROUP_KEYS",
+    rows: codeRows(keysOf(TIMEZONE_GROUP_KEYS), (locale, group) =>
+      diverTranslator(locale)(TIMEZONE_GROUP_KEYS[group]),
+    ),
+  },
+  {
+    module: "timezone-picker-labels.ts",
+    map: "CURATED_TIMEZONE_KEYS",
+    rows: codeRows(keysOf(CURATED_TIMEZONE_KEYS), (locale, zone) =>
+      diverTranslator(locale)(CURATED_TIMEZONE_KEYS[zone]),
+    ),
+  },
+  {
     module: "readiness-labels.ts",
     map: "READINESS_STATUS_KEYS",
     rows: codeRows(keysOf(READINESS_STATUS_KEYS), (locale, status) =>
@@ -1087,6 +1102,12 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   ["DIVER_CERTIFICATION_AGENCY_KEYS.nss_cds", "agency acronym"],
   ["DIVER_CERTIFICATION_AGENCY_KEYS.nacd", "agency acronym"],
   ["DIVER_CERTIFICATION_AGENCY_KEYS.iantd", "agency acronym"],
+  // Pinned time-zone shortcuts named for a place Spanish spells the same way.
+  ["CURATED_TIMEZONE_KEYS.America/Cancun", "a place name, the same in both languages"],
+  ["CURATED_TIMEZONE_KEYS.America/Tegucigalpa", "a place name, the same in both languages"],
+  ["CURATED_TIMEZONE_KEYS.Asia/Bangkok", "a place name, the same in both languages"],
+  ["CURATED_TIMEZONE_KEYS.Asia/Manila", "a place name, the same in both languages"],
+  ["CURATED_TIMEZONE_KEYS.Pacific/Auckland", "a place name, the same in both languages"],
   // The five compass points Spanish spells with the same letter. The three it
   // does not — O, SO, NO — are the whole reason `compass-labels.ts` exists, so
   // they are deliberately absent from this list and asserted as different.

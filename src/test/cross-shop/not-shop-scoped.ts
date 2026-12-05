@@ -159,8 +159,10 @@ const GROUPS: { reason: string; functions: string[] }[] = [
     ],
   },
   {
-    reason: "Public and platform-wide: listed shops, the sitemap, DiveDay's own dive-site catalog",
+    reason:
+      "Public and platform-wide: listed shops, the sitemap, DiveDay's own dive-site catalog, and the platform links no shop holds (a trip leader's group list)",
     functions: [
+      "accounts/capabilities.ts:revokeSubjectCapabilities",
       "sites/dive-sites.ts:listGlobalDiveSiteMapRows",
       "sites/dive-sites.ts:countGlobalDiveSiteTemplates",
       "sites/dive-sites.ts:currentGlobalDiveSiteVersions",
