@@ -80,8 +80,6 @@ export const SAFETY_FRAMINGS = ["dock operator"];
 export const REVIEWS = [
   {
     agent: "dive-domain-expert",
-    // Two independent runs, one per framing (docs/agents/working-rules.md, "Safety-critical
-    // surfaces"). Until 2026-11-01 one answered line passed, so one run read as two.
     framings: SAFETY_FRAMINGS,
     surface:
       "safety-critical (manifests, roll call, readiness, cert gating, medical, waivers, erasure, the booking transaction)",
@@ -107,6 +105,7 @@ export const REVIEWS = [
       /^src\/(db|lib)\/aboard-at-sea[^/]*\.ts$/,
       /(^|\/)booking-gates[^/]*\.ts$/,
       /(^|\/)course-admission[^/]*\.ts$/,
+      /(^|\/)course-forms?[^/]*\.ts$/,
       /(^|\/)cert-actions[^/]*\.ts$/,
       /^src\/(db|lib)\/guardian[^/]*\.ts$/,
       /^src\/(db|lib)\/course-certified[^/]*\.ts$/,
