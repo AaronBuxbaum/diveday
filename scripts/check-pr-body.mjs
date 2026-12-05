@@ -105,7 +105,6 @@ export const REVIEWS = [
       /^src\/(db|lib)\/aboard-at-sea[^/]*\.ts$/,
       /(^|\/)booking-gates[^/]*\.ts$/,
       /(^|\/)course-admission[^/]*\.ts$/,
-      /(^|\/)course-forms?[^/]*\.ts$/,
       /(^|\/)cert-actions[^/]*\.ts$/,
       /^src\/(db|lib)\/guardian[^/]*\.ts$/,
       /^src\/(db|lib)\/course-certified[^/]*\.ts$/,

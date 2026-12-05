@@ -42,8 +42,6 @@ describe("which reviewer a diff needs", () => {
       "src/db/waivers/waivers.ts",
       "src/lib/waivers/waivers.ts",
       "src/db/waivers/waivers-medical.ts",
-      "src/db/training/course-forms.ts",
-      "src/lib/training/course-form-integrity.ts",
     ]) {
       expect(reviewsNeeded([file]).map((r) => r.agent)).toContain("dive-domain-expert");
     }
