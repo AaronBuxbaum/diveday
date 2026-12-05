@@ -27,8 +27,7 @@ export function hasSailed(startsAt: Date, now: Date): boolean {
  * boat still takes a wait-list name.
  *
  * Staff surfaces read it to decide whether to draw an add or invite control at
- * all, so a button never offers what `createBooking` would refuse
- * (owner, 2026-10-06).
+ * all, so a button never offers what `createBooking` would refuse.
  */
 export function acceptsNewDivers(
   trip: { status: string; conditionsHold: boolean; startsAt: Date },
@@ -55,7 +54,7 @@ export function hasReturned(endsAt: Date, now: Date): boolean {
  * **The largest party one public booking can seat**, and why it is a number at
  * all.
  *
- * It was six, chosen with nothing written down (issue #725). Six suits a
+ * It was six, chosen with nothing written down. Six suits a
  * family or a six-pack boat and is below several ordinary groups: a dive club
  * books eight or ten, a family is seven, a course cohort is a class. A group
  * that has to book twice does not become one group in two transactions — it
@@ -65,7 +64,7 @@ export function hasReturned(endsAt: Date, now: Date): boolean {
  * manifest will not group them and the buddy-team builder does not know.
  *
  * The reason to be careful raising it is the **lock**, not the row count.
- * `createBookingRecord` opens with `SELECT ... FOR UPDATE` on the trip row and
+ * `createBookingRecord` opens with `SELECT... FOR UPDATE` on the trip row and
  * `createBookingParty` loops every seat inside one transaction, so the first
  * seat takes that lock and the last releases it — every other booking on that
  * departure queues behind the whole party. A cap raised on a hunch is how a
@@ -108,7 +107,7 @@ export type TripCapacity = {
 };
 
 /**
- * **A departure as a diver is shown it** (H-20261009-certificate-caps-seats, #2321): `capacity` becomes
+ * **A departure as a diver is shown it** (H-20261009-certificate-caps-seats): `capacity` becomes
  * the seats on sale — the stated seats capped at the boat's certificate, which
  * is all the booking transaction will sell. A public page maps its rows
  * through this once, where it reads them, so every seats-left, "Full", party
@@ -120,7 +119,7 @@ export function seatsOnSale<T extends { capacity: number; sellableCapacity: numb
 }
 
 /**
- * **Sold elsewhere** ("Try it Saturday", 2026-11-24): a departure with no price
+ * **Sold elsewhere** ("Try it Saturday"): a departure with no price
  * of its own and no course price behind it. DiveDay takes no money for it, so
  * the shop sells its seats somewhere else (a booking tool, the phone, paper)
  * and uses DiveDay to get the guests it has ready. Read off the price, with

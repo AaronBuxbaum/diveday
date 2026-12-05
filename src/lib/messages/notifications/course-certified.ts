@@ -40,7 +40,7 @@ export type CourseCertifiedMessageInput = {
 };
 
 /**
- * "You've finished Open Water Diver, Priya" (fourth review, item 40). The subject is
+ * "You've finished Open Water Diver, Priya". The subject is
  * the news, said once; the body answers the new diver's first question, where
  * the card comes from, and then points at the next course. It used to say
  * "You're certified: Open Water" in the subject and again in the body, a

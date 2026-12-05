@@ -7,7 +7,7 @@
  * evidence, their waivers, their buddy teams and their emergency **contact**:
  * the person to phone *afterwards*. Nothing on it was any use *during*. Grep
  * the tree for `chamber`, `hyperbaric`, `recompression` or `evacuation` before
- * this landed and you got nothing (issue #688).
+ * this landed and you got nothing.
  *
  * Every value here is the **shop's own**, and DiveDay authors none of them. The
  * nearest chamber differs by dock, the hotline differs by country, and a wrong
@@ -83,8 +83,8 @@ export function normalizeEmergencyReference(input: {
 }
 
 /**
- * **The boat a departure sails on, as a coastguard asks for it** (fourth
- * review, item 11): its name, call sign and MMSI, each off the boat's own row
+ * **The boat a departure sails on, as a coastguard asks for it**: its name, call sign and MMSI,
+ * each off the boat's own row
  * in Settings > Boats. Call sign and MMSI are null when the shop has not typed
  * them.
  */
@@ -93,7 +93,7 @@ export type VesselIdentity = {
   callSign: string | null;
   mmsi: string | null;
   /**
-   * **The channel this boat works on** (issue #2672), as the shop says it:
+   * **The channel this boat works on**, as the shop says it:
    * "68". Channel 16 is monitored by every boat; this is the other one, which
    * shops used to type into the shop-wide vessel line. Optional because a
    * snapshot an older build saved offline never carried it.
@@ -176,7 +176,7 @@ const VHF_CHANNEL_MAX = 88;
 const DISTRESS_CHANNELS = new Set([16, 70]);
 
 /**
- * A working channel as typed (issue #2672): one VHF channel or a few joined by
+ * A working channel as typed: one VHF channel or a few joined by
  * "/" or "or" ("68", "68/72", "72 or 69"), each 1 to 88 with an optional
  * letter suffix ("22A"), stored upper-cased with its joins tidied. Null for an
  * empty box; `"invalid"` for anything else, so a phone number or a sentence
@@ -219,7 +219,7 @@ export function hasEmergencyReference(reference: EmergencyReference): boolean {
 }
 
 /**
- * **Whether the card carries a number a crew can dial** (fifth loop, item 3).
+ * **Whether the card carries a number a crew can dial**.
  * The vessel, the shore contact and the plan are worth having, but a crew at
  * sea reaches for a chamber or a coast guard number first; with none, the card
  * is blank for the question Today's row and the first-run step ask.

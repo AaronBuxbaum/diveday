@@ -143,7 +143,7 @@ function replyThreadHeaders(notification: Notification): { Name: string; Value: 
 }
 
 /**
- * The month-end files (fifth loop, item 35), the one kind that carries
+ * The month-end files, the one kind that carries
  * attachments. CSV text, as UTF-8 bytes; SES base64-encodes them into the
  * MIME message.
  */

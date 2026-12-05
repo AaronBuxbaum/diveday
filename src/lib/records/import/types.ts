@@ -233,8 +233,8 @@ export type PreparedRow = {
    * wrong size that reaches the packing list verbatim — but the argument for it
    * rested on "the full cell is on the report", and the report is transient: a
    * shop importing four hundred rows will not catch twelve warnings in the
-   * preview, and once they tap through DiveDay held nothing at all (issue
-   * #1801). `commitContactImport` files each of these as a staff note.
+   * preview, and once they tap through DiveDay held nothing at all. `commitContactImport` files
+   * each of these as a staff note.
    *
    * Bounded by {@link echoedCell} like the warning beside it. Any real size is
    * under that bound and survives whole; what it stops is a 2,000-character

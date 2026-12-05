@@ -40,7 +40,7 @@ export const SETUP_CURRENT_SYSTEM_KEYS: Record<SetupCurrentSystem, DiverMessageK
 };
 
 /**
- * **"Which one?"** (2026-10-22): the two answers that name a product, and so
+ * **"Which one?"**: the two answers that name a product, and so
  * the only two after which the form asks which. The answer is a switching
  * guide's slug, the systems DiveDay has a guide for; one with no guide is left
  * unnamed, and the reply asks.
@@ -107,7 +107,7 @@ export function trippedHoneypot(value: unknown): boolean {
 }
 
 /**
- * **"What do you run?"** (issue #4319): one box each for boat dives, shore
+ * **"What do you run?"**: one box each for boat dives, shore
  * dives and pool sessions, any mix and none required, so a shop that trains in
  * a pool and never leaves the dock reads as wanted. A ticked box posts `yes`.
  */
@@ -242,12 +242,12 @@ export type SetupRequestFormState = {
 };
 
 /**
- * **What the "Request sent" page says to a reader, from what they use today**
- * (fifth-loop ideas, item 55). The one answer travels in the page's address
+ * **What the "Request sent" page says to a reader, from what they use today**.
+ * The one answer travels in the page's address
  * (`?uses=`), nothing personal with it, so the page can point at the first
  * step of moving across while the reader is most ready to take it. `other`,
  * and any value the list does not hold, gets no extra line. A system the
- * reader named (`?guide=`, 2026-10-22) links its own guide rather than the
+ * reader named (`?guide=`) links its own guide rather than the
  * list of them.
  */
 export type SetupSentAdvice = {

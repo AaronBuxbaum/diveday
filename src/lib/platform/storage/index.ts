@@ -23,13 +23,13 @@ export type StoredImage =
   | { status: "failed" };
 
 /**
- * **Every key prefix this module may write**, as a closed set (issue #1352).
+ * **Every key prefix this module may write**, as a closed set.
  *
  * Typed rather than free text because two lists in `infra/lib/infra-stack.ts`
  * are derived from it -- the CloudFront behaviours that decide what is served,
  * and the media uploader's IAM write grant -- and `media-distribution.test.ts`
  * reads it to assert both. While `keyPrefix` was `string`, any module could
- * call `provider.upload({ keyPrefix: "gear-photos", ... })` through a door
+ * call `provider.upload({ keyPrefix: "gear-photos",... })` through a door
  * neither list knew about: the object would store, then be 403'd by IAM and
  * unreachable at the edge, and both tests would pass. That is exactly how
  * `shop-heroes` and `arrival` went missing, one layer down.
@@ -125,7 +125,7 @@ const disabledImageStorageProvider: ImageStorageProvider = {
 };
 
 /**
- * **The one reading of the media storage environment** (issue #1283).
+ * **The one reading of the media storage environment**.
  *
  * Four variable names, and until this there were three copies of them: two here
  * and one in `/api/medical-clearances/[recordId]`, which had them wrong. That
@@ -326,8 +326,8 @@ export async function storeImportWaiverDocument(
 }
 
 /**
- * Store a physician's evaluation recorded against a medical referral
- * (issue #1252). Its own `medical-clearances` key prefix, for the same reason
+ * Store a physician's evaluation recorded against a medical referral.
+ * Its own `medical-clearances` key prefix, for the same reason
  * `import-waivers` has one: this is the most sensitive document the app ever
  * holds, and it never shares a namespace with a brochure or a recap photo.
  *

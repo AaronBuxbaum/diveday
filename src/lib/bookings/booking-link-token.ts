@@ -4,7 +4,7 @@ import { BOOKING_LINK_TOKEN_SHAPE } from "./booking-link-shape";
 
 /**
  * **A booking link's token is computed from its row, never stored** (ADR
- * 20261104-derived-booking-link-tokens, issue #2711).
+ * 20261104-derived-booking-link-tokens).
  *
  * The token is `c<v>.<id>.<tag>`, exactly 69 characters:
  *

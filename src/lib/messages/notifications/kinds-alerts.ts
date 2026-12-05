@@ -75,8 +75,8 @@ export const howItWentSchema = z.object({
 });
 
 /**
- * **A filed incident report of kind "missing diver"** (H-20261016-missing-diver-report-alerts, decided
- * 2026-10-16; `sendMissingDiverAlerts`, src/db/boarding/missing-diver-alerts.ts). Staff
+ * **A filed incident report of kind "missing diver"** (H-20261016-missing-diver-report-alerts,
+ * `sendMissingDiverAlerts`, src/db/boarding/missing-diver-alerts.ts). Staff
  * safety mail to each of the shop's owners at once, once per report: whoever
  * filed it chose "missing diver" on purpose, so the shop does not wait for the
  * roll call to go stale.
@@ -111,8 +111,8 @@ export const incidentMissingDiverSchema = z.object({
 });
 
 /**
- * **The all-clear after a missing-diver alert** (issue #2694, decided by Aaron
- * 2026-10-17; `sendMissingDiverAllClear`, src/db/boarding/missing-diver-alerts.ts): the
+ * **The all-clear after a missing-diver alert** (`sendMissingDiverAllClear`,
+ * src/db/boarding/missing-diver-alerts.ts): the
  * diver reported missing on this departure was found. One quiet email to each
  * owner, at most once per report, and no push. The fact, when, and the
  * report's link behind the staff sign-in; nobody named.
@@ -137,12 +137,12 @@ export const incidentMissingDiverFoundSchema = z.object({
 });
 
 /**
- * **The same alert, to the shop's shore contact** (H-20261014-stale-roll-call-recipients, decided 2026-10-15).
+ * **The same alert, to the shop's shore contact** (H-20261014-stale-roll-call-recipients).
  * Addressed to somebody outside the shop's accounts, so it carries less than
  * the owners' copy: no person, no link behind a staff sign-in, and no name of
  * anybody aboard. The shop and its phone, the departure, the dive, the two
  * counts, when the boat was due back and when this was sent. Sent only to an
- * address with a recorded consent, from the save (#4060)
+ * address with a recorded consent, from the save
  * (`shoreAlertRecipient`, `src/lib/safety/shore-alert-contact.ts`).
  *
  * `stopUrl` is the one link: `/unsubscribe/<token>`, which takes the address

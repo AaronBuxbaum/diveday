@@ -1,8 +1,7 @@
 import type { Notification } from "./kinds";
 
 /**
- * **Whose name a message goes out under** (sender identity decision,
- * 2026-10-11).
+ * **Whose name a message goes out under** (sender identity decision).
  *
  * A message DiveDay sends *for* a shop leaves as "Blue Mantis via DiveDay" and
  * opens with the shop's own mark; DiveDay is the credit at the foot
@@ -148,7 +147,7 @@ function splitMailbox(value: string): { name: string | null; address: string } {
 export function fromAddressFor(configuredFrom: string, notification: Notification): string {
   const shopName = shopVoiceOf(notification);
   if (!shopName) return configuredFrom;
-  // A name held for review (issue #2450) is not given the From column: it
+  // A name held for review is not given the From column: it
   // could pass for a brand or an institution, so the mail is plain DiveDay.
   if ("sender" in notification && notification.sender?.nameUnderReview) return configuredFrom;
   const { name, address } = splitMailbox(configuredFrom);

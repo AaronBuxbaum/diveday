@@ -29,8 +29,8 @@ export const bookingConfirmationSchema = z.object({
   readinessUrl: z.url().max(2_000).optional(),
   /**
    * The thread's Sign step, carried as the confirmation's first step so one
-   * booking is one email (UX review 2026-10-11, item 7): `readinessUrl`'s own
-   * `/waiver` page, never a second link (issue #2743). Present only when the
+   * booking is one email: `readinessUrl`'s own
+   * `/waiver` page, never a second link. Present only when the
    * trip needs a waiver this diver has not signed; `openJoinSignStep`
    * decides. A diver whose signature still covers the trip gets no waiver line.
    */
@@ -46,14 +46,13 @@ export const bookingConfirmationSchema = z.object({
   meetingPoint: meetingPointSchema.optional(),
   /**
    * The departure's public `.ics` (`publicTripCalendarPath`): a page anybody
-   * may open, so a link to it carries no capability (ux review 2026-10-11,
-   * item 5).
+   * may open, so a link to it carries no capability.
    */
   calendarUrl: z.url().max(2_000).optional(),
   money: seatMoneySchema.optional(),
   /**
    * What the card checkout this booking leads settled for the whole party,
-   * as Stripe reported it (`settledPartyPayment`, #2447). Display only, and
+   * as Stripe reported it (`settledPartyPayment`). Display only, and
    * absent unless Stripe's own figure exists.
    */
   partyPaid: z
@@ -96,7 +95,7 @@ export const waiverRequestSchema = z.object({
 
 /**
  * **The copy a co-signing parent gets of the release they just put their name
- * to** (issue #1453, owner decision 2026-09-10).
+ * to**.
  *
  * The guardian's address was required and nothing ever read it: a parent
  * signed a liability release for their child, handed over an address, and got
@@ -163,7 +162,7 @@ export const guardianReleaseCopySchema = z.object({
  * be silently swallowed — the one failure this feature cannot have.
  *
  * See `notificationIdempotencyKey` (`./kind-policy.ts`) for how a rescue is keyed in the send
- * queue, and why per-booking is the right granularity (issue #850).
+ * queue, and why per-booking is the right granularity.
  */
 /**
  * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3;
@@ -220,11 +219,11 @@ export const readinessLinkSchema = z.object({
  * way out, and the schema is what makes that structural: an optional
  * `unsubscribeUrl` is one a future caller forgets.
  *
- * **`seat_offer` is service mail**: the diver asked for this (H-20261006-staff-trip-invitation-service's test;
- * Aaron, H-20261005-one-interest-table-names D-2 option b, 2026-10-17): a seat on the departure they joined
+ * **`seat_offer` is service mail**: the diver asked for this
+ * (H-20261006-staff-trip-invitation-service's test, H-20261005-one-interest-table-names D-2 option
+ * b): a seat on the departure they joined
  * the wait list for, or the reply to their own date request. It reaches them
- * whatever their courtesy-email setting and carries no unsubscribe (issue
- * #1953).
+ * whatever their courtesy-email setting and carries no unsubscribe.
  *
  * Both keys are `seat-offer/<departure interest>/<offeredAt>`, so a deliberate
  * re-offer is a new send and a double tap is not.
@@ -260,12 +259,12 @@ export const seatOfferSchema = seatOfferBase.extend({
   kind: z.literal("seat_offer"),
   /** What the diver asked for: this departure's wait list, or a date. Picks the words. */
   answers: z.enum(["wait_list", "date_request"]),
-  /** The waiting party's size (fourth review, item 34). */
+  /** The waiting party's size. */
   partySize: z.number().int().min(1).max(MAX_PUBLIC_PARTY_SIZE).optional(),
 });
 
 /**
- * **Commercial mail** (Aaron, 2026-10-06, issue #1953): the shop deciding to
+ * **Commercial mail**: the shop deciding to
  * mail someone about a seat it is selling is what 16 CFR 316.2 describes, so it
  * carries the one-click courtesy unsubscribe, and through it the postal footer
  * (`withPostalFooter`, render.ts), and is not sent to a person whose
@@ -276,7 +275,7 @@ export const seatOfferCommercialSchema = seatOfferBase.extend({
   /** Who asked: the words say "a seat opened" to a waiting diver and "the shop is offering" to the rest. */
   askedBy: z.enum(["diver", "shop"]),
   unsubscribeUrl: z.url().max(2_000),
-  /** The waiting party's size (fourth review, item 34). */
+  /** The waiting party's size. */
   partySize: z.number().int().min(1).max(MAX_PUBLIC_PARTY_SIZE).optional(),
   /** The run's date that filled, for an offer the nightly roll sent (item 31). */
   sailedStartsAt: z.date().optional(),

@@ -105,7 +105,7 @@ export function nextReminderAt(input: DueReminderInput): Date | null {
 }
 
 /**
- * One row of the rhythm rule table (issue #1177, delight report D17): whether
+ * One row of the rhythm rule table: whether
  * a cadence sends regardless of what the diver still has to do.
  */
 export type ReminderRhythmRule = {
@@ -186,11 +186,11 @@ export function reminderEarnsItsSend(
     courseMaterialsDue?: boolean;
     /**
      * False when the shop switched the week-out reminder off on Features (ADR
-     * 20261005-optional-shop-features, amendment 2026-10-23). That silences
+     * 20261005-optional-shop-features). That silences
      * only the plain "see you next week" hello: an empty checklist. Anything
      * still on the list, the diver's or the shop's, and materials due still
      * send, because the switch never silences a diver who has something to
-     * finish before the boat (review 2026-10-23, item 2).
+     * finish before the boat.
      */
     weekOutHello?: boolean;
   } = {},

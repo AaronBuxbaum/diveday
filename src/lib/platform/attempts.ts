@@ -1,5 +1,5 @@
 /**
- * **The attempt grammar** (issue #2703): one sentence for every ledger that
+ * **The attempt grammar**: one sentence for every ledger that
  * records work DiveDay still owes someone.
  *
  * A row is `pending` until a worker takes it, `in_flight` while a call is out,
@@ -113,7 +113,7 @@ export const ATTEMPT_RULES = {
    * moment of the cancel: the diver has already been told the shop will follow up.
    */
   owed_cancellation_refund: { stuckAfterMs: 0, todayAfterMs: 0, unfinished: ["pending"] },
-  /** A refund Stripe accepted and later reported failed or canceled (issue #2291). */
+  /** A refund Stripe accepted and later reported failed or canceled. */
   failed_refund: { stuckAfterMs: 0, todayAfterMs: 0, unfinished: ["failed"] },
 } as const satisfies Record<UnfinishedKind, AttemptRule>;
 

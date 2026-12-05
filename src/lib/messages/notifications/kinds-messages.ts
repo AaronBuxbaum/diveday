@@ -112,7 +112,7 @@ const weeklyDigestSectionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("money"),
     revenueCents: z.number().int(),
-    /** The same week a year before (fifth loop, item 29); absent on an older payload. */
+    /** The same week a year before; absent on an older payload. */
     lastYearRevenueCents: z.number().int().nullable().optional(),
     tipsCents: z.number().int().min(0),
     owed: z.object({
@@ -132,7 +132,7 @@ const weeklyDigestSectionSchema = z.discriminatedUnion("kind", [
     url: z.url().max(2_000),
     /**
      * The week's emptiest boat no deal has gone out for, and the trip's deal
-     * form (fifth loop, item 29); absent on an older payload.
+     * form; absent on an older payload.
      */
     weakest: z
       .object({
@@ -181,7 +181,7 @@ const weeklyDigestSectionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     /**
-     * Last week's emergency reads of a diver's medical alert (issue #2990),
+     * Last week's emergency reads of a diver's medical alert,
      * Reports grade only: who opened whose alert, for which departure, when.
      * Names, never the alert's words.
      */

@@ -5,7 +5,7 @@ import { formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for the held-seat note (#2691), on
+// i18n-exempt-file: the terminal renderer for the held-seat note, on
 // the same footing as `./course-certified.ts`: no React component picks words
 // for a sent message, so this resolves its own text through `diverTranslator`
 // in the recipient's locale, and every dynamic value is escaped for the html.
@@ -58,7 +58,7 @@ export type PartyNotBookedInput = {
 /**
  * "Your party for Two-Tank Reef couldn’t be booked together, so nothing was
  * booked. To try again, book each person on their own." To the lead of a party
- * the data layer rolled back (#2691). Never says why: the lead's address is
+ * the data layer rolled back. Never says why: the lead's address is
  * whatever was typed, so a reason would tell a prober that a member holds a
  * seat (security review).
  */

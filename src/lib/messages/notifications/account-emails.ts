@@ -74,7 +74,7 @@ export type ContactEmailConfirmationEmailInput = {
 /**
  * To the shop's own front desk: one line saying what confirming does (replies
  * from divers land here), one button, the expiry. No greeting by name -- the
- * recipient is a mailbox the whole team reads, not a person (issue #1288).
+ * recipient is a mailbox the whole team reads, not a person.
  */
 export function contactEmailConfirmationEmail(
   input: ContactEmailConfirmationEmailInput,

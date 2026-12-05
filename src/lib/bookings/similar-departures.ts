@@ -1,6 +1,5 @@
 /**
- * **What else this shop is running, when the boat a diver wanted is full**
- * (issue #1166, delight report D06).
+ * **What else this shop is running, when the boat a diver wanted is full**.
  *
  * A full departure used to end the conversation at two doors: join the wait
  * list, or follow a link to the whole schedule and work it out yourself. The
@@ -17,7 +16,7 @@
  * - **the same dive site**, which is the same *place* — the reason a diver
  *   picked this boat may well be the wreck it goes to.
  *
- * **The run comes first** (fourth UX review, item 31). A repeating departure
+ * **The run comes first**. A repeating departure
  * ("every Saturday") is one series of trips, and when this Saturday fills the
  * answer a regular wants is next Saturday: the run's soonest later date with
  * a seat is offered as `same_run`, ahead of any course or site match. Only

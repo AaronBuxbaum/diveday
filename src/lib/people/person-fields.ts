@@ -30,7 +30,7 @@ export const blankableDiverEmailSchema = z.union([z.literal(""), diverEmailSchem
 /**
  * The digits of a phone number and nothing else, the one comparable form.
  * `people.phone` is free text (`+1 305 555 0142`), so search compares digits.
- * Caller-ID style input (`3055550142`) then matches the stored value (#719).
+ * Caller-ID style input (`3055550142`) then matches the stored value.
  * `diverSearchPrefill` uses the same stripping to decide whether a query is a
  * phone number.
  */

@@ -39,7 +39,7 @@ export type CustomerGearPiece = z.infer<typeof customerGearPieceSchema>;
  * notes never reach this payload.
  */
 /**
- * **The one correction to a fly-safe wait a diver was told** (issue #2927).
+ * **The one correction to a fly-safe wait a diver was told**.
  * The night-before email said the rule in hours (H-20261022-reminder-fly-safe-in); a departure marked
  * as decompression diving after it went out leaves that figure wrong. One
  * line per seat, once, and no link: the diver's next step is to ask the
@@ -150,8 +150,8 @@ export const interestReceivedAckSchema = z.object({
 });
 
 /**
- * **The month-end files, to the shop's bookkeeper** (fifth loop, item 35; ADR
- * 20261016-bookkeeper-month-end-email). On the 2nd, the previous month's
+ * **The month-end files, to the shop's bookkeeper** (ADR 20261016-bookkeeper-month-end-email). On
+ * the 2nd, the previous month's
  * report, orders and crew sheet as CSV attachments, to the one address
  * outside the shop's accounts that an owner or manager set behind the export
  * step-up. The files ride inside this payload, so it is never queued
@@ -221,7 +221,7 @@ export const courseCertifiedSchema = z.object({
 });
 
 /**
- * **A dive package someone bought for this diver** (issue #4629). Sent once,
+ * **A dive package someone bought for this diver**. Sent once,
  * on the date the buyer chose in the shop's zone, by the shop tick
  * (`sendDuePackageGifts`), which claims the gift row before the send. The
  * dives are already on the recipient's email; there is nothing to claim.
@@ -241,7 +241,7 @@ export const packageGiftSchema = z.object({
 });
 
 /**
- * **What a group's card checkout settled, told to the lead** (#2566). The
+ * **What a group's card checkout settled, told to the lead**. The
  * booking confirmation goes out before Stripe reports the payment, so it can
  * never carry the group total; this follows once Stripe says paid. One short
  * receipt, keyed on the checkout, sent by the webhook on the call that
@@ -267,7 +267,7 @@ export const partyPaymentReceiptSchema = z.object({
 
 /**
  * **The public booking form was tried with the address of someone who already
- * holds a seat on the departure** (#2691). The form lands on a neutral page,
+ * holds a seat on the departure**. The form lands on a neutral page,
  * so the answer goes here, to the inbox that owns the seat. Carries
  * `heldBookingId`, not `bookingId`, on purpose: it is a note about an attempt,
  * not a delivery tracked on that booking. Not queued; the sender throttles it
@@ -290,7 +290,7 @@ export const seatAlreadyHeldSchema = z.object({
 
 /**
  * **A public booking party did not book, because one member already holds a
- * seat on the departure** (#2691, Aaron's 2026-10-24 decision). The data layer
+ * seat on the departure** (Aaron's 2026-10-24 decision). The data layer
  * rolls back the whole party, and the form lands on a neutral page that names
  * nobody, so the lead hears the outcome here, by email. The words say neither
  * which member nor that anyone holds a seat (security review): the lead's
@@ -327,8 +327,7 @@ export const workOrderReadySchema = z.object({
 });
 
 /**
- * **A customer piece coming due for service** (ADR
- * 20261008-work-order-follow-up; owner decision 2026-10-08): about a month
+ * **A customer piece coming due for service** (ADR 20261008-work-order-follow-up): about a month
  * before the date, once per piece per clock per date, unless the piece's
  * reminders are off. Courtesy mail rather than transactional — nobody asked
  * for it this time — so it carries `unsubscribeUrl` (and with it the postal
@@ -375,7 +374,7 @@ export const crewScheduleChangeSchema = z.object({
         role: z.enum(CREW_TRIP_ROLES).nullable().optional(),
         tripTitle: tripTitleSchema,
         startsAt: z.date(),
-        /** On `time_moved`: when it left before the move (#2283). */
+        /** On `time_moved`: when it left before the move. */
         previousStartsAt: z.date().optional(),
         tripUrl: z.url().max(2_000),
       }),
@@ -385,8 +384,8 @@ export const crewScheduleChangeSchema = z.object({
 });
 
 /**
- * **The desk is pinged when divers write in after hours** (D4, Aaron
- * 2026-10-09; `src/lib/messages/desk-hours.ts`). Staff operational mail to a staffer who
+ * **The desk is pinged when divers write in after hours** (`src/lib/messages/desk-hours.ts`). Staff
+ * operational mail to a staffer who
  * asked for it (or whose role defaults to it), so no unsubscribe and no postal
  * footer: `settingsUrl` is the way out, the same footing as the Monday email.
  *
@@ -414,8 +413,8 @@ export const deskAfterHoursSchema = z.object({
 });
 
 /**
- * **Seats sold since the last pass** (loop 5, row 8; glossary "Seat-sold
- * alert"): one email an hour, at most, to an owner or manager of a shop that
+ * **Seats sold since the last pass** (glossary "Seat-sold alert"): one email an hour, at most, to
+ * an owner or manager of a shop that
  * switched it on, with the count for each departure. Staff operational mail
  * on the desk-ping footing: no unsubscribe, and `settingsUrl` (the Features
  * page) is the way out.
@@ -475,8 +474,7 @@ export const stripePaymentsRestrictedSchema = z.object({
 });
 
 /**
- * **A diver asked to move a seat on a departure leaving within a day** (issue
- * #2667, decided by Aaron 2026-10-17; `alertStaffToMoveAsk`,
+ * **A diver asked to move a seat on a departure leaving within a day** (`alertStaffToMoveAsk`,
  * src/features/bookings/move-ask-alerts.ts). One email to each owner and manager login, only
  * when the departure is within 24 hours; farther out the Inbox is enough.
  * Staff operational mail: no unsubscribe, no postal footer, the same footing

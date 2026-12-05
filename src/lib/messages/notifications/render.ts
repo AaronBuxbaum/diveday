@@ -137,7 +137,7 @@ function withPostalFooter(
 }
 
 /**
- * **Every shop email signs off the same way** (visual review 2026-10-24, B31):
+ * **Every shop email signs off the same way**:
  * the shop's name, then its phone, then its address, each on its own line,
  * the shop's own words passed through. The reminder and the recap used to end
  * on the bare name and every other message on nothing.

@@ -3,7 +3,7 @@ import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-optio
 
 /**
  * **The shop's QR door: a diver puts themselves on file before any booking
- * exists** (issue #1236).
+ * exists**.
  *
  * Twelve of the 32 products surveyed on 2026-09-01 offer QR or tablet self
  * check-in, and the two strongest 2026 newcomers make it the centre of their
@@ -44,7 +44,7 @@ export const SELF_DECLARED_LEVELS = [
 export type SelfDeclaredLevel = (typeof SELF_DECLARED_LEVELS)[number];
 
 /**
- * Agencies whose cards a walk-up diver may not name as their own (issue #2130).
+ * Agencies whose cards a walk-up diver may not name as their own.
  *
  * The form offers every agency a diver might name for their own card: a diver
  * holding a TDI, IANTD or GUE card used to have to pick "Other" and wait for a

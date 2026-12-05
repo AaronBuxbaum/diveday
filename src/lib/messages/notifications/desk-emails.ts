@@ -79,8 +79,8 @@ export type MoveAskSoonEmailInput = {
 };
 
 /**
- * "A diver asked to move off Night Dive, leaving Tue, Jul 21, 7:30 PM EDT"
- * (issue #2667): the departure and the Inbox, never who asked or what they
+ * "A diver asked to move off Night Dive, leaving Tue, Jul 21, 7:30 PM EDT":
+ * the departure and the Inbox, never who asked or what they
  * wrote (`move_ask_soon` in `./kinds.ts`).
  */
 export function moveAskSoonEmail(input: MoveAskSoonEmailInput): NotificationEmail {
@@ -113,7 +113,7 @@ export type SeatSoldDigestEmailInput = {
 };
 
 /**
- * "3 seats sold in the last hour", then one line a departure (loop 5, row 8).
+ * "3 seats sold in the last hour", then one line a departure.
  * The count is the whole of what is said: no diver, no amount, and the words
  * of any booking stay behind the board's sign-in.
  */

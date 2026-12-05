@@ -1,8 +1,7 @@
 /**
  * A typed needle as `like` reads it literally: `%`, `_` and the escape
  * character itself each take Postgres's default `like` escape, a backslash.
- * Unescaped, a lone `%` in a search box listed every row of the shop
- * (security review of #2579).
+ * Unescaped, a lone `%` in a search box listed every row of the shop.
  */
 export function escapeLikePattern(text: string): string {
   return text.replace(/[\\%_]/g, "\\$&");

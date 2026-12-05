@@ -38,12 +38,12 @@ function dateValue(value: Date | null): string | null {
  *   record after the signer's name, medical answers, and source documents were
  *   destroyed, re-sealed over only the fields that survive.
  * - **3** — a signed release *refiled* under another diver record: its diver
- *   was merged into the record the shop kept (`refileWaiverRecords`, issue
- *   #2080). Version 1's field set plus who moved it, when, and from which
+ *   was merged into the record the shop kept (`refileWaiverRecords`). Version 1's field set plus
+ * who moved it, when, and from which
  *   record, so the new `person_id` verifies as the shop's act rather than
  *   reading as tampering.
  * - **4** — a signed release whose **guardian's email was erased** on the
- *   guardian's own request (H-20261007-guardian-email-erasure, issue #1673): every fact version 3 seals
+ *   guardian's own request (H-20261007-guardian-email-erasure): every fact version 3 seals
  *   except `guardian_email`, plus who erased it and when. The guardian is a
  *   third party with no record of their own; the address was the one thing on
  *   the release that was theirs to take back, and nulling it under version 1
@@ -163,10 +163,10 @@ export function signedIntegrityVersionFor(
  * same row is outside it — `superseded_at` moves a hold off a seat, the
  * delivery columns move for months afterwards.
  *
- * The physician's answer (issue #1252, #1283) is a later act by the shop too,
+ * The physician's answer is a later act by the shop too,
  * so recording one never re-seals the signature. It carries no seal of its
  * own: the stamp names the staffer and the evaluation date, and a recorded
- * clearance counts (Aaron, 2026-11-06).
+ * clearance counts.
  * `superseded_at` stays unsealed: superseding answers nothing, and a referral
  * keeps holding by time whether or not it is superseded (`isUnclearedReferral`).
  *
@@ -189,13 +189,13 @@ export function signedIntegrityVersionFor(
  * template that asked something (`buildShopAnswers`). Recorded as an
  * amendment to ADR 20260729-staffing-waiver-audit-and-localized-copy.
  *
- * **A second conditional key: `medicalAlert`** (glossary *Medical alert for
- * the crew*, issue #2960), on exactly the same terms: present only when the
+ * **A second conditional key: `medicalAlert`** (glossary *Medical alert for the crew*), on exactly
+ * the same terms: present only when the
  * diver wrote one (`medical_alert` not null; `readMedicalAlert` never stores
  * `""`), inherited by versions 3 and 4, left out of version 2, and a version 2
  * row that carries one reads `invalid`. Recorded in the same ADR amendment.
  *
- * **A third conditional key: `signedVia`** (issue #4045), the kind of door
+ * **A third conditional key: `signedVia`**, the kind of door
  * the signature came through, present only when recorded (every release
  * signed since the column, imports excepted), inherited by versions 3 and 4.
  * Unlike the two above it is **also inside version 2**, on the same terms:
@@ -385,8 +385,8 @@ export function verifyWaiverIntegrity(record: WaiverSealedFields): WaiverIntegri
   // questions as answered. Answers back on such a row were put there
   // afterwards, and the seal must not vouch for them (security review L2), the
   // way version 4 refuses a guardian address put back. The medical alert for
-  // the crew is destroyed the same way (issue #2960). Drafts live in
-  // `waiver_drafts`, off the row, and erasure deletes them (issue #4130).
+  // the crew is destroyed the same way. Drafts live in
+  // `waiver_drafts`, off the row, and erasure deletes them.
   if (
     record.integrityVersion === WAIVER_INTEGRITY_VERSION_ERASED &&
     (record.shopAnswers != null || record.medicalAlert != null)
@@ -409,7 +409,7 @@ export function verifyWaiverIntegrity(record: WaiverSealedFields): WaiverIntegri
 }
 
 /**
- * **The cached verdict a row carries beside its seal** (issue #2562):
+ * **The cached verdict a row carries beside its seal**:
  * `integrity_valid` and `integrity_checked_at`, from exactly what
  * {@link verifyWaiverIntegrity} says about the record as it will be written.
  * A row with no seal carries no verdict, so the pair is null. Every writer that

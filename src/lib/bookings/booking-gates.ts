@@ -4,8 +4,8 @@ import { offeredParticipantTypes, type ParticipantType } from "./participant-typ
  * **The booking door's own refusals, as pure decisions.** `createBookingRecord`
  * (`src/db/bookings/bookings/`) reads the rows under the trip lock and asks these;
  * nothing here reads the database, so each rule is tested on its own in
- * `booking-gates.test.ts` rather than only through a seeded booking
- * (fourth review, row 39). A course session's own gates (staffing, card, age,
+ * `booking-gates.test.ts` rather than only through a seeded booking.
+ * A course session's own gates (staffing, card, age,
  * ratio) are `decideCourseAdmission` in `course-admission.ts`.
  *
  * These decide who may *buy* a seat. Who may board is `calculateReadiness`,
@@ -22,8 +22,8 @@ export type BookingActor = "staff" | "public";
  * price between page load and post has stopped selling that seat. Staff may
  * seat any type on an ordinary departure.
  *
- * **A course session's students are divers** (issue #2226, ADR
- * 20261007-participant-types): its admission rule, its ratio and its minimum
+ * **A course session's students are divers** (ADR 20261007-participant-types): its admission rule,
+ * its ratio and its minimum
  * age are about the student in the water. The snorkeling spouse on the Open
  * Water boat is a separate seat the shop has priced, from either door; an
  * unpriced one is refused even to staff, because on a course session that is
@@ -45,7 +45,7 @@ export function participantTypeRefusal(input: {
 
 /**
  * The name a seat was guessed onto a person under, off the counter's name
- * prompt (H-20260724-one-person-per-email, issue #1556).
+ * prompt (H-20260724-one-person-per-email).
  */
 export type IdentityClaim = { bookedAs: string };
 
@@ -68,7 +68,7 @@ export function bookingIdentityColumns(
     identityUnconfirmedAt: identityUnconfirmed ? now : null,
     identityBookedAs: identityUnconfirmed ? (claim?.bookedAs ?? null) : null,
     // A seat (re)written starts with no desk-recorded contact of its own
-    // (issue #2145): one from an earlier hold on a reactivated row was about
+    //: one from an earlier hold on a reactivated row was about
     // whoever stood at the counter then.
     heldEmergencyContactName: null,
     heldEmergencyContactPhone: null,

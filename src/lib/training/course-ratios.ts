@@ -44,7 +44,7 @@ export const ENTRY_LEVEL_COURSE_RATIO: CourseRatioRule = {
  * A departure marked `trips.dive_mode = 'pool'` is confined water, so an
  * intro session there takes the confined figure ({@link POOL_INTRO_COURSE_RATIO})
  * and every other intro session the open-water one ({@link INTRO_COURSE_RATIO})
- * — Aaron's call on issue #4633 (2026-11-16, option A).
+ * — Aaron's call on issue #4633 (option A).
  * No published assistant bonus for DSD, so none is credited here.
  */
 export const DSD_RATIO = {
@@ -81,7 +81,7 @@ export const INTRO_COURSE_RATIO: CourseRatioRule = {
  * 'pool'`): the Instructor Manual's **confined-water DSD figure**, 4 per
  * instructor, again with no assistant bonus at all. Agency-independent for the
  * same reason as {@link INTRO_COURSE_RATIO}, and derived from {@link DSD_RATIO}
- * so the sourced figure cannot drift (issue #4633).
+ * so the sourced figure cannot drift.
  */
 export const POOL_INTRO_COURSE_RATIO: CourseRatioRule = {
   baseStudentsPerInstructor: DSD_RATIO.confinedWaterStudentsPerInstructor,
@@ -132,7 +132,7 @@ export type CourseCrewGapCourse =
       /**
        * The session runs in a pool (`trips.dive_mode = 'pool'`), i.e. confined
        * water. Moves an intro session to {@link POOL_INTRO_COURSE_RATIO}; an
-       * Open Water course's pool session keeps its own cap (issue #4633).
+       * Open Water course's pool session keeps its own cap.
        */
       poolSession: boolean;
     })
@@ -198,7 +198,7 @@ export function courseRatioKind(course: RatioCourse): CourseRatioKind | null {
  * The figure for a gated session. Only an intro session's figure depends on
  * the water: the pool takes the confined DSD figure, every other mode the
  * open-water one. An Open Water course's pool session keeps 8/+2/12, as it
- * always has (Aaron, issue #4633).
+ * always has.
  */
 function ratioRuleOf(kind: CourseRatioKind, poolSession: boolean): CourseRatioRule {
   if (kind === "entry_level") return ENTRY_LEVEL_COURSE_RATIO;
@@ -298,7 +298,7 @@ export type CourseCrewGap =
       /**
        * The per-instructor ceiling the gap was measured at — 2 for an intro
        * session in open water, 4 in a pool — so a sentence quoting the figure
-       * quotes the one the session carries (issue #4633).
+       * quotes the one the session carries.
        */
       perInstructor: number;
       remedy: CourseCrewRemedy;
@@ -309,8 +309,8 @@ export type CourseCrewGap =
  * assistant raises the entry-level cap 2 at a time, but never past the
  * per-instructor ceiling (12 for the entry-level rule), so once the bookings
  * are past that ceiling only another instructor adds a seat; the intro cap
- * credits an assistant nothing at all, so it is always `"instructor"`
- * (dive-domain review of #1677). Moving a booking also closes a gap; this
+ * credits an assistant nothing at all, so it is always `"instructor"`.
+ * Moving a booking also closes a gap; this
  * names the crew member, never the only fix.
  */
 export type CourseCrewRemedy = "assistant" | "instructor";

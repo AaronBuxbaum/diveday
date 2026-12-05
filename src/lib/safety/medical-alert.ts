@@ -2,8 +2,8 @@ import { shopDayBounds } from "@/lib/time/zoned";
 import { hasReturned } from "@/lib/trips/trips";
 
 /**
- * **The medical alert for the crew** (glossary *Medical alert for the crew*,
- * issue #2960): one optional free-text field on the waiver where a diver
+ * **The medical alert for the crew** (glossary *Medical alert for the crew*): one optional
+ * free-text field on the waiver where a diver
  * writes what the boat should know in an emergency, such as an allergy and
  * where the medicine is, diabetes and carried glucose, or an inhaler.
  *
@@ -107,8 +107,8 @@ export function readDraftMedicalAlert(raw: string | null | undefined): string | 
 }
 
 /**
- * Where a departure stands for **"Emergency: show the alert"** (issue #2990,
- * H-20261023-medical-alert-for-the amendment of 2026-10-24): `not_yet` before its start date, `open` on
+ * Where a departure stands for **"Emergency: show the alert"** (H-20261023-medical-alert-for-the
+ * amendment of 2026-10-24): `not_yet` before its start date, `open` on
  * the days of the trip, `closed` after.
  *
  * Open from 00:00 of the date the departure starts in the shop's zone until

@@ -24,14 +24,14 @@ export const EMAIL_VERIFICATION_TTL_MS = 3 * DAY_MS;
 
 /**
  * A live credential over account takeover, but single-use and superseded by a
- * resend, so a reset opened after the morning boat still works (#4065).
+ * resend, so a reset opened after the morning boat still works.
  */
 export const PASSWORD_RESET_TTL_MS = DAY_MS;
 
 /**
  * An off-season hire may not open their inbox for weeks, so this is the most
  * generous of the three, but still a hard expiry rather than a link that works
- * forever. Single-use and superseded by a resend (#4065).
+ * forever. Single-use and superseded by a resend.
  */
 export const INVITE_TTL_MS = 30 * DAY_MS;
 

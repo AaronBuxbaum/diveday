@@ -1,8 +1,8 @@
 import { publicSchedulePath } from "./public-routes";
 
 /**
- * **A frame is where the URL is** (issue #2744; ADR 20260726-schedule-embed,
- * amendment 2026-11-03). Everything a shop can frame on its own website lives
+ * **A frame is where the URL is** (ADR 20260726-schedule-embed). Everything a shop can frame on its
+ * own website lives
  * under one path prefix, `/s/<shopSlug>/embed/`, and nothing outside it is
  * framable: the storefront, the trip page, this same shop's staff and sign-in
  * pages all keep the site's default deny (src/proxy.ts), so a third-party page
@@ -66,7 +66,7 @@ const EMBED_SEGMENT_SHAPE = /^\/s\/[a-z0-9-]+\/embed\/([^/]+)\/?$/;
  *
  * This was the first edge refusal in the namespace and for a while the only
  * one, which made it look like a property of the embed *page* — a wrong reading
- * that cost three issues (#1489, #1510, #1604). It is not: every `/s/**` URL
+ * that cost three issues. It is not: every `/s/**` URL
  * that names nothing is now refused in `src/proxy.ts` for exactly this reason
  * (ADR 20260912-the-public-namespace-refuses-at-the-edge). This predicate stays
  * as the widget-catalogue half of that one rule — the only segment here whose

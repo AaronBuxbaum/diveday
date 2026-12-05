@@ -100,7 +100,7 @@ export const notificationSenderSchema = z.object({
    */
   demoShop: z.literal(true).optional(),
   /**
-   * The shop's name is flagged for review (`shopNameUnderReview`, issue #2450):
+   * The shop's name is flagged for review (`shopNameUnderReview`):
    * it matched the brand and trust-word list and no human has cleared it, so
    * the From column carries the plain "DiveDay" name, never "{Shop} via
    * DiveDay" (`fromAddressFor`). Absent on every other shop's send.
@@ -109,7 +109,7 @@ export const notificationSenderSchema = z.object({
   /**
    * The shop's logo, already resolved to an absolute `https:` URL on DiveDay's
    * own origin or its managed storage (`shopSenderOf`), so the email can lead
-   * with the shop's mark (ux review 2026-10-11, item 3). Never a URL the shop
+   * with the shop's mark. Never a URL the shop
    * typed: a remote image in mail is a request the recipient's client makes,
    * and only first-party storage may be the host of it.
    */
@@ -120,8 +120,8 @@ export const notificationSenderSchema = z.object({
     .optional(),
   /**
    * The shop's published phone and its confirmed contact address, for the
-   * sign-off every shop email ends on (`withShopSignOff`, visual review
-   * 2026-10-24, B31). The address only once the shop has confirmed it
+   * sign-off every shop email ends on (`withShopSignOff`). The address only once the shop has
+   * confirmed it
    * (`deliverableShopContactEmail`), the same rule `Reply-To` keeps.
    */
   // One printable line: a newline or control character could fake extra lines
@@ -222,7 +222,7 @@ export const notificationSchema = z
   .and(z.object({ sender: notificationSenderSchema.optional() }))
   // The set-up request alert carries a single-use setup link, and its contact
   // address was typed into a public form nobody verified: no Reply-To, from
-  // any caller (issue 2834, security review 2).
+  // any caller.
   .refine(
     (notification) =>
       !(

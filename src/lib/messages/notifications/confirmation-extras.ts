@@ -15,8 +15,8 @@ import type { Notification } from "./kinds";
 type BookingConfirmation = Extract<Notification, { kind: "booking_confirmation" }>;
 
 /**
- * **What a confirmation carries besides the time** (ux review 2026-10-11,
- * items 4 and 5): where to go, a calendar link, this seat's money and the
+ * **What a confirmation carries besides the time**: where to go, a calendar link, this seat's money
+ * and the
  * free-cancellation window — the four things a diver used to reopen the trip
  * page for. One composer, so the confirmation sent at booking and the one a
  * staffer re-sends cannot say different things.
@@ -28,7 +28,7 @@ export function confirmationExtras(input: {
   shop: Parameters<typeof meetingPointOfRows>[0] & {
     slug: string;
     currency: string | null;
-    /** How the desk takes money, said after a figure due there (ideas item 21). */
+    /** How the desk takes money, said after a figure due there. */
     deskPayment?: DeskPayment | null;
   };
   trip: Parameters<typeof meetingPointOfRows>[1] &
@@ -40,7 +40,7 @@ export function confirmationExtras(input: {
   /**
    * Every other seat the lead holds, by what it is (the party's unclaimed
    * seats). The money line then says the party's figure, "3 seats: $285.00,
-   * due at the shop" (fourth UX review, item 5). Absent for a seat of one.
+   * due at the shop". Absent for a seat of one.
    */
   partyTypes?: readonly ParticipantType[];
   /** Whether this booking went to a card checkout (the shop takes payment online). */

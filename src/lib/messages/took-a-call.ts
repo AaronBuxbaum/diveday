@@ -97,7 +97,7 @@ export function callRefusal(outcome: CallOutcome, capture: CallCapture): CallRef
 }
 
 /**
- * **Where "Add a booking" opens when no departure is known** (#2737): the shop
+ * **Where "Add a booking" opens when no departure is known**: the shop
  * home's panel, `?call=1`, holding the departure picker ("customer is on the
  * phone, which boat?") and the call form under it. A door that knows the
  * departure opens that boat's add band instead (`/trips/<id>?add=1`).

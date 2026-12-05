@@ -100,7 +100,7 @@ export function windReading(wind: AutomatedWind | null): WindState | null {
   return "gale_warning";
 }
 
-/** Threshold in knots for high-wind advisories in Today queue (issue #722). */
+/** Threshold in knots for high-wind advisories in Today queue. */
 const HIGH_WIND_THRESHOLD_KNOTS = 22;
 
 export function isHighWind(wind: AutomatedWind | null): boolean {
@@ -302,7 +302,7 @@ function closestForecastIndex(times: unknown, target: Date) {
  * crew says out loud on a dock. The *toward* convention exists, but it belongs
  * to current direction, not waves. Written down here because the word "from"
  * lives in an ICU template two modules away, which is how a future reader
- * "fixes" it to the wrong one (dive-domain-expert review, 2026-08-06).
+ * "fixes" it to the wrong one.
  */
 function cardinalDirection(degrees: number): CardinalDirection {
   const index = Math.round(degrees / 45);

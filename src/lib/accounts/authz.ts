@@ -107,7 +107,7 @@ export function canManageStaffAccounts(roles: readonly Role[] | undefined): bool
 }
 
 /**
- * Read why a crew member is away (issue #2673, decided by Aaron 2026-10-17):
+ * Read why a crew member is away:
  * the note can be personal ("hospital appointment"), so past the person
  * themself only owners and managers read it. Its own gate rather than a
  * borrowed one, so a change to who manages staff accounts or who exports
@@ -132,7 +132,7 @@ export function canManageBilling(roles: readonly Role[] | undefined): boolean {
 
 /**
  * Send the checkouts, tips and refunds that completed before an integration
- * was connected to it (issue #2606). Owner only, stricter than connecting the
+ * was connected to it. Owner only, stricter than connecting the
  * integration: it posts history into a shop's books, which may have a closed
  * period or a month the owner reconciled by hand, and nothing recalls it.
  */
@@ -152,7 +152,7 @@ export function canViewShopActivity(roles: readonly Role[] | undefined): boolean
 }
 
 /**
- * Print a seat's dispute sheet (`orders/[id]/print/dispute`, issue #2390): the
+ * Print a seat's dispute sheet (`orders/[id]/print/dispute`): the
  * signed release's date, name and version, the check-in time and every
  * roll-call result for one booking, on a page whose purpose is to be handed to
  * a card network. Owner or manager, the same wall as {@link canRefund} and
@@ -186,7 +186,7 @@ export function canManageOrders(roles: readonly Role[] | undefined): boolean {
 }
 
 /**
- * **Quote a private charter** (loop 5, row 11; security review L2): a
+ * **Quote a private charter**: a
  * whole-boat price sent to a diver in the shop's name is pricing, the same
  * owner and manager work as raising an order. Any staff may still answer the
  * request in words.
@@ -218,15 +218,15 @@ export function canManageWaiverTemplates(roles: readonly Role[] | undefined): bo
  * **The reader's own pages are not under it.** A staff calendar subscription
  * is a personal feed of that staffer's own shifts, not shop policy, so it
  * lives at `/me/calendar` (`calendarFeed` in the destination registry) beside
- * the reader's sign-in and email, open to every staff role (issue #2739).
+ * the reader's sign-in and email, open to every staff role.
  */
 export function canManageShopSettings(roles: readonly Role[] | undefined): boolean {
   return isOwnerOrManager(roles);
 }
 
 /**
- * **The shop's registers each carry their own gate** (Aaron, 2026-10-17, issue
- * #2659; glossary "Register and setting"). Boats, trip tags and the safety
+ * **The shop's registers each carry their own gate** (glossary "Register and setting"). Boats, trip
+ * tags and the safety
  * checklist used to borrow {@link canManageShopSettings} because they lived in
  * Settings. They now sit beside dive sites and gear at `/shop/<slug>/<noun>`,
  * and a register that can be loosened or tightened separately says so here.
@@ -249,8 +249,8 @@ export function canManageSafetyChecklist(roles: readonly Role[] | undefined): bo
 }
 
 /**
- * **Edit the dive-site library** (Aaron, 2026-11-13, replacing the admission-only
- * gate of issue #3706): create, change, copy, delete or import a site, and pull
+ * **Edit the dive-site library** (replacing the admission-only gate of issue #3706): create,
+ * change, copy, delete or import a site, and pull
  * a template update. Every staff role still reads a site and schedules a trip at
  * it. The level a site asks for, its specialties, nitrox and depth decide who may
  * buy a seat on a departure that dives it (`src/lib/bookings/trip-admission.ts`), so the
@@ -264,7 +264,7 @@ export function canEditDiveSites(roles: readonly Role[] | undefined): boolean {
  * Add a diver from the staff search: create the person a walk-up, a phone call
  * or a name on a clipboard turns out to be. **Every staff role holds it**, a
  * captain included, because the person at the dock may be the one who meets a
- * walk-up (Aaron, 2026-10-13, issue #2340). It is named so the decision is
+ * walk-up. It is named so the decision is
  * visible here and a role can be taken off it in one place, rather than being
  * the only person-creating door that asks nothing but "are you staff".
  * Removing or merging that record is not this: those are owner/manager work.
@@ -285,7 +285,7 @@ export function canDeleteDiver(roles: readonly Role[] | undefined): boolean {
 /**
  * Merge two diver records — a reversible-in-the-database identity decision
  * that moves operational history, so it has the same owner/manager boundary
- * as deleting a roster record (issue #730).
+ * as deleting a roster record.
  */
 export function canMergeDiver(roles: readonly Role[] | undefined): boolean {
   return isOwnerOrManager(roles);
@@ -310,7 +310,7 @@ export function canErasePersonalData(roles: readonly Role[] | undefined): boolea
 
 /**
  * **Open the physician's evaluation a shop stored against a medical
- * clearance** — the most sensitive file the product holds (issue #1283).
+ * clearance** — the most sensitive file the product holds.
  *
  * Owner or manager, and deliberately *not* the staff who may **record** one.
  * Those are two different acts. Recording is counter work: a diver arrives
@@ -340,8 +340,7 @@ export function canReadMedicalClearanceDocument(roles: readonly Role[] | undefin
 
 /**
  * **Open the signed doctor's form a diver sent from the doctor's page**,
- * before anybody has recorded the physician's answer (issue #2797, ADR
- * 20261024-diver-sent-doctors-form).
+ * before anybody has recorded the physician's answer (ADR 20261024-diver-sent-doctors-form).
  *
  * Exactly the roles that may **record** that answer: every live staff role,
  * the gate `recordMedicalClearanceAction` applies (`isLiveStaff`). The
@@ -389,9 +388,9 @@ export function canReadShopAnswers(roles: readonly Role[] | undefined): boolean 
 }
 
 /**
- * Who reads the **text of a diver's medical alert for the crew** (glossary
- * *Medical alert for the crew*, issue #2960, option 1 as Aaron chose it on
- * 2026-10-23): the owner and a manager always, and any other staff role only
+ * Who reads the **text of a diver's medical alert for the crew** (glossary *Medical alert for the
+ * crew*, option 1 as Aaron chose it on 2026-10-23): the owner and a manager always, and any other
+ * staff role only
  * for a diver booked on a departure a live owner or manager put them on the
  * crew of (`trip_assignments`, never a row they or another instructor wrote), on that
  * departure's manifest and roll call. The crew are the people who need to
@@ -419,7 +418,7 @@ export function canPrintMedicalAlerts(roles: readonly Role[] | undefined): boole
 
 /**
  * Who may open a diver's medical alert **in an emergency** when
- * {@link canReadMedicalAlert} refuses them (issue #2990, H-20261023-medical-alert-for-the amendment of
+ * {@link canReadMedicalAlert} refuses them (H-20261023-medical-alert-for-the amendment of
  * 2026-10-24): any active staffer of the shop, only on the days of the
  * diver's trip in the shop's zone (`emergencyReadWindow`: from the start of
  * the day it leaves until the later of the end of the day it is due back and
@@ -443,7 +442,7 @@ export function canEmergencyReadMedicalAlert(
 /**
  * **Retire a physician's refusal so the seat can take a fresh release** — the
  * supersede act the glossary's *Physician clearance* entry named as the thing
- * to build once a shop hit it (Aaron, 2026-10-06).
+ * to build once a shop hit it.
  *
  * Owner or manager. It lifts nothing by itself — the refusal keeps outranking
  * every older signature (`isStandingRefusal`) and the diver stays blocked until
@@ -457,7 +456,7 @@ export function canRetireMedicalRefusal(roles: readonly Role[] | undefined): boo
 
 /**
  * **Read what a diver privately asked the shop to fix** — the recap pulse
- * (D40, issue #1200; the owner/manager narrowing is issue #1410).
+ * (the owner/manager narrowing is issue #1410).
  *
  * Owner or manager, the same boundary and the same reasoning as
  * {@link canReadMedicalClearanceDocument}: these are the diver's own words,
@@ -535,8 +534,8 @@ export function canReadEveryIncidentReport(roles: readonly Role[] | undefined): 
  * This sentence said "requirements/crew" anyway, for thirteen months, while
  * `updateTripCrewAction` gated nobody. The roster in `actions.authz.test.ts`
  * then wrote down *this sentence's* answer rather than the code's, and nothing
- * could notice, because it compared action names and never read a gate (issue
- * #788). Confirmed with Aaron on 2026-08-22 before correcting it: a captain
+ * could notice, because it compared action names and never read a gate. Confirmed with Aaron on
+ * 2026-08-22 before correcting it: a captain
  * swapping a divemaster at the dock does not wait for an owner, and Today's
  * board offers the same one-tap assign. That roster reads each action's body
  * now, so this docstring cannot drift away from the code in silence again.
@@ -561,7 +560,7 @@ export function canEditCourseTemplates(roles: readonly Role[] | undefined): bool
 /**
  * **The day's weather call** (ADR 20261009-day-weather-call): cancelling every
  * boat of a morning or a day in one act is the go/no-go of whoever runs the
- * operation — owner, manager, or captain (owner's decision, 2026-10-09). The
+ * operation — owner, manager, or captain (owner's decision). The
  * single-departure blow-out stays open to all staff.
  */
 export function canCallDayBlowout(roles: readonly Role[] | undefined): boolean {

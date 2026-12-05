@@ -82,7 +82,7 @@ export function publicPackagesPath(shopSlug: string): string {
 
 /**
  * The shop's own self-registration door — the page behind the QR a shop prints
- * for its counter (issue #1236). `noindex`, and deliberately not linked from
+ * for its counter. `noindex`, and deliberately not linked from
  * the public header: a shop hands this out, it is not somewhere a diver
  * browses to.
  */
@@ -93,7 +93,7 @@ export function publicShopRegisterPath(shopSlug: string): string {
 /**
  * The shop's machine-readable availability document — the next two weeks of
  * open seats as JSON, for an agent that finds a departure and hands its
- * reader to the booking page (issue #1427). Sits beside the schedule it
+ * reader to the booking page. Sits beside the schedule it
  * summarises, and 404s for a shop that has taken itself out of search (ADR
  * 20260813-search-listing-is-a-choice): a shop that said no to Google said
  * no to the same fact reaching a travel agent's model.
@@ -120,7 +120,7 @@ export function publicTripCalendarPath(shopSlug: string, tripId: string): string
  *
  * Public in shape only: the route refuses every request without a `?booking=`
  * readiness capability for this very trip, and the card it returns carries an
- * `arrival` credential in a QR (issue #1600). It sits under the public tree
+ * `arrival` credential in a QR. It sits under the public tree
  * because it is the diver's door rather than a staff one — not because anyone
  * may fetch it.
  */
@@ -140,7 +140,7 @@ export function publicCoursePath(shopSlug: string, courseSlug: string): string {
 
 /**
  * The medical questions a course's waiver will ask, read-only, before a diver
- * books (issue #4329).
+ * books.
  */
 export function publicCourseMedicalQuestionsPath(shopSlug: string, courseSlug: string): string {
   return `${publicCoursePath(shopSlug, courseSlug)}/medical-questions`;

@@ -13,7 +13,7 @@ export type BookableDiver = {
  * A list of five names is not evidence: the name is what the staffer just
  * typed, which is why every one of them is on the list. "Is this the same
  * Nadia who dived yesterday?" is a question about a *day*, so the day comes
- * with the name (issue #1556).
+ * with the name.
  */
 export type SimilarDiver = {
   id: string;
@@ -26,7 +26,8 @@ export type SimilarDiver = {
    * for a record the counter created, since the staff create-diver form does
    * not ask for it.
    *
-   * **Printed on purpose** (H-20260916-unconfirmed-identity-withhold-cost, issue #1698): it is the field that most
+   * **Printed on purpose** (H-20260916-unconfirmed-identity-withhold-cost): it is the field that
+   * most
    * reliably tells two people with one name apart, the staffer is already
    * choosing between two humans, and it is a weaker disclosure than the
    * emergency contact the manifest prints. The raw date goes no further than
@@ -38,12 +39,12 @@ export type SimilarDiver = {
    * The most recent departure this diver was actually on, or null when this
    * shop has no dive day on file for them.
    *
-   * **A dive day is `diveDay()`** (`src/db/trips/dive-days.ts`, issue #1694): a
+   * **A dive day is `diveDay()`** (`src/db/trips/dive-days.ts`): a
    * booking that is neither cancelled nor `no_show`, on a live departure the
    * shop still says ran or the crew logged a dive on, that has already left.
    * The recap's count reads the same predicate, so this prompt never names a
-   * day the diver's own recap refuses to count. A `no_show` has no escape
-   * (`dive-domain-expert`, 2026-09-11); the argument is on
+   * day the diver's own recap refuses to count. A `no_show` has no escape;
+   * the argument is on
    * `seatCanBeDiveDay`. The fly-safe reader alone widens the rule, letting a
    * roll-call boarding outrank a later cancellation; this prompt would rather
    * ask the staffer, who can see the person, than assume.

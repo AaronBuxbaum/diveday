@@ -176,7 +176,7 @@ export function mixHex(hex: string, into: string, amount: number): string {
 
 /** DiveDay's own blue — what a shop with no brand colour wears, and the picker's resting value. */
 /**
- * **The welcome note's length** (#4387): two or three sentences in the owner's voice, so the
+ * **The welcome note's length**: two or three sentences in the owner's voice, so the
  * profile form's box and its save action stop at the same 280 characters.
  */
 export const WELCOME_TEXT_MAX = 280;
@@ -184,7 +184,7 @@ export const WELCOME_TEXT_MAX = 280;
 export const DIVEDAY_BRAND_COLOR = "#0064d2";
 
 /**
- * The ready-made looks a shop can start from (#4824): a colour and a headline
+ * The ready-made looks a shop can start from: a colour and a headline
  * face that go together. A look is a shortcut into the two fields, never a
  * stored setting of its own, so a shop that picks one and then changes the
  * colour simply has its own. Words live in the staff bundle under the code.
@@ -282,7 +282,7 @@ export const BRAND_DARK_SURFACE = "#162129";
 export const BRAND_DARK_INK = "#e4ebef";
 
 /**
- * The same colour, derived for the dark scheme (issue #1265).
+ * The same colour, derived for the dark scheme.
  *
  * `BrandStyle` emits one `:root` block that wins in **both** schemes, so
  * before this existed a branded storefront wore its light-mode colour at
@@ -293,8 +293,8 @@ export const BRAND_DARK_INK = "#e4ebef";
  * that and getting sub-AA links, pills and focus rings across the storefront,
  * and the a11y spec, which scanned light only, stayed green over it.
  *
- * **One colour, two derivations** (ADR 20260901-diveday-reimagined, decision 2,
- * amended 2026-09-02) — not a second picker. The rule is
+ * **One colour, two derivations** (ADR 20260901-diveday-reimagined) — not a second picker. The rule
+ * is
  * {@link deriveBrandTheme}'s with every polarity flipped: lighten toward white
  * rather than darken toward black, and prefer ink on the fill rather than
  * white, because a fill light enough to read at depth is too light for white

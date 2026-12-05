@@ -2,12 +2,12 @@ import { z } from "zod";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
 
 /**
- * **The shore contact as a recipient** (H-20261014-stale-roll-call-recipients, decided 2026-10-15): the one
+ * **The shore contact as a recipient** (H-20261014-stale-roll-call-recipients): the one
  * person outside the shop's accounts who hears, by email, when an after-dive
  * roll call is still open after the boat was due back
  * (`sendStaleRollCallAlerts`, `src/features/boarding/roll-call-alerts/store.ts`).
  *
- * One thing stands between an address and the first alert (#4060):
+ * One thing stands between an address and the first alert:
  *
  * 1. **The shop's consent tick.** The staff member who saves the address ticks
  *    that the shore contact agreed to receive these alerts, and the row keeps

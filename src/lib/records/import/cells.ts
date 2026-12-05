@@ -23,7 +23,7 @@ export function freeText(value: string | null): string | null {
  * `RENTAL_FIT_TEXT_LIMITS.size`, and each of them re-posts whatever is stored:
  * the staff fit editor and the diver's gear form on `/ready`. A longer value in the column therefore fails `safeParse` on every one
  * of them, on a form where every visible box reads right — issue #1062's bug
- * reached from the one door that had no cap at all (issue #1754). A prior
+ * reached from the one door that had no cap at all. A prior
  * system's "wetsuit size" cell is exactly where this arrives: `Medium Large,
  * long torso, prefers 5mm not 3mm` is 45 characters of a staffer's note filed
  * under a size.
@@ -51,12 +51,12 @@ export function fitSize(value: string | null): string | null {
  *
  * The bound exists because the echo was the *cell*, capped only by
  * `MAX_IMPORT_CELL_LENGTH`: four size columns over sixty previewed rows is a
- * quarter of a megabyte of warning text in one table column
- * (`security-reviewer`, issue #1754). Nothing is lost that anyone needed: the
+ * quarter of a megabyte of warning text in one table column.
+ * Nothing is lost that anyone needed: the
  * head of the value is what identifies the row, and the staffer running the
  * import has the file itself open.
  *
- * **No longer derived from `RENTAL_FIT_TEXT_LIMITS.size`** (issue #1808). It
+ * **No longer derived from `RENTAL_FIT_TEXT_LIMITS.size`**. It
  * was `size + 20`, and that arithmetic is an argument about sizes — twenty past
  * the cap means anything cut is by definition too long to have been one. It now
  * bounds four date warnings as well, and a date has no such cap, so a derived

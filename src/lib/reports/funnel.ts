@@ -101,7 +101,7 @@ const FIXED_SOURCES = [
   "pricing",
   "pricing-close",
   // The export band's annotated screen ends in one door into the demo as the
-  // owner, who downloads the export (issue #1955). Its own tag for the reason
+  // owner, who downloads the export. Its own tag for the reason
   // `switching-hub-preview` has one: a reader who opened the demo from the
   // "what if I leave?" screen is a different moment from either pricing pair.
   "pricing-export",
@@ -124,7 +124,7 @@ const FIXED_SOURCES = [
   // page's closing pair carries Get set up, so the band keeps the other two.
   "about-work",
   "sign-in",
-  // `/onboard`'s footer line, on both of the page's faces (issue #1956). The
+  // `/onboard`'s footer line, on both of the page's faces. The
   // page exists to start a shop, so a door back out of it is the one place
   // the funnel runs in reverse — a reader who came to set up and chose to look
   // first. That is a question worth its own bucket, and folded into `nav` or a
@@ -158,7 +158,7 @@ const FIXED_SOURCES = [
   "story-first-booking",
   "story-returning-diver",
   "story-weather-day",
-  // `/hello`, the page the cold email links to (2026-11-25). Its hero offers
+  // `/hello`, the page the cold email links to. Its hero offers
   // the reply and the call; its close adds the demo. Split by position for the
   // reason above. A visit to the page is the email's tap: the Vercel
   // `<Analytics />` page view of `/hello` counts it, and these tags say what
@@ -236,7 +236,7 @@ export function eventSource(value: unknown): FunnelSource | "unknown" {
 /**
  * The switching guide a tag came from, at any of its positions, or null. The
  * set-up form reads it off `?from=` to preselect the system a reader arrived
- * from (2026-10-22); only a registered guide's own tags match.
+ * from; only a registered guide's own tags match.
  */
 export function guideOfSource(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -268,7 +268,7 @@ export function setUpHref(source: FunnelSource): string {
   return `${SET_UP_PATH}?from=${source}`;
 }
 
-/** The founder's scheduling page: a 20-minute call (Aaron, 2026-11-11, #4316). */
+/** The founder's scheduling page: a 20-minute call. */
 const CALL_URL = "https://calendar.app.google/weoxPQBhbZDviHCp9";
 
 /**

@@ -10,7 +10,7 @@ export type PublicReview = {
   /**
    * The reviewed departure's title, or null when it was a private charter: a
    * charter's name ("Smith family charter") is the party's, never the public
-   * page's. The review itself still shows (#2318).
+   * page's. The review itself still shows.
    */
   tripTitle: string | null;
   divedAt: Date;

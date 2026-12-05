@@ -39,7 +39,7 @@ export function reviewManifestChange(input: {
    * are the crew editor's refusals in `src/db/trips/trips-crew.ts`, which pass none:
    * H-20260825-staff-credentials-renewal-clock keeps an assignment from ever being refused for a lapse, so those
    * refusals count the roster's claim while Today, the staffing week, the trip
-   * page and the crew-request hint state the narrowed one (issue #2173).
+   * page and the crew-request hint state the narrowed one.
    */
   proposedCrew?: readonly TripCrewAssignment[];
   boardingGateChanged?: boolean;

@@ -23,7 +23,7 @@ type WaiverRequestEmailInput = {
 };
 
 /**
- * **No `completionUrl`, and no other URL either** (issue #1453). The guardian's
+ * **No `completionUrl`, and no other URL either**. The guardian's
  * copy is a record of something already signed, not a door — a second bearer
  * link to a third party is the one thing the issue refuses outright. The shape
  * carries nothing a button could be built from, so a copy-paste of
@@ -89,8 +89,7 @@ export function waiverRequestEmail(input: WaiverRequestEmailInput): Notification
 }
 
 /**
- * **What a parent gets for putting their name to their child's release**
- * (issue #1453, owner decision 2026-09-10).
+ * **What a parent gets for putting their name to their child's release**.
  *
  * Four facts and a full stop: the shop, the diver, which release and version,
  * and the day it was signed. **No medical answers** — the questionnaire is the
@@ -141,7 +140,7 @@ export function guardianReleaseCopyEmail(input: GuardianReleaseCopyEmailInput): 
 
 /**
  * **The diver's replacement trip-prep link**, asked for from the dead page
- * their old one now shows (issue #850).
+ * their old one now shows.
  *
  * Short on purpose: this email exists to carry a link somebody has just asked
  * for and is waiting on, so it says which departure it is about, why it

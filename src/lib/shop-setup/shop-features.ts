@@ -18,7 +18,7 @@
  * `OFF_BY_DECISION`, with the public safety record, which a shop publishes only by choosing to). Off hides the feature on every surface that offers it and deletes
  * nothing, so turning it back on finds everything where it was.
  *
- * **Every feature starts on for a new shop** (Aaron, 2026-10-23). "Our year"
+ * **Every feature starts on for a new shop**. "Our year"
  * and the PADI checks used to wait for the shop's yes (H-20261014-padi-divechek) and recap
  * highlights without a tap for the crew's; a shop now turns off what it does
  * not want on the Features page. The PADI rule is `agencyCheckOffered` in
@@ -72,9 +72,9 @@ export type ShopFeature = (typeof SHOP_FEATURES)[number];
 /**
  * The features that start **off** for a new shop, against Aaron's 2026-10-23
  * "every feature starts on". Seat-sold alerts add mail to a personal inbox, so
- * the shop asks for them (loop 5, row 8; Aaron, "off by default"). The public
+ * the shop asks for them ("off by default"). The public
  * safety record is a claim about the shop's own practice, so the owner
- * publishes it by choosing to (issue #4255). The Morning Report publishes the
+ * publishes it by choosing to. The Morning Report publishes the
  * crew's own words under the shop's name, so the owner turns it on.
  */
 export const OFF_BY_DECISION: readonly ShopFeature[] = [

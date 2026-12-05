@@ -102,7 +102,7 @@ export interface PlainTextProvider {
   /**
    * Whether this number sent STOP to DiveDay's texting number. A STOP is the
    * person's word that DiveDay stops texting them, so it holds on every channel
-   * to that number: WhatsApp is not tried either (issue #3883).
+   * to that number: WhatsApp is not tried either.
    */
   isStopListed?(phone: string): Promise<boolean>;
   /** False when no SMS credentials are set, so every send is `not_configured`. */

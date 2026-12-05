@@ -283,7 +283,7 @@ export function formatByteSize(bytes: number, locale = "en-US"): string {
  * **To the minute, deliberately.** The public booking page's forecast note used
  * to build its own timestamp with a bare `toLocaleString`, and `Intl`'s default
  * field set for that includes **seconds** — so a diver deciding what to pack
- * read "Updated 8/22/2026, 10:33:06 AM EDT" (issue #799). A forecast is
+ * read "Updated 8/22/2026, 10:33:06 AM EDT". A forecast is
  * accurate to hours and that timestamp claimed a second; letting machine
  * precision into a human sentence is what principle 4 is about.
  *
@@ -434,7 +434,7 @@ export function formatRelativeDay(
  * open a line, when `date` falls within one calendar day of `now` in
  * `timeZone`; null further out, where a date says more than a day name would.
  *
- * Staff timestamps used to be dates only (fourth review, item 45): the Inbox
+ * Staff timestamps used to be dates only: the Inbox
  * stamped this morning's WhatsApp "Oct 14, 7:00 AM EDT" and its seat
  * "Wednesday 1:30 PM" on that same Wednesday, and nobody could tell this
  * afternoon from next week. The diver side already said "Today" through

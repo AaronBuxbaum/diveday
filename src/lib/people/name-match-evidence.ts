@@ -7,8 +7,8 @@ import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date
  * such day gets a line of its own rather than silence, so that the three doors
  * rendering the prompt cannot answer it two ways.
  *
- * **Silence is honest only when every candidate is silent**
- * (`dive-domain-expert`, 2026-09-11). "No dive days here yet" under five blanks
+ * **Silence is honest only when every candidate is silent**.
+ * "No dive days here yet" under five blanks
  * distinguishes nobody from nobody and is five lines of noise. Under a sibling
  * reading "Last dive day here: Wed, Aug 26" it is the whole question: a blank
  * beside a date reads as *the one with the date is the real diver*, and biases
@@ -23,7 +23,7 @@ export function noDiveDayNeedsSaying(matches: readonly { lastDiveDayAt: Date | n
 
 /**
  * The date of birth a candidate's line may print, or null when it prints
- * nothing (H-20260916-unconfirmed-identity-withhold-cost, issue #1698).
+ * nothing (H-20260916-unconfirmed-identity-withhold-cost).
  *
  * Null is the normal case at this prompt: the staff create-diver form does not
  * ask for a date of birth, so a record the counter made has none. The three

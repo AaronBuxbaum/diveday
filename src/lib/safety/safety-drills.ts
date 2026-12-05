@@ -1,5 +1,5 @@
 /**
- * **The drill log** (loop 5, row 2; roadmap E3; glossary "Drill log"): the
+ * **The drill log** (roadmap E3, glossary "Drill log"): the
  * dated safety drills a shop holds (emergency oxygen, missing diver, person
  * overboard, fire), who took part, and a note. A record an insurer renewal
  * reads beside the Safety tab's month; it informs and never gates.

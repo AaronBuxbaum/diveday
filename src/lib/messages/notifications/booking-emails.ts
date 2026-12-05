@@ -52,7 +52,7 @@ type BookingConfirmationEmailInput = {
   calendarUrl?: string;
   /** This seat's money as the booking form showed it. */
   money?: ConfirmationMoney;
-  /** What the party's card checkout settled, as Stripe reported it (#2447). */
+  /** What the party's card checkout settled, as Stripe reported it. */
   partyPaid?: { amountCents: number; currency: string; seats: number };
   /** When free cancellation closes, in the shop's zone. */
   freeCancellationUntil?: Date;
@@ -83,7 +83,7 @@ export function dockCallPhrase(t: DiverTranslator, dockCallMinutes: number | und
 }
 
 /**
- * **Where to go** (ux review 2026-10-11, items 4 and 27): the meeting point,
+ * **Where to go**: the meeting point,
  * its address, the landmark and the parking note, and a link to a maps app —
  * the panel the public trip page and `/ready` already draw, carried into the
  * mail the diver actually has open at the dock. The map link is built here
@@ -121,7 +121,7 @@ function confirmationMoneyLine(
 ): string {
   const amount = (cents: number) => formatMoneyCents(cents, money.currency, input.locale);
   // A lead holding several seats hears the party's figure, the one the form
-  // showed above the button (fourth UX review, item 5).
+  // showed above the button.
   const party = (money.seats ?? 1) > 1;
   const seats = money.seats ?? 1;
   if (money.due === "deposit") {
@@ -158,8 +158,8 @@ function confirmationMoneyLine(
 }
 
 /**
- * "Your seat: $95.00, due at the shop. Pay by card or cash when you arrive."
- * (fifth-loop ideas, item 21): how the desk takes money, after a figure owed
+ * "Your seat: $95.00, due at the shop. Pay by card or cash when you arrive.":
+ * how the desk takes money, after a figure owed
  * there, when the shop has said.
  */
 function withDeskPayment(t: DiverTranslator, line: string, money: ConfirmationMoney): string {
@@ -232,9 +232,9 @@ export function whenLines(input: {
 }
 
 /**
- * **The waiver, as the confirmation's first step** (UX review 2026-10-11, item
- * 7). One booking is one email: the Sign step sits right under the date, with
- * its own button. It is the readiness link's own page (issue #2743), so it
+ * **The waiver, as the confirmation's first step**. One booking is one email: the Sign step sits
+ * right under the date, with
+ * its own button. It is the readiness link's own page, so it
  * lasts as long as that link does and states no expiry of its own. Empty
  * strings when no waiver is owed, so a diver whose signature still covers the
  * trip reads nothing about one.

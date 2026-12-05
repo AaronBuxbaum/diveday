@@ -2,7 +2,7 @@ import type { CertificationLevel } from "@/lib/certifications/certification-leve
 
 /**
  * Picks one next departure for the diver and returns its checkable reason
- * (issue #1195; ADR 20260904-reef-all-the-way-down, slice 16i). Reasons use
+ * (ADR 20260904-reef-all-the-way-down, slice 16i). Reasons use
  * literal evidence in this precedence: crew text names a candidate site;
  * same course; same lens id; same site; otherwise the soonest departure with
  * room. There is no affinity score or inferred course progression.

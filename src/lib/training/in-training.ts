@@ -35,8 +35,8 @@ export function inTrainingBefore(
 }
 
 /**
- * **The course that should have got them there, and has ended** (issue
- * #2058): the latest of the diver's course seats that finished before this
+ * **The course that should have got them there, and has ended**: the latest of the diver's course
+ * seats that finished before this
  * trip sails and is already over, so no longer training. A card it should
  * have produced is the instructor's tap on that session's roster, or a word
  * with a student who did not finish; the diver record points there rather

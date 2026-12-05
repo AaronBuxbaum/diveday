@@ -5,7 +5,7 @@ import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **Whether a staffer may record that this diver never turned up, and what the
- * shop can do with the seat afterwards** (issue #1209).
+ * shop can do with the seat afterwards**.
  *
  * Nothing in the product wrote `bookings.status = "no_show"` before this: the
  * enum value existed and a dozen readers branched on it, all dead. So this
@@ -32,7 +32,7 @@ import { hasSailed } from "@/lib/trips/trips";
  * This is the ticket's boundary written as data. `cancelled` never held one,
  * and since #1209 `no_show` no longer does either: a staffer has said the
  * diver is not coming, so the seat is the shop's to sell. Arrival is not a
- * seat word (issue #2702): a diver the desk has seen still holds the same
+ * seat word: a diver the desk has seen still holds the same
  * `booked` seat, and the sighting is the arrival trail's. Every capacity count
  * in SQL reads `seatHeld` (src/db/trips/trips-queries.ts) rather than spelling the
  * status again, because a missed call site reads on a shop's screen as a boat
@@ -67,7 +67,7 @@ export function seatIsHeld(status: string): status is "booked" {
  *   the crew recorded this diver as **not back aboard** after a dive. It was
  *   one code with the boarded half for a slice, argued as "the staffer's next
  *   move is identical — open the manifest". A dive-domain-expert review took
- *   that apart and was right to (issue #1704): the next move is not identical.
+ *   that apart and was right to: the next move is not identical.
  *   A diver counted aboard is fine and the desk has nothing to do; a diver the
  *   crew have recorded missing in the water means radio the boat, get the
  *   emergency contact up, and hold the next departure. Telling the desk "the
@@ -124,8 +124,7 @@ export type NoShowGateInput = {
    * crew had recorded as not back aboard and the tap was then refused. The seat
    * was safe, because the refusal sits on the writer and the writer *is* the
    * release — and the app still spent two taps inviting the desk to write off
-   * the person the crew were looking for (dive-domain-expert review, issue
-   * #1704).
+   * the person the crew were looking for.
    */
   onTheWater: "boarded" | "missing_after_dive" | "uncertain" | null;
   tripStatus: "scheduled" | "cancelled";
@@ -137,8 +136,8 @@ export type NoShowGateInput = {
  * The window a no-show can be recorded in: from the moment the boat leaves
  * without them until the counter stops looking backwards.
  *
- * **The opening is the departure, not the shop's dock call** (dive-domain-expert
- * review, 2026-09-11). It was the dock call for one slice, argued as the moment
+ * **The opening is the departure, not the shop's dock call**. It was the dock call for one slice,
+ * argued as the moment
  * the shop itself asked the diver to be standing there. That is true and it is
  * the wrong fact: late for the dock call and not coming are two different
  * statements, and the only one this tap writes is the second. At the dock call
@@ -173,8 +172,7 @@ export function noShowGate(input: NoShowGateInput): NoShowGate {
  * **What the staffer is claiming**, which changes the moment the boat is gone.
  *
  * The same tap is two different sentences either side of {@link hasSailed}, and
- * the surface has to say which one it is (dive-domain-expert review,
- * 2026-09-11):
+ * the surface has to say which one it is:
  *
  * - `frees_seat` — the boat is still loading, or running late in the way boats
  *   do. The diver is not aboard, the seat is the shop's to sell, and if they
@@ -215,8 +213,8 @@ export function noShowClaim(input: { startsAt: Date; now: Date }): NoShowClaim {
  *   the shop already has their answer. Nothing beats a diver who is waiting.
  *   This one is a buyer for the seat: the offer and the empty space are the
  *   same object.
- * - **a rebooking second, and it is about the diver, not the seat**
- *   (dive-domain-expert review, 2026-09-11). The second answer used to be the
+ * - **a rebooking second, and it is about the diver, not the seat**.
+ * The second answer used to be the
  *   bare `similarDepartures` list the storefront shows a diver staring at a
  *   full boat, worded as departures that still have room — and a departure
  *   cannot take a seat on another departure. In the storefront there is a
@@ -249,7 +247,7 @@ export function salvageOffer(input: {
 /**
  * Whether a seat the diver already has a row on can be taken again as a new
  * booking: a cancelled one always, and a `no_show` one only while the
- * departure is still ahead (#2484). A no-show has released its seat
+ * departure is still ahead. A no-show has released its seat
  * (`seatIsHeld`), so the diver coming back for a later day of the same
  * run is a fresh booking; the "never turned up" line stays in the departure's
  * trail (`booking_no_show`), which reactivation does not touch. Once the

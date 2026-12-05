@@ -95,7 +95,7 @@ export function newShopQuestionId(): string {
 }
 
 /**
- * The same normalisation the release body gets (#720): newlines, Unicode form
+ * The same normalisation the release body gets: newlines, Unicode form
  * and the ends. A prompt pasted back from Word compares equal to itself, so an
  * unchanged list is never a new version.
  */
@@ -248,7 +248,7 @@ function canonicalQuestion(question: ShopQuestion): string {
 /**
  * Whether two lists are the same questions: ids, order, kinds, prompts,
  * options and `required`, compared deep and after normalisation. Equal lists
- * with an equal body and title are not a new version (#720); anything else is,
+ * with an equal body and title are not a new version; anything else is,
  * through the publisher's own materiality choice (never inferred here).
  */
 export function shopQuestionsEqual(

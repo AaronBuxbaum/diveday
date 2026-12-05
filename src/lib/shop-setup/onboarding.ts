@@ -107,7 +107,7 @@ export const onboardSchema = z.object({
  * (`src/app/shop/[shopSlug]/_components/today/FirstRunChecklist.tsx`).
  *
  * Interpolated into the subtitle rather than spelled in the copy: it read "Five
- * steps and divers can start booking" while the list grew a sixth (issue #712),
+ * steps and divers can start booking" while the list grew a sixth,
  * and a hard-coded count in a message bundle is a fact nobody holds to the
  * component that produces it. `FirstRunChecklist.test.tsx` counts the rendered
  * steps against this, which is what actually keeps them in step.

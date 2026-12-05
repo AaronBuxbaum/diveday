@@ -5,7 +5,7 @@ import type { InWaterCrewRole } from "./crew-roles";
 
 /**
  * **The crew's own half of the staffing week** — what a person says about their
- * availability, and what they ask to work (issue #1235).
+ * availability, and what they ask to work.
  *
  * Staffing shipped as the owner's shift roster (ADR
  * 20260806-staffing-is-the-shift-roster): it shows who is working and which
@@ -47,8 +47,8 @@ export type AvailabilityBlock = {
 export type AwayStatus = "pending" | "approved" | "declined";
 
 /**
- * **Who may read why somebody is away** (issue #2673, decided by Aaron
- * 2026-10-17): a crew member may write the reason ("hospital appointment"),
+ * **Who may read why somebody is away**: a crew member may write the reason ("hospital
+ * appointment"),
  * which is personal. The person themself and the staff who manage staff
  * accounts (owners and managers, `canReadCrewAwayNote` in src/lib/accounts/authz.ts)
  * read the note;
@@ -84,7 +84,7 @@ export type CrewAssignmentRequest = {
    * their standing roles, because a request names no per-trip job yet.
    *
    * Carried on the request because the person who answers it is not the person
-   * who made it (issue #1339). The requester was warned that their being aboard
+   * who made it. The requester was warned that their being aboard
    * does not move an intro session's instructor-to-student cap; the owner or
    * manager working the queue saw "{person} asked" and two buttons, approved,
    * and read "Approved, and they're on the crew" about a session still over

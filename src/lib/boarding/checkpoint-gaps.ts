@@ -29,7 +29,7 @@ import { inAfterDivePopulation, type RollCallState } from "./roll-call-populatio
  * crew" rather than a sum that hides which list to look at. People recorded
  * not back aboard are counted apart from both: they have been marked, and
  * they are the missing-diver row, which is a different next step from a tap
- * nobody has made yet (dive-domain review, 2026-10-16).
+ * nobody has made yet.
  */
 export type CheckpointGap =
   | {
@@ -195,7 +195,7 @@ export function isHomewardStage(stage: string): stage is (typeof HOMEWARD_STAGES
 }
 
 /**
- * **Counts taken after the one a sheet was printed at** (issue #4067). A sheet
+ * **Counts taken after the one a sheet was printed at**. A sheet
  * printed at after dive 1 while after dive 2 has someone recorded not back
  * aboard would show everyone boarded and give no sign a later count exists.
  *

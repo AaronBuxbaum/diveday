@@ -22,7 +22,7 @@ export type PaymentStatusValue =
  * above, and four `status !== "paid" && status !== "deposit_paid"` predicates
  * across two files went on quietly answering "unpaid" for a seat holding real
  * money — which on a shop-cancelled trip told the diver they were never
- * charged and returned nothing (issue #699 security review). A new returnable
+ * charged and returned nothing. A new returnable
  * state now lands in one place.
  */
 const CAPTURED_PAYMENT_STATUSES = [
@@ -59,7 +59,7 @@ export function isCapturedPaymentStatus(
  * Unpaid and refunded return null because their status label already tells the
  * whole story. `partly_refunded` counts as settled: the shop is
  * still holding money on that seat, and how it was taken is exactly what a
- * staffer deciding whether to send the rest back needs to know (issue #699).
+ * staffer deciding whether to send the rest back needs to know.
  */
 export function paymentSourceLine(
   status: PaymentStatusValue | null | undefined,

@@ -12,7 +12,7 @@ import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
  * (`.claude/rules/domain.md`: the data layer returns codes, never sentences),
  * and the guard that enforces it could not see the breach, because every one of
  * those sentences interpolated a name and `looksLikeCopy` skipped anything
- * interpolated (issue #1655). The consequence a shop met was simpler than the
+ * interpolated. The consequence a shop met was simpler than the
  * rule: the whole trail read English whatever language the staffer had chosen,
  * on a surface a Spanish-speaking shop reads all day.
  *
@@ -43,7 +43,7 @@ import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
  * contact stopping roll-call alerts from the link in an email, with no account
  * behind it; `bookkeeper_stopped` is the bookkeeper stopping the month-end
  * files the same way (security review N1); `scheduled_backup` is the weekly
- * backup to the shop's own storage carrying divers' medical answers (#3871).
+ * backup to the shop's own storage carrying divers' medical answers.
  * (The nightly series roll only adds dates and cancels none, so it has no
  * reason here.)
  */
@@ -64,10 +64,10 @@ type ActivityParamShapes = {
   note_added: { actor: string; diver: string };
   /** That note was deleted. Soft, like every delete; the line stays. */
   note_deleted: { actor: string; diver: string };
-  /** A deleted note was put back by its Undo, the same row (issue #3701). */
+  /** A deleted note was put back by its Undo, the same row. */
   note_restored: { actor: string; diver: string };
   /**
-   * A card a staffer deleted was put back by its Undo (issue #3701): the same
+   * A card a staffer deleted was put back by its Undo: the same
    * row, in the review state it had, so it clears the gates it cleared before.
    * Written so the shop can see who put a card back.
    */
@@ -89,8 +89,8 @@ type ActivityParamShapes = {
   identity_split_off: { actor: string; diver: string };
   /**
    * …or answered "another diver on file": the held seat moved to the shop's
-   * other record with the same name and **stays held** (issue #2129,
-   * `repointHeldBooking`). On the departure; `diver` is the booked-as name.
+   * other record with the same name and **stays held** (`repointHeldBooking`). On the departure;
+   * `diver` is the booked-as name.
    */
   identity_repointed: { actor: string; diver: string };
   /** The same move, on the record the seat left; `diver` is that record's name. */
@@ -105,8 +105,8 @@ type ActivityParamShapes = {
   diver_merged: { actor: string; diver: string; merged: string };
   /**
    * A merge set aside an imported release that was newer than an uncleared
-   * medical referral on the kept record, so the hold still governs (issue
-   * #3815). `diver` is the kept record's name, `merged` the other's.
+   * medical referral on the kept record, so the hold still governs. `diver` is the kept record's
+   * name, `merged` the other's.
    */
   diver_merge_import_set_aside: { actor: string; diver: string; merged: string };
   /** A seat was taken off a departure. */
@@ -115,7 +115,7 @@ type ActivityParamShapes = {
   booking_restored: { actor: string; diver: string };
   /**
    * A staffer recorded that a diver never turned up. The tap is also the seat
-   * release (issue #1209), so the trail is the only record of who released it
+   * release, so the trail is the only record of who released it
    * and when — the question asked when somebody else is sitting in that seat.
    */
   booking_no_show: { actor: string; diver: string };
@@ -137,7 +137,7 @@ type ActivityParamShapes = {
    * act: a sold seat means find the diver another boat, a full ratio or an
    * unstaffed session means find the session an instructor, and a missing
    * card or an age under the course's means the student cannot take this
-   * session (issues #3769, #3686).
+   * session.
    */
   booking_no_show_undo_refused: {
     actor: string;
@@ -145,8 +145,8 @@ type ActivityParamShapes = {
     reason: "trip_full" | "divers_full" | CourseAdmissionRefusal | BoardingObservationConflict;
   };
   /**
-   * A staffer set aside a dock sighting that could not take its seat back
-   * (issue #4474): the diver went home, was moved by hand, or the tap was a
+   * A staffer set aside a dock sighting that could not take its seat back:
+   * the diver went home, was moved by hand, or the tap was a
    * mistake. The seat stays released.
    */
   boarding_observation_dismissed: { actor: string; diver: string };
@@ -166,14 +166,14 @@ type ActivityParamShapes = {
   };
   /**
    * A staffer marked a course form as a medical statement the boarding gate
-   * holds, or took the mark off (issue #2337). The mark is not part of the
+   * holds, or took the mark off. The mark is not part of the
    * words, so it writes no version and asks no student to sign again; this line
    * is its whole history. `marked` is `yes` when it went on, `no` when it came off.
    */
   course_form_medical_changed: { actor: string; form: string; marked: "yes" | "no" };
   /**
    * A staffer marked a seat on an ordinary departure as a training dive for
-   * the diver's course (issue #2275), so the seat is asked the course's forms.
+   * the diver's course, so the seat is asked the course's forms.
    */
   training_dive_marked: { actor: string; diver: string; course: string };
   /**
@@ -198,7 +198,7 @@ type ActivityParamShapes = {
   booking_no_show_missing_after_dive: { actor: string; diver: string };
   /**
    * The desk saw a diver readiness would not board and turned them away, which
-   * frees the seat as a no-show does (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone).
+   * frees the seat as a no-show does (H-20261015-who-may-turn-someone).
    * Its own line, never `booking_no_show`'s: "did not arrive" about somebody
    * the desk stood in front of is the record an insurer would misread.
    * `reason` is a category from the seat's own blockers, never the evidence.
@@ -221,12 +221,12 @@ type ActivityParamShapes = {
   incident_legal_hold_set: { actor: string };
   incident_legal_hold_released: { actor: string };
   /**
-   * "Missing diver, alert owners now" from the roll call, and the diver found
-   * (issue #2694). The actor only, as for the report itself.
+   * "Missing diver, alert owners now" from the roll call, and the diver found.
+   * The actor only, as for the report itself.
    */
   missing_diver_alert_raised: { actor: string };
   missing_diver_found: { actor: string };
-  /** A planned dive the crew recorded not made, and its undo (issue #4681). */
+  /** A planned dive the crew recorded not made, and its undo. */
   dive_not_made: { actor: string; dive: string };
   dive_not_made_undone: { actor: string; dive: string };
   /** A staffer seated a diver. */
@@ -260,8 +260,8 @@ type ActivityParamShapes = {
   /** …and the shop's cancellation window refunded them by card. */
   seat_self_refunded: { actor: string };
   /**
-   * The same two acts on a seat whose identity is held for review (issue
-   * #2467, #2082): whoever held the link cancelled, and the person the seat was
+   * The same two acts on a seat whose identity is held for review: whoever held the link cancelled,
+   * and the person the seat was
    * matched to on a guess is not named as the one who did.
    */
   seat_holder_cancelled: { actor: string };
@@ -272,15 +272,15 @@ type ActivityParamShapes = {
   party_seat_self_refunded: { actor: string; diver: string };
   /** A staffer opened a diver's physician's evaluation. */
   medical_clearance_opened: { actor: string; diver: string };
-  /** A staffer opened the signed doctor's form a diver sent from the doctor's page (issue #2797). */
+  /** A staffer opened the signed doctor's form a diver sent from the doctor's page. */
   diver_medical_form_opened: { actor: string; diver: string; record?: string };
-  /** A staffer accepted the form a diver sent as the physician's evaluation (issue #2797). */
+  /** A staffer accepted the form a diver sent as the physician's evaluation. */
   medical_diver_form_accepted: { actor: string; diver: string; record?: string };
-  /** A staffer did not use the form a diver sent, and it was deleted (issue #2797). */
+  /** A staffer did not use the form a diver sent, and it was deleted. */
   medical_diver_form_not_used: { actor: string; diver: string; record?: string };
   /**
    * A physician's answer was recorded from a letter dated before the referral it
-   * answers (issue #2616): the letter's date, the earlier referral it was written
+   * answers: the letter's date, the earlier referral it was written
    * for (its signing day and id), the later referral's signing day and id, and
    * which way the physician answered. The ids are the audit; the sentence names
    * the days.
@@ -296,28 +296,28 @@ type ActivityParamShapes = {
     outcome: string;
   };
   /**
-   * The owner queued a connected ledger's earlier checkouts (#2606). Names the
+   * The owner queued a connected ledger's earlier checkouts. Names the
    * provider, how many events went into the queue and the start day; no ids,
    * no diver.
    */
   integration_backfill_sent: { actor: string; provider: string; count: string; since: string };
-  /** An owner or manager read a diver's full medical questionnaire (issue #2157). */
+  /** An owner or manager read a diver's full medical questionnaire. */
   medical_answers_read: { actor: string; diver: string };
   /**
    * A scheduled backup to the shop's own storage carried divers' medical
-   * answers (#3871, Aaron's option b): one shop line per run, with how many
+   * answers (Aaron's option b): one shop line per run, with how many
    * divers' answers it held. No actor; the system reason is `scheduled_backup`.
    */
   scheduled_backup_medical_answers: { count: string; delivery: string };
   /**
    * The first scheduled backup that held this diver's medical answers, on
-   * their trail once (#3871): the standing fact, said once, rather than a
+   * their trail once: the standing fact, said once, rather than a
    * weekly line burying the reads a person made.
    */
   scheduled_backup_holds_medical_answers: { diver: string };
   /**
    * An owner or manager recorded that they looked into a release whose seal
-   * reads broken, with a note (#3891). The nightly check stops counting that
+   * reads broken, with a note. The nightly check stops counting that
    * release while it stays as they saw it; co-owners see who quietened it.
    */
   waiver_seal_acknowledged: { actor: string; diver: string };
@@ -329,50 +329,50 @@ type ActivityParamShapes = {
   waiver_counter_code_shown: { actor: string; diver: string };
   /**
    * A staffer confirmed a parent or guardian was at the counter to co-sign a
-   * minor's release before showing its code (issue #3986).
+   * minor's release before showing its code.
    */
   waiver_counter_guardian_confirmed: { actor: string; diver: string };
   /**
-   * A staffer took Copy link on a release with no seat (issue #3983): the
+   * A staffer took Copy link on a release with no seat: the
    * URL can sign as the diver, for every seat they hold, so who took it is on
    * the diver's trail, as a counter QR is.
    */
   waiver_link_copied: { actor: string; diver: string };
   /**
    * Answers came in through a door after the release was already signed
-   * through another (issue #4044): they were not saved, and the desk hears it
+   * through another: they were not saved, and the desk hears it
    * here. The diver is the actor; nobody on staff did it.
    */
   waiver_answers_after_signing: { actor: string; diver: string };
   /**
    * A staffer read a diver's medical alert for the crew, on a manifest they
-   * crew or on the signed record (issue #2960). Never written offline.
+   * crew or on the signed record. Never written offline.
    */
   medical_alert_read: { actor: string; diver: string; departure?: string };
   /**
    * A permitted reader saved a departure's copy for offline with the medical
-   * alerts' words in it (issue #2960, H-20261023-medical-alert-for-the amendment): one line per diver on
+   * alerts' words in it (H-20261023-medical-alert-for-the amendment): one line per diver on
    * that departure, written by the server when it hands the words out.
    * Opening the copy at sea writes nothing more.
    */
   medical_alert_saved_offline: { actor: string; diver: string; departure?: string };
   /**
    * An owner or manager printed a departure's packet with the medical alerts'
-   * words on it (issue #2990): one line per diver whose words went on the
+   * words on it: one line per diver whose words went on the
    * sheet, written by the server when it produced the print. Every print is
    * its own line: each one is another sheet.
    */
   medical_alert_printed: { actor: string; diver: string; departure?: string };
   /**
    * A staffer the crew rule refuses opened a diver's medical alert in an
-   * emergency on the day of the departure (issue #2990). `actor` is the
+   * emergency on the day of the departure. `actor` is the
    * reader. Never de-duplicated: every emergency read is its own line, and the
    * owner's Monday email lists last week's.
    */
   medical_alert_emergency_read: { actor: string; diver: string; departure?: string };
   /**
    * A staffer cleared a diver's stored date of birth by answering "They're 18
-   * or older" (issue #2167). On the trail, because a date typed later drops
+   * or older". On the trail, because a date typed later drops
    * the record's own answer columns and must not drop who said it.
    */
   date_of_birth_cleared_as_adult: { actor: string; diver: string };
@@ -380,11 +380,11 @@ type ActivityParamShapes = {
   record_exported: { actor: string; diver: string };
   drysuit_experience_recorded: { actor: string; diver: string };
   drysuit_experience_cleared: { actor: string; diver: string };
-  /** A staffer opened a seat's dispute sheet, which leaves the shop (#2390). */
+  /** A staffer opened a seat's dispute sheet, which leaves the shop. */
   dispute_sheet_printed: { actor: string; diver: string };
   /**
-   * A staffer marked a diver running late from a message they wrote (UX
-   * review 2026-10-13, item 19), so the roster's "said {time}" has a name
+   * A staffer marked a diver running late from a message they wrote, so the roster's "said {time}"
+   * has a name
    * behind it that is not the diver's own tap.
    */
   running_late_from_message: { actor: string; diver: string };
@@ -414,11 +414,11 @@ type ActivityParamShapes = {
    */
   order_paid_cash: { actor: string };
   order_paid_card_machine: { actor: string };
-  /** Charged to a resort guest's room (fifth-loop ideas, item 57). */
+  /** Charged to a resort guest's room. */
   order_paid_room_charge: { actor: string };
   /**
-   * A held counter payment that recorded nothing when its hold ended (issue
-   * #3030): the order was no longer open. The actor is the tapper, whose
+   * A held counter payment that recorded nothing when its hold ended: the order was no longer open.
+   * The actor is the tapper, whose
    * drawer holds money no record matches.
    */
   counter_payment_not_recorded: { actor: string };
@@ -426,7 +426,7 @@ type ActivityParamShapes = {
   counter_payment_not_recorded_paid_online: { actor: string };
   /**
    * Money a card paid on a checkout DiveDay had already closed, sent back from
-   * the Orders index (issue #2335). On the departure the checkout was for.
+   * the Orders index. On the departure the checkout was for.
    */
   paid_after_close_refunded: { actor: string };
   /** A removed seat's payment was refunded by card, inside the shop's window. */
@@ -441,13 +441,13 @@ type ActivityParamShapes = {
    */
   payment_balance_written_off: { actor: string; diver: string };
   /**
-   * A seat took its share of one payment for a whole party (issue #2605),
+   * A seat took its share of one payment for a whole party,
    * one line per seat. The amount is on the payment trail; this says who took it.
    */
   party_marked_paid: { actor: string; diver: string };
   /**
    * A staffer matched a refund made in the Stripe dashboard on a party's
-   * checkout to this seat (issue #2293). The amount is on the payment trail.
+   * checkout to this seat. The amount is on the payment trail.
    */
   dashboard_refund_matched: { actor: string; diver: string };
   /**
@@ -470,8 +470,8 @@ type ActivityParamShapes = {
   departure_copied: { actor: string };
   departure_deleted: { actor: string };
   /**
-   * An erasure renamed a departure that carried the erased diver's name
-   * (issue #2315). No longer written (owner, 2026-11-01); kept so past lines
+   * An erasure renamed a departure that carried the erased diver's name.
+   * No longer written; kept so past lines
    * still read. The actor is the staffer who ran the erasure.
    */
   departure_retitled_by_erasure: { actor: string };
@@ -481,7 +481,7 @@ type ActivityParamShapes = {
    */
   series_cancelled: { actor: string };
   /**
-   * **The system called the departure off on its own** (issue #2539): no
+   * **The system called the departure off on its own**: no
    * person did it, so the line has no actor (`activity_events.actor_person_id`
    * is null and `system_reason` says why) and `reason` is that same code, for
    * the sentence. Written beside the crew notice and the divers' mail by the
@@ -765,7 +765,7 @@ export function activityParams(raw: unknown): Record<string, string> {
 }
 
 /**
- * **Who may read a line** (issue #2701, the #1202 disclosure boundary), stored
+ * **Who may read a line** (the #1202 disclosure boundary), stored
  * in `activity_events.audience`. `staff` lines are read by staff surfaces only;
  * a diver-facing surface reads `diver` lines and nothing else.
  */
@@ -785,7 +785,7 @@ export function activityAudience(code: string): ActivityAudience {
 }
 
 /**
- * **Desk-only lines** (issue #2701): what the desk did that a crew member
+ * **Desk-only lines**: what the desk did that a crew member
  * coming back to a departure needs to know and the shop's trail does not
  * record, each named for the catch-up sentence it feeds. They live in
  * `activity_events` beside the trail and are **never trail lines**: no staff
@@ -820,7 +820,7 @@ export function isDeskOnlyCode(value: string): value is DeskOnlyCode {
 }
 
 /**
- * **Trail codes flagged for the desk** (issue #2701): one act, one row, read
+ * **Trail codes flagged for the desk**: one act, one row, read
  * by the trail as a sentence and by the catch-up strip as the kind named here.
  */
 const TRAIL_DESK_KINDS = {

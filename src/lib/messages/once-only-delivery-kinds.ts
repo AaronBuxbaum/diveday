@@ -4,7 +4,7 @@ import type { notificationKind } from "@/db/schema";
 export type NotificationDeliveryKind = (typeof notificationKind.enumValues)[number];
 
 /**
- * The delivery kinds a booking receives at most once (issue #2728).
+ * The delivery kinds a booking receives at most once.
  *
  * `notification_deliveries` holds one row per send. These kinds are the
  * exception: their sender decides whether to send by asking whether a row
@@ -54,8 +54,8 @@ const ONCE_ONLY_DELIVERY_KINDS_PREDICATE = `"kind" in (${ONCE_ONLY_DELIVERY_KIND
  * What the partial unique index actually covers: a once-only row that is still
  * the live one. A row a moved departure re-armed (`rearmTripReminders`) is
  * stamped `superseded_at` and leaves the index, so the new date's reminder can
- * take its place while the old row stays as the record that the diver was told
- * (issue #3705). The schema declares the index with this and the upsert names it
+ * take its place while the old row stays as the record that the diver was told.
+ * The schema declares the index with this and the upsert names it
  * as its conflict target.
  */
 export const ONCE_ONLY_LIVE_PREDICATE = `${ONCE_ONLY_DELIVERY_KINDS_PREDICATE} and "superseded_at" is null`;

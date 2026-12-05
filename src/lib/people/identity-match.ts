@@ -2,7 +2,7 @@ import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { BLOCKER_CATEGORY, type ReadinessBlocker } from "@/lib/boarding/readiness";
 
 /**
- * **What a held seat says about itself** (dive-domain review 2026-10-05).
+ * **What a held seat says about itself**.
  *
  * While `identity_unconfirmed` stands, every other blocker readiness raised is
  * measured against the matched person's cards, release and date of birth:
@@ -14,7 +14,7 @@ import { BLOCKER_CATEGORY, type ReadinessBlocker } from "@/lib/boarding/readines
  * two blockers about the *system* rather than any person: readiness could not
  * be worked out (`readiness_unavailable`) or the trip has no requirements set
  * (`requirements_not_configured`), which no answer to the identity question
- * would clear (security review 2026-10-06). The readiness result is
+ * would clear. The readiness result is
  * untouched: the seat is still blocked on all of it.
  */
 export function heldSeatBlockers<T extends ReadinessBlocker>(blockers: readonly T[]): T[] {
@@ -29,8 +29,8 @@ export function heldSeatBlockers<T extends ReadinessBlocker>(blockers: readonly 
 }
 
 /**
- * **The held seat's reason, naming both people** (Aaron, 2026-10-05: the old
- * sentence did not say what the issue was). "Booked as Hana Park, matched to
+ * **The held seat's reason, naming both people** (2026-10-05: the old sentence did not say what the
+ * issue was). "Booked as Hana Park, matched to
  * June Park" is the whole question in one line, so the two answers under it
  * need no explanation of their own.
  *

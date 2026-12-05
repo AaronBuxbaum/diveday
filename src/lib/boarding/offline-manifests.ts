@@ -57,7 +57,7 @@ import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
  * unsynced roll call riding on them — to delete a field nobody looks at would
  * trade a real safety cost for tidiness.
  *
- * And **not bumped for `crew[].id`** (H-20260814-where-diveday-sit-between, 2026-08-14), the field that makes
+ * And **not bumped for `crew[].id`** (H-20260814-where-diveday-sit-between), the field that makes
  * the crew half of a head count recordable with no signal. Same reasoning a
  * third time, and it is the reasoning that matters most here: the copies this
  * would purge are precisely the ones a boat is out with, and the queued roll
@@ -132,7 +132,7 @@ export function offlineTripHref(tripId: string, fallback: OfflineFallbackReason 
 export const OFFLINE_MANIFEST_CURRENT_MS = 15 * MINUTE_MS;
 export const OFFLINE_MANIFEST_AGING_MS = 4 * 60 * 60 * 1000;
 export const OFFLINE_MANIFEST_MAX_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
-// Unchanged at seven days post-trip (owner decision 2026-07-26, H-20260724-product-now-uses-explicit): there's
+// Unchanged at seven days post-trip (H-20260724-product-now-uses-explicit): there's
 // no manual delete button (ADR 20260726), so this lazy-on-read expiry is the
 // only way a device copy goes away once it's no longer needed.
 export const OFFLINE_MANIFEST_POST_TRIP_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -150,7 +150,7 @@ export type OfflineManifestPayload = {
   /** HMAC-authenticated shop erasure epoch; clients must carry it unchanged. */
   erasureEpochToken?: string;
   /**
-   * **The manifest page's payload only** (issue #4391): the shop erasure epoch
+   * **The manifest page's payload only**: the shop erasure epoch
    * and the trip's snapshot revision its rows were read at, in place of
    * `snapshotId` and `erasureEpochToken`. The page render issues no snapshot;
    * the device trades this for one when it saves
@@ -161,8 +161,8 @@ export type OfflineManifestPayload = {
   /** Absent on copies made before site-only training readiness; queued events remain intact. */
   readinessPolicyVersion?: 1;
   /**
-   * **Where each later meeting day's roll call begins** (issue #3904, ADR
-   * 20261104-roll-call-by-meeting-day), as ISO instants, one per day after the
+   * **Where each later meeting day's roll call begins** (ADR 20261104-roll-call-by-meeting-day), as
+   * ISO instants, one per day after the
    * first (`rollCallDayStarts`, `src/lib/trips/trip-days.ts`). Absent or empty is a
    * departure that meets once, which every older copy is: an additive field
    * with no `OFFLINE_MANIFEST_RECORD_VERSION` bump, since a bump purges the
@@ -216,8 +216,8 @@ export type OfflineManifestPayload = {
     }>;
   };
   /**
-   * **The boat's papers and safety kit, worded** (roadmap N-08; dive-domain
-   * review 2026-10-09): the same heading and toned lines the live Boat tab
+   * **The boat's papers and safety kit, worded** (roadmap N-08): the same heading and toned lines
+   * the live Boat tab
    * shows above the boat check, as of the save. Words rather than codes
    * because this copy is read with no signal and no server to word them, in
    * the language the crew saved it in. Optional and additive like `checklist`:
@@ -226,7 +226,7 @@ export type OfflineManifestPayload = {
    */
   boatSafety?: BoatSafetySection;
   /**
-   * **The boat's open snags** (fifth-loop ideas, item 1): what an earlier crew
+   * **The boat's open snags**: what an earlier crew
    * handed on and what this one wrote, as the live check worded them at the
    * save, so the 5:15 crew on a marina connection reads them before they sail.
    * Words, not codes, for the reason `boatSafety` gives; read-only here, since
@@ -259,7 +259,7 @@ export type OfflineManifestPayload = {
        * halves, so the after-dive checkpoint — the one where a person may still
        * be in the water — could not be closed at sea.
        *
-       * H-20260814-where-diveday-sit-between (2026-08-14) settled the minimisation question this asks and it is
+       * H-20260814-where-diveday-sit-between settled the minimisation question this asks and it is
        * consumed here, not re-opened: while DiveDay is pre-pilot, the fuller
        * feature beats a tighter posture. Adding one field to this allow-list
        * deliberately is the allow-list working, not being abandoned — the
@@ -290,7 +290,7 @@ export type OfflineManifestPayload = {
           buddyTeamNames?: string[];
           /**
            * Other departures whose hours overlap this one that this person is
-           * also rostered on, by title (issue #1779).
+           * also rostered on, by title.
            *
            * **Carried, and this is the copy that needs it most.** The dock copy
            * is read at the rail with no signal, which is exactly when the deck
@@ -305,8 +305,7 @@ export type OfflineManifestPayload = {
            * and shops type a client's name into a private charter. So the dock
            * copy can carry a third party's name to a crew phone for a
            * fortnight. Accepted over withholding the fact, because the crew who
-           * would read it already see that title on the staffing week
-           * (`dive-domain-expert`, 2026-09-13).
+           * would read it already see that title on the staffing week.
            *
            * Optional and additive, so a snapshot written before this parses
            * unchanged and no `OFFLINE_MANIFEST_RECORD_VERSION` bump is owed —
@@ -415,7 +414,7 @@ export type OfflineManifestPayload = {
            */
           checkedIn?: boolean;
           /**
-           * A held seat (`withholdHeldSeatParticulars`, issue #1690): the
+           * A held seat (`withholdHeldSeatParticulars`): the
            * matched person's particulars were cleared at save time, so the
            * view says they wait for the desk rather than "Not on file".
            * Optional and additive (no record-version bump): a copy saved
@@ -424,13 +423,13 @@ export type OfflineManifestPayload = {
           identityWithheld?: true;
           /**
            * Beside `identityWithheld` only: the contact the desk recorded for
-           * the person on the held seat (issue #2145), in a field of its own
+           * the person on the held seat, in a field of its own
            * so the view never reads `emergencyContact*` for it (H7, Y3).
            * Optional and additive (no record-version bump).
            */
           heldEmergencyContact?: { name: string; phone: string };
           /**
-           * **The desk released this seat** (`notHere`, issue #1209) — the
+           * **The desk released this seat** (`notHere`) — the
            * other thing the counter can say about a booking, and the one a
            * crew with no signal has no other way to learn.
            *
@@ -446,8 +445,8 @@ export type OfflineManifestPayload = {
            * copy reading as current is the one lie a roll-call surface must
            * not tell.
            *
-           * **It refuses no boarding, and exactly one thing else** (issue
-           * #1705). The crew's tap boards a body they can see, here as on the
+           * **It refuses no boarding, and exactly one thing else**. The crew's tap boards a body
+           * they can see, here as on the
            * live manifest, and the rail takes the released seat back on sync.
            * What it does take away is the *desk's* control on the same page:
            * the counter section renders a released seat with its badge and no
@@ -475,7 +474,7 @@ export type OfflineManifestPayload = {
            */
           turnedAway?: true;
           /**
-           * **The diver's own "running late"** (#2319), as an ISO instant:
+           * **The diver's own "running late"**, as an ISO instant:
            * when they said it, and nothing else — no channel, no message.
            * Already cleared from an arrived or released seat at save time;
            * the viewer words it in the shop's zone and hides it once this
@@ -488,12 +487,12 @@ export type OfflineManifestPayload = {
            */
           runningLateAt?: string;
           /**
-           * **The two medical warnings the live roll call shows** (issue
-           * #2163), as calendar days in the shop's zone and nothing else: the
+           * **The two medical warnings the live roll call shows**, as calendar days in the shop's
+           * zone and nothing else: the
            * day a physician refused an earlier release this one stands over
            * (`overriddenRefusal`, H-20261007-after-physician-says-no), and the day of a referral this release
-           * replaced rather than answered (`overriddenReferralAt`, issue
-           * #1282). `medicalWarningDays` (src/lib/waivers/waivers.ts) derives both, for
+           * replaced rather than answered (`overriddenReferralAt`). `medicalWarningDays`
+           * (src/lib/waivers/waivers.ts) derives both, for
            * this copy and the live roll call alike. The words are the
            * live manifest's own (`manifest.medicalEarlierRefusal`,
            * `manifest.medicalReferralUnresolved`), resolved by the viewer.
@@ -532,8 +531,8 @@ export type OfflineManifestPayload = {
             ridingReferredOn?: CalendarDate;
           };
           /**
-           * **The diver's medical alert for the crew** (glossary *Medical
-           * alert for the crew*, issue #2960). The fact rides on every copy,
+           * **The diver's medical alert for the crew** (glossary *Medical alert for the crew*). The
+           * fact rides on every copy,
            * so a deckhand with no signal still sees the chip. `text` is never
            * in a payload the server builds (H-20261023-medical-alert-for-the amendment): it is written on
            * the device by `saveOfflineMedicalAlerts`, after a permitted
@@ -548,7 +547,7 @@ export type OfflineManifestPayload = {
            */
           medicalAlert?: { text?: string };
           /**
-           * **A training mark that stands on this seat** (issue #2275): the
+           * **A training mark that stands on this seat**: the
            * course the dive counts toward and whether an instructor was on the
            * crew when the copy was saved — the live manifest's fact and
            * warning, never a blocker. Optional and additive, no version bump;
@@ -1182,7 +1181,7 @@ export type OfflineManifestIdentity =
  * else in the product, because the only thing any caller does with this string
  * is decide which of the device's saved rosters belong to somebody else, and
  * `purgeOfflineManifestsExceptShop("")` matches no record — which is to say it
- * matches every one of them (security review, 2026-08-06). One parser, shared
+ * matches every one of them. One parser, shared
  * by the offline shell, the shop layout's auto-save and the service worker, so
  * there is one place that can be wrong instead of three.
  *
@@ -1355,8 +1354,8 @@ function offlineManifestSnapshotIssued(body: unknown): OfflineManifestSnapshotRe
 }
 
 /**
- * **Make the manifest page's payload a copy this device may save** (issue
- * #4391). The page reads its rows on the pool and issues no snapshot; this
+ * **Make the manifest page's payload a copy this device may save**. The page reads its rows on the
+ * pool and issues no snapshot; this
  * asks the server for the snapshot id, the next revision and the signed epoch,
  * under the erasure fence, at the moment the device saves.
  *
@@ -1438,7 +1437,7 @@ export function serializeManifests(
   snags?: OfflineManifestPayload["snags"],
   /**
    * The one sentence a seat's depth advisory reads as on this copy, for any
-   * depth advisory (issue #3719): a plain "site deeper than the card" line as
+   * depth advisory: a plain "site deeper than the card" line as
    * well as the junior and card-verification ones. Called only for a confirmed
    * seat; it never gates, and it never carries the raw numbers beyond the
    * resolved sentence.
@@ -1542,7 +1541,7 @@ export function serializeManifests(
         rentalFit: diver.rentalFit,
         nitroxRequested: diver.nitroxRequested,
         // Any depth advisory on a confirmed seat, not only a verification one
-        // (issue #3719). Additive and optional, so no record-version bump is
+        //. Additive and optional, so no record-version bump is
         // owed: a bump purges the roll calls a crew has queued offline.
         ...safetyAdvisory(diver, resolveJuniorAdvisory),
         participantType: diver.participantType,
@@ -1594,7 +1593,7 @@ export function serializeManifests(
 }
 
 /**
- * The dock copy's medical warnings for one diver (issue #2163, and H-20261009-rider-snorkeler-medical's
+ * The dock copy's medical warnings for one diver (and H-20261009-rider-snorkeler-medical's
  * riding-only pair): the days the live roll call warns on, and nothing else of
  * the mark. An empty object when there are none, so the spread writes no field.
  */
@@ -1743,7 +1742,7 @@ export function canRecordOfflineStatus(
   // true. Refusing it would silence the alarm and hand the crew the readiness
   // refusal's copy — "this diver wasn't ready to board when this copy was
   // saved" — which is the worst sentence this product could show at that
-  // moment (dive-domain-expert review, 2026-08-06). The server re-validates
+  // moment. The server re-validates
   // checkpoint, tenant, staff and booking on reconcile, so the worst case is
   // an event it rejects, not a bad write.
   //
@@ -2100,8 +2099,8 @@ export type OfflineRollCallResult = {
    * This reading comes from an event **this device queued**, rather than from
    * the saved snapshot — i.e. somebody tapped it here.
    *
-   * It is what scopes the retraction (ADR 20260815-offline-can-unsay-a-missing-diver,
-   * amended after the 2026-08-15 security review). A retraction aimed at a
+   * It is what scopes the retraction (ADR 20260815-offline-can-unsay-a-missing-diver). A retraction
+   * aimed at a
    * *snapshot* result — a copy up to fourteen days old, which a live write or
    * another device may have superseded since — is a claim about a statement this
    * device never saw made; one aimed at this device's own queued statement undoes

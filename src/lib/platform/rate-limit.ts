@@ -335,7 +335,7 @@ export const RATE_LIMITS = {
   recapUploadByToken: perHour(10),
   /** Recap photo uploads, per IP — catches one visitor spamming many tokens. */
   recapUploadByIp: perHour(30),
-  /** A diver taking a shared recap photo back from the boat, per capability token (#2806). */
+  /** A diver taking a shared recap photo back from the boat, per capability token. */
   recapUnshareByToken: perHour(20),
   /** The same, per IP — throttles token guessing before the signature is checked. */
   recapUnshareByIp: perHour(60),
@@ -431,7 +431,7 @@ export const RATE_LIMITS = {
   selfRegisterEmailByRecipient: perHour(3),
   /**
    * Self-registration, per **recipient phone**: the text twin of the bucket
-   * above. A phone-only registrant gets their release by text (issue #2092),
+   * above. A phone-only registrant gets their release by text,
    * so without it ten submissions an hour aimed at one number is ten texts
    * an hour in the shop's name, each one billed to the shop. Keyed on the
    * E.164 form and **across every shop**, so neither punctuation nor a second
@@ -449,7 +449,7 @@ export const RATE_LIMITS = {
    */
   selfRegisterTextByShop: perDay(40),
   /**
-   * Contact-email confirmation links (issue #1288), per **shop** and per
+   * Contact-email confirmation links, per **shop** and per
    * **recipient address**. The settings form takes any address and the resend
    * control mints a fresh link each tap, and a demo shop's owner login is one
    * click away for anyone -- so without these, "Contact email" is a form that
@@ -508,7 +508,7 @@ export const RATE_LIMITS = {
   /** Password-reset requests, per requested email — the narrow net. */
   passwordResetRequestByEmail: per15Min(3),
   /**
-   * "Can't find your link?" requests (issue #723), per IP — the wider net,
+   * "Can't find your link?" requests, per IP — the wider net,
    * same figure and the same reasoning as the password-reset request above:
    * this is the identical anonymous-capability-minting shape, one shop
    * namespace over.
@@ -556,19 +556,18 @@ export const RATE_LIMITS = {
    * A dock/boat WiFi's single shared IP can legitimately carry several
    * divers each spending multiple actions (save-draft, complete,
    * emergency-contact, fit, nitrox, pay) on a busy morning, so this is
-   * deliberately looser than the other per-IP policies above (security
-   * review finding, 2026-07-24) — 60, not 30.
+   * deliberately looser than the other per-IP policies above — 60, not 30.
    */
   capabilityAction: perHour(60),
   /**
-   * The shop's own counter, per IP (issue #3985): every phone signing a
+   * The shop's own counter, per IP: every phone signing a
    * counter code on the shop's Wi-Fi shares one address, so this only stops
    * a flood before any read; each live counter code then spends its own
-   * `capabilityAction` budget, keyed by the code (issue #4064).
+   * `capabilityAction` budget, keyed by the code.
    */
   counterAddress: perHour(600),
   /**
-   * A counter form saving its draft on each step (issue #3985), per code:
+   * A counter form saving its draft on each step, per code:
    * its own bucket, so a long questionnaire never spends the budget the
    * signature needs.
    */
@@ -626,7 +625,7 @@ export const RATE_LIMITS = {
    */
   declarationByPerson: perHour(5),
   /**
-   * The same net, for the same reason, on the trip-prep link (issue #850). A
+   * The same net, for the same reason, on the trip-prep link. A
    * separate bucket rather than a shared one so that a diver who has lost both
    * their waiver link and their prep link can rescue each once without one
    * spending the other's budget — they are two different inboxes' worth of mail
@@ -640,8 +639,8 @@ export const RATE_LIMITS = {
    * person) rather than per IP or per record, so neither rotating addresses
    * nor a reissued link buys a fresh budget. Five a quarter hour is plenty for
    * a diver mistyping their own birthday, and it is the whole bound: no
-   * ceiling on the record locks the page for the rest of a hold (Aaron,
-   * 2026-11-06), so a diver who spends it waits minutes, not until staff
+   * ceiling on the record locks the page for the rest of a hold, so a diver who spends it waits
+   * minutes, not until staff
    * answer. Sustained it is 20 an hour, and the page closes a day after the
    * departure, so a guesser also needs the diver's own link.
    * Checked with `checkRateLimitFailClosed` (security review of layer r5-3,
@@ -650,7 +649,7 @@ export const RATE_LIMITS = {
   doctorAnswersByPerson: per15Min(5),
   /**
    * Sending the signed doctor's form from the doctor's page
-   * (`/ready/[token]/waiver/doctor`, issue #2797), per **diver**, for the same
+   * (`/ready/[token]/waiver/doctor`), per **diver**, for the same
    * reason as `doctorAnswersByPerson`: neither rotating addresses nor a
    * reissued link buys a fresh budget. A release takes one form and the write
    * refuses a second, so this paces the tries that fail (a file too big, not
@@ -674,7 +673,7 @@ export const RATE_LIMITS = {
    */
   webVitalsBeacon: perHour(300),
   /**
-   * Content-Security-Policy violation reports, per IP (issue #718).
+   * Content-Security-Policy violation reports, per IP.
    *
    * Public and unauthenticated for the same structural reason as the vitals
    * beacon above — the browser posts it before anything has identified the

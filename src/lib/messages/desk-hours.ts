@@ -2,7 +2,7 @@ import type { Role } from "@/lib/accounts/authz";
 import { addCalendarDays, utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
- * **The desk's hours, and the after-hours ping** (Aaron, 2026-10-09, D4).
+ * **The desk's hours, and the after-hours ping**.
  *
  * A diver who writes in at 22:00 waits until somebody opens the Inbox in the
  * morning. Staff who asked to hear get one email saying how many divers wrote

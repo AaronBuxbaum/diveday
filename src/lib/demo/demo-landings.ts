@@ -56,8 +56,8 @@ export function demoLandingFrom(value: unknown): DemoLanding | null {
  * The slug is escaped rather than trusted. The one caller passes a slug the
  * server minted from fixed word lists, `[a-z-]` and nothing else, so today the
  * escape changes nothing; it is what keeps the redirect inside one `/shop/`
- * segment for a caller that one day passes something else (security review,
- * 2026-10-05). The closed list only ever guarded the part after it.
+ * segment for a caller that one day passes something else. The closed list only ever guarded the
+ * part after it.
  *
  * A landing this role's gate refuses lands on Today instead. Every door the
  * site ships pairs its landing with a role that passes the gate

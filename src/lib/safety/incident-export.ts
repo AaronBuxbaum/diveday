@@ -98,7 +98,7 @@ export type IncidentCertificationEvidence = {
 };
 
 /**
- * **The waiver words this sealed document prints** (issue #2705). They are part
+ * **The waiver words this sealed document prints**. They are part
  * of the content hash, so a log printed last season must hash the same today:
  * the document keeps its own frozen codes, and each is read from the one
  * standing ({@link waiverStanding}) through {@link INCIDENT_WAIVER_CODES} rather
@@ -127,7 +127,7 @@ export type IncidentWaiverStatus = {
    * missing. A superseded signature or an absent record reads `not_sent`:
    * a stated absence, never a blank and never a stale "signed". A superseded
    * referral no physician cleared (a retired refusal) still governs, and
-   * prints as the hold it is (issue #3774).
+   * prints as the hold it is.
    */
   state: IncidentWaiverState;
   signedAt: string | null;
@@ -148,7 +148,7 @@ export type IncidentWaiverStatus = {
   recordedByName: string | null;
   /**
    * When a physician's evaluation was recorded against a referral, and who
-   * recorded it (issue #1252).
+   * recorded it.
    *
    * The strongest statement this document ever makes about a diver's fitness,
    * and the only one that involves a clinician — a questionnaire referred them,
@@ -160,8 +160,7 @@ export type IncidentWaiverStatus = {
   medicalClearedAt: string | null;
   medicalClearedByName: string | null;
   /**
-   * **When a physician's evaluation came back negative, and who recorded that**
-   * (issue #1283).
+   * **When a physician's evaluation came back negative, and who recorded that**.
    *
    * The mirror of the two fields above, and on a document handed to an insurer
    * it is the one that matters most: a shop that recorded "not cleared" and
@@ -205,9 +204,8 @@ export type IncidentRollCallResult = {
  * own display order, then by `pairId` as a last resort — so the same records
  * always number the same way and the integrity code stays reproducible. It
  * used to fall through to `pairId`, a writer-minted uuid that made "Team 1" a
- * coin flip per database (issue #1753), and the formation instant used to come
- * off whichever member row sorted first, which a later addition could win
- * (issue #1796).
+ * coin flip per database, and the formation instant used to come
+ * off whichever member row sorted first, which a later addition could win.
  */
 export type IncidentBuddyPairing = {
   /** 1-based, in pairing order — printed as "Team 03". */
@@ -234,7 +232,7 @@ export type IncidentRosterEntry = {
   /** As booked, on a held seat (`identityWithheld`). */
   fullName: string;
   /**
-   * A held seat (`identity_unconfirmed`, issue #2128): the contact,
+   * A held seat (`identity_unconfirmed`): the contact,
    * certifications and waiver below are deliberately empty because they
    * would be the matched person's, and the page says so in words. Absent on
    * every other row, so their content hash is unchanged.
@@ -280,7 +278,7 @@ export type IncidentRosterEntry = {
   waiver: IncidentWaiverStatus | null;
   /**
    * The governing record is a superseded referral no physician cleared, a
-   * retired refusal most often (issue #3774). Logs sealed under versions 1 to
+   * retired refusal most often. Logs sealed under versions 1 to
    * 3 printed such a seat `not_sent`, so those recipes hash it that way;
    * never printed and never sealed. Absent on every other row.
    */
@@ -301,8 +299,8 @@ export type IncidentCrewEntry = {
   roles: string[];
   /**
    * The professional ratings this person holds **when the export is made**
-   * that the job in `roles` does not already say (`standingRatingsBesideJob`;
-   * issue #1852). Not the ratings held on the day: DiveDay keeps no history of
+   * that the job in `roles` does not already say (`standingRatingsBesideJob`). Not the ratings held
+   * on the day: DiveDay keeps no history of
    * a person's roles, so somebody promoted since the dive prints their new
    * rung here. Empty when there is nothing to add.
    *
@@ -355,7 +353,7 @@ export type IncidentSailedSnagEntry = {
 
 /**
  * **The boat's papers and kit notices as they stood at the departure
- * checkpoint** (#2300): the last snapshot written before the boat sailed
+ * checkpoint**: the last snapshot written before the boat sailed
  * (`departure_boat_safety_snapshots`). The boat as it is today says nothing
  * about the day; this does. Codes and dates verbatim, worded by the page.
  */
@@ -371,8 +369,8 @@ export type IncidentBoatSafety = {
   capturedAt: string;
   papers: BoatPaperRecord;
   /**
-   * The radio identity the emergency card printed (records review S1,
-   * #2672). Present only when the snapshot kept a fact, so a log sealed
+   * The radio identity the emergency card printed (records review S1). Present only when the
+   * snapshot kept a fact, so a log sealed
    * before it existed keeps its code; absent reads as not recorded.
    */
   radio?: BoatRadioRecord;
@@ -432,14 +430,14 @@ export type IncidentTimelineEntry =
       recordedByName: string;
       /**
        * The recorder said everyone on the team is 18 or over, where nothing on
-       * file did (issue 2808). Present only when true, so a line without it
+       * file did. Present only when true, so a line without it
        * hashes as it did before the field existed.
        */
       adultsConfirmed?: true;
     }
   /**
-   * A seat or crew place added, removed or moved **once the boat was due out**
-   * (safety sheet 2026-10-15, item 7): from the scheduled start, or from the
+   * A seat or crew place added, removed or moved **once the boat was due out**:
+   * from the scheduled start, or from the
    * first departure roll-call mark if that came first (`rosterCutoff`). The
    * roster section prints who is on the boat now, and a seat taken off after
    * the boat left would otherwise vanish from the one document an
@@ -473,14 +471,14 @@ export type IncidentRosterChangeAction =
   | "crew_removed"
   /**
    * A late line about a person since erased at their request: the trail kept
-   * that something happened then, and nothing about whom (auditor review
-   * 2026-10-16, item 12). Its names are empty.
+   * that something happened then, and nothing about whom (auditor review 2026-10-16). Its names are
+   * empty.
    */
   | "erased";
 
 /**
- * One incident report on the departure, as the log lists it (safety sheet
- * 2026-10-15, item 5): that it exists and where it stands, **never what it
+ * One incident report on the departure, as the log lists it: that it exists and where it stands,
+ * **never what it
  * says**. What happened and who was hurt stay behind the report's own gate;
  * this list only stops a log being handed over that is silent about a report
  * the shop holds.
@@ -511,7 +509,7 @@ export type IncidentLogReport = {
  * version 2 hashes both, and the version itself. Version 3 seals boarding
  * certification evidence, while current cards are printed outside the seal.
  * Version 4 prints a seat governed by a retired refusal as the refusal, where
- * every earlier version printed `not_sent` (issue #3774).
+ * every earlier version printed `not_sent`.
  * A printout carries its version, so the previous recipes remain available.
  */
 export const INCIDENT_EXPORT_HASH_VERSION = 4;
@@ -545,7 +543,7 @@ export type IncidentExportDocument = {
   };
   roster: IncidentRosterEntry[];
   /**
-   * **Seats the desk turned away, off the boat** (issue #2907): a seat turned
+   * **Seats the desk turned away, off the boat**: a seat turned
    * away that nobody at the boat recorded a result for at any checkpoint. It
    * is not in `roster` or in any `departureSummary` count, and the page
    * states it on a line of its own, so a turn-away before the first dock
@@ -570,14 +568,14 @@ export type IncidentExportDocument = {
    */
   preDepartureCheck: IncidentPreDepartureCheckEntry[];
   /**
-   * The boat's snags open when it sailed, oldest first (dive-domain review of
-   * fifth-loop item 1): the record says the crew left knowing them. Empty for
+   * The boat's snags open when it sailed, oldest first: the record says the crew left knowing them.
+   * Empty for
    * a boat with none, and then outside the hash, so a log printed before the
    * field existed still matches a fresh export of the same records.
    */
   sailedWithSnags: IncidentSailedSnagEntry[];
   /**
-   * The boat at the departure checkpoint (#2300), or null when no snapshot was
+   * The boat at the departure checkpoint, or null when no snapshot was
    * taken (no boat, or no departure roll call before it sailed): the page
    * states that absence rather than leaving the section out.
    */
@@ -654,7 +652,7 @@ const ROSTER_CHANGE_BY_CODE = {
   // Turned away at the desk once the boat was due out frees a seat too.
   booking_turned_away: "turned_away",
   // A crew member put on or taken off the boat once it was due out: the head
-  // count is crew as well as divers (domain review 2026-10-16).
+  // count is crew as well as divers.
   crew_assigned: "crew_added",
   crew_removed: "crew_removed",
 } as const satisfies Partial<Record<ActivityCode, IncidentRosterChangeAction>>;
@@ -707,7 +705,7 @@ export type IncidentDiverEvidenceInput = {
   waiverRecordedByName?: string | null;
   /** The staff member who recorded a physician's clearance on the governing record, if any. */
   waiverMedicalClearedByName?: string | null;
-  /** The staff member who recorded a physician's refusal on it, if any (issue #1283). */
+  /** The staff member who recorded a physician's refusal on it, if any. */
   waiverMedicalClearanceDeclinedByName?: string | null;
 };
 
@@ -756,7 +754,7 @@ export type IncidentExportInput = {
   rosterChanges?: readonly IncidentRosterChangeInput[];
   /** The departure's reports, oldest first (`listDepartureLogIncidentReports`). */
   incidentReports?: readonly IncidentLogReport[];
-  /** The departure-checkpoint snapshot of the boat (#2300), when one was taken. */
+  /** The departure-checkpoint snapshot of the boat, when one was taken. */
   boatSafety?: {
     boatId: string;
     boatName: string;
@@ -947,15 +945,15 @@ function timelineOrder(
 /**
  * Whether the timeline holds a roll-call mark, diver or crew. "No roll-call
  * entries" is said whenever it does not, though seat, crew or buddy lines are
- * listed (auditor review 2026-10-16, item 9): those are not a head count.
+ * listed (auditor review 2026-10-16): those are not a head count.
  */
 export function hasRollCallEntries(timeline: readonly IncidentTimelineEntry[]): boolean {
   return timeline.some((entry) => entry.kind === "diver" || entry.kind === "crew");
 }
 
 /**
- * **When each diver boarded, for reading their release** (domain reviews of
- * issue #3002): the seat's latest departure roll-call mark. A boat that sailed
+ * **When each diver boarded, for reading their release**: the seat's latest departure roll-call
+ * mark. A boat that sailed
  * late had divers sign at the dock after the scheduled start, and the release
  * that stood when the boat left is the one she boarded on. A seat with no
  * departure mark is read at the log's cutoff instead.
@@ -976,8 +974,8 @@ export function seatBoardingInstants(
 
 /**
  * **From when a seat change is this log's business**: the scheduled start, or
- * the first departure roll-call mark if the boat began loading before it
- * (domain reviews 2026-10-16). A seat taken off between a diver's boarding and
+ * the first departure roll-call mark if the boat began loading before it.
+ * A seat taken off between a diver's boarding and
  * the start would otherwise leave a boarding on the log and no seat.
  */
 export function rosterCutoff(
@@ -1045,7 +1043,7 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
   // from #1690). `identityWithheld` says so, so the page states it rather
   // than printing "no cards on file" or "not sent", which would be wrong facts.
   // A seat the desk turned away is off the boat at a checkpoint where nobody
-  // recorded a result for it (`isTurnedAwayOffBoat`, issue #2907). Only one
+  // recorded a result for it (`isTurnedAwayOffBoat`). Only one
   // that is off the boat at **every** checkpoint leaves the table: a result
   // anybody at the boat recorded, at any count, is a fact this document keeps.
   const offBoatEverywhere = (bookingId: string) =>
@@ -1300,7 +1298,7 @@ function unsealedMeta<T extends { generatedAt: string; generatedByName: string }
 /**
  * Whether a log holds anything no version-1 code could seal (ADR
  * 20261016-departure-log-code-v2): a seat or crew line from when the boat was
- * due out, an incident report, a seat turned away at the desk (#2907), or a
+ * due out, an incident report, a seat turned away at the desk, or a
  * timeline line later than the log says it was made, which only a backdated
  * `generatedAt` produces.
  */
@@ -1346,7 +1344,7 @@ function holdsVersion2Facts(
  * explicit unavailability; earlier versions refuse a captured snapshot.
  * Version 4 seals a seat governed by a superseded referral no physician
  * cleared as that hold; asked for 1 to 3, such a seat hashes as the `not_sent`
- * those versions printed (issue #3774).
+ * those versions printed.
  *
  * Version 2 also leaves out **when the log was made and for whom**: the page
  * builds it as it is read, by whoever reads it, so sealing either made every

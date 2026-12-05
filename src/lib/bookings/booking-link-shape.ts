@@ -8,7 +8,7 @@
  *
  * Every shape check of a booking link must use this, never a hand-written
  * base64url pattern: the old 43-character hashed token had no dots, and checks
- * written for it silently refuse every derived link (issue #2711).
+ * written for it silently refuse every derived link.
  */
 export const BOOKING_LINK_TOKEN_SHAPE = /^c([1-9])\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 

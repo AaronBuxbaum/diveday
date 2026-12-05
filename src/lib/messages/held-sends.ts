@@ -11,7 +11,8 @@ import {
  * The four sends that used to ask "are you sure?" before the tap now take an
  * eight-second hold after it: the row says what is about to happen and by
  * when, Undo stands where Send was, and the mail leaves when the hold drains.
- * The hold is a row on the server (a held row of `notification_send_queue`, issue #2730), so closing the tab does not
+ * The hold is a row on the server (a held row of `notification_send_queue`), so closing the tab
+ * does not
  * stop the mail and a reload shows the hold still draining; Undo deletes the
  * row, and nothing was sent, nothing is logged.
  *
@@ -55,7 +56,7 @@ const waiverSendPayload = z
     ticketId: z.uuid().optional(),
     /**
      * Copy link: the desk confirmed a parent or legal guardian is at the
-     * counter to co-sign a minor's release with no seat (issue #4019).
+     * counter to co-sign a minor's release with no seat.
      */
     guardianPresent: z.literal(true).optional(),
   })
@@ -85,8 +86,8 @@ const seatOfferPayload = z.object({
 });
 
 /**
- * **Telling the booked divers a departure moved** (ux review 2026-10-11, item
- * 1). Held by the move itself (the board's move and the trip page's retime),
+ * **Telling the booked divers a departure moved**. Held by the move itself (the board's move and
+ * the trip page's retime),
  * not by a button: the staffer sees count-free progress with Undo
  * where the saved notice stands. `previousStartsAt` is the time the divers
  * were last told, written by the server from `trips.divers_told_starts_at`
@@ -120,8 +121,8 @@ const departureNotePayload = z.object({
 });
 
 /**
- * **Cash or the card machine at the counter** (issue #3030, decided
- * 2026-10-25: one tap with an eight-second Undo hold, H-20260906-diveday-fill-already-knows). Not a message:
+ * **Cash or the card machine at the counter** (decided 2026-10-25: one tap with an eight-second
+ * Undo hold, H-20260906-diveday-fill-already-knows). Not a message:
  * the same hold, so a mis-tap on the wrong order is taken back before any
  * money is recorded. Ids only; the amount is the order's own balance, read by
  * the executor at record time, never a number off the form.
@@ -145,7 +146,7 @@ const counterPaymentPayload = z.object({
   /**
    * The tap, which is when the money changed hands: the payment's `paid_at`
    * on every path that records it, so a tap at 23:55 is that day's money
-   * even when the hourly sweep records it after midnight (review of #3061).
+   * even when the hourly sweep records it after midnight.
    */
   heldAt: z.iso.datetime({ offset: true }),
 });
@@ -171,7 +172,7 @@ export type ConditionsNoticePayload = z.infer<typeof conditionsNoticePayload>;
  * moved if either move moved it. Null when the departure is back where the
  * divers were last told it was and the meeting point did not move, so there is
  * nothing to say. A meeting-point move with the time where it was is a
- * place-only notice (#2443).
+ * place-only notice.
  */
 export function mergeRescheduleHolds(
   pending: TripRescheduledPayload[],

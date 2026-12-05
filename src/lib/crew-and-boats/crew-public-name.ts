@@ -1,5 +1,5 @@
 /**
- * **The name a consenting crew member shows divers** (issue #1351).
+ * **The name a consenting crew member shows divers**.
  *
  * D21 publishes a staff member's first name, per-trip role and languages on a
  * page anyone on the internet can read, and the only thing enforcing that

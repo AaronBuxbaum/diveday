@@ -73,7 +73,7 @@ export const NOTICE_KEYS: DiverNoticeMap = {
     tone: "warning",
     key: "divers.notices.cardRestoreGone",
   },
-  // A card's Undo outside its window, or on a card DiveDay set aside (#3701).
+  // A card's Undo outside its window, or on a card DiveDay set aside.
   "card-restore-expired": {
     form: "cards",
     tone: "warning",

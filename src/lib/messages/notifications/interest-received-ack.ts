@@ -9,7 +9,7 @@ import { formatTime } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: the terminal renderer for a date request's acknowledgment
-// (third UX review, item 13), on the same footing as `./desk-notes.ts`: it
+//, on the same footing as `./desk-notes.ts`: it
 // resolves its own text through `diverTranslator` in the recipient's locale
 // and escapes every dynamic value for the html body.
 

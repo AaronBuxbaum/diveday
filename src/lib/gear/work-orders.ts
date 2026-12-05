@@ -250,7 +250,7 @@ const CUSTOMER_SERVICE_SUGGESTED: ReadonlySet<GearItemKind> = new Set(["regulato
 
 /**
  * The two regulator service intervals a shop may run its customers' reminders
- * on (issue #2272). Most current regulator lines publish 24 months, many shops
+ * on. Most current regulator lines publish 24 months, many shops
  * still service annually; a shop picks one in its Rental gear settings
  * (`shops.customer_regulator_service_months`), and 12 stays the default because
  * it errs early. Only a customer's regulator reads it: a shop unit carries its

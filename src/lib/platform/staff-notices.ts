@@ -24,7 +24,7 @@ import type { NoticeTone } from "@/components/ui/tone";
 export type NoticeMessage = { tone: NoticeTone; text: string };
 
 /**
- * **The codes a staff refusal may carry** (issue #2708): what
+ * **The codes a staff refusal may carry**: what
  * `requireShopSurface`'s `refusal.notice` is typed to, so a gate cannot send a
  * staffer away with a code nobody wrote words for.
  *

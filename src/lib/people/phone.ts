@@ -91,7 +91,6 @@ export function isE164(value: string): boolean {
   // reshaping it preserves the digits" was false. Unreachable through any
   // writer, since `toE164` strips the `00` before storing, so this closes a
   // disagreement between the guard and the reader rather than a live bug
-  // (security review, 2026-09-12).
   if (digits.startsWith("0")) return false;
   return value.startsWith("+") && /^\d+$/.test(digits) && inE164Range(digits);
 }

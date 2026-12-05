@@ -22,8 +22,8 @@ type SignatureMethod =
   | "in_person_attested"
   | "imported"
   /**
-   * The paper path only, and only for a co-signer (ADR
-   * 20260907-guardian-co-signature, decision 10; issue #1573). A parent whose
+   * The paper path only, and only for a co-signer (ADR 20260907-guardian-co-signature). A parent
+   * whose
    * ID reads exactly like their child's is refused everywhere else, because
    * one name typed twice is one signature wearing two hats. On paper a named
    * staffer watched two people sign, and this is that staffer saying so —
@@ -79,8 +79,7 @@ export const inPersonAttestationProvider: SignatureProvider = {
 };
 
 /**
- * **The namesake co-signature, and nothing else** (issue #1573, owner decision
- * 2026-09-10).
+ * **The namesake co-signature, and nothing else**.
  *
  * Written by exactly one caller — `recordInPersonWaiver` in `src/db/waivers/waivers.ts`
  * — for exactly one case: a minor's *paper* release whose co-signer's name

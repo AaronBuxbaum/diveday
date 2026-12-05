@@ -1,6 +1,6 @@
 /**
  * **Presence: what the trails say about one person on one departure**, read
- * and never written (issues #2702, #2704).
+ * and never written.
  *
  * Dependency-free like `roll-call.ts`, so the offline service worker can share
  * it. A seat has two lifecycles, and since issue #2702 they are two records

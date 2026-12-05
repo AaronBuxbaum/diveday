@@ -13,7 +13,7 @@ export type RescheduledTextInput = {
   trip: { title: string; startsAt: Date; endsAt: Date };
   /** Only this diver's seat moved, to another departure. */
   seatMoved: boolean;
-  /** The departure's time moved; false when only the meeting point did (#2443). */
+  /** The departure's time moved; false when only the meeting point did. */
   timeMoved: boolean;
   meetingPoint?: { label?: string | null; address?: string | null };
   readinessUrl?: string;

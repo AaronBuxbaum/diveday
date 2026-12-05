@@ -42,7 +42,7 @@ import type {
 
 /**
  * One card the extension can check, with the lookup it would type: a level
- * card, or a nitrox or specialty card (issue #2592), which says so in
+ * card, or a nitrox or specialty card, which says so in
  * `cardType` and names its kind.
  */
 export type AgencyCheckableCard = {

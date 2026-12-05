@@ -8,8 +8,8 @@ import Stripe from "stripe";
  * - **Ten seconds, then give up.** The SDK waits 80. A bare wait is not only a
  *   slow page: `createTipCheckout` (`src/db/money/tips.ts`) calls Stripe while it
  *   holds the booking row `FOR UPDATE`, so a hung request held the seat, and
- *   every insert naming it, until the platform killed the function (fourth
- *   review, row 17). A caller may ask for longer per request.
+ *   every insert naming it, until the platform killed the function. A caller may ask for longer per
+ * request.
  * - **No silent retries.** `maxNetworkRetries: 0`, and the one retry the SDK
  *   makes anyway — a reset or broken connection, `ECONNRESET`/`EPIPE`, which
  *   it retries once even at zero — is refused in {@link wireFetch}: such a

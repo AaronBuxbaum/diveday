@@ -67,7 +67,7 @@ export function keyLivemode(secretKey: string): boolean | null {
  * The lookup over a key source, for an event of the given mode. Each question
  * is asked with the key chosen for the event's own account
  * (`stripeSecretKeyFor`, ADR 20261009-demo-test-mode-payments), so the demo's
- * account is asked with its test-mode key on a live deployment (issue #2296).
+ * account is asked with its test-mode key on a live deployment.
  * A key of the other mode than the event's would only earn a 4xx, so it answers
  * `not_configured` without a call; so does an account that may have no key.
  */

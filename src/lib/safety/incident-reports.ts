@@ -95,7 +95,7 @@ export function mayWriteIncidentReport(
 
 /**
  * Who may discard an unfiled draft, and who may set or release a legal hold: an
- * owner, and nobody else (Aaron, 2026-10-13, issue #2391). Both take a report
+ * owner, and nobody else. Both take a report
  * off the ordinary path (a draft out of sight, a report kept past its window),
  * so they are the shop's accountable person's call, not the crew's or a
  * manager's.

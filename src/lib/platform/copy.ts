@@ -5,7 +5,7 @@ import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
  * the values it interpolates. `src/lib` and `src/db` hand these back, and the
  * renderer that owns the locale (the page, the message or the file) resolves one with
  * `resolveCopy`. That is how a domain function says "Send waiver" without importing
- * a translator (issue #2772, `pnpm check:architecture`).
+ * a translator (`pnpm check:architecture`).
  *
  * Types only from `src/i18n`: the translator arrives as an argument.
  */

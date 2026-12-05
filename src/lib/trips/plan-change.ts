@@ -1,6 +1,5 @@
 /**
- * **Why the boat did not dive the plan** (issue #1184, delight report D24; ADR
- * 20260904-reef-all-the-way-down, slice 16d).
+ * **Why the boat did not dive the plan** (ADR 20260904-reef-all-the-way-down, slice 16d).
  *
  * Framework-free and value-only, because both ends need it: `src/db/schema.ts`
  * builds the `plan_change_reason` pgEnum from this tuple, and the dive log is a

@@ -23,7 +23,7 @@ import {
 /**
  * **A counter rental** — units from the register lent to a person who is not
  * on a boat that day, for a window of shop-local dates they chose at the
- * counter (ADR 20260815-minimal-gear-register, amended 2026-10-08). The rules
+ * counter (ADR 20260815-minimal-gear-register). The rules
  * here are the ones that need no database: how long a window is, which windows
  * the counter may write, and what the shop's own price list suggests a unit
  * costs for it. Whether a unit is free is never decided here — the
@@ -119,7 +119,7 @@ export function counterRentalLineCents(
 }
 
 // ---------------------------------------------------------------------------
-// Safety at the counter (dive-domain review of PR #2256)
+// Safety at the counter
 // ---------------------------------------------------------------------------
 
 /**
@@ -174,7 +174,7 @@ export function counterRentalCardRefusal(
 }
 
 /**
- * **The gas in a counter-rented tank** (issue #2257, Aaron 2026-10-13), as
+ * **The gas in a counter-rented tank**, as
  * oxygen percent. 21 is air; 22 to 40 is EANx, the range a recreational nitrox
  * card covers. The database holds the same bounds
  * (`gear_reservations_fill_o2_percent`).
@@ -208,7 +208,7 @@ export const MEMBRANE_PREMIX_O2_CLEAN_UP_TO = 40;
 /**
  * Whether an EANx fill into a tank with no current O2-clean record is warned
  * about: above air for a blending shop, above 40% for a membrane or premix one.
- * A warning only (issue #2719): the fill is accepted either way.
+ * A warning only: the fill is accepted either way.
  */
 export function o2CleanWarnsForFill(method: NitroxFillMethod, o2Percent: number): boolean {
   const upTo =
@@ -221,7 +221,7 @@ export type FillO2CleanGap = Exclude<O2CleanStanding, "current">;
 
 /**
  * **Whether a counter tank line records that its EANx went in without a
- * current O2-clean record** (issue #3005), and which: `lapsed` or `never`.
+ * current O2-clean record**, and which: `lapsed` or `never`.
  * Recorded exactly when the counter's warning would show
  * (`o2CleanWarnsForFill`), so the ticket and the cart never disagree. A
  * record only, for the person at the compressor: the fill is accepted either
@@ -331,8 +331,8 @@ export function isOneCoreSet(
 }
 
 /**
- * **What a counter rental says about the person's waiver** (issue #2261,
- * decided by Aaron 2026-10-09, H-20261008-counter-rental-waiver-informs): it informs and never blocks.
+ * **What a counter rental says about the person's waiver**
+ * (H-20261008-counter-rental-waiver-informs): it informs and never blocks.
  *
  * The shop-wide release is the person's (`shopWaiverStanding`, src/lib/waivers/waivers.ts),
  * so a person who signed on any booking, or on a link sent from their record,
@@ -366,7 +366,7 @@ export function counterRentalWaiverFlag(
 }
 
 /**
- * What the Rentals list carries of a counter holder's standing (#2540): its
+ * What the Rentals list carries of a counter holder's standing: its
  * state, and for a current release standing over a physician's earlier "not
  * cleared" or an open referral (H-20261007-after-physician-says-no as amended), the day of each, so the list
  * says the warning the ticket says (`CounterRentalWaiverLine`). Days only: the

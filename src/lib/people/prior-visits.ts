@@ -151,7 +151,7 @@ export function diveDayOrdinal(input: {
 export const SHOP_HISTORY_PREVIEW_COUNT = 10;
 
 /**
- * **A lapsed regular** (issue #4246): a diver with at least
+ * **A lapsed regular**: a diver with at least
  * {@link LAPSED_REGULAR_MIN_DAYS} dive days with the shop, counted the way
  * {@link diveDayOrdinal} counts them (distinct shop-local days across dive-day
  * bookings and imported visits that did not fail to happen), and none in the

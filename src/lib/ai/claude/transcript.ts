@@ -2,8 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { ClaudeMessage } from "./provider";
 
 /**
- * **What a Claude call said, as text DiveDay may keep for 30 days** (Aaron,
- * 2026-10-23; ADR 20261023-claude-call-content). The founder
+ * **What a Claude call said, as text DiveDay may keep for 30 days** (ADR
+ * 20261023-claude-call-content). The founder
  * reads it by SQL to find out why an assist answered what it did; the row is
  * `claude_call_content` (`src/db/schema/assists.ts`).
  *

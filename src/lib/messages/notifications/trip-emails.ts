@@ -349,7 +349,7 @@ export function tripRescheduledEmail(input: TripRescheduledEmailInput): Notifica
   const greeting = notificationGreeting(t, input.diverName);
   const title = escapeHtml(input.tripTitle);
   const when = whenLines(input);
-  // Only the meeting point moved (#2443): the same message without the old
+  // Only the meeting point moved: the same message without the old
   // time, led by the place.
   // A seat moved to another departure is never a place-only notice.
   const placeOnly =

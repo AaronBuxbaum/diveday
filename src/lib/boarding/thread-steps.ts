@@ -145,7 +145,7 @@ export type ThreadStepsInput = {
    * The enrollment still owes a course form (ADR 20261008-course-forms). With
    * `COURSE_FORMS_BLOCK_BOARDING` at warn-only no blocker says so, and a sign
    * step read off the release alone would say done beside a door asking for a
-   * signature (issue #2266). Owed, the step stays the diver's turn.
+   * signature. Owed, the step stays the diver's turn.
    */
   courseFormsOwed?: boolean;
 };

@@ -1,16 +1,16 @@
 /**
- * **The certification ladder, on its own, importing nothing** (issue #1354).
+ * **The certification ladder, on its own, importing nothing**.
  *
  * Apart from `./readiness.ts` for a bundle reason: `src/i18n/readiness-labels.ts`
  * needs one value from it (`REQUIRABLE_CERTIFICATION_LEVELS`), and importing
  * `readiness.ts` for that held the waiver and medical copy in the first load of
  * the public diver pages and `/offline-manifest`. Message-bundle copy only, no
  * diver's answers. The same seam shape as `./certification-options.ts` and
- * `./course-limits.ts` (PR #1347).
+ * `./course-limits.ts`.
  *
  * `readiness.ts` re-exports everything here, so no caller changes. **Keep this
  * file free of imports**: a guard in `src/lib/certifications/certification-levels.test.ts`
- * fails if it grows one, because this edge has been cut before (issue #718)
+ * fails if it grows one, because this edge has been cut before
  * and grew back.
  */
 
@@ -39,7 +39,7 @@ export type CertificationLevel = (typeof CERTIFICATION_LEVELS)[number];
  * them, `src/lib/training/course-ratios.ts` counts them, and an instructor-led session
  * is gated on one being assigned. None of that is a shop telling a paying
  * diver to hold a professional rating to board a charter, which is the only
- * thing this list is for (issue #630).
+ * thing this list is for.
  *
  * It stops at Rescue because Rescue is the highest *modelled* recreational
  * rung. Master Scuba Diver is not one: MSD is Rescue plus five specialties

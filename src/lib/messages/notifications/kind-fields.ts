@@ -74,7 +74,7 @@ export const learningMaterialsSchema = z
   .optional();
 
 /**
- * Where to go for the departure (ux review 2026-10-11, items 4 and 27), as
+ * Where to go for the departure, as
  * `meetingPointOf` reads it and `meetingPointForMessage` clips it. The map
  * link is built by the renderer from `mapQuery` (`openMapsUrl`), so no
  * caller can put an arbitrary `href` in a diver's inbox through this field.
@@ -91,8 +91,8 @@ export const centsSchema = z.number().int().min(1).max(100_000_000);
 
 /**
  * This seat's money as the booking form showed it (`seatMoneyTerms`), or the
- * party's when the lead holds several seats (`partyMoneyTerms`, fourth UX
- * review item 5): a code and amounts in minor units, never a sentence.
+ * party's when the lead holds several seats (`partyMoneyTerms`): a code and amounts in minor units,
+ * never a sentence.
  * `seats` is how many priced seats the figure covers; absent means one.
  */
 const seatsSchema = z.number().int().min(1).max(100).optional();
@@ -102,7 +102,7 @@ export const seatMoneySchema = z.discriminatedUnion("due", [
     amountCents: centsSchema,
     currency: z.string().length(3),
     seats: seatsSchema,
-    /** How the shop takes money at the desk (fifth-loop ideas, item 21); absent says nothing. */
+    /** How the shop takes money at the desk; absent says nothing. */
     deskPayment: z.enum(DESK_PAYMENTS).optional(),
   }),
   z.object({
@@ -124,7 +124,7 @@ export const seatMoneySchema = z.discriminatedUnion("due", [
  * The longest trip title a notification carries. `trips.title` is unbounded, so
  * a long stored title is clipped to this with {@link notificationTripTitle}
  * before it is measured: a long title must shorten the subject, never fail the
- * send (security review 20261014, issue #2603).
+ * send (security review 20261014).
  */
 export const NOTIFICATION_TRIP_TITLE_MAX = 200;
 

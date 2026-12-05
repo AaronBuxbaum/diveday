@@ -64,11 +64,11 @@ export type TodayActionKind =
   | "rental_fit_confirm";
 
 /**
- * Audience per TodayActionKind (issue #715).
+ * Audience per TodayActionKind.
  * Declares which roles act on each kind:
  * - In-water, roll call, dock gear, and prep rows are for all staff — including
  *   the `assistant_instructor` rung, who is in the water with students and
- *   reads this queue at the rail (issue #1680).
+ *   reads this queue at the rail.
  * - Instructional staffing, requirements, certs, and waivers are for instructors, owners, and
  *   managers. An Assistant Instructor is deliberately **not** in those: they are a certified
  *   assistant, and clearing a medical review or a certification is not theirs to do.
@@ -234,7 +234,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   payment: ["owner", "manager"],
   readiness_unavailable: ["owner", "manager"],
   seat_wanted: ["owner", "manager"],
-  // Every staff role (issue #2066, decided 2026-10-05). The resend retries only
+  // Every staff role. The resend retries only
   // mail already on the failed-delivery list, so it puts nothing new in front of
   // anyone — the same reasoning that leaves the invoice and waiver resends open
   // to all staff (ADR 20260803-invoicing-role-gate). The desk fixes a bounce.
@@ -254,7 +254,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   payments_restricted: ["owner", "manager"],
   reviews_pending: ["owner", "manager"],
   // Every staff role, since the inbox stopped carrying a gate of its own on
-  // 2026-09-10 (issues #1505/#1518). A row pointing at a page its reader
+  // 2026-09-10. A row pointing at a page its reader
   // cannot open is a dead end — and the other way round, a role that may
   // answer a waiting diver is a role that has to be told one is waiting.
   unanswered_messages: [
@@ -367,7 +367,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
 /**
  * Whether any of these roles is in a kind's Today audience. The server-side
  * twin of `filterActionsForRoles`, for an action that does what a row offers:
- * what Today hides from a role, the action behind it refuses (issue #2134).
+ * what Today hides from a role, the action behind it refuses.
  * Unlike the filter, an empty list is nobody, not everybody.
  */
 export function rolesMayActOnKind(kind: TodayActionKind, roles: readonly Role[]): boolean {
@@ -399,7 +399,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   roll_call_unfinished: 2,
   /** The same, for a crew member who boarded and has no result after a dive. */
   roll_call_crew_unfinished: 3,
-  // **A blocked diver who is already on the boat** (issue #791). The gate is
+  // **A blocked diver who is already on the boat**. The gate is
   // behind them, not in front: whatever the blocker is, it is now a question
   // about somebody aboard, so it outranks every boarding-time blocker below.
   // It was a sentence on the departure card until 2026-10-05, beside a Needs
@@ -407,14 +407,14 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // Its own step under the crew count, never a tie a sort could reverse.
   blocked_aboard: 3.5,
   // **A boat that left with somebody also rostered on another departure at
-  // those hours** (H-20260916-may-one-hull-carry, issue #1814). Nobody has said anyone is missing, so it
+  // those hours** (H-20260916-may-one-hull-carry). Nobody has said anyone is missing, so it
   // sits under every roll-call row and under a blocked diver already aboard,
   // which is a named person with a known problem; but the manifest may name a
   // crew member who is on the other boat, and souls-on-board is read over the
   // radio, so it sits above every boarding-time blocker. Severity only breaks
   // ties: Needs you ranks tone first (`sortStationRows`), and every after-dive
   // roll-call row is danger where this is a warning, so a missing diver always
-  // leads it (dive-domain-expert review, 2026-10-06). Read from the roster
+  // leads it. Read from the roster
   // (`crewClashesByTrip`), never from roll-call events: the subject rule above
   // is untouched.
   crew_clash_sailed: 3.7,
@@ -441,10 +441,10 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // anyone free to roster.
   //
   // A course session with nobody in the water is both of the other two at once
-  // (issue #1338): the boat cannot run *and* the session cannot enrol. Nothing
+  //: the boat cannot run *and* the session cannot enrol. Nothing
   // else here is two gates.
   uncrewed_course: 10,
-  // Divers booked, nobody in the water, fun dive (issue #732). Above
+  // Divers booked, nobody in the water, fun dive. Above
   // `instructor_missing` as of #1338, which reversed the order the two had
   // carried since #732 — that ordering was written when a zero-crew course
   // session took `instructor_missing`, so the row above it *was* this
@@ -453,11 +453,11 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // `instructor_missing` is a session whose divers **are** supervised and
   // which cannot certify or enrol them — a sale and a signature, not a boat.
   uncrewed_departure: 11,
-  // **One person rostered on two departures at once** (H-20260916-may-one-hull-carry, issue #1776). One
+  // **One person rostered on two departures at once** (H-20260916-may-one-hull-carry). One
   // of the two boats will sail without them, so it sits beside the zero-crew
   // row rather than with the advisory ones; it ranks just under it because the
   // boat it names does have somebody rostered, and the fix is one call.
-  // **Two departures on one hull at once** (H-20260916-may-one-hull-carry, issue #2135). The same fault
+  // **Two departures on one hull at once** (H-20260916-may-one-hull-carry). The same fault
   // as the crew clash seen from the boat, and the move that makes one usually
   // makes the other, so it sits just above it: a hull cannot sail twice, a
   // person at least can be swapped.
@@ -481,7 +481,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // dock count and desk chore: it is about the minutes after somebody is hurt
   // in the water, and it is fixed before the lines come off, not after.
   boat_safety_kit: 13.5,
-  // **The shop's emergency card has no number on it** (fifth loop, item 3),
+  // **The shop's emergency card has no number on it**,
   // with a boat sailing inside the 48 hours the offline manifest is saved in.
   // Beside the boat's own kit: both are about the minutes after somebody is
   // hurt, and both are fixed ashore before the lines come off.
@@ -503,7 +503,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // ranks under every roll-call and boarding row; a written account of the
   // worst day outranks the desk's chores and every money row below.
   incident_report_unfiled: 16.5,
-  // **No emergency contact on file** (visual review 2026-10-24, A43). Never a
+  // **No emergency contact on file**. Never a
   // boarding gate, and still the number somebody rings from the dock when a
   // diver is hurt, so it ranks above the prep and every money row below it:
   // a missing contact must not sit under "and N more" while an unpaid order
@@ -517,7 +517,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // A revenue opportunity (the wait list and the last-minute list as one row),
   // not anything blocking or dock-settleable.
   seat_wanted: 20,
-  // Below-target crewing (issue #732): `divemasterRatioGap`'s own docblock
+  // Below-target crewing: `divemasterRatioGap`'s own docblock
   // is explicit that the target "binds nothing" and is advice a shop may act
   // on or not, unlike `uncrewed_departure` above, which describes a
   // departure with nobody in the water at all. Ranked with the other purely
@@ -576,13 +576,13 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // first-run checklist that asked it stops rendering at the shop's first
   // departure — step 4 of that same checklist — so a shop that scheduled a
   // trip before opening the Units row would never be asked again, and currency
-  // decides what a diver's card is charged in (issue #835).
+  // decides what a diver's card is charged in.
   units_unconfirmed: 35,
-  // **Something found aboard is waiting to go home** (fifth loop, item 7). A
+  // **Something found aboard is waiting to go home**. A
   // courtesy the desk pays when the owner walks in; nothing has gone wrong.
   lost_items_waiting: 36,
   // Lower still, because it is a question about *yesterday's* boat rather than
   // anything today wants: a unit came home in a size the fit does not record,
-  // and the shop may keep it or leave it (issue #1174, D14).
+  // and the shop may keep it or leave it.
   rental_fit_confirm: 37,
 };

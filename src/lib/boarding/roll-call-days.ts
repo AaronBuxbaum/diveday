@@ -1,5 +1,5 @@
 /**
- * **Roll-call results read day by day** (#2557, ADR 20261104-roll-call-by-meeting-day).
+ * **Roll-call results read day by day** (ADR 20261104-roll-call-by-meeting-day).
  *
  * A checkpoint is keyed per person (`after_dive_1`), not per meeting day, so
  * each result is filed under the meeting day it was taken on (`rollCallDayOf`,
@@ -11,7 +11,7 @@
  * - **Missing stays missing until they are counted again.** A standing
  *   `not_boarded` after a dive on an earlier day, with no `boarded` at a later
  *   checkpoint that day and none on a later day at the dock or at that
- *   checkpoint or a later one ({@link seenAfter}, #4056), is still open on
+ *   checkpoint or a later one ({@link seenAfter}), is still open on
  *   every later day ({@link carriedMissing}); the manifest keeps showing it,
  *   and Today keeps raising it.
  * - **An undo reaches back only to the mark it names.** A `cleared` on a
@@ -20,7 +20,7 @@
  *   the one the manifest showed) is the crew taking that carried tap back, so
  *   it clears the earlier day's word too (the person reads as not yet counted
  *   there, never as missing). Any other `cleared` takes back its own day's
- *   mark and nothing earlier (#3981, #3995).
+ *   mark and nothing earlier.
  */
 
 export type RollCallStatus = "boarded" | "not_boarded" | "cleared";
@@ -64,7 +64,7 @@ export function standingByDay<M extends DayMark>(marks: readonly M[]): Map<numbe
     byDay.set(mark.day, day);
     // A `cleared` takes back the mark standing just before it on its own day.
     // It reaches an earlier day only by naming that day's "did not come back"
-    // (ADR 20260815-an-offline-retraction-names-its-target, #3995): a repeated
+    // (ADR 20260815-an-offline-retraction-names-its-target): a repeated
     // tap, or one that names its own day's mark, leaves the alarm standing.
     if (mark.status !== "cleared" || !isAfterDive(mark.checkpoint) || !mark.retracts) continue;
     for (const [earlier, standing] of byDay) {
@@ -79,7 +79,7 @@ export function standingByDay<M extends DayMark>(marks: readonly M[]): Map<numbe
 
 /**
  * Whether a later day's count settles a subject's "not back aboard" at
- * `checkpoint` on `day` (#4056): a standing `boarded` on a day after `day` at
+ * `checkpoint` on `day`: a standing `boarded` on a day after `day` at
  * the dock, or at that checkpoint or a later one. A later day's "back aboard"
  * after an earlier dive is a tap at a dive not yet done that day, which a
  * mis-tap during a search past the day boundary would otherwise turn green;
@@ -158,7 +158,7 @@ function stillOpenEarlier<M extends DayMark>(
 }
 
 /**
- * **What a manifest shows now** for one departure (#2557): each subject's
+ * **What a manifest shows now** for one departure: each subject's
  * standing result on the current meeting day, and, where the current day has
  * nothing at that checkpoint, an earlier day's stated missing still open. A
  * search that runs past the day boundary keeps its red row on the manifest
@@ -173,7 +173,7 @@ export function manifestRollCallView<M extends DayMark>(
   const view = new Map<string, M>();
   for (const [key, mark] of carriedMissing(standing, currentDay)) view.set(key, mark);
   // A standing `cleared` today is nothing today: an earlier day's stated
-  // missing person it did not reach back to stays on the view (#3981).
+  // missing person it did not reach back to stays on the view.
   // mutation-ok: a Map is always truthy, so ?? and || pick the same side
   for (const [key, mark] of standing.get(currentDay) ?? new Map<string, M>()) {
     const carried = view.get(key);
@@ -189,7 +189,7 @@ export type TimedDayMark = DayMark & { occurredAt: Date };
 
 /**
  * **When one person's standing "not back aboard" began**, as the manifest
- * shows it on `currentDay` (#4017): null when the manifest shows them nowhere
+ * shows it on `currentDay`: null when the manifest shows them nowhere
  * red after a dive. Gates the missing-diver report and alert, and Found.
  *
  * Marks are one subject's, **oldest first**. A red row is today's standing
@@ -260,7 +260,7 @@ export function backAboardNow<M extends TimedDayMark>(
 /**
  * The newest mark that says whether the person came back: one after a dive,
  * or a dock count on a later day than every after-dive mark before it, and no
- * later than `currentDay` (#4056): the count {@link seenAfter} reads. The
+ * later than `currentDay`: the count {@link seenAfter} reads. The
  * dock count on the day of the dive says nothing about after it.
  */
 function lastWord<M extends DayMark>(marks: readonly M[], currentDay: number): M | undefined {
@@ -282,8 +282,8 @@ function lastWord<M extends DayMark>(marks: readonly M[], currentDay: number): M
 }
 
 /**
- * **Who is still unaccounted for after a dive, on any meeting day** (issue
- * #2404, #2557): on some day, a standing `not_boarded` after dive N with no
+ * **Who is still unaccounted for after a dive, on any meeting day**: on some day, a standing
+ * `not_boarded` after dive N with no
  * `boarded` after a later dive that day, and none on a later day at the dock
  * or after dive N or a later one ({@link seenAfter}).
  * Dive numbers are compared within a day only: day one's "back after dive 2"

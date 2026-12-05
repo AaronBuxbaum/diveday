@@ -53,7 +53,7 @@ export function shiftWeek(weekStart: CalendarDate, weeks: number): CalendarDate 
 /**
  * What week a `?week=` parameter means, defaulting to the one `today` is in.
  *
- * Deliberately total: a malformed, impossible ("2026-02-31") or missing value
+ * Deliberately total: a malformed, impossible or missing value
  * resolves to this week rather than refusing the page, because the parameter
  * is a *reading* of the board and not a lookup — there is no wrong week to
  * land on, only a surprising one. A value that names some other day of a week

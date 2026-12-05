@@ -35,7 +35,7 @@ export type RollCallEventStatus = (typeof ROLL_CALL_EVENT_STATUSES)[number];
  * Who a roll-call mark is about. A `seat` is a paid booking; a `crew` subject
  * is an assigned crew member, a roster line that never becomes a booking (ADR
  * 20260804-crew-roll-call-is-per-person). Both halves of a head count are one
- * ledger, `roll_call_events` (issue #2700): the same checkpoint, the same
+ * ledger, `roll_call_events`: the same checkpoint, the same
  * newest-wins read, the same `cleared` undo and the same `seq` tiebreak.
  */
 export const ROLL_CALL_SUBJECT_KINDS = ["seat", "crew"] as const;
@@ -132,7 +132,7 @@ export type RollCallRecord = {
   eventId?: string;
   /**
    * True on an earlier meeting day's "did not come back" carried onto today
-   * (`manifestRollCallView`, #3995): its time and recorder are that day's, so
+   * (`manifestRollCallView`): its time and recorder are that day's, so
    * the row says where it came from.
    */
   fromEarlierDay?: boolean;
@@ -224,16 +224,15 @@ export function rollCallNoteAllowed(
  * newest row is an undo drop out rather than fall back to an older one.
  *
  * The five callers, each of which said this in its own words before a
- * dive-domain-expert review found two of them disagreeing (issue #1704):
+ * dive-domain-expert review found two of them disagreeing:
  * `onTheWaterByRollCall` and the seat reclaim in **both** `recordRollCall` and
  * `recordCrewRollCall` (src/db/boarding/manifests/), `inAfterDivePopulation`
  * (src/features/day/today/today-reader.ts), and `seatSailed` (src/features/bookings/seat-sailed.ts). The two reclaims
  * are one predicate for one reason: the reader that refuses the desk consults
  * both trails, so a mirror act on only one of them is a promise the reader
- * makes and the writer does not keep (issue #1686). A sixth, the fly-safe
+ * makes and the writer does not keep. A sixth, the fly-safe
  * dive-day reader `peopleWhoDivedBefore` (src/db/after-the-dive/executed-dives.ts), reads it
- * to let the roll call outrank a booking or departure cancelled later at a desk
- * (issue #1836).
+ * to let the roll call outrank a booking or departure cancelled later at a desk.
  */
 export function standingResultMeansSailed(
   checkpoint: string,
@@ -311,7 +310,7 @@ export function carryForwardNotBoarded<
 
 /**
  * Whether a standing `boarded` result sits at any earlier checkpoint — the
- * `boardedEarlier` a manifest diver carries (domain review of #2123). Handed
+ * `boardedEarlier` a manifest diver carries. Handed
  * the results *before* the checkpoint in question, in any order.
  */
 export function boardedBefore(
@@ -327,13 +326,13 @@ export function boardedBefore(
  * At the dock always: readiness is the thing to fix before they board. After a
  * dive only for someone with no earlier boarding (`boardedEarlier` not true),
  * because a `boarded` there is their first — they joined at the second site —
- * so the row reads as the dock's would (domain review of #2123). Never on a row
+ * so the row reads as the dock's would. Never on a row
  * recorded not back aboard: that row is the alarm, and no paperwork word may
  * sit on it (DD9). Absent `boardedEarlier` reads as not boarded: a row that
  * cannot say whether anyone boarded them keeps its blocker in view rather than
- * hiding it (dive-domain review of #2286).
+ * hiding it.
  *
- * One predicate for the live manifest and the offline copy (issue #2286), so
+ * One predicate for the live manifest and the offline copy, so
  * the same boat never shows two safety pictures depending on signal.
  */
 export function blockedAtRail(input: {
@@ -347,7 +346,7 @@ export function blockedAtRail(input: {
   return input.boardedEarlier !== true && !input.notBackAboard;
 }
 
-/** The readiness blockers that are a physician's word, not paperwork (#2380). */
+/** The readiness blockers that are a physician's word, not paperwork. */
 export type MedicalHoldCode = "medical_not_cleared" | "medical_review";
 
 /**
@@ -387,11 +386,11 @@ export function medicalHoldAfterDive(input: {
 }
 
 /**
- * **What a cancelled departure's manifest says about its roll call** (#2285),
+ * **What a cancelled departure's manifest says about its roll call**,
  * read off the writers' own gate (`rollCallOpenOnTrip`). `closed`: nobody was
  * counted before the cancel, so every roll-call write is refused and the page
  * draws no control that only refuses. `still_counting`: the count had begun,
- * so it stays open to the end (dive-domain review, 2026-10-09) and the page
+ * so it stays open to the end and the page
  * says why. Null for a departure that is not cancelled.
  */
 export type CancelledRollCall = "closed" | "still_counting";

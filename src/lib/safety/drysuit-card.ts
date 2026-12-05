@@ -6,8 +6,8 @@ import { holdsSpecialtyCard } from "@/lib/boarding/readiness";
  *
  * `drysuit` is a modelled specialty and the shop's own record already knows who
  * holds it, so a diver in a suit with no drysuit training was a gap DiveDay
- * could see and never mentioned (`dive-domain-expert` review, 2026-09-12, on
- * the layer that made the drysuit a sized piece of its own). The failure mode
+ * could see and never mentioned (on the layer that made the drysuit a sized piece of its own). The
+ * failure mode
  * is specific: air in the suit expands on the way up, and a diver who has never
  * vented one rides it to the surface.
  *
@@ -29,7 +29,7 @@ export type DrysuitCardCheck =
 
 /**
  * `divesDry` is the diver's own answer — `rental_fit_profiles.dives_dry`, their
- * suit or ours (H-20260916-rental-fit-describe-shop, issue #1752).
+ * suit or ours (H-20260916-rental-fit-describe-shop).
  *
  * This used to take `rents_drysuit` and the shop's catalog, and said nothing
  * unless a suit was coming off this shop's wall. That asked "are we renting
@@ -46,7 +46,7 @@ export function checkDrysuitCard(
   specialtyCertifications: readonly SpecialtyCertification[],
   /**
    * `people.drysuit_experience_seen_at`: a staffer recorded seeing this diver
-   * dive dry (issue #2136, Aaron 2026-10-13). It clears the `no_card`
+   * dive dry. It clears the `no_card`
    * advisory and nothing else; an unconfirmed card keeps firing (F4). It is not a card, so a site or trip requiring the `drysuit`
    * specialty still refuses without one. Required, so no caller can forget it.
    */
@@ -66,8 +66,8 @@ export function checkDrysuitCard(
 }
 
 /**
- * Whether "seen diving dry" may be recorded for this diver (issue #2136,
- * security review X2): they dive dry and have no drysuit card on file at all.
+ * Whether "seen diving dry" may be recorded for this diver: they dive dry and have no drysuit card
+ * on file at all.
  * Exactly where the advisory says `no_card`; a card awaiting review has its
  * own fix (F4). The writer and the diver record both read this.
  */

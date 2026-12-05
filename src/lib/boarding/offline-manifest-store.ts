@@ -174,7 +174,7 @@ export function subscribeOfflineManifestChanges(listener: OfflineManifestChangeL
  * queued on it, and the loss is written to the discard notice this module
  * keeps (see {@link readDiscardedOfflineRecords}) instead of vanishing.
  *
- * **Why there has to be one at all** (security review, 2026-08-06, F3). The
+ * **Why there has to be one at all**. The
  * exception was bounded by prose rather than by arithmetic: a foreign shop's
  * record survives "until the original shop's own session next runs a purge pass
  * and finds it resolved". That moment is not guaranteed to arrive. A pending
@@ -291,7 +291,7 @@ export class OfflineManifestError extends Error {
  * `unverified`: the old copy's token never proved its epoch, so none of its
  * text can be trusted to have crossed no erasure. `erasure`: a newer epoch,
  * so somebody in the shop was erased since, and only that person's own notes
- * go (issue #3569); every other note stays for the server, which judges each
+ * go; every other note stays for the server, which judges each
  * one against its own signed token (`src/db/boarding/manifests/`).
  */
 function refreshForSnapshot(
@@ -671,7 +671,7 @@ export async function listOfflineManifests(): Promise<OfflineManifestEnvelope[]>
  * first. Before that ceiling existed, "until the original shop signs in again"
  * was the only bound on record that never had to arrive at all — see
  * OFFLINE_MANIFEST_PENDING_GRACE_MS for why that is a finding rather than a
- * tradeoff (security review, 2026-08-06, F3).
+ * tradeoff.
  *
  * The pending check and the delete both run under this trip's
  * `withManifestLock`, re-reading the record once the lock is held rather than
@@ -699,7 +699,7 @@ export async function purgeOfflineManifestsExceptShop(
   // was a non-empty string, while `OfflineManifestAutoSave` reached this
   // through `(await response.json()) as OfflineManifestUpcomingResponse` — a
   // cast, not a parse, which happily yields `undefined` for `body.shop.slug`
-  // and does not throw on the way past (security review, 2026-08-06). Put the
+  // and does not throw on the way past. Put the
   // refusal in the one function every path must go through and every present
   // and future caller — a new surface, the service worker, a test — inherits
   // it, with no version of "forgot to guard" that still reaches the delete
@@ -864,7 +864,7 @@ export async function saveOfflineManifest(
         expiresAt: offlineManifestExpiresAt(savedAt, new Date(trip.endsAt)).toISOString(),
       },
       // A newer epoch clears only the erased person's own roll-call notes; a
-      // checklist note is nobody's own data and stays (issue #3569).
+      // checklist note is nobody's own data and stays.
       events:
         refresh === "unverified"
           ? clearSavedNotes(existing?.events ?? [], "discarded_unverified_snapshot")

@@ -20,7 +20,7 @@ const MORNING_ENDS_HOUR = 12;
 
 /**
  * The presets the day page offers; a staffer can still select any departures.
- * The page opens with **none** selected (dive-domain review, 2026-10-09): a
+ * The page opens with **none** selected: a
  * call that cancels boats is chosen, never accepted by default.
  */
 const DAY_BLOWOUT_PICKS = ["all", "morning"] as const;
@@ -42,8 +42,8 @@ export type DayBlowoutDeparture = {
 };
 
 /**
- * **A boat that may be on the water is never called off** (dive-domain review,
- * 2026-10-09). Underway from its start time — not the late-arrival hour the
+ * **A boat that may be on the water is never called off**. Underway from its start time — not the
+ * late-arrival hour the
  * booking side allows (`hasSailed`) — or from the first boarding or roll-call
  * event, whichever comes first. Cancelling a departure with people aboard
  * would hand roll call a cancelled trip; the blow-out refuses it server-side

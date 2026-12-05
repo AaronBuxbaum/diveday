@@ -92,7 +92,7 @@ export type BlowoutDiverContext = {
   /**
    * The diver's course seats (`listCourseSeatsInTraining`), so a departure
    * after a course they are booked on is offered exactly as the booking door
-   * would sell it (issue #2058). Absent means none.
+   * would sell it. Absent means none.
    */
   courseSeats?: readonly CourseSeatInTraining[];
 };
@@ -122,7 +122,7 @@ export function qualifyingAlternatives(input: BlowoutOfferInput): string[] {
   const type = input.diver.participantType ?? "diver";
 
   // Soonest first, then id, so a cap falling between two same-minute
-  // departures keeps the same one whatever order they arrived in (#2176).
+  // departures keeps the same one whatever order they arrived in.
   return input.candidates
     .filter((candidate) => {
       if (candidate.id === input.cancelledTripId) return false;

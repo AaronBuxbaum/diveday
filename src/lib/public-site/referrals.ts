@@ -84,8 +84,7 @@ export function partnerReferralSlug(raw: string | null | undefined): string | nu
  * A and then books at shop B hands shop B a partner it has no relationship
  * with, and hands it *by name* a commercial fact about a competitor. That is
  * ordinary browsing, not an attack; turned deliberate it is a way to farm the
- * partner slugs every shop in town is running (security review of issue #1285,
- * finding 1).
+ * partner slugs every shop in town is running.
  *
  * The check is server-side, in the booking action, rather than resting on the
  * cookie's path: path matching is the browser's promise, and the tenant

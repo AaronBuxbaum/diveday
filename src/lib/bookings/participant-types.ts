@@ -44,7 +44,7 @@ export function isDiver(type: ParticipantType | null | undefined): boolean {
 }
 
 /**
- * Whether this seat is held to the dive medical (H-20261009-rider-snorkeler-medical, issue #2212). A rider
+ * Whether this seat is held to the dive medical (H-20261009-rider-snorkeler-medical). A rider
  * stays on the boat and is never blocked on a referral or a physician's "no";
  * a snorkeler is in open water and keeps the dive medical exactly as a diver
  * does. Absent reads as held, the stricter reading, as {@link isDiver} does.
@@ -143,7 +143,7 @@ export function participantPriceCents(
  *
  * A diver's seat always. A snorkeler's or a rider's only where the shop has
  * named a price for it (zero included — a rider who comes free). A course
- * session is no different (issue #2226): its students are divers, and the
+ * session is no different: its students are divers, and the
  * snorkeling spouse aboard is a priced seat of their own.
  *
  * Staff can seat any kind on a charter whether or not it is offered here; this

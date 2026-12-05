@@ -31,7 +31,7 @@ export function newAccountAlertEmail(input: NewAccountAlertEmailInput): Notifica
   const email = escapeHtml(input.ownerEmail);
   const shop = escapeHtml(input.shopName);
   const slug = escapeHtml(input.shopSlug);
-  // The name matched the brand and trust-word list (#2450): its mail goes out
+  // The name matched the brand and trust-word list: its mail goes out
   // as plain DiveDay until somebody looks and clears it.
   const flag =
     "Name flagged for review: this shop's mail is sent as plain DiveDay until a human clears it.";
@@ -235,7 +235,7 @@ export function setupRequestAlertEmail(input: SetupRequestAlertEmailInput): Noti
   ];
   // The link opens the sign-up form for one shop, once (ADR
   // 20261009-single-use-setup-links). Said in the mail because whoever typed
-  // the address is unverified: the mail sets no Reply-To (issue 2834), and a
+  // the address is unverified: the mail sets no Reply-To, and a
   // reply or forward that quotes the link hands it to whoever receives it.
   const link = input.setupUrl
     ? {

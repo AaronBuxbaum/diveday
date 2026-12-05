@@ -117,8 +117,7 @@ const sendResponseSchema = z.object({
 
 /**
  * Meta's error envelope. Its free-text `message` is not read: it can quote the
- * recipient or the message, and `code`/`error_subcode` already say what failed
- * (issue #2334).
+ * recipient or the message, and `code`/`error_subcode` already say what failed.
  */
 const errorResponseSchema = z.object({
   error: z.object({
@@ -209,7 +208,7 @@ async function postWhatsAppMessage(
       info = {
         retryable: true,
         errorCode: "network_error",
-        // The cause's code or the class, never the thrown message (issue #2334).
+        // The cause's code or the class, never the thrown message.
         detail: thrownErrorToken(error),
       };
     }

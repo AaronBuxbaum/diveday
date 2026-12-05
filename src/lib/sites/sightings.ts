@@ -190,7 +190,7 @@ export type TicketSighting = {
 };
 
 /**
- * **The ticket's line of anticipation** (issue #4386): the reef the diver is
+ * **The ticket's line of anticipation**: the reef the diver is
  * going to, the thing the crews there have seen most often lately, and the last
  * day it was seen. The day's sites in the order the boat visits them, first site
  * with a tally wins; a tally dated after `now` (a departure still to sail that

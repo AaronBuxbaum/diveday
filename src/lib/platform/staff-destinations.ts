@@ -116,8 +116,8 @@ export const STAFF_PHONE_TABS = [
 ] as const satisfies readonly StaffSection[];
 
 /**
- * What decides whether Courses and Gear are rows in the nav (desk-ops-02, issue #5069: Aaron,
- * 2026-12-03). A new shop sees both, so the empty page is the door to its first course or
+ * What decides whether Courses and Gear are rows in the nav (desk-ops-02). A new shop sees both, so
+ * the empty page is the door to its first course or
  * rental unit; a Features switch takes a section away. Courses goes with the `courses` switch.
  * Gear stays while the bench is on (`workOrders`) or the shop keeps a fleet, since the register
  * is core and shown by presence.
@@ -199,7 +199,7 @@ export type StaffDestinationTitles = Partial<Record<StaffDestinationId, string>>
  * place two things.
  *
  * They had. Eight staff surfaces greeted a staffer with a name other than the
- * one they tapped (issue #824), and four of the eight were doing the right
+ * one they tapped, and four of the eight were doing the right
  * thing through a *second copy* of the word — `reviews.eyebrow` "Reviews"
  * beside `shared.shopNavLinks.reviews` "Reviews", two strings one edit apart
  * from disagreeing. Those duplicates are gone; this is the join.
@@ -267,8 +267,8 @@ export type StaffDestination = {
   readonly suffix: string;
   /**
    * An act's panel on its page, as the query that opens it (`add=1`): "add
-   * one" is a panel on the object's own index, never a page of its own
-   * (issue #2737). Only an act carries one; a place is its path.
+   * one" is a panel on the object's own index, never a page of its own.
+   * Only an act carries one; a place is its path.
    */
   readonly query?: string;
   /** The nav section this destination lights. */
@@ -302,7 +302,7 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   // The evidence trail of who has signed, read beside the divers it is about.
   { id: "signedWaivers", suffix: "/divers/waivers", section: "divers", gate: "waivers" },
   // A departure is the board's detail view, so `/trips/**` lights Schedule; so
-  // does a past day (`/schedule/day/<date>`, issue #2662).
+  // does a past day (`/schedule/day/<date>`).
   {
     id: "board",
     suffix: "/schedule/board",
@@ -311,7 +311,7 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   },
   // The global "seat a diver" door: an act, declared here because the
   // registry is the only place a destination may be declared. No departure is
-  // known yet, so it opens the shop home's panel and its picker (#2737).
+  // known yet, so it opens the shop home's panel and its picker.
   { id: "addBooking", suffix: "?call=1", section: "schedule" },
   { id: "staffing", suffix: "/staffing", section: "schedule" },
   // What crews found aboard after their departures and has not gone home yet
@@ -319,13 +319,13 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   // departure, and each departure's Boat tab is where it was written down.
   // Ungated: whoever is at the counter when the diver comes back hands it over.
   // Today's "things waiting to go home" row is its door from the shop home
-  // while anything waits (fifth loop, item 7), built from this entry.
+  // while anything waits, built from this entry.
   { id: "lostFound", suffix: "/lost-found", section: "schedule" },
   // Everything a diver says to the shop is one section: messages, days asked
   // for, and reviews. Each is ungated — the
   // person best placed to answer is whoever is at the counter (issues #1505,
   // #1679). Reviews' private "asked us to fix" panel keeps its own gate inside
-  // the page (issue #1410).
+  // the page.
   { id: "inbox", suffix: "/inbox", section: "inbox" },
   { id: "requests", suffix: "/requests", section: "inbox" },
   { id: "reviews", suffix: "/reviews", section: "inbox" },
@@ -334,7 +334,7 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   { id: "orders", suffix: "/orders", section: "money" },
   { id: "reports", suffix: "/reports", section: "money", gate: "reports" },
   { id: "promoCodes", suffix: "/promos", section: "money", gate: "reports" },
-  // Five plain counts over the year (issue #4262). Informational; the same owner/manager gate.
+  // Five plain counts over the year. Informational; the same owner/manager gate.
   // The month's safety and its incident reports (ADR 20261012-incident-reports)
   // are a place of their own, not a tab of Money: incidents are not money. The
   // same owner/manager gate as Reports, since it reads the same record.
@@ -372,7 +372,7 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
     gate: "safetyChecklist",
   },
   { id: "team", suffix: "/settings/team", section: "settings", gate: "team" },
-  // Setup, not a record (Aaron, 2026-11-13): the release, the shop's own
+  // Setup, not a record: the release, the shop's own
   // questions and the course forms are written here a few times in a shop's
   // life. Who has signed is read in Divers, `signedWaivers` below.
   { id: "waivers", suffix: "/settings/waivers", section: "settings", gate: "waivers" },
@@ -625,7 +625,7 @@ export function currentStaffSection(
  * A lit section is not always the page its row opens: a staffer on a
  * departure lights Schedule, whose link opens the board. Marking that
  * `aria-current="page"` tells a screen-reader user they are already where the
- * link goes (#1938). `"page"` is the current page within a set of links to
+ * link goes. `"page"` is the current page within a set of links to
  * pages; `"true"` is ARIA's value for the current item in a set, not otherwise
  * specified — which is what a section is.
  *
@@ -648,7 +648,7 @@ export function isStaffDestinationPage(
 }
 
 /**
- * **My account** (issue #2813): the three destinations about the reader rather
+ * **My account**: the three destinations about the reader rather
  * than the shop, in menu order. They are filed under `settings` by URL, but a
  * staffer opens them from the identity menu, ungated, so a role without the
  * Settings gate keeps its door. Settings' hub deliberately has no row for them

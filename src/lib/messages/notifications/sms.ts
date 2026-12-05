@@ -85,8 +85,8 @@ const snsConfigSchema = z.object({
 
 /**
  * SNS answers a throttled publish with HTTP 400, not 429, so the status alone
- * misses it. The code is `Throttling` on the Query protocol (production,
- * 2026-10-15), `ThrottledException` on SNS's modeled error.
+ * misses it. The code is `Throttling` on the Query protocol (production), `ThrottledException` on
+ * SNS's modeled error.
  */
 const SNS_THROTTLE_CODES = new Set(["Throttling", "ThrottlingException", "ThrottledException"]);
 
@@ -157,7 +157,7 @@ export function snsSmsProvider(config: SnsConfig, options: SnsProviderOptions = 
       region: config.region,
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
       // The cron texts a batch in a row and SNS answers a burst with
-      // `Throttling` (shop-tick, 2026-11-04). Adaptive mode paces the client
+      // `Throttling` (shop-tick). Adaptive mode paces the client
       // itself once SNS throttles, instead of retrying at full speed into the
       // same limit; a send still throttled after the attempts is retryable and
       // the next tick sends it (only a `sent` row settles a reminder).

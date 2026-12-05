@@ -8,7 +8,7 @@ export type AwsProviderErrorInfo = {
 };
 
 /**
- * Provider messages can echo recipient details or capability links (#2531). Never return, log, or
+ * Provider messages can echo recipient details or capability links. Never return, log, or
  * store them. Reduce an AWS SDK or pre-request error to the safe fields stored by a provider.
  */
 export function awsProviderErrorInfo(

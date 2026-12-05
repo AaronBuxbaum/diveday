@@ -17,7 +17,7 @@ export const COURSE_TEMPLATE_SYNC_FIELDS = [
   "description",
   "minimumCertificationLevel",
   // Template-owned like the gate above, and never in the shop-editable list
-  // below: which rung a course issues is the agency's fact (issue #2059).
+  // below: which rung a course issues is the agency's fact.
   "certifiesLevel",
   "minimumAge",
   "isIntroCourse",

@@ -114,16 +114,16 @@ export type TripAdmissionEvidence = {
   /**
    * The courses of this diver's course seats that a staff training mark could
    * name on this departure, with an instructor of the course aboard it for one
-   * more seat (issue #2731). Readiness lowers a site's level to such a
+   * more seat. Readiness lowers a site's level to such a
    * course's minimum once staff mark the seat (`trainingDiveSiteRequirement`),
-   * never a level the trip itself set (issue #3776; a default nobody chose
-   * counts as the site's, issue #3872), so the sale must not refuse a level
+   * never a level the trip itself set (a default nobody chose counts as the site's), so the sale
+   * must not refuse a level
    * that would then clear, and must not sell one that would not.
    */
   trainingDives?: readonly TrainingDiveCourse[];
   /**
-   * How far `trainingDives` lower on this departure (`trainingDiveReach`,
-   * issue #3910), as readiness reads it. `site` when omitted.
+   * How far `trainingDives` lower on this departure (`trainingDiveReach`), as readiness reads it.
+   * `site` when omitted.
    */
   trainingDiveReach?: TrainingDiveReach;
 };
@@ -202,7 +202,7 @@ export type SelfDeclaration = {
    * **Nothing in this module reads either one**, and that is the point of
    * carrying them here rather than in a parallel shape: the sale gate is
    * decided by the rung alone, and a card number is evidence for a human to
-   * pre-check before the dive date (issue #630). If a future refusal ever
+   * pre-check before the dive date. If a future refusal ever
    * consults `identifier`, it has stopped being evidence and become a second
    * gate on a stranger's typing.
    */
@@ -214,7 +214,7 @@ export type SelfDeclaration = {
 export type TripAdmissionInput = {
   /**
    * The trip's own requirement row, or null when the shop hasn't configured
-   * one. Its `minimumCertificationIsDefault` (issue #3872) lets a training
+   * one. Its `minimumCertificationIsDefault` lets a training
    * mark lower a default level; a reader that drops it keeps the level.
    */
   requirement: TripLevelRequirement | null;
@@ -357,13 +357,13 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   };
   const blockers = standing(effective, sale, "sale");
   // A course seat a staff mark could make this a training dive for, with the
-  // course's instructor aboard, is a level readiness would clear on (#2731):
+  // course's instructor aboard, is a level readiness would clear on:
   // the level blocker goes, and a specialty or nitrox one still stands. Only a
   // site's level is lowered, exactly as readiness lowers it: a level the trip
-  // itself sets stands at the sale as it stands at the rail (issue #3776).
+  // itself sets stands at the sale as it stands at the rail.
   // A default level nobody chose counts as the site's here too
-  // (`tripAndSiteSides`, issue #3872). On a charter of two or more dives only
-  // the default is lowered (`trainingDiveReach`, issue #3910).
+  // (`tripAndSiteSides`). On a charter of two or more dives only
+  // the default is lowered (`trainingDiveReach`).
   const markWouldClear =
     effective.minimumCertificationLevel !== null &&
     (evidence.trainingDives ?? []).some((course) => {

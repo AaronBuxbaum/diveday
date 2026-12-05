@@ -70,7 +70,7 @@ export type RentalFit = {
   rentsSmb: boolean;
   bcdSize: string | null;
   wetsuitSize: string | null;
-  /** On the drysuit scale, never the wetsuit's (issue 1414, schema.ts). */
+  /** On the drysuit scale, never the wetsuit's (schema.ts). */
   drysuitSize: string | null;
   /** Free text, like the drysuit's (H-20261007-hood-glove-sizes): a hood and gloves both by size and thickness. */
   hoodSize: string | null;
@@ -79,7 +79,7 @@ export type RentalFit = {
   finSize: string | null;
   weightPreference: string | null;
   /**
-   * **The diver is in a drysuit**, their own or ours (H-20260916-rental-fit-describe-shop, issue #1752) —
+   * **The diver is in a drysuit**, their own or ours (H-20260916-rental-fit-describe-shop) —
    * `rental_fit_profiles.dives_dry`. What the diver wears, where every
    * `rents*` flag above is what the shop hands over. The in-water weight check
    * keys on it (see `rentedItems`).
@@ -129,13 +129,13 @@ export type PrepDiver = {
    * A held seat (glossary): the record attached may be somebody else's, so
    * `fit` is null and `hasVerifiedNitroxCard` false whatever that record
    * holds, and `fullName` is the name the seat was booked under. The sizes
-   * wait until the desk confirms who this is (issue #2144). Absent is false.
+   * wait until the desk confirms who this is. Absent is false.
    */
   identityHeld?: boolean;
   /**
    * The register kinds this booking holds a live reservation for
    * (`listTripGearAssignments`). A piece it already holds is never marked as
-   * one the shop no longer rents (`PrepPiece.notOffered`, issue #1811). Absent
+   * one the shop no longer rents (`PrepPiece.notOffered`). Absent
    * is "holds nothing", which keeps every mark: over-marking is the safe way.
    */
   heldGearKinds?: readonly GearItemKind[];
@@ -143,7 +143,7 @@ export type PrepDiver = {
    * The rental pieces this seat paid for at checkout
    * (`bookings.paid_rental_kinds`). Read only for a held seat: its sizes are
    * the matched record's, but what it paid for is its own, so the pieces go on
-   * the rack unsized, fitted at check-in (dive-domain review of issue #2144).
+   * the rack unsized, fitted at check-in.
    */
   paidRentalKinds?: readonly RentalItemKind[];
   /**
@@ -156,7 +156,7 @@ export type PrepDiver = {
   hotelPickupLocation?: string | null;
   /** Staff-set pickup time for this booking (e.g. "07:15"). */
   pickupTime?: string | null;
-  /** This seat's meal preference for the galley, not an allergy record (ideas item 56). */
+  /** This seat's meal preference for the galley, not an allergy record. */
   dietaryNote?: string | null;
   /**
    * What this seat is for (ADR 20261007-participant-types). Absent is a
@@ -246,7 +246,7 @@ export type PrepPiece = {
    * offers it.** The piece stays on the list and says so.
    *
    * Dropping it silently would be the write side's own bug moved one layer
-   * down (`recordRentalFit`, issue #1755): the diver's answer was never
+   * down (`recordRentalFit`): the diver's answer was never
    * retracted, and a packing list that quietly loses a piece tells the packer
    * nothing while the fit behind it still records one. So the list
    * over-includes and names the reason, which is a loose end a staffer can
@@ -255,7 +255,7 @@ export type PrepPiece = {
    * **Never set on a piece this booking already holds** on the gear register
    * (a live reservation, `heldGearKinds`): the unit is on its peg with the
    * diver's name against it, so "you no longer rent this" would be the wrong
-   * sentence a few rows from "Drysuit #3 · checked out" (issue #1811, H-20260916-rental-fit-describe-shop).
+   * sentence a few rows from "Drysuit #3 · checked out" (H-20260916-rental-fit-describe-shop).
    */
   notOffered: boolean;
 };
@@ -263,7 +263,7 @@ export type PrepPiece = {
 /**
  * One person a packing line is for. The booking id is who they are; the name is
  * only what is shown, because two divers on one departure can share a name
- * (issue #3049) and a fold keyed on it would hand one packer both their kits.
+ * and a fold keyed on it would hand one packer both their kits.
  */
 export type PrepLineDiver = { bookingId: string; fullName: string };
 
@@ -301,7 +301,7 @@ export type PrepLine = {
   /**
    * This line's item is not in the shop's catalog any more, and these divers
    * hold no unit of it (`PrepPiece`). Mostly a property of the shop, but a
-   * booking that already holds the piece is not told otherwise (issue #1811),
+   * booking that already holds the piece is not told otherwise,
    * so the same size can be two rows: the held ones and the ones to ask about.
    * {@link prepLineKey} reads it for that reason.
    */
@@ -327,7 +327,7 @@ export type PrepDiverLine = {
   items: PrepPiece[];
   /**
    * `identity_held`: a held seat, whose sizes wait until the desk confirms
-   * who this is (issue #2144). Nothing is packed for it.
+   * who this is. Nothing is packed for it.
    */
   state: "rents" | "own_kit" | "not_recorded" | "identity_held";
   /** Carried through so the by-diver view can show it beside the name. */
@@ -356,7 +356,7 @@ export type DivePrepChecklist = {
   diveCount: number;
   diverCount: number;
   /**
-   * Snorkel vests to load: one per snorkeler seat (issue #2213). Free and
+   * Snorkel vests to load: one per snorkeler seat. Free and
    * always on, so it waits on no fit and no catalog, and a held seat counts
    * too. Divers wear a BCD and riders stay aboard, so neither takes one.
    */
@@ -376,7 +376,7 @@ export type DivePrepChecklist = {
   /**
    * Held seats (glossary): packed nothing of the matched record's until the
    * desk confirms who they are, because its fit and nitrox card may be
-   * somebody else's (issue #2144); what the seat paid for is racked unsized.
+   * somebody else's; what the seat paid for is racked unsized.
    */
   heldSeats: {
     bookingId: string;
@@ -445,8 +445,8 @@ export type DivePrepChecklist = {
  * Fixed order so the list reads the same way every morning: the core kit a
  * packer walks the rack for, then the add-ons a particular dive calls for.
  *
- * **Exhaustive, and the compiler says so** (issue #1805, the same shape as
- * #1799's fleet order). `KIND_ORDER.indexOf` answers `-1` for a kind that is
+ * **Exhaustive, and the compiler says so** (the same shape as #1799's fleet order).
+ * `KIND_ORDER.indexOf` answers `-1` for a kind that is
  * not here, and `-1` sorts *first* — so the three add-ons added in September
  * led the packing table above the BCDs, and nobody saw it because no seeded
  * diver rented one. A kind with no position here is now a typecheck failure
@@ -483,7 +483,7 @@ const _everyKindHasAPackingPosition: Record<KindWithNoPackingPosition, never> = 
 /**
  * Kit that has no size to record, so a blank is expected rather than a gap.
  *
- * **Derived, not listed** (issue #1805). This was a hand-kept list of three,
+ * **Derived, not listed**. This was a hand-kept list of three,
  * and it had drifted: a torch and an SMB have no `rental_fit_profiles` size
  * column either — `src/lib/gear/rentals.ts` says so at `RENTABLE_ITEMS` and
  * enforces it in `SIZED_RENTAL_KINDS` — so a diver renting one read "Not
@@ -510,7 +510,7 @@ function size(value: string | null): string | null {
  *
  * `notOffered` separates two rows too: one diver can already hold a unit of a
  * kind the shop has since dropped while the next diver in the same size holds
- * none (issue #1811), and the packer has a different job for each.
+ * none, and the packer has a different job for each.
  */
 export function prepLineKey(piece: Omit<PrepPiece, "kind">): string {
   if (piece.notOffered) return `\u0000not-offered:${prepLineKey({ ...piece, notOffered: false })}`;
@@ -561,7 +561,7 @@ function offersKind(
 
 /**
  * **The pieces this booking already holds a unit of**, read off the gear
- * register's live reservations (issue #1811, ruled under H-20260916-rental-fit-describe-shop: the rule lives
+ * register's live reservations (ruled under H-20260916-rental-fit-describe-shop: the rule lives
  * here, once, so the prep list and the manifest cannot drift apart).
  *
  * A held piece is never marked as one the shop no longer rents: the unit is
@@ -646,7 +646,7 @@ function rentedItems(
    * than the bare foot, so the fins are sized up over it. Both used to key on
    * whether the shop was renting a suit — so a diver in their own drysuit,
    * most drysuit divers, had their wetsuit number printed as one to pack to
-   * and fins packed to their bare foot (issues #1752 and #1810), and so did a
+   * and fins packed to their bare foot, and so did a
    * diver whose shop had since dropped drysuits from its catalog. The catalog
    * says what the shop hands over; it says nothing about what the diver wears.
    *
@@ -765,7 +765,7 @@ function rentedItems(
   if (fit.rentsWeights) items.push(weights(fit.weightPreference));
   if (fit.rentsDiveComputer) items.push(unsized("dive_computer"));
   if (fit.rentsGopro) items.push(unsized("gopro"));
-  // **One piece, and no boot beside it** (issue 1414). Most rental drysuits
+  // **One piece, and no boot beside it**. Most rental drysuits
   // have their boots vulcanised on: they come off the wall with the suit, the
   // shop cannot be out of them separately, and there is nothing extra to pack.
   // Deliberately a different shape from `rentsWetsuit` above, which pushes two
@@ -783,7 +783,7 @@ function rentedItems(
   // shoe size either, which is what `fins` above marks rather than what
   // this line handles.
   if (fit.rentsDrysuit) items.push(sized("drysuit", fit.drysuitSize));
-  // Two kinds with a free-text size each (H-20261007-hood-glove-sizes, issue #1816).
+  // Two kinds with a free-text size each (H-20261007-hood-glove-sizes).
   if (fit.rentsHood) items.push(sized("hood", fit.hoodSize));
   if (fit.rentsGloves) {
     items.push({ ...sized("gloves", fit.gloveSize), drysuitGloves: inDrysuit && !flagged });
@@ -791,7 +791,7 @@ function rentedItems(
   // The two add-ons that carry no size (see `RENTABLE_ITEMS`).
   if (fit.rentsTorch) items.push(unsized("torch"));
   if (fit.rentsSmb) items.push(unsized("smb"));
-  // **Sorted, not pushed in order** (issue #1805, `dive-domain-expert`). The
+  // **Sorted, not pushed in order**. The
   // pushes above are grouped by the flag that produces them — the wetsuit's
   // two pieces, the drysuit's one — and that grouping is not `KIND_ORDER`:
   // the drysuit went out *last*, after the GoPro, while the by-item table
@@ -822,7 +822,7 @@ function statedSizeItems(fit: RentalFit): { kind: StatedSizeKind; size: string }
     if (bootSize) items.push({ kind: "boots", size: bootSize });
   }
   // The flag blanks a drysuit's size on the packing line like any other sized
-  // piece, so the fitter needs the size the diver actually asked for (issue 1414).
+  // piece, so the fitter needs the size the diver actually asked for.
   const drysuitSize = size(fit.drysuitSize);
   if (fit.rentsDrysuit && drysuitSize) items.push({ kind: "drysuit", size: drysuitSize });
   const hoodSize = size(fit.hoodSize);
@@ -1124,7 +1124,7 @@ export type RentalFitLine =
          * it adds here is the marker, so a one-line fit cannot read a suit
          * nobody is handing over as an ordinary piece to fetch — the rail and
          * the packing list said different things about the same departure
-         * until it existed (issue #1804). Absent rather than `false`, like
+         * until it existed. Absent rather than `false`, like
          * `drysuitFinFit`.
          */
         notOffered?: true;
@@ -1134,7 +1134,7 @@ export type RentalFitLine =
 /**
  * The pieces a diver flagged **Needs staff fit** still rents, each with the
  * size blanked exactly as the packing list blanks it (`rentedItems`), for the
- * Gear tab's pickers (issue #2208). Empty for a fit with no flag.
+ * Gear tab's pickers. Empty for a fit with no flag.
  *
  * {@link rentalFitLine} says nothing about these pieces on purpose: the flag
  * is the one line the rail reads. But the diver still needs a regulator, a
@@ -1161,7 +1161,7 @@ export function staffFitPieces(
  * (`notOffered`, issue #1755's review).
  *
  * `heldGearKinds` is the register kinds this booking holds a live reservation
- * for: a piece it already holds is not marked (issue #1811, {@link heldPieces}).
+ * for: a piece it already holds is not marked ({@link heldPieces}).
  * Absent keeps every mark, so a caller with no booking in scope (the diver
  * record, the seat-a-diver list) is unchanged.
  */

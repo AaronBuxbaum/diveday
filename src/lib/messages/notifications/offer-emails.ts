@@ -39,13 +39,13 @@ type WaitlistInviteEmailInput = {
    * departure is service mail and carries none (H-20261005-one-interest-table-names, D-2 option b).
    */
   unsubscribeUrl?: string;
-  /** How many seats the waiting party asked for (fourth review, item 34); one when absent. */
+  /** How many seats the waiting party asked for; one when absent. */
   partySize?: number;
   /** A course session: the words say first day and started, not boat and sailed. */
   courseSession?: boolean;
   /**
    * The run's date the diver waited for, when the nightly roll moved them to
-   * this one (fourth review, item 31): the invite then says that date filled
+   * this one: the invite then says that date filled
    * and this one has room, rather than offering a date they never asked for.
    */
   sailedStartsAt?: Date;

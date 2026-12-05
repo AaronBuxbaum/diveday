@@ -9,7 +9,7 @@ import { hasSailed } from "@/lib/trips/trips";
  * which says "Running late, said 7:42" instead of a blank until the diver
  * checks in (`runningLateShown`), and the boat manifest, live and offline, at
  * the departure checkpoint only, hidden once the row is boarded, checked in or
- * released (`runningLateOnManifest`, #2319).
+ * released (`runningLateOnManifest`).
  *
  * It **gates nothing**. Readiness, admission, boarding, roll call and the
  * no-show door never read it: a diver who said they were late and then never
@@ -38,7 +38,7 @@ export const RUNNING_LATE_LEAD_MS = 24 * HOUR_MS;
  */
 export function canSayRunningLate(input: {
   bookingStatus: string;
-  /** The desk has them seen (`seatCheckedIn`); arrival is not a seat status (#2702). */
+  /** The desk has them seen (`seatCheckedIn`); arrival is not a seat status. */
   checkedIn: boolean;
   tripStatus: string;
   startsAt: Date;
@@ -58,7 +58,7 @@ export function canSayRunningLate(input: {
  */
 export function runningLateShown(input: {
   bookingStatus: string;
-  /** The desk has them seen (`seatCheckedIn`); arrival is not a seat status (#2702). */
+  /** The desk has them seen (`seatCheckedIn`); arrival is not a seat status. */
   checkedIn: boolean;
   runningLateAt: Date | null;
 }): Date | null {
@@ -66,7 +66,7 @@ export function runningLateShown(input: {
 }
 
 /**
- * The instant to show on a **manifest** row, live or offline, or null (#2319):
+ * The instant to show on a **manifest** row, live or offline, or null:
  * the captain's half of the same statement, so the rail does not call missing
  * a diver who said they are on the way.
  *

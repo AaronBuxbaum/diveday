@@ -36,9 +36,9 @@ import { type CalendarDate, calendarDaysBetween } from "@/lib/time/calendar-date
  */
 
 /**
- * How a request was closed (third UX review, item 13): a booking was made from
+ * How a request was closed: a booking was made from
  * it, a staffer marked it done, or a reply from the Requests page went
- * (`sendInterestReply`, issue #2555). These are the date-interest outcomes of
+ * (`sendInterestReply`). These are the date-interest outcomes of
  * `interest_closed_as`.
  */
 export type DateRequestOutcome = "booked" | "done" | "replied";

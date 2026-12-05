@@ -18,7 +18,7 @@
  * address and treats it the same as the bare one, so the label carries the
  * person: `success+priya.sharma@simulator.amazonses.com`.
  *
- * **What staff read is a human address** (UX audit 2026-10-07, item 4): the seed
+ * **What staff read is a human address**: the seed
  * stores `priya.sharma@mail.example` ({@link demoEmail}). `.example` is reserved
  * (RFC 2606) and can never reach a real inbox.
  *

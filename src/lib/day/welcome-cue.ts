@@ -4,8 +4,7 @@ import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /**
- * **The welcome word under a diver's name** (issue #1182, delight report D22;
- * ADR 20260904-reef-all-the-way-down, slice 16d).
+ * **The welcome word under a diver's name** (ADR 20260904-reef-all-the-way-down, slice 16d).
  *
  * A cue, not a badge, and the difference is written into the shape: it is
  * derived at read from the diver's own consent stamp and their own booking
@@ -14,7 +13,7 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
  *
  * Framework-free and code-only — the words are `src/i18n/welcome-cue-labels.ts`.
  */
-/** What a first-timer chose to add to the hello (issue #2425): a fixed choice, never free text. */
+/** What a first-timer chose to add to the hello: a fixed choice, never free text. */
 export type WelcomeHello = (typeof welcomeHello.enumValues)[number];
 
 /**
@@ -126,7 +125,7 @@ export function welcomeCueFor({
 }
 
 /**
- * **A regular's milestone dive day** (H-20261014-boat-count-milestones, fifth-loop ideas item 39): said on
+ * **A regular's milestone dive day** (H-20261014-boat-count-milestones): said on
  * the 10th, 25th, 50th and 100th and on no other, with the cue's own expiry an
  * hour after the boat is home. It outranks "back after N years" on the rare
  * day both are true: the count is the news, and one line under a name says one

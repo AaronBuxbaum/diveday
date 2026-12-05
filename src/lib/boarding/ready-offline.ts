@@ -14,7 +14,7 @@ const READY_WORKER_SCOPE = "/ready/";
 export const READY_CACHE_NAME = "diveday-ready-page-v1";
 
 /**
- * Where the worker notes each readiness link's forget epoch (issue #2979), by
+ * Where the worker notes each readiness link's forget epoch, by
  * a hash of its path: an earlier fetch cannot restore a cancelled copy, even
  * after a device-clock change or worker restart. Apart from the copy's cache
  * so that one holds the copy alone.
@@ -22,7 +22,7 @@ export const READY_CACHE_NAME = "diveday-ready-page-v1";
 export const READY_FORGOTTEN_CACHE_NAME = "diveday-ready-forgotten-v1";
 
 /**
- * **The offline snapshot's address** (issue #3225): `/ready/<token>/offline`, a
+ * **The offline snapshot's address**: `/ready/<token>/offline`, a
  * JSON document the server builds for one verified booking
  * (`src/lib/ready-snapshot.ts`). The worker fetches it when it keeps the page
  * and stores it in place of the page itself.
@@ -165,8 +165,7 @@ export async function readyPathHash(path: string): Promise<string> {
 }
 
 /**
- * **A cancelled seat takes its copy with it** (issue #2979, security review
- * 2026-10-24, finding 1). A self-cancel is a server action, and a hydrated
+ * **A cancelled seat takes its copy with it**. A self-cancel is a server action, and a hydrated
  * page follows its redirect without a navigation the worker can see, so the
  * card the cancel lands on asks the worker controlling it to forget this
  * page's copy (by its own path: another booking's copy stays). Answers
@@ -232,7 +231,7 @@ async function dropThisPagesReadyCopy(): Promise<boolean> {
 }
 
 /**
- * **Take the kept copy off this browser** (issue #2693): "Remove saved copy" on
+ * **Take the kept copy off this browser**: "Remove saved copy" on
  * `/ready`, and every staff sign-out (`forgetThisDevice`), since a shop tablet
  * that opened a diver's link may still hold their page. Unregisters the
  * diver's `/ready/` worker first and only then deletes the copy's cache, so a
@@ -266,7 +265,7 @@ export async function forgetReadyPageCopy(): Promise<boolean> {
   try {
     if (typeof caches === "undefined" || !caches) return false;
     await caches.delete(READY_CACHE_NAME);
-    // The forget markers too (#2979): they guard against a save landing
+    // The forget markers too: they guard against a save landing
     // after a forget, and with this registration gone none can, so a shared
     // device keeps no hash of the link's path either.
     await caches.delete(READY_FORGOTTEN_CACHE_NAME);

@@ -5,8 +5,8 @@ import {
 } from "@/lib/time/calendar-date";
 
 /**
- * **A boat in the yard, a site closed this month** (loop 5, row 5; glossary
- * "Out of service" and "Site closure"). Each is one window of shop-local
+ * **A boat in the yard, a site closed this month** (glossary "Out of service" and "Site closure").
+ * Each is one window of shop-local
  * calendar days, both ends inclusive, with the shop's own one-line reason.
  * Calendar days, never instants: a closure is "the 10th to the 20th" in the
  * shop's zone, so a caller asks with the shop-local date of the day it means
@@ -77,8 +77,8 @@ export function serviceWindowCovers(window: ServiceWindow | null, day: CalendarD
 }
 
 /**
- * **The window a hull this shop does not own reads as** (issue #3994, attacker
- * review): every day. `trips.boat_id` can name any shop's boat, so a row that
+ * **The window a hull this shop does not own reads as** (attacker review): every day.
+ * `trips.boat_id` can name any shop's boat, so a row that
  * carried another shop's hull would read no window and every yard guard would
  * pass it. Read as always in the yard, each guard refuses it instead.
  */
@@ -92,8 +92,8 @@ export const HULL_NOT_IN_SHOP: ServiceWindow = {
 export type HullHeldSpan = { from: CalendarDate; until: CalendarDate };
 
 /**
- * **The shop-local days a departure holds its hull** (issue #3994, Aaron's
- * decision of 2026-11-06; glossary "Holds the hull"): held is nights aboard,
+ * **The shop-local days a departure holds its hull** (Aaron's decision of 2026-11-06, glossary
+ * "Holds the hull"): held is nights aboard,
  * so each meeting day holds every calendar day from the one it leaves the dock
  * through the one it ties up, both inclusive, in the shop's zone. A liveaboard
  * that leaves on Friday and is back on Sunday holds Saturday; a night dive
@@ -118,7 +118,7 @@ export function hullHeldSpans(
 
 /**
  * The earliest day the window holds that these spans hold the hull, or null
- * when they miss it: the one question every yard guard asks (issue #3994).
+ * when they miss it: the one question every yard guard asks.
  */
 export function firstHeldDayInWindow(
   window: ServiceWindow | null,

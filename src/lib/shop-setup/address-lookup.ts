@@ -307,7 +307,7 @@ export function classifyLookupError(
  * `ValidationException` naming exactly those three fields, and the API
  * reference marks all three "Required: No". Every example in the developer
  * guide passes a `BiasPosition`; the reference is simply wrong, and it cost a
- * release to find out (2026-08-11).
+ * release to find out.
  *
  * A bias only *ranks*, it never excludes (AWS: "It doesn't restrict results,
  * but biases them toward the specified area"), so a coarse anchor is safe and

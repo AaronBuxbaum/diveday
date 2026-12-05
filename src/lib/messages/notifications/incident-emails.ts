@@ -63,7 +63,7 @@ export type IncidentMissingDiverFoundEmailInput = {
 };
 
 /**
- * The all-clear (issue #2694): to each owner the alert told, once, when the
+ * The all-clear: to each owner the alert told, once, when the
  * diver is marked found. The fact, when, and the report; nobody named.
  */
 export function incidentMissingDiverFoundEmail(

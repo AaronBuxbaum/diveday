@@ -39,7 +39,7 @@ export type TripStageReading = {
   recordedByName: string | null;
   /**
    * On a Home tap: how many people the last after-dive count had not
-   * accounted for when it was said (issue #3896), or null. Optional so a
+   * accounted for when it was said, or null. Optional so a
    * reading assembled elsewhere says nothing.
    */
   notCounted?: number | null;
@@ -101,8 +101,8 @@ export function liveStageOf(
 /**
  * **The staff word for each stage, once.** The manifest strip's five buttons
  * and every chip that names a boat's stage (Today's card, the departure
- * header) read these same keys, so a staffer reads the word the crew tapped
- * (UX review 2026-10-10, item 1). Keys rather than sentences.
+ * header) read these same keys, so a staffer reads the word the crew tapped.
+ * Keys rather than sentences.
  */
 export const STAGE_WORD_KEYS = {
   boarding: "manifest.stage.tapBoarding",

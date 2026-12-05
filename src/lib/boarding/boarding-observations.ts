@@ -2,7 +2,7 @@ import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasSailed } from "@/lib/trips/trips";
 
 /**
- * **Why a boarding observation cannot take its seat back yet** (issue #4474).
+ * **Why a boarding observation cannot take its seat back yet**.
  *
  * The observation stands either way: the desk saw the diver, and that is kept.
  * These codes say what stops the seat coming back, so the departure and the

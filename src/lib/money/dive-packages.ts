@@ -67,7 +67,6 @@ export function validateDivePackage(input: {
   // item. Without it, a price over ~21.5M major units overflows `int4` on
   // insert — and worse, a price the *order* would refuse could sit on the price
   // list looking sellable until someone tried to sell it
-  // (`security-reviewer`, issue #706).
   if (
     !Number.isInteger(input.priceCents) ||
     input.priceCents < 1 ||
@@ -178,7 +177,8 @@ export function spendableCount(held: readonly SpendableEntitlement[], now = nowD
  * yet expired, on a package that covers it ({@link packageCoversTrip}).
  *
  * What the roster's payment control says before a staffer takes money for a
- * seat (issue #1697, H-20260916-unconfirmed-identity-withhold-cost): a fare already collected stands, so the moment to
+ * seat (H-20260916-unconfirmed-identity-withhold-cost): a fare already collected stands, so the
+ * moment to
  * see the package is before the cash, not after.
  */
 export function spendableCountForTrip(
@@ -203,8 +203,8 @@ export type PackageDiveGroup = {
 };
 
 /**
- * **The dives a diver still holds, by what they cover and when they end**
- * (issue #4309): the optional detail under `/ready`'s compact "N package dives
+ * **The dives a diver still holds, by what they cover and when they end**:
+ * the optional detail under `/ready`'s compact "N package dives
  * left", for a diver whose packages differ.
  *
  * The same dives {@link spendableCount} counts, so the groups always add up to
@@ -258,7 +258,7 @@ export function packageOnSale(
 }
 
 /**
- * **What one dive costs bought singly** (issue #4388): the per-tank price most
+ * **What one dive costs bought singly**: the per-tank price most
  * of the shop's departures on sale charge, a dive being one tank
  * (H-20261014-package-dive-is-a). A tie takes the lower price, so the saving a
  * package claims against it is never overstated. Null when no departure

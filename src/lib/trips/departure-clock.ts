@@ -3,7 +3,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 /**
  * **The departure's clock**: every window measured from when a departure is
  * due out or due back is one rung on one ladder, here, and a question about
- * the clock is a named function over it (issue #2714). A module that needs
+ * the clock is a named function over it. A module that needs
  * "has it sailed", "is push live", "is the recap due", "which reminder is
  * due", "is this boat on the arrivals desk" or "has the crew's last word gone
  * stale" asks this file; it does not spell its own offset from `startsAt` or

@@ -37,7 +37,7 @@ export const CAPABILITY_ROUTE_PREFIXES = [
   "diver-sign-in",
   // Staff-invite acceptance token (20260726-staff-invite-accounts).
   "invite",
-  // Shop contact-email confirmation (issue #1288): /confirm-contact/[token]
+  // Shop contact-email confirmation: /confirm-contact/[token]
   // proves control of the front-desk address that becomes Reply-To on diver
   // mail, so a leaked copy is a working proof for somebody else's inbox
   // until it is used or expires.
@@ -112,7 +112,7 @@ const CAPABILITY_QUERY_PARAMS = [
    */
   "handoff",
   /**
-   * The hidden-course preview (issue #1735): a ten-minute signature over one
+   * The hidden-course preview: a ten-minute signature over one
    * shop's one draft course, carried on the public course page as `?preview=`.
    *
    * Redacted for what it *says*, like `?gate=` above, rather than for what it
@@ -123,7 +123,7 @@ const CAPABILITY_QUERY_PARAMS = [
    * web-vitals beacon and Sentry breadcrumbs — every one of which runs on
    * `/s/**` through the root layout's `<Observability />`. Closing an oracle at
    * the edge and then posting the answer to three telemetry pipelines is not
-   * closing it (security review, issue #1735).
+   * closing it.
    *
    * `course-preview-gate.test.ts` imports `COURSE_PREVIEW_PARAM` and asserts
    * this list blanks it, so the two cannot drift — the pattern `handoff` above

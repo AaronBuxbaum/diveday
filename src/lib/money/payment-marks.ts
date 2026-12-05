@@ -10,7 +10,7 @@ import { majorToMinor } from "./money";
  * a `paid` row with no amount, which every revenue sum read as $0.
  *
  * The split of who may do what follows the action's existing rule
- * (`markPaymentAction`, issue #714): recording money is crew work, deciding
+ * (`markPaymentAction`): recording money is crew work, deciding
  * about money is not. A Paid mark **with no money** is a free seat by another
  * name, so it takes the same write-off right a waiver does.
  */
@@ -73,7 +73,7 @@ export function readExternalRefundAmount(
 }
 
 /**
- * **What a bounced Paid mark carries back, and nothing else** (issue #2607). A
+ * **What a bounced Paid mark carries back, and nothing else**. A
  * Paid mark the server refuses redirects to the roster with a notice; without
  * this the sheet reopened empty and a staffer at the dock retyped the amount
  * and picked the method again after every error, with a line waiting.
@@ -95,7 +95,7 @@ const MARK_RETRY_MAX_CENTS = 100_000_000;
 
 /**
  * One submission of the Paid mark's form, read once: the mark itself, and what
- * a refusal of it carries back (issue #2607).
+ * a refusal of it carries back.
  */
 export function readPaymentMarkForm(formData: FormData, status: string, currency: string) {
   const amountRaw = formData.get("amount") === null ? null : String(formData.get("amount"));
@@ -244,7 +244,7 @@ export type PartySplit =
   | { kind: "refused"; bookingId: string };
 
 /**
- * **Split one payment across a party** (issue #2605). Each seat in turn takes
+ * **Split one payment across a party**. Each seat in turn takes
  * its balance owed, never more, so a seat is never overpaid and never written
  * off: when the money runs out the seat it runs out on takes the rest as a
  * deposit, and the seats after it are left alone and still owe. A payment
@@ -286,7 +286,7 @@ export type PartyAsk = {
 
 /**
  * Read a party payment waiting to be confirmed back off the page's query
- * string (issue #2605). Hand-editable, so each value is validated on its own;
+ * string. Hand-editable, so each value is validated on its own;
  * anything unreadable means there is nothing to confirm.
  */
 export function readPartyAsk(raw: {

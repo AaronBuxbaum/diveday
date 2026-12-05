@@ -25,8 +25,8 @@ export type InboundChannel = "email" | "sms" | "whatsapp";
 export type InboxChannel = InboundChannel | "page";
 
 /**
- * How close to its departure an "Ask to move" also emails owners and managers
- * (issue #2667, decided by Aaron 2026-10-17): within a day the Inbox may be
+ * How close to its departure an "Ask to move" also emails owners and managers:
+ * within a day the Inbox may be
  * read too late; farther out it is enough.
  */
 const MOVE_ASK_ALERT_WINDOW_MS = 24 * HOUR_MS;

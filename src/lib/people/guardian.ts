@@ -43,7 +43,7 @@ export type GuardianSigner = {
    * (`bookings.minor_declared_at`). Required rather than optional so every
    * caller answers it, never by omission. A reader with no seat in hand (a
    * diver record, a counter rental) answers it with
-   * `minorDeclaredOnLiveUpcomingSeat` (issue #2553).
+   * `minorDeclaredOnLiveUpcomingSeat`.
    */
   minorDeclared: boolean;
   timezone: string;
@@ -66,7 +66,7 @@ export type GuardianSignature = {
  *
  * Two doors cannot reach this blank by default (H-20261007-held-seat-split-into): a held seat split
  * into a new diver (`splitBookingIdentity`) and a stored date emptied on the
- * diver record (`editDiver`, issue #2167) are refused unless the staffer
+ * diver record (`editDiver`) are refused unless the staffer
  * gives a date or says the person is 18 or older (`people.adult_attested_at`).
  * So a blank date here is either nobody's question or a staffer's "adult",
  * and both read as an adult; a date, when one lands, is what is measured.
@@ -79,7 +79,7 @@ export function guardianSignatureRequired(
   minorDeclared: boolean,
 ): boolean {
   // **A date on file decides; with none, the booker's "Under 18" does**
-  // (decision of 2026-10-13, after H-20260730-minimum-age-gate-data). The date is the shop's own fact and
+  // (after H-20260730-minimum-age-gate-data). The date is the shop's own fact and
   // the only way a staffer corrects a box ticked by mistake. Without one, the
   // fail-open default above used to let a twelve-year-old a parent booked
   // sign their release alone; the box is the parent saying so.
@@ -88,8 +88,7 @@ export function guardianSignatureRequired(
 }
 
 /**
- * **Whether a person-scoped reader takes the booker's "Under 18"** (issue
- * #2553, Option A, Aaron 2026-10-24).
+ * **Whether a person-scoped reader takes the booker's "Under 18"** (Option A).
  *
  * The diver record and a counter rental read a person with no seat in hand.
  * They take the stamp from any of this person's seats that still stands: not

@@ -44,7 +44,7 @@ export function emailButton(url: string, label: string): string {
  * `<svg>` (`src/components/Logo.tsx`) or a rasterized `<img>`.
  *
  * Neither of those survives an inbox: Outlook's Word rendering engine strips
- * `<svg>` outright (the defect this replaces, issue #770), and a remote
+ * `<svg>` outright (the defect this replaces), and a remote
  * `<img>` renders as a broken-image placeholder in every client that blocks
  * images by default until the reader opts in — the same reasoning
  * `wrapEmailHtml`'s own "never a logo image" test already holds the shop
@@ -79,8 +79,8 @@ export function emailPanel(headingHtml: string, innerHtml: string): string {
 }
 
 /**
- * What the wrapper needs to dress a message as the shop's own (ux review
- * 2026-10-11, item 3). Absent for a message DiveDay sends in its own name.
+ * What the wrapper needs to dress a message as the shop's own. Absent for a message DiveDay sends
+ * in its own name.
  */
 export type EmailShopBrand = {
   /** An absolute `https:` URL, already vetted as first-party (`emailLogoUrl`). */

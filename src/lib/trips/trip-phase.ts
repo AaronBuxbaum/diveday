@@ -14,7 +14,7 @@ import { hasReturned, hasSailed } from "./trips";
  * as a record), and which boats Today still counts as out. That is why it may
  * lean on the clock where `trip-stages.ts` may not. The word a chip prints is
  * {@link boatStageOf}'s, the crew's own tap, so Today, the header and the
- * manifest cannot disagree (UX review 2026-10-10, item 1).
+ * manifest cannot disagree.
  *
  * **The crew's word beats the clock.** A tap on the manifest (`TripStage`)
  * decides the phase while it still speaks ({@link boatStageOf}): a boat that
@@ -40,7 +40,7 @@ import { hasReturned, hasSailed } from "./trips";
  *
  * A run with its meeting days on file (`meetingWindows`, more than one) is
  * Aboard only inside a day's window and its return hour, and Prep or Check-in
- * for the next day between them (#2557): a course on two Saturdays is not a
+ * for the next day between them: a course on two Saturdays is not a
  * boat on the water for the fortnight between.
  *
  * A cancelled departure has no phase: none of the four is its next step.
@@ -86,7 +86,7 @@ export function tripPhaseOf({
   if (reading === "speaks" && stage?.stage !== "home") return "aboard";
   if (hasReturned(endsAt, now)) return "back";
   if (meetingWindows && meetingWindows.length > 1) {
-    // A run with real meeting days is out only inside one of them (#2557):
+    // A run with real meeting days is out only inside one of them:
     // between a course's two Saturdays nobody is aboard, and the next day is
     // ahead of it the way a departure's first day is.
     const days = meetingDayWindows({ startsAt, endsAt }, meetingWindows);
@@ -104,8 +104,8 @@ export function tripPhaseOf({
 }
 
 /**
- * **The one word a chip says about where a departure is** (UX review
- * 2026-10-10, item 1): the crew's own tap, in the five boat words the manifest
+ * **The one word a chip says about where a departure is**: the crew's own tap, in the five boat
+ * words the manifest
  * strip offers (Boarding, Underway, Surface, Heading in, Home), or nothing.
  *
  * Today's departure card, the departure header and the manifest's stage strip
@@ -192,7 +192,7 @@ function readTap({
   // On a multi-day run with real meeting windows, the last day begins where
   // the last window does when that is earlier than the shop day `endsAt` falls
   // on: a 22:00 to 02:00 night's Home tap at 23:30 is the run's last word,
-  // though its window ends on the next shop day (issue #2406).
+  // though its window ends on the next shop day.
   const lastWindow = meetingWindows.reduce<MeetingWindow | null>(
     (latest, window) => (!latest || window.endsAt > latest.endsAt ? window : latest),
     null,
@@ -208,7 +208,7 @@ function readTap({
   // One sailing holds its word to the end of the day it left on (or the day
   // the word was said, when that is later), or the hour past its return when
   // that is later: a boat back at 02:00 lets go at 03:00, not at the end of
-  // the day 02:00 falls on (#2409), but a "Heading in" said at 02:40 is the
+  // the day 02:00 falls on, but a "Heading in" said at 02:40 is the
   // crew's word and outlasts the clock.
   const lastDayEnd = oneSailing
     ? shopDayBounds(new Date(Math.max(startsAt.getTime(), at)), timeZone).to
@@ -224,7 +224,7 @@ function readTap({
  * shop day it was said on, or the end of the meeting window it was said inside
  * when that is later. A window that crosses midnight (22:00 to 02:00 each
  * night) is still one sailing at 01:00, and its Boarding tap from 23:30 has not
- * gone quiet at 00:00 (issue #2406). A tap said outside every window, and a run
+ * gone quiet at 00:00. A tap said outside every window, and a run
  * with no windows on file, keep the shop-day rule.
  */
 function earlierDayEnd(
@@ -241,8 +241,8 @@ function earlierDayEnd(
 }
 
 /**
- * **Whether the desk may say check-in is open** (UX review 2026-10-13, item
- * 20): the clock's Check-in phase, while the crew have said nothing.
+ * **Whether the desk may say check-in is open**: the clock's Check-in phase, while the crew have
+ * said nothing.
  *
  * It is the one place the clock's phase reaches a word on screen, and it is
  * built not to compete with the stage. It never names a stage (it is not one
@@ -269,12 +269,12 @@ export function finalHomeSaid(input: Parameters<typeof tripPhaseOf>[0]): boolean
  * A departure page's readings of where the boat is, from one input: the
  * crew's word the header chip prints (`boatStageOf`), whether the departure is
  * finished, which turns its Trip page into a record and stops its header
- * counting seats (UX review 2026-10-10, items 1 and 10), whether the boat has
+ * counting seats, whether the boat has
  * sailed (`departureSailed`), and whether the Trip page says check-in is open
  * (`checkInOpen`).
  *
- * **A departure is not finished while the roll call still lacks a diver**
- * (issue #2404). `unaccountedFor` is the page's answer to "is any seat recorded
+ * **A departure is not finished while the roll call still lacks a diver**.
+ * `unaccountedFor` is the page's answer to "is any seat recorded
  * not back aboard at an after-dive checkpoint and not counted since"
  * (`listUnaccountedForByTrip`, src/db/boarding/manifests/). The clock and a stale tap
  * would call a night boat out past its hour Back while someone may still be in
@@ -304,7 +304,7 @@ export function departureStage<R extends { stage: TripStage; recordedAt: Date }>
 export const AT_SEA_STAGES: ReadonlySet<TripStage> = new Set(["underway", "surface", "heading_in"]);
 
 /**
- * **Has this departure left the dock?** (fourth review, item 16). Once it has,
+ * **Has this departure left the dock?**. Once it has,
  * nothing on its pages is for sale and nothing is still to pack: "4 seats
  * left", "6 people missing rental sizes" and "12 pieces still to pick" are
  * dock words on the one page open during the trip.
@@ -337,7 +337,7 @@ export function departureSailed(input: Parameters<typeof tripPhaseOf>[0]): boole
 }
 
 /**
- * **When the "Left aboard" form is the crew's job** (fourth review, item 16):
+ * **When the "Left aboard" form is the crew's job**:
  * from "Heading in", when the crew sweeps the deck, and on a departure that is
  * back. Not while the boat is still diving, where a form for what was found
  * after the trip is a question nobody can answer yet.

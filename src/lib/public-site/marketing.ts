@@ -26,7 +26,7 @@ import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metad
  * page *except* `/`, because the card was `src/app/opengraph-image.tsx` and
  * file-based image metadata is collected per segment, so Next re-attached it to
  * the root segment's own page for free. The card is now a route handler
- * (`src/app/link-card/route.tsx`, issue #1709) precisely so that it is attached
+ * (`src/app/link-card/route.tsx`) precisely so that it is attached
  * to nothing, which means `/` has to name it like every other page — a
  * page-level `openGraph` block replaces the root layout's rather than merging
  * into it.

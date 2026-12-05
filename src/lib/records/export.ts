@@ -307,7 +307,7 @@ export type ExportBundleInput = {
   photoUrls: string[];
   /**
    * Every diver whose release carries medical answers that `waiver_records.csv`
-   * hands out, so the download can put a read on each one's trail (issue #2618).
+   * hands out, so the download can put a read on each one's trail.
    */
   medicalAnswerPersonIds: string[];
 };

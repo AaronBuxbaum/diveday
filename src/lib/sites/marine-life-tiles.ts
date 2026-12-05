@@ -16,8 +16,8 @@
  * three, always inside the same 171px tile, with progressive JPEG, the SIMD
  * path, the viewport loop, an unsettled frame and raster scheduling all ruled
  * out. Downstream it arrived as `site-briefing` and `booking-pitch-open`
- * reporting "changed" on pull requests that render nothing (#1585, #1567,
- * #1432, #1405, #1623) — a recurring shimmer that trains a reviewer to wave
+ * reporting "changed" on pull requests that render nothing — a recurring shimmer that trains a
+ * reviewer to wave
  * visual diffs through, which is the one failure the visual suite exists to
  * prevent.
  *
@@ -28,8 +28,8 @@
  * narrower than half its box is being enlarged past what these tiles survive.
  *
  * **What this is not.** It does not resize, re-encode or replace anything under
- * `public/marine-life/` — the sources stay exactly where they are (issue
- * #1337), and production still renders them full-size through the optimizer,
+ * `public/marine-life/` — the sources stay exactly where they are, and production still renders
+ * them full-size through the optimizer,
  * byte-for-byte as it does today. Only a capture is served a variant, and only
  * because a capture is the one context with no srcset to choose from.
  *
@@ -96,7 +96,7 @@ export function tileWidthFor(boxes: number | readonly number[]): number {
   // One file is served to every viewport — there is no srcset in a capture — so
   // the width has to sit inside the band of EVERY box the surface renders, not
   // just the widest. Taking the widest alone is what put a 171px file into the
-  // embed's 413px cell and softened three photographs (PR #1663).
+  // embed's 413px cell and softened three photographs.
   const low = Math.max(...rendered.map((box) => box / 2));
   const high = Math.min(...rendered.map((box) => box * 2));
   const inBand = MARINE_LIFE_TILE_WIDTHS.filter((width) => width > low && width < high);

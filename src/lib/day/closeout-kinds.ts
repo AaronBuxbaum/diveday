@@ -35,7 +35,7 @@ export type CloseoutDepartureStatus =
   | "all_home";
 
 /**
- * **One dive whose actual site was not the planned one** (issue #1184, D24).
+ * **One dive whose actual site was not the planned one**.
  *
  * Read off `executed_dives`, never inferred: the manifest's own dive log is
  * where a crew records both the site they dived and, optionally, why. A dive

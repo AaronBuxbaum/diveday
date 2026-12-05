@@ -40,7 +40,7 @@ export function normalizeAgency(raw: string | undefined): {
 }
 
 /**
- * **The spellings of an agency beyond its own code** (issue #2091). Every
+ * **The spellings of an agency beyond its own code**. Every
  * other agency is spelled by its code, which is one token. `nss_cds` is not: a
  * cell reads "NSS-CDS", "NSS CDS" or "NSSCDS", and the splitter above turns the
  * first two into `nss`, `cds`. Each spelling is a run of whole tokens matched
@@ -156,12 +156,12 @@ export function specialtiesNamed(raw: string | null | undefined): DiveSpecialty[
  * is identical either way (nothing imports), so this is credibility rather than
  * safety, and `dpv` still does its real job in `DISCIPLINE_QUALIFIER` below.
  * Cave DPV exists, and a cave DPV card's cell nearly always carries "cave" too,
- * which this list still catches (`dive-domain-expert` review, issue #689).
+ * which this list still catches.
  *
  * `cave` stays, and that judgement is the one that review upheld rather than
  * reversed — see ADR 20260718-specialty-site-cert-requirements' 2026-08-22
- * amendment. `cavern` left this list when it became a gateable specialty
- * (2026-10-05 amendment): a Cavern card imports as one (`specialtiesNamed`).
+ * amendment. `cavern` left this list when it became a gateable specialty:
+ * a Cavern card imports as one (`specialtiesNamed`).
  */
 const TECHNICAL_CERT =
   /\btrimix\b|\bhelitrox\b|\brebreather\b|\bccr\b|\bscr\b|\bcave\b|\bmine\b|decompression|\bdeco\b|\btec\b|\btech\b|technical|extended range|mixed gas|gas blender|hypoxic|normoxic|advanced nitrox|\bsump\b/;

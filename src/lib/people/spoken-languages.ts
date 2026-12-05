@@ -1,6 +1,6 @@
 /**
  * The set of languages a shop can record a staff member speaking
- * (`people.spoken_languages`, issue #708) — BCP-47 primary-language tags, not
+ * (`people.spoken_languages`) — BCP-47 primary-language tags, not
  * free text, so both the diver-facing badge and the staff-side coverage
  * signal can render and compare them without parsing prose.
  *

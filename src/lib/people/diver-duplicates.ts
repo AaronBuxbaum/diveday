@@ -20,8 +20,8 @@ export type DiverDuplicateReason =
  * The address as a comparison key — trimmed and lowercased, nothing else — or
  * null when there is nothing to compare.
  *
- * **No `+tag` stripping and no dot folding** (visual triage of #2218,
- * 2026-10-07). Stripping a tag made every seeded `success+<name>@…` diver a
+ * **No `+tag` stripping and no dot folding**. Stripping a tag made every seeded `success+<name>@…`
+ * diver a
  * "Same email" duplicate of every other, and a real shop meets the same shape
  * whenever a parent books the family as `parent+kid@…`: a false "Same email"
  * invites merging a parent and a child, the one merge this feature must never
@@ -50,7 +50,7 @@ export function phoneMatchKey(phone: string | null | undefined): string | null {
  * not. Exact keys only: a likely duplicate is a hint a staffer reads before
  * choosing, never a merge.
  *
- * **A name alone is never enough** (dive-domain review, 2026-10-07): a parent
+ * **A name alone is never enough**: a parent
  * and the child named after them share a name, and a merge would hand the
  * child the parent's card and releases. So the name counts only with a second
  * signal beside it. The same name and the same date of birth is one; the same

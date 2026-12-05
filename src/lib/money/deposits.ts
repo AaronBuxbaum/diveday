@@ -131,8 +131,8 @@ export function seatListPriceCents(
 }
 
 /**
- * **What one seat's money looks like in its confirmation** (ux review
- * 2026-10-11, item 5): the same three facts the booking form showed above the
+ * **What one seat's money looks like in its confirmation**: the same three facts the booking form
+ * showed above the
  * button, so the email a diver forwards is a receipt in the shop's voice and
  * not only Stripe's. A code and amounts, never words.
  *
@@ -170,7 +170,7 @@ export function seatMoneyTerms(
 }
 
 /**
- * **What a party's lead owes, said once** (fourth UX review, item 5). The
+ * **What a party's lead owes, said once**. The
  * form said "$95.00 × 3 divers … Due at the shop $285.00", the lead's email
  * "Your seat: $95.00", and `/ready` nothing, while every unclaimed seat stays
  * with the lead "exactly as booked". So the seats the lead holds are summed
@@ -266,8 +266,7 @@ export function refundOnCancellation(
 /**
  * **What a seat still owes**, from its list price and its one payment row
  * (`booking_payments`). The order page states it under a deposit, which is
- * half a payment and otherwise never says what the other half is (third UX
- * review, item 32).
+ * half a payment and otherwise never says what the other half is.
  *
  * Only two states owe anything: `unpaid` owes the whole seat, and
  * `deposit_paid` owes the seat less what was collected. `paid` and `waived`

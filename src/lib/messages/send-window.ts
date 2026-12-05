@@ -11,7 +11,7 @@ export type SendableKind = Notification["kind"];
  * partitions the run-up into buckets, `recapAutoSendAt` waits for the boat to be
  * back — and each answers "is this message warranted now?" Nobody had asked "is
  * now a reasonable hour to send it?", because the launch market is one US
- * timezone where the fixed 14:00 UTC batch happens to land at 10am (issue #697).
+ * timezone where the fixed 14:00 UTC batch happens to land at 10am.
  *
  * Run that same batch against the timezones the signup picker actively promotes
  * and it goes out at 22:00 in Singapore, midnight in Sydney and 03:00 in Fiji —

@@ -1,7 +1,7 @@
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
 /**
- * **The three steps every signed capability here shares** (issue #3236): derive
+ * **The three steps every signed capability here shares**: derive
  * a purpose-separated key from the auth secret, HMAC a payload, and compare a
  * supplied tag in constant time without ever throwing.
  *

@@ -20,7 +20,7 @@
  */
 
 /**
- * **Clearing a checked item takes two taps** (#2481, #2567): how long a checked
+ * **Clearing a checked item takes two taps**: how long a checked
  * item waits for the second tap before it stands down. One number for the
  * live checklist and the offline copy, so the two never ask differently.
  */

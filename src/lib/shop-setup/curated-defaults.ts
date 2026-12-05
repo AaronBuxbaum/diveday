@@ -11,7 +11,7 @@ import type { CuratedTimeZone } from "@/lib/time/timezones";
  * itself in a tap. Then the shop was created with `usd` and the global default
  * depth unit, so a shop that had just said `America/Cancun` priced in dollars,
  * and a Florida shop — where every briefing and every agency card says 60 ft —
- * was as likely to get metres (issue #712).
+ * was as likely to get metres.
  *
  * The recovery is worse than the mistake. `depth_unit` is display-and-entry
  * only, so flipping it later reinterprets nothing — but every number typed
@@ -60,7 +60,7 @@ export const ZONE_CURRENCY: Record<CuratedTimeZone, string> = {
  * **Zones whose local currency DiveDay deliberately does not offer, and why.**
  *
  * Every one of these is the same reason, checked against Stripe's own published
- * list of the 50 countries it supports for accepting payments (2026-08-22):
+ * list of the 50 countries it supports for accepting payments:
  * **Stripe does not operate in these countries at all.** Not "does not settle
  * this currency" — a dive shop in Roatán or Malé cannot open a Stripe connected
  * account in any currency, so adding HNL or MVR to the picker would offer a
@@ -118,7 +118,7 @@ export const ZONE_COUNTRY: Record<CuratedTimeZone, string> = {
 };
 
 /**
- * **The euro area, by country** (#2422): the members that price in euros, and
+ * **The euro area, by country**: the members that price in euros, and
  * the French overseas regions divers fly to, which are in it too. Spanish is a
  * shipped locale, and with London the only European shortcut zone a shop in
  * Spain or Malta started in dollars.
@@ -162,7 +162,7 @@ const EURO_COUNTRIES: ReadonlySet<string> = new Set([
 
 /**
  * **Every other zone whose country sets a shop's units, for a shop that has
- * given only its timezone** (#2422, widened in #2571) — which is every shop at
+ * given only its timezone** (widened in #2571) — which is every shop at
  * sign-up. Not curated shortcuts: the picker still lists every IANA zone; this
  * only says which country each of these is in, so a shop in Zurich, Tokyo or
  * Phoenix does not start in dollars or metres by default.
@@ -361,7 +361,7 @@ const ZONE_COUNTRY_BY_IANA: Readonly<Record<string, string>> = {
 
 /**
  * **Countries outside the euro area whose own currency DiveDay offers**
- * (`SHOP_CURRENCIES`), beyond the curated zones' (#2571). The dollarized
+ * (`SHOP_CURRENCIES`), beyond the curated zones'. The dollarized
  * countries price in US dollars. A country whose currency is not offered (Poland,
  * Czechia, Hungary, Chile, Argentina and the rest) is deliberately absent: it
  * starts in DiveDay's default, as it always did, until the picker offers its
@@ -469,7 +469,7 @@ export function shopDefaults({
 
 /**
  * **The catalog areas near this shop** — the dive areas whose templates the
- * first-run line may offer it (issue #2477; UX review 2026-10-11, item 15).
+ * first-run line may offer it.
  *
  * The address wins when the shop has given one. A country decides alone for
  * an area that is a whole country; where one country holds the area among

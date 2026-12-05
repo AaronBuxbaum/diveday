@@ -47,11 +47,11 @@ export type TripDetailsFields = {
   endTime: string;
   dayCount: number;
   /**
-   * One date per day after the first, when the days are not consecutive
-   * (third UX review, item 10). Empty or absent is the consecutive run.
+   * One date per day after the first, when the days are not consecutive.
+   * Empty or absent is the consecutive run.
    */
   laterDates?: readonly string[];
-  /** Each later day's own hours (#2558), empty for day one's on every day. */
+  /** Each later day's own hours, empty for day one's on every day. */
   laterHours?: readonly MeetingDayHours[];
   priceDollars?: number;
   /**
@@ -158,7 +158,7 @@ export function tripDetailsPatch(
   // so "2026-02-31" has to die here rather than three months later. The trip
   // edit form checked only the shape until this module existed.
   if (!startWall || !typedEndWall || !isValidCalendarDate(fields.date)) return invalid;
-  // A night out that runs past midnight ends the next morning (#2557 review);
+  // A night out that runs past midnight ends the next morning;
   // an end before the start past one night's length is a mistake to fix.
   const endWall = wallWindowEnd(startWall, typedEndWall);
   if (!endWall) return { ok: false, reason: "end_before_start" };
@@ -224,7 +224,7 @@ export function tripDetailsPatch(
   // **The other door onto the same trap.** The requirements form refuses to put
   // a payment gate on an unpriced departure; this refuses to leave a gated
   // departure without an effective price. A priced course can supply that
-  // amount while its separate trip fee is cleared (issue #692, H-20261014-course-session-price).
+  // amount while its separate trip fee is cleared (H-20261014-course-session-price).
   const paymentGatePriceCents =
     fields.paymentGatePriceCents === undefined ? priceCents : fields.paymentGatePriceCents;
   if (paymentGateIsUnclearable(fields.requiresPayment ?? false, paymentGatePriceCents)) {

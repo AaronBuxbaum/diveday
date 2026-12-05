@@ -4,7 +4,7 @@ import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
 
 /**
- * **The new-diver form's party rows** (fifth loop, item 9): the field names the
+ * **The new-diver form's party rows**: the field names the
  * client rows post and the action reads back, kept out of both so neither
  * spells them alone.
  */

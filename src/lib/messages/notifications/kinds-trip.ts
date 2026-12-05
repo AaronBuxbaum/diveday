@@ -7,7 +7,7 @@ import {
 } from "./kind-fields";
 
 /**
- * **A reminder is a state, one sentence and a link** (issue #2660): the
+ * **A reminder is a state, one sentence and a link**: the
  * thread page holds everything else, so nothing but the facts that sentence
  * and that link are made of travels here. `open` is how many things the diver
  * still has to finish (their checklist, the medical review, a course's
@@ -63,7 +63,7 @@ export const tripReminder24hSchema = z.object({
 });
 
 /**
- * **"Your departure moved."** (ux review 2026-10-11, item 1.) The board's move
+ * **"Your departure moved."** The board's move
  * and the trip page's retime both bumped `trips.revision` so subscribed
  * calendars re-alerted, and told no booked diver — "or a diver stands at the
  * dock at the old time", in the code's own words. One message per booked seat,
@@ -74,7 +74,7 @@ export const tripReminder24hSchema = z.object({
  * trip-prep link. Delivery history is not tracked per seat, so the previous
  * schedule is retained internally for hold coalescing but never stated as one
  * the recipient received. `previousStartsAt` equal to `startsAt` is a notice
- * that only the meeting point moved (#2443): the subject names the place.
+ * that only the meeting point moved: the subject names the place.
  * Addressed to the address on the
  * booking's own person record and nobody else (`src/db/trips/trip-rescheduled.ts`).
  *
@@ -144,8 +144,8 @@ export const tripConditionsHoldSchema = z.object({
   kind: z.literal("trip_conditions_hold"),
   /**
    * The seat this copy is for, which keys a queued retry and binds it to the
-   * seat's person and trip, so erasure, merge and a cancel reach the row
-   * (issue #3314). `seatId`, not `bookingId`, for the reason
+   * seat's person and trip, so erasure, merge and a cancel reach the row.
+   * `seatId`, not `bookingId`, for the reason
    * `departureNoteSchema` gives: that name makes a kind tracked per booking on
    * `notification_deliveries`, and a hold notice is not.
    */

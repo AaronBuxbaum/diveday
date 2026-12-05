@@ -200,7 +200,7 @@ export type ReviewModerationLineCode = "published" | "hidden";
 /**
  * A departure plan change, as `trip_change_events.kind` stores it. Every
  * value of that enum, which `activity-labels.test.ts` holds this to, so a
- * kind added there cannot reach the log as "unknown" (review of #3061).
+ * kind added there cannot reach the log as "unknown".
  */
 export type TripChangeLineCode = "meeting_point" | "conditions" | "site_change";
 

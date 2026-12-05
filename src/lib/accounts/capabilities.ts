@@ -15,9 +15,8 @@ export const DIVER_SIGN_IN_TTL_MS = 15 * MINUTE_MS;
 export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
 
 /**
- * **One table of bearer capabilities, one policy row per purpose** (issue
- * #2710, from the 2026-09-18 review's L04-1 "Nine token tables are one
- * capabilities table").
+ * **One table of bearer capabilities, one policy row per purpose** (from the 2026-09-18 review's
+ * L04-1 "Nine token tables are one capabilities table").
  *
  * A capability is a URL-is-the-credential link a shop mails out: possession is
  * the authorization, so the token is 256 random bits and the database keeps
@@ -36,7 +35,7 @@ export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
  * poll and never spent (ADR 20261105-capabilities-shop-id-nullable), and the
  * counter tablet's waiver link, which opens one release for one sitting
  * (ADR 20261105-waiver-folds-into-the-thread), and the release link an email
- * or a text carries to sign a release with no seat (issue #3983).
+ * or a text carries to sign a release with no seat.
  * Purposes still on their own tables (the front desk's confirm link) are the
  * rest of #2710.
  * Booking links stay on `booking_capabilities`: they are derived from their
@@ -173,8 +172,8 @@ type CapabilityPolicyFields = SubjectFields & {
 };
 
 /**
- * **Two mechanisms, each with one rule** (issue #3954, ADR
- * 20261104-derived-booking-link-tokens). A purpose here is a stored row, and
+ * **Two mechanisms, each with one rule** (ADR 20261104-derived-booking-link-tokens). A purpose here
+ * is a stored row, and
  * one that expires names its `ttlMs` in this table. A booking link is not a
  * purpose here: it derives from its row by HMAC and keeps its own trip-relative
  * expiry (`src/db/bookings/booking-capabilities.ts`), so it never had a time limit to
@@ -215,7 +214,7 @@ export const CAPABILITY_POLICY = {
   },
   // One staffer's Monday email (`src/features/reports/weekly-digest`). Opening it sets
   // `user_accounts.weekly_digest` to false. Minted once per digest sent, after
-  // that week's send claim lands (issue #3721).
+  // that week's send claim lands.
   weekly_digest_unsubscribe: {
     subject: "person",
     merge: "follows",
@@ -227,7 +226,7 @@ export const CAPABILITY_POLICY = {
   // The stop link every stale roll-call alert carries to the shop's shore
   // contact (H-20261014-stale-roll-call-recipients). Opening it clears the
   // shop's shore contact while the shop still names the address it went to.
-  // Minted once per alert (issue #3721).
+  // Minted once per alert.
   shore_alert_stop: {
     subject: "shop_address",
     scope: "shop",
@@ -239,7 +238,7 @@ export const CAPABILITY_POLICY = {
   // 20261016-bookkeeper-month-end-email, second-pass N1). Opening it clears
   // the bookkeeper's address while the shop still names the address it went
   // to. Minted with each month's claim; a new or cleared address withdraws
-  // the unspent ones (issue #3721).
+  // the unspent ones.
   bookkeeper_stop: {
     subject: "shop_address",
     scope: "shop",
@@ -253,7 +252,6 @@ export const CAPABILITY_POLICY = {
   // went to. Expires after a week rather than the front desk's three days:
   // the reader is somebody outside the shop, who may not open the mail the day
   // the shop saves their address. A fresh mint revokes the outstanding one
-  // (issue #3721).
   shore_alert_confirm: {
     subject: "shop_address",
     scope: "shop",
@@ -362,14 +360,14 @@ export const CAPABILITY_POLICY = {
   // shop's device. It names the release, not the person, so it carries no
   // readiness authority and opens nothing once the seat changes hands or the
   // terms change. It lasts to the end of the departure day and opens on any
-  // phone (issue #4064): the minting caller names the day's end, and two weeks
+  // phone: the minting caller names the day's end, and two weeks
   // are only a ceiling. The first phone to save a step claims it, and only that
   // phone is shown the medical answers saved through it. Signing spends it, and
   // a fresh QR leaves the one before working (a phone may be half-way through
   // it). A diver merge sets the unsigned release aside, so the link opens
   // nothing after it; a replaced contact revokes it; an erasure deletes the
   // links to the person's releases. It is also what Copy link hands staff for
-  // a release with no seat (issue #3983), until the end of that day.
+  // a release with no seat, until the end of that day.
   waiver_link: {
     subject: "waiver_record",
     scope: "shop",

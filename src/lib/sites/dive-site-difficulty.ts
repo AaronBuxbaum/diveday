@@ -59,7 +59,7 @@ export function parseDiveSiteDifficulty(value: unknown): DiveSiteDifficulty | nu
 }
 
 /**
- * **Whether a site is any good for a snorkeler** (issue #2214), as the form
+ * **Whether a site is any good for a snorkeler**, as the form
  * posts it: `"yes"`, `"no"`, or anything else for "not said". Null is the
  * ordinary case and is never read as no.
  */
@@ -71,7 +71,7 @@ export function parseSnorkelSuitable(value: unknown): boolean | null {
 
 /**
  * **Snorkelers can be aboard a departure whose planned sites the shop has
- * marked unsuitable for snorkelers** (issue #2214; Aaron 2026-10-13).
+ * marked unsuitable for snorkelers**.
  *
  * True only when snorkeler seats are open or a snorkeler is already booked
  * (closing the seats does not take a booked one off the boat, domain review

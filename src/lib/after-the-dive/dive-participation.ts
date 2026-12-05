@@ -1,6 +1,6 @@
 /**
- * **A dive participation note** (issue #4307; glossary "Dive participation
- * note"): what the crew said about whether one diver went in on one dive of
+ * **A dive participation note** (glossary "Dive participation note"): what the crew said about
+ * whether one diver went in on one dive of
  * the day. A diver who stays aboard for dive two has no other fact for it:
  * roll call answers where people are, and an executed dive describes the
  * boat's day, not a seat's.

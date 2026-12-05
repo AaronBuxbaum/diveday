@@ -163,7 +163,7 @@ export interface InvoicingProvider {
   voidInvoice(stripeAccountId: string, stripeInvoiceId: string): Promise<VoidInvoiceResult>;
   /**
    * Marks an open invoice paid out of band: the money came at the counter, in
-   * cash or on the shop's own card machine (fourth UX review, item 19). Stripe
+   * cash or on the shop's own card machine. Stripe
    * stops collecting it, so the diver's hosted invoice reads paid and no
    * reminder asks them a second time.
    */
@@ -187,7 +187,7 @@ export interface InvoicingProvider {
    * `amountCents` omitted reverses the whole captured amount, exactly as
    * before. Given, it reverses that much and leaves the rest — the same
    * optional-amount contract `refundCheckoutSession` already has, and the
-   * reason the two now read alike (issue #699). The key is never derived
+   * reason the two now read alike. The key is never derived
    * from the amount: two genuine part-refunds of the same size are two
    * refunds, not one retried (PAY-C1).
    */
@@ -326,7 +326,7 @@ function fromStripe(amount: number, currency: string | null | undefined): number
 // `refunded_cents`. A fractional one writes a non-integer into an integer
 // column. Refusing it here means a malformed provider response fails the parse
 // and lands on `failed`, where a caller can see it, rather than silently
-// corrupting the ledger (CodeRabbit review on PR #949).
+// corrupting the ledger.
 const refundResponseSchema = z.object({
   id: z.string().min(1),
   amount: z.number().int().nonnegative().optional(),

@@ -86,7 +86,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // already knows the child's real name — arguably the more concerning,
   // targeted case — gets `nameMatches: true` on the very first request and
   // never trips it. The blocker's second raiser, a staffer tapping a name off
-  // the counter's match prompt (issue #1556, `BookingPerson.fromNameMatch`),
+  // the counter's match prompt (`BookingPerson.fromNameMatch`),
   // is behind a staff session and reachable by nobody probing from outside.
   // `buildDiverChecklist` picks the setup bucket's *first* blocker, and
   // `calculateReadiness` always pushes `identity_unconfirmed` before
@@ -106,7 +106,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // sent, and on the readiness page the release is signed in place.
   waiver_pending: "action",
   // "action": the diver signed once and signs again in place on the
-  // readiness page (issue #2743).
+  // readiness page.
   waiver_lapsed: "action",
   // "action", like `waiver_lapsed`: the diver signs again in place on the
   // readiness page, today, while the old release still stands.
@@ -117,7 +117,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // emphatically true.
   medical_not_cleared: "waiting",
   // "waiting": a release changed after signing is the shop's to investigate
-  // (issue #3885); nothing on the diver's page fixes it.
+  //; nothing on the diver's page fixes it.
   waiver_seal_failed: "waiting",
   // "action", like `waiver_lapsed`: the fix is a fresh release the readiness
   // page opens in place, and the parent holding this page is the person
@@ -307,7 +307,6 @@ export const REMINDER_ACTION_CODES = [
   // this policy creates heard about the outstanding card once, on the
   // confirmation screen, and then got a week of reminders naming nothing —
   // a warm "see you Saturday" over the one item the whole design rests on
-  // (`dive-domain-expert`, 2026-08-20).
   "certification_self_declared",
   "nitrox_self_declared",
   "specialty_missing",

@@ -7,15 +7,15 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
 import { courseSeatCapacity } from "./course-ratios";
 
 /**
- * **Whether a course session may take this seat, as one pure decision**
- * (issue #2709). Every door that puts a seat on a course session reads the
+ * **Whether a course session may take this seat, as one pure decision**.
+ * Every door that puts a seat on a course session reads the
  * rows under the trip lock and asks `decideCourseAdmission`: the sale
  * (`createBookingRecord`), a staff move (`moveBooking`), an undone removal
  * (`restoreBooking`) and an undone no-show (`undoBookingNoShow`). Nothing here
  * reads the database, so each gate is tested on its own rather than only
  * through a seeded booking.
  *
- * **Every door asks every gate** (issues #3769, #3686). An undo once asked the
+ * **Every door asks every gate**. An undo once asked the
  * ratio alone, on the reasoning that it repairs a misclick; but it is a
  * seat-granting write like any other, and between the release and the undo
  * the session can lose its last instructor, the student's card can be
@@ -63,7 +63,7 @@ export type CourseAdmissionInput = {
   /** Null when the departure is no course session (or its course row is gone). */
   course: CourseAdmissionRule | null;
   /**
-   * Whether this seat is a student's: a diver's (issue #2226). A snorkeler or
+   * Whether this seat is a student's: a diver's. A snorkeler or
    * a rider beside the class is asked none of the enrollment gates and is
    * counted against none of the ratio.
    */
@@ -104,7 +104,7 @@ export function decideCourseAdmission(input: CourseAdmissionInput): CourseAdmiss
 
 /**
  * **How many students this session's crew may seat**, the measure the wait
- * list and the roll read (issue #2679): null when the departure is no course
+ * list and the roll read: null when the departure is no course
  * session or its course carries no ratio, 0 when no instructor is rostered
  * (the sale refuses `course_unstaffed`), otherwise `courseSeatCapacity`.
  */

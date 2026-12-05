@@ -19,7 +19,7 @@
  */
 export type CounterSeat = {
   bookingStatus: string;
-  /** The desk has them seen: the arrival trail's word (`seatCheckedIn`, issue #2702). */
+  /** The desk has them seen: the arrival trail's word (`seatCheckedIn`). */
   checkedIn: boolean;
   readiness: { status: string };
   /** Set on a released seat the desk turned away (H-20261015-who-may-turn-someone); absent or null otherwise. */
@@ -49,7 +49,7 @@ export function isSettledAtCounter(seat: CounterSeat): boolean {
 
 /**
  * **A seat a staffer released**: the diver never turned up, somebody said so
- * at the counter, and the seat went back to the shop (issue #1209).
+ * at the counter, and the seat went back to the shop.
  *
  * Not "settled", and the distinction is the whole reason this is its own
  * predicate rather than a widening of `isSettledAtCounter`. Settled means the
@@ -72,8 +72,8 @@ export function isNoShowAtCounter(seat: CounterSeat): boolean {
  * leaving it up there is a name in a queue of names that needs no tap, which
  * is exactly the noise the settled group exists to take away.
  *
- * The dock copy's counter reads the same predicate (`OfflineManifestView`,
- * issue #1705) and goes one step further with the released half: that row gets
+ * The dock copy's counter reads the same predicate (`OfflineManifestView`) and goes one step
+ * further with the released half: that row gets
  * no check-in control at all, because a tap on it is one `checkInBooking`
  * refuses as `not_bookable` the moment the batch reaches signal. Boarding is
  * untouched on both surfaces — the crew can see a body, and the rail takes the

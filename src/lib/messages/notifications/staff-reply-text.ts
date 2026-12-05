@@ -42,7 +42,7 @@ export function staffReplySubject(
 }
 
 /**
- * The subject of a reply to a date request (issue #2555): the reply to the
+ * The subject of a reply to a date request: the reply to the
  * acknowledgment the diver already has ("Re: Blue Mantis has your request"),
  * so it lands as the answer to their own ask rather than a stranger's mail.
  */
@@ -65,7 +65,7 @@ export function interestReplyText(locale: string, shopName: string, body: string
 }
 
 /**
- * The line a charter quote opens a reply with (loop 5, row 11): the amount in
+ * The line a charter quote opens a reply with: the amount in
  * the shop's own currency, written in the diver's language. The staffer's
  * words follow it; the amount is never theirs to type into the sentence.
  */

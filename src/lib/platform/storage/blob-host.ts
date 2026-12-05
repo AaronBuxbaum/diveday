@@ -104,7 +104,7 @@ export function isManagedStorageUrl(url: string, env: StorageEnvironment = proce
 
 /**
  * One `next/image` remote pattern per origin our own storage could have
- * produced (issue #1358).
+ * produced.
  *
  * `next.config.ts` allowlisted `*.s3.*.amazonaws.com`, `*.s3.amazonaws.com` and
  * `*.cloudfront.net`, each over `/**`. That is the same mistake

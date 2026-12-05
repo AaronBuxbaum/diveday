@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 /**
  * **Turns a queued payload's date strings back into dates, reading the kind's
- * own schema** (issue #3603). A retry is stored as JSON, where every `Date`
+ * own schema**. A retry is stored as JSON, where every `Date`
  * became an ISO string; the notification schema wants `z.date()`. A hand-kept
  * list of field names went stale each time a kind gained a date (a seat-moved
  * instant, a recap's fly-safe window, a cancellation time) and that kind's

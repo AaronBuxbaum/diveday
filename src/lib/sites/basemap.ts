@@ -10,8 +10,8 @@
  *
  * The imagery comes from the keyless legacy `server.arcgisonline.com` tile
  * service. Its place labels are baked into 256px pictures, which a retina
- * screen scales up and blurs (Aaron, 2026-10-23: "the font within the map
- * seems strangely pixelated"). With `NEXT_PUBLIC_ARCGIS_API_KEY` set, the
+ * screen scales up and blurs (2026-10-23: "the font within the map seems strangely pixelated").
+ * With `NEXT_PUBLIC_ARCGIS_API_KEY` set, the
  * labels come from Esri's vector style instead and are drawn as text at the
  * screen's own density; without it, or when that style fails, the raster
  * labels stay. Esri's terms ask for the credit below on every map.
@@ -48,7 +48,7 @@ export function vectorLabelsStyleUrl(key: string): string {
  *
  * The sprites live on `cdn.arcgis.com`, which also serves anyone's published
  * ArcGIS items. The whole host is allowed anyway, so a style Esri moves to a
- * new item keeps its sprites (Aaron, 2026-10-23: "let's just use the hostname").
+ * new item keeps its sprites (2026-10-23: "let's just use the hostname").
  */
 export const VECTOR_LABEL_HOSTS = [
   "https://basemapstyles-api.arcgis.com",
@@ -68,7 +68,7 @@ export const BASEMAP_MAX_ZOOM = 19;
  * The provider's credit, as Esri asks for it: "Powered by Esri" and the
  * imagery's sources. A map shows it on one short line, cut off where it runs
  * long and opened in full on hover or focus, the way Esri's own Leaflet
- * plugin shows it (Aaron, 2026-10-23: the full line was too long).
+ * plugin shows it (2026-10-23: the full line was too long).
  */
 const BASEMAP_SOURCES = "Esri, Maxar, Earthstar Geographics, and the GIS User Community";
 export const BASEMAP_CREDIT = `Powered by Esri · ${BASEMAP_SOURCES}`;

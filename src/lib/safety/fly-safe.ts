@@ -3,17 +3,17 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { hasReturned } from "@/lib/trips/trips";
 
 /**
- * **Earliest flight** after a dive day (issue #1425, N-04). This advisory
+ * **Earliest flight** after a dive day. This advisory
  * informs; it never gates. DiveDay uses fixed 18/24-hour intervals, above
  * DAN's published 12/18-hour minimums; ADR 20261001-logbook removed the
  * per-shop setting. Wording names the shop as the one asking and calls the
- * interval a minimum, not a promise of safety or DAN's own figure (issue
- * #1433).
+ * interval a minimum, not a promise of safety or DAN's own figure.
  *
  * This covers only no-decompression diving. An explicitly flagged departure,
- * or an earlier flagged dive, yields no answer (H-20260916-may-diveday-assert-about, #1555); absent flags are
+ * or an earlier flagged dive, yields no answer (H-20260916-may-diveday-assert-about); absent flags
+ * are
  * treated as unflagged. Evidence is limited to this shop and its person
- * records; the two-day lookback (#1439) can miss walk-ups without a shared
+ * records; the two-day lookback can miss walk-ups without a shared
  * person row. Recap surfaces reach bookings, not crew, so crew coverage
  * remains deferred under H-20260910-where-crew-member-read/#1557. This does not calculate from dive
  * profiles or model other altitude exposure.
@@ -49,7 +49,7 @@ export type FlySafeHours = { single: number; repetitive: number };
 export const DEFAULT_FLY_SAFE_HOURS: FlySafeHours = { single: 18, repetitive: 24 };
 
 /**
- * The two preceding **local calendar days** in the shop's zone (issue #1439).
+ * The two preceding **local calendar days** in the shop's zone.
  * Calendar days preserve the intended unit across departure times and DST;
  * an elapsed-hours window can miss a prior day at a boundary.
  */
@@ -242,8 +242,8 @@ export function flySafeMessageKey(
 }
 
 /**
- * **The planned form, read before the boat sails** (fifth-loop ideas, item 18,
- * 2026-10-16). A visitor books a flight home before the dive, not after it, so
+ * **The planned form, read before the boat sails**. A visitor books a flight home before the dive,
+ * not after it, so
  * the recap's sentence arrived a day too late for the decision it is about.
  * `/ready` says the same rule ahead of time, worded as a plan.
  *

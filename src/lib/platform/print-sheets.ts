@@ -38,7 +38,7 @@ export const RECEIPT_SHEET_WIDTH_MM = 48;
 export const COUNTER_CARD_PAPER: PrintSheetPaper = "A6 portrait";
 
 /**
- * **The packets' paper: whatever the shop's printer holds** (issue #2745).
+ * **The packets' paper: whatever the shop's printer holds**.
  * The trip, day and medical-alerts packets run to several pages, so they never
  * name a size: a US shop loads Letter and everyone else A4, and the sheet is
  * drawn to the narrower of the two so it fits either without scaling.
@@ -155,7 +155,7 @@ export function paperAddress(path: string, origin: string | null): string {
 
 /**
  * Where a departure's packet is drawn: the trip page in its print state
- * (`?print=1`, #2736), the way the blow-out is `?blowout=1`.
+ * (`?print=1`), the way the blow-out is `?blowout=1`.
  */
 export function tripPacketPath(shopSlug: string, tripId: string): string {
   return `${shopPath(shopSlug, "trips", tripId)}?print=1`;
@@ -191,6 +191,6 @@ export const CAPABILITY_PAGE_PRINT_MARGIN_MM = 12;
 
 export function capabilityPagePrintRule(): string {
   // No named page may bring a margin back: a page kept alive from an earlier
-  // visit (a hidden route's `<style>`) can still name one (#2745 review).
+  // visit (a hidden route's `<style>`) can still name one.
   return `@page{margin:0;@bottom-right{content:none}}@media print{body{padding:${CAPABILITY_PAGE_PRINT_MARGIN_MM}mm}body,[data-departure-paper]{page:auto!important}}`;
 }

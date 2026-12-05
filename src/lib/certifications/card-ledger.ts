@@ -1,7 +1,7 @@
 import type { Card, Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
 
 /**
- * **One ledger, three shapes** (issue #2722). Every diver card is a `cards` row
+ * **One ledger, three shapes**. Every diver card is a `cards` row
  * whose `kind` says what it is for, and the database's `cards_kind_shape` check
  * says which of `level` and `specialty` that kind carries. These guards are how
  * a row read from the ledger becomes the narrower card a rule takes: the ladder

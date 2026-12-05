@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 /**
  * **`account_sessions.token` holds a SHA-256 of the session token, never the
- * token** (code review 2026-10-11, item 40).
+ * token**.
  *
  * better-auth mints the token, writes it through its database adapter and
  * reads sessions back by it. This wraps that adapter so the `session` model's

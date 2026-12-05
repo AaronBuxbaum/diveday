@@ -147,7 +147,7 @@ export type ManifestDiverInput = {
   emergencyContactPhone: string | null;
   /**
    * **The diver wrote a medical alert for the crew** on their standing
-   * release (glossary *Medical alert for the crew*, issue #2960): the fact,
+   * release (glossary *Medical alert for the crew*): the fact,
    * never the text, which only the owner, a manager and this departure's
    * crew read, one tap at a time (`showMedicalAlertAction`). False on a held
    * seat. Informs and never gates: no count, readiness or roll-call rule
@@ -165,7 +165,7 @@ export type ManifestDiverInput = {
     bookedAs: string | null;
     /**
      * The emergency contact the desk recorded for the person on this held seat
-     * (`bookings.held_emergency_contact_*`, issue #2145), which
+     * (`bookings.held_emergency_contact_*`), which
      * `withholdHeldSeatParticulars` shows in place of the matched record's.
      * Null when none was recorded; absent on a manifest built by hand.
      */
@@ -179,7 +179,7 @@ export type ManifestDiverInput = {
   identityWithheld?: boolean;
   /**
    * Set only by `withholdHeldSeatParticulars`, beside `identityWithheld`: the
-   * contact the desk recorded for the person on this held seat (issue #2145).
+   * contact the desk recorded for the person on this held seat.
    * Its own field, never `emergencyContact*`, which a withheld row leaves
    * empty, so no surface can show the matched record's next of kin as the
    * seat's (dive-domain review H7, security review Y3).
@@ -214,7 +214,7 @@ export type ManifestDiverInput = {
   birthday?: BirthdayCallout | null;
   /**
    * The word under this diver's name: "First dive with us", or "Back after" a long
-   * gap (issue #1182, delight report D22). Null unless the diver themselves
+   * gap. Null unless the diver themselves
    * said the crew may know, and null again an hour after the boat is home.
    *
    * Not a badge and not part of the one-capsule chain — it renders as muted
@@ -250,12 +250,12 @@ export type ManifestDiverInput = {
   riderMedicalHold?: RiderMedicalHold | null;
   /**
    * A staffer cleared this seat's training mark in a way that relaxed a
-   * boarding block (issue #2275) — its course forms still owed, or a mark that
+   * boarding block — its course forms still owed, or a mark that
    * no longer held — and the crew sees who decided. Never a blocker.
    */
   trainingMarkCleared?: TrainingMarkCleared | null;
   /**
-   * A training mark that stands on this seat (issue #2275): the course the
+   * A training mark that stands on this seat: the course the
    * dive counts toward, and whether an instructor is on this departure's crew
    * as the manifest is read — a warning when not, never a blocker. Null on an
    * unmarked seat and on a mark that no longer stands (`training_mark_invalid`
@@ -275,13 +275,13 @@ export type ManifestDiverInput = {
   /** Staff-set pickup time for this booking (e.g. "07:15"). */
   pickupTime?: string | null;
   /**
-   * The lunch note on this booking (fifth-loop ideas, item 56): a meal
+   * The lunch note on this booking: a meal
    * preference for the galley, from the diver's Day-of form or the desk. Not
    * an allergy record (dive-domain review B1), and it gates nothing.
    */
   dietaryNote?: string | null;
   /**
-   * When the diver said they were running late (J3, #2319), already through
+   * When the diver said they were running late, already through
    * `runningLateShown`, so it is null on a seat that has arrived or been
    * released. Display only: `runningLateOnManifest` (src/lib/boarding/running-late.ts)
    * decides the row's line, and nothing in this file reads it.
@@ -302,7 +302,7 @@ export type ManifestDiverInput = {
   buddyTeam?: ManifestBuddyTeam | null;
   /**
    * The diver came through the counter: the seat is held and the arrival
-   * trail has them seen (`seatCheckedIn`, issue #2702). Counter check-in and
+   * trail has them seen (`seatCheckedIn`). Counter check-in and
    * boat roll call are two different questions — arrived vs. aboard — and
    * arrival used to have exactly one reader in the app
    * (the check-in page itself). Carrying it onto the manifest lets crew see
@@ -312,7 +312,7 @@ export type ManifestDiverInput = {
   checkedIn: boolean;
   /**
    * **The desk wrote this diver off and the seat went back on sale**
-   * (`bookings.status === "no_show"`, issue #1209).
+   * (`bookings.status === "no_show"`).
    *
    * They stay on the manifest, and that part was already right: the roster
    * reads every non-cancelled booking on purpose (`seatHeld`,
@@ -322,8 +322,7 @@ export type ManifestDiverInput = {
    * existed, so the manifest carried one booking signal — {@link checkedIn} —
    * and a released seat rendered identically to somebody still on their way.
    * A crew member at the rail then chases a name the desk settled forty
-   * minutes ago, at the two minutes of the day they can least afford it
-   * (`dive-domain-expert` review, 2026-09-11).
+   * minutes ago, at the two minutes of the day they can least afford it.
    *
    * Display and head-count input only, and **never a gate**: nothing on the
    * boarding path refuses. If the diver walks up after all the crew board
@@ -340,7 +339,7 @@ export type ManifestDiverInput = {
    * The desk saw this diver and turned them away (H-20261015-who-may-turn-someone): a released seat like
    * `notHere`, worded apart from it on the row. Never a gate; absent reads as
    * false. With no roll-call result it takes the seat out of every head count
-   * ({@link isTurnedAwayOffBoat}, issue #2907).
+   * ({@link isTurnedAwayOffBoat}).
    */
   turnedAway?: boolean;
   /**
@@ -351,7 +350,7 @@ export type ManifestDiverInput = {
   turnedAwayReason?: TurnAwayReason | null;
   /**
    * Whether a standing `boarded` result sits at a checkpoint **before** this
-   * one (domain review of #2123). False at an after-dive checkpoint means a
+   * one. False at an after-dive checkpoint means a
    * `boarded` here would be this diver's first — they joined at the second
    * site — so the roll call shows their readiness the way the dock does.
    * Absent reads as true: a manifest assembled by hand, or an older snapshot,
@@ -382,7 +381,7 @@ export type ManifestCrewMember = {
   roles: string[];
   /**
    * The standing professional ratings the job in `roles` does not already say
-   * (`standingRatingsBesideJob`, src/lib/crew-and-boats/crew-roles.ts; issue #1852): an
+   * (`standingRatingsBesideJob`, src/lib/crew-and-boats/crew-roles.ts): an
    * Assistant Instructor rostered as the day's divemaster carries
    * `["assistant_instructor"]` here. Empty is the ordinary state. Read by the
    * departure log and the incident export, which are asked what rating each
@@ -426,17 +425,16 @@ export type ManifestCrewMember = {
   buddyTeams?: ManifestBuddyTeam[];
   /**
    * Other departures this person is also rostered on whose hours overlap this
-   * one — they are printed aboard two hulls (`crewClashes`, issue #1695).
+   * one — they are printed aboard two hulls (`crewClashes`).
    *
    * **The manifest is where the consequence lands.** Boat B sails with a sheet
    * naming somebody who is on boat A, B's crew roll call reads them as
    * unaccounted for at the departure checkpoint, the row gives no reason, and
    * B's crew spend the one minute that matters looking for a person who was
-   * never coming — while souls-on-board counts a human who is not aboard
-   * (issue #1779).
+   * never coming — while souls-on-board counts a human who is not aboard.
    *
-   * **It marks, it never gates.** Nothing about crew refuses a departure
-   * (#1345), and a safety document that declines to print is the wrong
+   * **It marks, it never gates.** Nothing about crew refuses a departure,
+   * and a safety document that declines to print is the wrong
    * direction from every angle: the boat sails either way, and the sheet the
    * coastguard reads is the last thing to withhold.
    *
@@ -684,7 +682,7 @@ function teammateRaisesAlert(
 }
 
 /**
- * **Who the buddy alert is about** (#2403): the full names of the teammates
+ * **Who the buddy alert is about**: the full names of the teammates
  * whose records raise it, across every team the row is on, in team order.
  * Empty when the row has no alert. The words and the first-name rule live in
  * `src/i18n/buddy-labels.ts`; this only answers who, from the same predicate
@@ -768,8 +766,8 @@ export function crewRollCallCounts(
  * trip whose whole roster was marked not-aboard would otherwise close every
  * checkpoint with nobody aboard.
  *
- * **The evening reads this too** (ADR 20260904-reef-all-the-way-down, slice
- * 16h; issue #1346). `assembleEveningClose` used to reach "all boats are home"
+ * **The evening reads this too** (ADR 20260904-reef-all-the-way-down, slice 16h).
+ * `assembleEveningClose` used to reach "all boats are home"
  * from the absence of a `listRollCallGaps` row, and those rows count only crew
  * who already have a result — so a shop that has never tapped a crew roll call
  * could never raise a crew gap, the shop home said every boat was home, and
@@ -849,7 +847,7 @@ export type RollCallCompleteness = {
 
 /**
  * **The desk turned this seat away and nobody at the boat has spoken for it
- * since** (issue #2907): the one predicate every head count reads, so the
+ * since**: the one predicate every head count reads, so the
  * manifest, the checkpoint warning, the departure log, Today and the dock copy
  * cannot disagree about it again.
  *
@@ -1023,7 +1021,7 @@ export type TripManifest = {
     certifiedPassengers?: number | null;
     /**
      * The certificate's total persons, crew included
-     * (`boats.certified_total_persons`, #2302); null for no boat or none
+     * (`boats.certified_total_persons`); null for no boat or none
      * recorded. The head count turns danger past it. Optional like `capacity`.
      */
     certifiedTotalPersons?: number | null;
@@ -1035,7 +1033,7 @@ export type TripManifest = {
     /** Past no-decompression limits: the roll call reminds crew to check technical cards. */
     exceedsNoDecoLimits?: boolean;
     /**
-     * A cancelled departure: the dock takes no rider (#2394). Optional for the
+     * A cancelled departure: the dock takes no rider. Optional for the
      * same reason as `capacity`; absent reads as not cancelled, which only
      * shows a form whose submit the server refuses.
      */
@@ -1050,8 +1048,8 @@ export type TripManifest = {
      */
     buddyAlert: BuddyAlert | null;
     /**
-     * Who raises it: the teammates' full names, empty without an alert
-     * (#2403). Absent on a hand-built row, which reads as the generic words.
+     * Who raises it: the teammates' full names, empty without an alert.
+     * Absent on a hand-built row, which reads as the generic words.
      */
     buddyMissing?: string[];
   })[];
@@ -1073,8 +1071,8 @@ export type TripManifest = {
      */
     buddyAlert: BuddyAlert | null;
     /**
-     * Who raises it: the teammates' full names, empty without an alert
-     * (#2403). Absent on a hand-built row, which reads as the generic words.
+     * Who raises it: the teammates' full names, empty without an alert.
+     * Absent on a hand-built row, which reads as the generic words.
      */
     buddyMissing?: string[];
   })[];
@@ -1083,7 +1081,7 @@ export type TripManifest = {
      * **Every person the boat counts** — divers, snorkelers and riders alike.
      * The name predates the other two types. It is every row on this list but
      * a seat the desk turned away that nobody at the boat has answered for
-     * (`isTurnedAwayOffBoat`, issue #2907): that row stays on the list and out
+     * (`isTurnedAwayOffBoat`): that row stays on the list and out
      * of every count below, so the count row still sums to this number.
      */
     totalDivers: number;
@@ -1285,7 +1283,7 @@ export function buildTripManifest(input: {
   }));
   // Every count below reads the people the boat counts: every row but a seat
   // the desk turned away that nobody at the boat has answered for
-  // (`isTurnedAwayOffBoat`, issue #2907). The row itself stays on the list.
+  // (`isTurnedAwayOffBoat`). The row itself stays on the list.
   const counted = divers.filter((diver) => !isTurnedAwayOffBoat(diver));
   const awaiting = counted.filter(
     (diver) => !diver.rollCall || (checkpoint === "departure" && diver.rollCall.evidenceConflict),
@@ -1383,8 +1381,7 @@ export function rollCallLabel(
 }
 
 /**
- * **The blocked divers the dock's head count may speak of** (UX audit
- * 2026-10-07, item 16), split in two and never summed.
+ * **The blocked divers the dock's head count may speak of**, split in two and never summed.
  *
  * - `undecided`: readiness blocked, no roll-call result at this checkpoint, and
  *   not released by the desk as not here.
@@ -1414,7 +1411,7 @@ export function blockedAtDock(
   return { undecided, aboard };
 }
 
-/** Who cleared a seat's training mark over a boarding block, and which one (issue #2275). */
+/** Who cleared a seat's training mark over a boarding block, and which one. */
 export type TrainingMarkCleared = {
   byName: string | null;
   reason: "forms_owed" | "mark_invalid";

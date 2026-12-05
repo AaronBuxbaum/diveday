@@ -18,7 +18,7 @@
  *   occupants including crew and is not compared to this passenger-only
  *   number. When booked passengers pass it anyway (a hull or trip saved before
  *   H-20261009-certificate-caps-seats), the manifest still says so.
- * - **Too many persons for the certificate, crew included** (#2302). Some
+ * - **Too many persons for the certificate, crew included**. Some
  *   certificates print a total-persons limit beside the passenger one, and
  *   some print only that. Compared with total hull capacity during boat save,
  *   then checked at the manifest beside the passenger line. It does not set
@@ -121,7 +121,7 @@ export const BOAT_SAFETY_HORIZON_DAYS = GEAR_SERVICE_DUE_SOON_DAYS;
 
 /**
  * The boat's four paper clocks. `coi` is the certificate's own expiry, kept
- * apart from the annual inspection (#2302): a Certificate of Inspection runs
+ * apart from the annual inspection: a Certificate of Inspection runs
  * for years, and either one lapsing grounds the boat.
  */
 export const BOAT_PAPERS = ["coi", "inspection", "registration", "insurance"] as const;
@@ -150,7 +150,7 @@ export type BoatPaperDates = {
 
 /**
  * The boat's certificate limits and paper dates verbatim, as the departure log
- * keeps them at the departure checkpoint (#2300). Null is "not recorded".
+ * keeps them at the departure checkpoint. Null is "not recorded".
  */
 export type BoatPaperRecord = BoatPaperDates & {
   certifiedPassengers: number | null;
@@ -224,7 +224,7 @@ export function boatPaperChanges(
 }
 
 /**
- * The notices a departure-checkpoint snapshot keeps (#2300): papers and kit,
+ * The notices a departure-checkpoint snapshot keeps: papers and kit,
  * never the head-count lines, which the roll call itself records.
  */
 export function boatSnapshotNotices(notices: readonly BoatSafetyNotice[]): BoatSafetyNotice[] {
@@ -255,8 +255,8 @@ export type BoatSafetyNotice =
    */
   | { code: "over_certificate"; passengers: number; limit: number; counted: boolean }
   /**
-   * More persons than the certificate's total-persons limit, crew included
-   * (#2302). `counted` as above: the people and crew recorded aboard at the
+   * More persons than the certificate's total-persons limit, crew included.
+   * `counted` as above: the people and crew recorded aboard at the
    * departure checkpoint once they pass it, before that the list.
    */
   | { code: "over_total_persons"; persons: number; limit: number; counted: boolean }
@@ -432,8 +432,8 @@ export function passengersAboveCertificateAboard(
 }
 
 /**
- * **Everyone counted aboard against the certificate's total persons** (#2302,
- * dive-domain review D2): passengers and crew the roll call recorded aboard at
+ * **Everyone counted aboard against the certificate's total persons**: passengers and crew the roll
+ * call recorded aboard at
  * this checkpoint. Null with no total recorded. Informs only: nothing on the
  * boarding path refuses on it, and no seat on sale is capped by it.
  */
@@ -446,7 +446,7 @@ export function personsAboveTotalPersonsAboard(
 }
 
 /**
- * The crew half of the total-persons count (#2302), off the departure
+ * The crew half of the total-persons count, off the departure
  * checkpoint's crew list: everyone named for the boat, and those the crew roll
  * call has recorded aboard. A crew member recorded ashore still counts as
  * named until somebody takes them off the departure; the boarded count is the
@@ -479,7 +479,7 @@ export function departureCrewCount(crew: readonly { rollCall?: { state: string }
  */
 export type BoatSeatsRefusal =
   /**
-   * More passengers than persons on the certificate (#2302): passengers are
+   * More passengers than persons on the certificate: passengers are
    * some of the persons aboard, so this is a typo in one of the two boxes.
    */
   | { code: "passengers_above_total_persons"; passengers: number; limit: number }
@@ -501,7 +501,7 @@ const NAMED_DEPARTURES = 3;
 export function boatSeatsRefusal(input: {
   capacity: number;
   certifiedPassengers: number | null;
-  /** Total persons, crew included (#2302); it never caps a booking. */
+  /** Total persons, crew included; it never caps a booking. */
   certifiedTotalPersons?: number | null;
   /**
    * The hull's upcoming, live, scheduled departures, soonest first: each
@@ -611,7 +611,7 @@ export function boatSafetyNotices(input: {
   /**
    * The crew named on the departure, and how many of them the crew roll call
    * has recorded aboard at the departure checkpoint. Read only against total
-   * persons (#2302): the passenger limit never counts crew.
+   * persons: the passenger limit never counts crew.
    */
   crew: { assigned: number; boarded: number };
   onDate: CalendarDate;

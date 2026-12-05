@@ -91,7 +91,7 @@ export const GEAR_SERVICE_KINDS = [
 export type GearServiceKind = (typeof GEAR_SERVICE_KINDS)[number];
 
 /**
- * **A wetsuit's thickness, in whole millimetres** (issue #2206): the bounds
+ * **A wetsuit's thickness, in whole millimetres**: the bounds
  * the unit form and the departure's details form accept, and the database's
  * own check constraints on `gear_items.thickness_mm` and
  * `trips.wetsuit_thickness_mm` repeat. Skins and 0.5 mm suits are not
@@ -157,7 +157,7 @@ export const GEAR_KIND_ORDER = [
  * Chosen over the cheaper assertion in `gear.test.ts` because the failure
  * arrives at `tsc` alongside the two compile errors that same union member
  * already produces, naming the kind — so all three are fixed in one pass
- * rather than one of them a test run later (issue #1799).
+ * rather than one of them a test run later.
  */
 type GearKindWithNoFleetPosition = Exclude<GearItemKind, (typeof GEAR_KIND_ORDER)[number]>;
 
@@ -277,8 +277,7 @@ const ONE_PER_DIVER_KINDS: ReadonlySet<GearItemKind> = new Set(
 /**
  * Whether a diver takes one unit of this kind at most: the kinds the rental
  * fit reaches. A second BCD on one diver is a mistake; a second tank is a
- * two-tank dive, so tanks and register-only kinds are never limited
- * (dive-domain review of issue #2215).
+ * two-tank dive, so tanks and register-only kinds are never limited.
  */
 export function gearKindIsOnePerDiver(kind: GearItemKind): boolean {
   return ONE_PER_DIVER_KINDS.has(kind);
@@ -293,7 +292,7 @@ const LIFE_SUPPORT_KINDS: ReadonlySet<GearItemKind> = new Set([
 /**
  * The units a diver breathes or ascends by. A hand pick of one with a lapsed
  * service clock or an open concern asks the staffer to assign it anyway, in
- * so many words (dive-domain review of issue #2215). Not
+ * so many words. Not
  * `PULL_STARTS_TICKED_KINDS`, on purpose: a dive computer is here because the
  * desk must knowingly hand out a doubtful one, while a cylinder is there
  * because one with a valve problem must come off the rack.
@@ -306,7 +305,7 @@ const PULL_STARTS_TICKED_KINDS: ReadonlySet<GearItemKind> = new Set(["regulator"
 
 /**
  * Whether "Pull for service" starts ticked when one unit comes off the boat
- * with a problem (dive-domain review of fifth-loop item 5): on for what a
+ * with a problem: on for what a
  * diver breathes from or floats by (regulator, BCD, cylinder), so a short rack
  * at 7 AM does not hand out the regulator somebody wrote "inflator sticks"
  * against; off for the rest, where a scratched mask is no reason to empty the
@@ -404,14 +403,14 @@ export function gearServiceState(
 }
 
 /**
- * Where a tank's oxygen cleaning stands on a day (issue #2719): `current` when
+ * Where a tank's oxygen cleaning stands on a day: `current` when
  * its newest `o2_clean` record is due on or after the day;
  * `lapsed` when that record ran out; `never` when the tank has none.
  */
 export type O2CleanStanding = "current" | "lapsed" | "never";
 
 /**
- * **A tank's oxygen cleaning on this day** (issue #2719): its newest
+ * **A tank's oxygen cleaning on this day**: its newest
  * `o2_clean` record is due on or after `onDate`, or, written with no due date,
  * was done within the conventional interval
  * (`GEAR_SERVICE_INTERVAL_MONTHS.o2_clean`). Informs the counter's EANx
@@ -541,7 +540,7 @@ export function tripReservationWindow(
  * while `never_picked_up` means it hung on the wall the whole time and the
  * only honest close is a *release*. Collapsing the two would have the
  * register claim a customer has gear they never took, and teach a crew to
- * skim past its loudest rows (dive-domain review, 2026-08-20).
+ * skim past its loudest rows.
  */
 export type GearReservationPhase =
   | "reserved"
@@ -585,8 +584,8 @@ export type GearRegisterGroupName = "out" | "overdue" | "onWall";
  * Two of the mappings are deliberate widenings of the phase vocabulary:
  *
  * - **A lapsed window is overdue whether or not the unit ever left.** The
- *   `overdue`/`never_picked_up` split stays load-bearing (a phone call vs. a
- *   release — dive-domain review, 2026-08-20), but it survives as the row's
+ *   `overdue`/`never_picked_up` split stays load-bearing (a phone call vs. a release — dive-domain
+ * review), but it survives as the row's
  *   word and act rather than as a fourth group nobody would scan.
  * - **Reserved-but-never-collected sits in Out**, not on the wall, once its
  *   window has begun. The acts belong where the desk works the reservation,
@@ -696,8 +695,7 @@ export function groupUnitsForSize<T extends { label: string; size: string | null
 }
 
 /**
- * **How a rental set came home**, in the order a counter reads them (issue
- * #1186, delight report D26).
+ * **How a rental set came home**, in the order a counter reads them.
  *
  * "All good" first and by a distance: it is the answer for almost every set,
  * and the whole point of the pane is that the ordinary evening costs one tap.
@@ -762,7 +760,7 @@ export function serviceConcernStillOpen(
 }
 
 /**
- * **A concern returned while the unit is already on the bench** (#2540). A
+ * **A concern returned while the unit is already on the bench**. A
  * set return that flags a unit already pulled leaves the technician's note
  * alone (`pullReturnedUnitsForService`), so the concern would otherwise live
  * only in the rental history further down the page. The status card names

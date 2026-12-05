@@ -36,11 +36,11 @@ export const PREP_SECTION_ID = "packing-list";
 /**
  * **The live manifest's diver row, minted once.** The roll call renders the
  * row and the sticky summary panel links its name chips at it, in two files;
- * one spelling here keeps them agreeing (the offline manifest shipped with two
- * literals that disagreed, so every tap did nothing, #1675).
+ * one spelling here keeps them agreeing (the offline manifest shipped with two literals that
+ * disagreed, so every tap did nothing).
  *
- * **Unscoped, and safe that way permanently** (`dive-domain-expert` review,
- * issue #1773): a booking belongs to exactly one departure (`bookings.id` is
+ * **Unscoped, and safe that way permanently**: a booking belongs to exactly one departure
+ * (`bookings.id` is
  * its own key and the row carries `trip_id`), so the paper day cannot produce
  * two diver rows with one id. Crew rows differ, see {@link crewRowId}.
  *
@@ -54,7 +54,7 @@ export function diverRowId(bookingId: string): string {
 /**
  * **A crew member's row on the same manifest**, spelled in one place for the
  * same reason as the diver row; a crew member who did not come back outranks a
- * diver who did not (`dive-domain-expert` review, issue #1773).
+ * diver who did not.
  *
  * Unlike a diver row this one **must** be scoped: it keys on `people.id`, and a
  * crew member can be rostered on several of one day's departures, so the paper

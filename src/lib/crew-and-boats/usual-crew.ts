@@ -7,8 +7,8 @@
  * rule, not an eyeball, which is what this module is.
  *
  * It lived inside `ScheduleBuilder.tsx` until 2026-09-20, when the week became
- * the board's one reading (issue #1923, finishing slice 23f of ADR
- * 20260919-one-idea). Two compositions asking the same question of two copies
+ * the board's one reading (finishing slice 23f of ADR 20260919-one-idea). Two compositions asking
+ * the same question of two copies
  * of the predicate is how they drift, and this one is load-bearing: a row that
  * printed a crew at 1279px and went quiet at 1280 would make the exception
  * invisible at exactly the width a manager plans a week on.

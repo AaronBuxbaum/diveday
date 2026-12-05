@@ -56,7 +56,7 @@ export const DECLARABLE_CERTIFICATION_LEVELS = [
  * lists hold no card at all, and until this value existed their only honest
  * option was "Rather not say" — which reads to staff exactly like a certified
  * regular who skipped the question, so the shop mails them a certified two-tank
- * charter (ADR 20260814-self-declared-cards, amendment 2026-08-15).
+ * charter (ADR 20260814-self-declared-cards).
  *
  * It rides *beside* the ladder rather than inside it. `CertificationLevel` is
  * an ordering that `certificationRank` sorts and `trip-admission.ts` asserts
@@ -101,7 +101,7 @@ export const diveDeclarationSchema = z.object({
    * level-only flow left "verified before the dive date" with nothing to work
    * from: the queue read
    * "Advanced Open Water (self-declared)" and the only check available was the
-   * sighting at the dock that was happening anyway (issue #630, from #609).
+   * sighting at the dock that was happening anyway.
    *
    * Optional is the decision, not the default. A diver who knows their rung but
    * not their number is still worth recording as a claim, and refusing that

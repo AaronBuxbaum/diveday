@@ -1,5 +1,5 @@
 /**
- * **What ⌘K remembers on a device** (fifth loop, item 13; security review F2):
+ * **What ⌘K remembers on a device**:
  * a record's kind and id, never its name or detail line. The palette asks the
  * shop-scoped search route for the words each time it opens, as
  * `?recent=diver:<id>,trip:<id>`, so nothing personal sits in the browser and

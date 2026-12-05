@@ -236,7 +236,7 @@ export function tripJsonLd(
   // and takes the whole Event out of the rich result. That was every departure
   // this app has ever published — all the careful work below (the seat count,
   // availability flipping on a hold, `offers` omitted rather than claiming a
-  // price of zero) thrown away on one missing object (issue #703).
+  // price of zero) thrown away on one missing object.
   //
   // A shop with no address on file is a real, deliberate state, so this omits
   // the Event rather than emitting a broken one — the same call `shopAddressOf`
@@ -330,7 +330,7 @@ export function scheduleJsonLd(
   options: {
     /**
      * The shop's machine-readable availability document, when the shop is
-     * listed (`publicAvailabilityPath`, issue #1427); `null` or absent for a
+     * listed (`publicAvailabilityPath`); `null` or absent for a
      * shop that opted out of search, whose document is a 404. Published as
      * `subjectOf` — a `DataFeed` (a `Dataset`, so a `CreativeWork`) about this
      * shop, which is the one schema.org property that means "here is a

@@ -193,14 +193,14 @@ export async function deleteS3Image(
     return { ok: true };
   } catch (error) {
     // Kept in `media_deletions.last_error`: a code or a class, never the
-    // thrown message, which can quote what the call was handed (issue #2531).
+    // thrown message, which can quote what the call was handed.
     return { ok: false, error: `delete threw ${thrownErrorToken(error)}` };
   }
 }
 
 /**
  * **Read one private object back out of the media bucket**, signed as the
- * uploader credential (issue #1283).
+ * uploader credential.
  *
  * The bucket blocks all public access and `medical-clearances/` has no
  * CloudFront behaviour by construction, so a stored physician's evaluation has

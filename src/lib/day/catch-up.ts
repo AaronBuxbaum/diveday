@@ -1,11 +1,10 @@
 /**
  * **The shift catch-up strip's domain** — what the desk did, grouped into the
- * sentences a crew member reads when they come back to a departure (issues
- * #1202 and #1187, delight report D42 with D27 folded in; ADR
- * 20260904-reef-all-the-way-down, slice 16d).
+ * sentences a crew member reads when they come back to a departure (delight report D42 with D27
+ * folded in, ADR 20260904-reef-all-the-way-down, slice 16d).
  *
  * The strip reads desk lines: `activity_events` rows whose code is flagged
- * for the desk in `src/lib/records/activity.ts` (`catchUpKind`, issue #2701). A kind
+ * for the desk in `src/lib/records/activity.ts` (`catchUpKind`). A kind
  * here is the sentence a line feeds, not a stored value.
  *
  * Framework-free, and **codes and names only — not one sentence**. The words

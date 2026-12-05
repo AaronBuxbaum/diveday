@@ -6,7 +6,7 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 
 /**
- * **The integrity seal on a signed course form** (issue #2266): the release's
+ * **The integrity seal on a signed course form**: the release's
  * seal (`src/lib/waivers/waiver-integrity.ts`) brought to the other paper a student
  * signs (ADR 20261008-course-forms). Same key, same canonical serialization;
  * a field set of its own.

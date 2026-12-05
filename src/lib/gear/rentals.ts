@@ -32,7 +32,7 @@ export type RentableItemKind =
 
 /**
  * The gear a diver's last trip with the shop carried, to start their next
- * booking's gear step from (fifth-loop ideas, item 40). Read by
+ * booking's gear step from. Read by
  * `lastGearFor` (`src/features/bookings/booking-handoff/store.ts`).
  */
 export type LastGear = { nitrox: boolean; rentedKinds: RentableItemKind[] };
@@ -147,7 +147,7 @@ export const RENTABLE_ITEMS: readonly RentableItem[] = [
   // rents drysuits). Every one defaults off, so a shop that leaves them alone
   // is where it was and no diver is ever packed one they did not ask for.
   //
-  // The drysuit is the one add-on that carries a size (issue 1414), on a drysuit
+  // The drysuit is the one add-on that carries a size, on a drysuit
   // scale rather than the wetsuit's: a letter for girth and a trailing `T`
   // for the tall cut, which is how a rental wall is stocked.
   //
@@ -208,12 +208,12 @@ export function offeredRentableItems(
   rentalItems: readonly string[],
   /**
    * The rental kinds the departure's course includes in its fee
-   * (`courses.included_rental_kinds`, issue #2796). Empty, or left out, offers
+   * (`courses.included_rental_kinds`). Empty, or left out, offers
    * the whole catalog. Otherwise a student is asked about everything the shop
    * rents, the kinds the fee includes with no price and the rest at the shop's
    * price (a cold-water student still needs a hood and gloves sized), except
    * the mask and fins the fee leaves out: those are personal gear, and
-   * `packingConfidence` lists them under "Bring" (dive-domain review, #2796).
+   * `packingConfidence` lists them under "Bring".
    */
   courseIncluded: readonly RentableItemKind[] = [],
 ): RentableItem[] {
@@ -233,7 +233,7 @@ const PERSONAL_RENTAL_KINDS: ReadonlySet<RentableItemKind> = new Set(["mask", "f
 export type CourseIncludedGear = { includedRentalKinds: readonly RentableItemKind[] };
 
 /**
- * **What the booking form may put on the card for gear** (issues #2795, #2796):
+ * **What the booking form may put on the card for gear**:
  * the shop's rental catalog on an ordinary departure, and nothing on a session
  * of a course whose fee includes any gear. There the included kinds are the
  * fee's, and their sizes and the rest (the suit, the scuba unit when the fee
@@ -272,7 +272,7 @@ export function chargedRentalKinds(
 /**
  * Which `rental_fit_profiles` boolean columns a shop's current catalog has
  * anything to say about — the offered items' fields, so a writer can tell a box
- * the diver unticked from a question no form ever put to them (issue #1755).
+ * the diver unticked from a question no form ever put to them.
  *
  * An unchecked HTML checkbox posts nothing at all, so the post alone cannot
  * separate the two, and a writer that checked `"drysuit" in formData` would
@@ -299,8 +299,8 @@ export function offeredRentalFitFields(rentalItems: readonly string[]): Set<Rent
  * `src/db/gear/rental-fit.ts` — the fit forms, the diver's note, the diver's shelf
  * and the evening's "keep it". Five of the eleven columns defaulted to `true`
  * when this was written, so a column no form asked about arrived as a claim —
- * six unasked-for pieces on a packing list. They default to `false` now (issue
- * #1793), which is why `recordRentalFit` no longer lays this under its own
+ * six unasked-for pieces on a packing list. They default to `false` now, which is why
+ * `recordRentalFit` no longer lays this under its own
  * insert. It stays under the rest because a row created **claiming nothing** is
  * what makes it safe for the next writer to stamp `fit_stated_at` on a row it
  * did not create, and because the self-registration and the importer are
@@ -320,7 +320,7 @@ export const NOTHING_RENTED = Object.fromEntries(
 
 /**
  * **What the diver wears, and whether it is ours** — one answer for the three
- * suit columns (H-20260916-rental-fit-describe-shop, issues #1752 and #1800).
+ * suit columns (H-20260916-rental-fit-describe-shop).
  *
  * A diver dives one suit. The fit used to ask two independent questions, rent
  * a wetsuit? rent a drysuit?, and could hold both; the drysuit then won
@@ -349,7 +349,7 @@ export const SUIT_KINDS: ReadonlySet<RentableItemKind> = new Set(["wetsuit", "dr
 /**
  * **The scuba unit**: BCD, regulator, tank and weights (the tank is never a
  * rental line). It is what a course fee includes when a shop ticks "gear
- * included" and leaves the preset alone (issue #2796), and what a student on
+ * included" and leaves the preset alone, and what a student on
  * any course is asked about whoever pays for it. Not personal gear: mask,
  * fins, snorkel and boots are the student's to bring unless the fee includes
  * them, which most shops require of a student anyway, and not the suit or a
@@ -531,8 +531,8 @@ export function nitroxCardWanted(
  * field with no companion column or packing piece for what it implies, so the
  * only one whose free text is load-bearing beyond the size itself
  * (`src/lib/trips/dive-prep.ts`; every size reaches the packing list verbatim).
- * The `hood` and `gloves` joined it with a free-text size each (H-20261007-hood-glove-sizes, issue
- * #1816): each by size and thickness ("M, 5 mm" for a hood, "L, 3 mm" for gloves).
+ * The `hood` and `gloves` joined it with a free-text size each (H-20261007-hood-glove-sizes): each
+ * by size and thickness ("M, 5 mm" for a hood, "L, 3 mm" for gloves).
  *
  * Same union `statedSizeItems` in `dive-prep.ts` already speaks, so a surface
  * can render both through `src/i18n/rental-labels.ts` without a second map.
@@ -573,8 +573,7 @@ export type SizedRentalKind = (typeof SIZED_RENTAL_KINDS)[number];
  * 40 staff-side, and `weightPreference` 80 against 120, and both are text
  * inputs that post their pre-filled stored value. HTML `maxlength` does not
  * constrain a value the visitor never typed, so a staffer recording a
- * 24-character fin size already made that diver's whole gear form unsaveable
- * (issue #1728).
+ * 24-character fin size already made that diver's whole gear form unsaveable.
  *
  * The numbers are the staff side's, because the staff box is the free-text one
  * and widening the diver's cap loses nothing a staffer could not already type.
@@ -586,7 +585,7 @@ export const RENTAL_FIT_TEXT_LIMITS = { size: 40, weightPreference: 120 } as con
  *
  * Written down once because two writers now need it: the fit editor, which
  * knows the column from the field a staffer typed into, and the evening's
- * "keep it" (issue #1174, D14), which knows only that a **BCD** came back a
+ * "keep it", which knows only that a **BCD** came back a
  * size up. A second map would be one rename away from a save that silently
  * wrote a wetsuit size into the boot column.
  */
@@ -618,8 +617,8 @@ export const SIZED_RENTAL_FIT_COLUMN = {
  * trimmed string equality. A drysuit unit therefore meets its column exactly
  * as loosely as a BCD unit meets `bcd_size`, and an off-grid string the shop
  * really wrote ("ML, rock boot 9") survives both fit forms — the diver's select
- * offers a stored off-grid size back (issue #1728), the staff editor is free
- * text. A **hood** and **gloves** are here since H-20261007-hood-glove-sizes (issue #1816), on the
+ * offers a stored off-grid size back, the staff editor is free
+ * text. A **hood** and **gloves** are here since H-20261007-hood-glove-sizes, on the
  * same free-text terms. `torch` and `smb` stay out: they carry no size column
  * for a return to teach.
  *
@@ -750,7 +749,7 @@ export function rentalFitCompleteness(
     { kind: "fins", rented: fit.rentsFins && offers("fins"), value: fit.finSize },
     { kind: "weights", rented: fit.rentsWeights && offers("weights"), value: fit.weightPreference },
     // No `boots` row beside it, unlike the wetsuit: a drysuit's boots are part
-    // of the suit, so this one size is the whole answer (issue 1414).
+    // of the suit, so this one size is the whole answer.
     { kind: "drysuit", rented: fit.rentsDrysuit && offers("drysuit"), value: fit.drysuitSize },
     { kind: "hood", rented: fit.rentsHood && offers("hood"), value: fit.hoodSize },
     { kind: "gloves", rented: fit.rentsGloves && offers("gloves"), value: fit.gloveSize },

@@ -51,7 +51,7 @@ export function needsImportConfirm(card: ImportedCard): boolean {
 
 /**
  * A level card issued by this shop's own instructor on a course session it
- * ran (issue #717, `certifications.issuedByShopAt`). Lands `verified`
+ * ran (`certifications.issuedByShopAt`). Lands `verified`
  * immediately — a card the shop taught and signed off on, not a capture of
  * one somebody else issued — so unlike {@link needsImportConfirm} there is
  * no confirm nudge: the instructor's tap already was the confirmation.

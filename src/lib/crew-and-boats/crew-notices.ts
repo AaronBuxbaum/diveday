@@ -22,7 +22,7 @@ import { MINUTE_MS } from "@/lib/time/clock";
  *    approval the boat then refused (ratio, course rules) is said as the
  *    refusal: they asked, and they are not on it.
  * 5. A decline is said unless an assignment on the same departure outranks it.
- * 6. A departure whose start time moved (#2283) is said to somebody aboard
+ * 6. A departure whose start time moved is said to somebody aboard
  *    before and after, from the time they last knew — the earliest
  *    `previousStartsAt` in the batch — to the time it leaves now. It outranks
  *    a role change, because a missed time is a missed boat; an assignment

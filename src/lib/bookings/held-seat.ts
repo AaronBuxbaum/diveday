@@ -1,7 +1,7 @@
 import type { TripManifest } from "@/lib/boarding/manifests";
 
 /**
- * **A held seat on the boat manifest** (issue #1690, H-20260916-unconfirmed-identity-withhold-cost).
+ * **A held seat on the boat manifest** (H-20260916-unconfirmed-identity-withhold-cost).
  *
  * A booking attached to an existing diver on a guess (H-20260724-one-person-per-email: a name tapped
  * off the counter's "is this the same diver?" prompt) carries `identity_unconfirmed` until a staffer confirms it.
@@ -19,7 +19,7 @@ import type { TripManifest } from "@/lib/boarding/manifests";
  *
  * What stays is the **seat**: its name, its readiness word, its roll-call
  * mark, its check-in and desk release, its buddy team, its pickup, the
- * emergency contact the desk recorded on the seat itself (issue #2145), and
+ * emergency contact the desk recorded on the seat itself, and
  * the blockers that belong to the seat (the identity question and its payment).
  * A seat that cannot board has to appear and has to say so. What waits is the
  * **person**: contact, age and minor status, birthday, welcome word, rental
@@ -91,7 +91,7 @@ type ManifestDiver = TripManifest["divers"][number];
  *
  * Readiness keeps its status: the seat is still blocked on everything it was
  * blocked on. Only the sentences measured against the matched person go, and
- * **their going is said** (dive-domain review 2026-10-06):
+ * **their going is said**:
  * `moreHoldsBehindConfirmation` is set whenever any of them was dropped, with
  * no hint of which, so a medical hold behind the identity question still
  * reaches the rail as "other holds may still apply" rather than vanishing.
@@ -132,7 +132,7 @@ export function withholdHeldSeatParticulars(diver: ManifestDiver): ManifestDiver
     moreHoldsBehindConfirmation: dropped > 0,
     email: null,
     // The matched record's next of kin never; the one the desk recorded for
-    // the person on this seat (issue #2145) rides in a field of its own (H7).
+    // the person on this seat rides in a field of its own (H7).
     emergencyContactName: null,
     emergencyContactPhone: null,
     heldEmergencyContact: diver.identityClaim?.heldEmergencyContact ?? null,
@@ -152,7 +152,7 @@ export function withholdHeldSeatParticulars(diver: ManifestDiver): ManifestDiver
 
 /**
  * Which emergency contact a confirmed record keeps when the held seat's own
- * (issue #2145) differs from it: the seat's (`use_held`) or the record's
+ * differs from it: the seat's (`use_held`) or the record's
  * (`keep_record`). The staffer picks in the armed "Same person".
  */
 export type HeldContactChoice = "use_held" | "keep_record";
@@ -186,8 +186,8 @@ export function heldContactCarry(
 }
 
 /**
- * The one emergency contact a split's moving seats carry onto the new record
- * (issue #2145): the first complete pair among them, `null` when none holds
+ * The one emergency contact a split's moving seats carry onto the new record:
+ * the first complete pair among them, `null` when none holds
  * one, and `"conflict"` when two hold different pairs, which the desk settles
  * before the split rather than one being dropped (dive-domain review H4).
  */

@@ -1,6 +1,6 @@
 /**
  * **The route tree is the registry; a page's parent is its URL's parent**
- * (issue #2748, `docs/design/principles.md` §10).
+ * (`docs/design/principles.md` §10).
  *
  * Every staff page under `/shop/<shopSlug>` is a node here, keyed by its
  * directory below `[shopSlug]` exactly as the file system spells it

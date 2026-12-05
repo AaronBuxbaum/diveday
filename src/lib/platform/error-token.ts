@@ -1,6 +1,6 @@
 /**
- * **A thrown error, reduced to words a log line or a column may hold** (issue
- * #2334). An error's message can quote whatever the failing call was handed: a
+ * **A thrown error, reduced to words a log line or a column may hold**. An error's message can
+ * quote whatever the failing call was handed: a
  * recipient's address, a diver's name, a driver's bound parameters. Its class
  * and a driver's own code (a SQLSTATE, `ECONNRESET`) cannot, so those are all
  * that come out of here, and only when they have the shape of one.

@@ -213,7 +213,7 @@ function wholeCents(cents: number): number {
  *
  * A percent rounds its discount *up* (`netOfPercentDiscount`'s rule), so the
  * figure is a floor on what the shop keeps rather than a ceiling; it is what
- * the pass-through guard hands Stripe as a fixed amount (issue #1019).
+ * the pass-through guard hands Stripe as a fixed amount.
  */
 export function discountOffCents(discountableCents: number, discount: PromoDiscount): number {
   const total = wholeCents(discountableCents);

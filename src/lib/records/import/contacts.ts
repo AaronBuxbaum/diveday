@@ -128,7 +128,7 @@ function fileBooking(
  * medical clearance, at the prior shop. A signed date is kept only when it is
  * a real calendar date; an unparseable one is dropped with a note rather than
  * silently misdating legal evidence. A date after the shop's today refuses the
- * claim outright (issue #3781): a dd/mm system's `2026-12-03` for 12 March
+ * claim outright: a dd/mm system's `2026-12-03` for 12 March
  * would otherwise stand until next December and outrank a referral the diver
  * gives meanwhile, and dating it today instead would invent a signature nobody
  * gave.
@@ -482,7 +482,7 @@ export function prepareContactImport(
     }
 
     // Bounded here, at the one door values enter by, rather than at each of the
-    // three forms that read them back out (`fitSize`, issue #1754). A declined
+    // three forms that read them back out (`fitSize`). A declined
     // size raises a `warning` naming its column and quoting the head of the
     // cell: the staffer running the import is the one person who can read it
     // and set the size by hand, and this is the moment they are looking.

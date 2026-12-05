@@ -51,7 +51,7 @@ export type Platform = (typeof PLATFORMS)[number];
 
 /**
  * The framed kinds that `show` means something to: one departure, or one
- * course out of the catalogue (issue #1284). `grid` and `calendar` are the
+ * course out of the catalogue. `grid` and `calendar` are the
  * whole board by definition, so a `show` on either is silently nothing rather
  * than a narrowing nobody asked for.
  *

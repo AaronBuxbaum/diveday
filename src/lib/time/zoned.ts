@@ -158,8 +158,8 @@ export function shopMonthBounds(month: MonthRef, timeZone: string): { from: Date
 /**
  * The exact UTC instants that bracket a run of the shop's own calendar days,
  * `firstDay` through `lastDay` inclusive (both `YYYY-MM-DD`) — `from`
- * inclusive, `to` exclusive. The season's sibling of {@link shopMonthBounds}
- * (issue #2657), and a single past day's when the two are the same date.
+ * inclusive, `to` exclusive. The season's sibling of {@link shopMonthBounds},
+ * and a single past day's when the two are the same date.
  */
 export function shopDaysBounds(
   firstDay: string,
@@ -246,7 +246,7 @@ export function toTimeInputValue(wall: WallTime): string {
   return `${pad(wall.hour)}:${pad(wall.minute)}`;
 }
 
-/** Parse an HTML date input ("2026-07-18") + time input ("07:30"). */
+/** Parse an HTML date input + time input ("07:30"). */
 export function parseWallTime(dateValue: string, timeValue: string): WallTime | null {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeValue);
@@ -282,7 +282,7 @@ export function zonedIsoString(date: Date, timeZone: string): string {
 
 /**
  * The same wall-clock moment one year earlier in `timeZone`: "by this date
- * last year" (fifth loop, item 25). February 29 steps back to February 28, the
+ * last year". February 29 steps back to February 28, the
  * last day the earlier year has.
  */
 export function sameMomentYearBefore(date: Date, timeZone: string): Date {

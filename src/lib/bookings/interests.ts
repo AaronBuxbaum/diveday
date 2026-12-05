@@ -30,7 +30,7 @@ export type InterestClosedAs = "booked" | "done" | "unsubscribed";
  * not sent to a person who opted out (H-20261006-staff-trip-invitation-service; 16 CFR 316.2).
  *
  * One pure function, so the rule is read in one place. H-20261006-staff-trip-invitation-service's test is "did the
- * diver ask for this?" (Aaron, H-20261005-one-interest-table-names D-2 option b, 2026-10-17):
+ * diver ask for this?" (H-20261005-one-interest-table-names D-2 option b):
  *
  * - **Service**: the diver's own ask, answered where they asked it. A seat on
  *   the departure they joined the wait list for (a diver-asked departure row
@@ -335,7 +335,7 @@ export function isRecipientEligibleForDeal(
   }
 
   // Non-course departure: diver must not be below minimum requirement, and
-  // must hold the cards it asks for (dive-domain review of #2656, m1): a Deep
+  // must hold the cards it asks for: a Deep
   // or nitrox charter with the level box blank does not fit every Open Water
   // diver on the list. Read the way the rung is, from what is on file.
   if (!holdsRequiredCards(recipient, requirement)) return false;

@@ -83,8 +83,8 @@ export function needsMedicalReview(answers: MedicalAnswers): boolean {
 export const WAIVER_SIGNATURE_VALIDITY_MS = 365 * 24 * 60 * 60 * 1000;
 
 /**
- * How far ahead of the clock a signing date may sit and still stand (issue
- * #3781). An imported or paper date is a calendar day read at UTC midnight,
+ * How far ahead of the clock a signing date may sit and still stand. An imported or paper date is a
+ * calendar day read at UTC midnight,
  * which in a zone fourteen hours ahead of UTC is still the shop's today; a
  * date past that is one the shop has not reached, and fails closed.
  */
@@ -94,7 +94,7 @@ const SIGNATURE_FUTURE_TOLERANCE_MS = 14 * 60 * 60 * 1000;
  * When a record's signature happened, for recency comparisons and its year:
  * the earlier of the signing date it claims and the instant the signature
  * reached the shop (`completedAt`, from the app's clock), so a claimed date
- * can never sort a record ahead of evidence written after it (issue #3781).
+ * can never sort a record ahead of evidence written after it.
  * Link creation (`createdAt`) is only the fallback for a record with neither
  * stamp: a link goes out before it is signed, so it would date the signature
  * too early.
@@ -120,12 +120,12 @@ function receivedTime(record: WaiverRecord): number {
  *
  * The questionnaire refers a diver, the record parks in `medical_review`, and
  * readiness refuses to board them. A physician evaluation recorded against that
- * record (`medicalClearedAt`, issue #1252) is what ends the hold; absence of one
+ * record (`medicalClearedAt`) is what ends the hold; absence of one
  * is every other case, including the overwhelmingly common one of a record that
  * never needed clearing. Fails closed by construction: only an explicit
  * clearance narrows this, never the lack of a field.
  *
- * **A recorded refusal is still a hold** (issue #1283), and deliberately reads
+ * **A recorded refusal is still a hold**, and deliberately reads
  * as one here: `medicalClearanceDeclinedAt` is not consulted, so a diver whose
  * physician said no stays exactly as blocked as one nobody has heard from. The
  * refusal changes what the surfaces *say* — an answer arrived, stop chasing —
@@ -173,8 +173,8 @@ export function doctorPageWithinTrip(tripEndsAt: Date, now: Date): boolean {
 
 /**
  * **A physician's "no" outranks every signature older than it, even once its
- * seat has been given a new link** (Aaron, 2026-10-06: "a way for people who
- * don't clear a waiver to be able to supply a new waiver").
+ * seat has been given a new link** (2026-10-06: "a way for people who don't clear a waiver to be
+ * able to supply a new waiver").
  *
  * Retiring a refusal (`retireMedicalRefusal`) supersedes the refused record so
  * the seat can carry a fresh release, and a superseded record is no longer an
@@ -217,7 +217,7 @@ function outranksOlderSignatures(record: WaiverRecord): boolean {
 
 /**
  * **The imported releases a merge must set aside because a hold stands over
- * them** (issue #3815): clean `imported` signatures, still standing, dated
+ * them**: clean `imported` signatures, still standing, dated
  * after a referral no physician cleared ({@link isUnclearedReferral}, superseded
  * or not), where at least one of the pair was moved by this merge.
  *
@@ -330,7 +330,7 @@ function isSignatureCurrent(
   const signedAt = record.signedAt ?? record.completedAt;
   if (!signedAt) return false;
   // A date the shop has not reached is not a signature yet, whoever wrote it
-  // (issue #3781). The year runs from {@link signatureTime}, which a claimed
+  //. The year runs from {@link signatureTime}, which a claimed
   // date can only move earlier.
   if (signedAt.getTime() > now.getTime() + SIGNATURE_FUTURE_TOLERANCE_MS) return false;
   // Nor is one dated past the moment the shop received it, at any instant a
@@ -361,7 +361,7 @@ function clearanceEvaluatedAt(record: WaiverRecord): number | null {
 }
 
 /**
- * **The instant a seat's release is measured at** (issue #2611): while the trip
+ * **The instant a seat's release is measured at**: while the trip
  * has not started, the departure's end (its `endsAt`, whatever the trip's
  * length); once it is under way or over, `now`. A roster read the night before
  * must not call a release "Ready" that lapses before the boat is home, so both
@@ -387,7 +387,7 @@ export function waiverClockInstant(input: {
 }
 
 /**
- * **A record as it stood at `at`** (issue #3002). Null when it was signed after
+ * **A record as it stood at `at`**. Null when it was signed after
  * that instant: it did not exist yet. A supersession, a physician's clearance
  * or a physician's refusal recorded after `at` had not happened yet either, so
  * each reads as absent. The record itself comes back untouched when nothing
@@ -475,8 +475,8 @@ function ownAsOf(record: WaiverRecord | null, at: Date | undefined): WaiverRecor
  * which no currency check lets stand.
  *
  * With `asOf`, every record is read as it stood then ({@link recordAsOf}), so
- * the departure log names only what existed when the diver boarded (issue
- * #3002). Live readers pass none and see every record, however fresh.
+ * the departure log names only what existed when the diver boarded. Live readers pass none and see
+ * every record, however fresh.
  */
 export function effectiveWaiverForBooking(input: {
   bookingWaiver: WaiverRecord | null;
@@ -511,7 +511,7 @@ export function effectiveWaiverForBooking(input: {
 }
 
 /**
- * **The release a rider's seat stands on** (H-20261009-rider-snorkeler-medical, issue #2212).
+ * **The release a rider's seat stands on** (H-20261009-rider-snorkeler-medical).
  *
  * A rider stays on the boat, so they are held to the shop's release and to
  * nothing in its medical. A record a referral parked, or a physician refused,
@@ -587,8 +587,8 @@ export function releaseLapsedForBooking(input: {
 export type ReleaseLapse = "lapsed" | "before_trip";
 
 /**
- * **Whether, and how, a seat's release has run out at the seat's trip**
- * (issue #2611). Null when the seat has no lapsed release to name (it stands,
+ * **Whether, and how, a seat's release has run out at the seat's trip**.
+ * Null when the seat has no lapsed release to name (it stands,
  * or the diver never signed). `before_trip` is a release that still stands
  * today and runs out before the departure's end ({@link waiverClockInstant}):
  * the seat is blocked, but "lapsed" would be untrue, so the desk and the diver
@@ -619,7 +619,7 @@ export function releaseLapseForBooking(input: {
  * **Whether a signature a seat already holds no longer stands** at `at`: the
  * one test `issueWaiverRequest` and the paper path share, so a fresh link or a
  * paper copy is never refused as "already completed" for a release the roster
- * has blocked (issue #2611). A seat in the water reads a clean completion; a
+ * has blocked. A seat in the water reads a clean completion; a
  * rider's seat (H-20261009-rider-snorkeler-medical) reads only the signature's own clock. A pending link
  * is never "lapsed" here.
  */
@@ -636,7 +636,7 @@ export function bookingRecordLapsed(
 }
 
 /**
- * **The one word list for where a waiver stands** (issue #2705). Every surface
+ * **The one word list for where a waiver stands**. Every surface
  * that names a waiver's standing (readiness, the roster, the diver record, the
  * counter, the incident log) reads it through {@link waiverStanding} or
  * {@link shopWaiverStanding}, so the same release can never be called two
@@ -663,8 +663,8 @@ export type WaiverStanding =
   | "medical_review"
   | "medical_not_cleared"
   /**
-   * A release this person signed was changed after signing (its seal failed,
-   * issue #3885): readiness holds the seat, and the desk's next step is a
+   * A release this person signed was changed after signing (its seal failed): readiness holds the
+   * seat, and the desk's next step is a
    * fresh signature. Only the seat's reading says this (`seatWaiverStanding`).
    */
   | "seal_failed";
@@ -686,13 +686,13 @@ export type ShopWaiverStanding =
   /** Signed, clean, against current terms, and inside the validity window. */
   | {
       state: "signed";
-      /** The signed record itself, so the diver record can open it (UX review 2026-10-10, item 27). */
+      /** The signed record itself, so the diver record can open it. */
       recordId: string;
       signedAt: Date;
       expiresAt: Date;
       /**
        * True when the release stands today and runs out before the departure
-       * the caller named (`through`, issue #2611): the seat is blocked for it
+       * the caller named (`through`): the seat is blocked for it
        * on the roster, so this record must not read as plain "Signed".
        * `expiresAt` is then the first of its clocks to end.
        */
@@ -715,7 +715,7 @@ export type ShopWaiverStanding =
   /** A health disclosure is waiting on a person, and fails closed until it is resolved. */
   | { state: "medical_review"; at: Date }
   /**
-   * The physician answered and the answer was no (issue #1283). The block is
+   * The physician answered and the answer was no. The block is
    * the same block — this diver does not board — and the difference is that
    * there is nothing left to wait for, so the shop can stop chasing and the
    * crew can be told before the dock instead of at it. `at` is still the
@@ -733,7 +733,7 @@ export type ShopWaiverStanding =
        * storing it with no way back to it is the shape issue #1283 exists to
        * close.
        */
-      /** `fromDiver`: the file is the form the diver sent, accepted by staff (issue #2797). */
+      /** `fromDiver`: the file is the form the diver sent, accepted by staff. */
       evaluation: { recordId: string; documentOnFile: boolean; fromDiver: boolean };
     };
 
@@ -761,8 +761,8 @@ export function shopWaiverStanding(input: {
   signer?: GuardianSigner;
   now?: Date;
   /**
-   * The trip-scoped instant of the diver's upcoming seat (`waiverClockInstant`,
-   * issue #2611). A release that stands today but not then reads
+   * The trip-scoped instant of the diver's upcoming seat (`waiverClockInstant`). A release that
+   * stands today but not then reads
    * `runsOutBeforeTrip`, the same answer the roster gives that seat.
    */
   through?: Date;
@@ -853,7 +853,7 @@ export type RecordWaiverStanding = Extract<
 >;
 
 /**
- * **One record's standing**, from the record alone (issue #2705). Callers hand
+ * **One record's standing**, from the record alone. Callers hand
  * in the record a resolver already chose (`effectiveWaiverForBooking`,
  * `effectiveReleaseForRiderSeat`), so currency is not asked again here. An
  * unsigned release waits for its signature: it has no clock of its own, the
@@ -865,7 +865,7 @@ export function waiverStanding(record: WaiverRecord | null): RecordWaiverStandin
   // A refusal is not a third kind of pending. It blocks exactly as the hold
   // does (`isUnresolvedMedicalHold` does not read the refusal) and says so in
   // its own word, so nobody reads "waiting" and goes chasing an answer that
-  // has already arrived (issue #1283).
+  // has already arrived.
   if (isUnclearedReferral(record)) {
     return record.medicalClearanceDeclinedAt ? "medical_not_cleared" : "medical_review";
   }
@@ -873,7 +873,7 @@ export function waiverStanding(record: WaiverRecord | null): RecordWaiverStandin
 }
 
 /**
- * **What one seat's waiver stands at, in the one word list** (issue #3775).
+ * **What one seat's waiver stands at, in the one word list**.
  *
  * {@link waiverStanding} reads one record, so a seat read through it alone
  * cannot say what the diver record says: a release the diver signed and
@@ -913,12 +913,12 @@ export function seatWaiverStanding(input: {
   guardianMissing: boolean;
   /** {@link bookingRecordLapsed} over `own`, at the seat's waiver clock. */
   ownLapsed: boolean;
-  /** Any release of this person failed its seal (`personSealFailed`, issue #3885). */
+  /** Any release of this person failed its seal (`personSealFailed`). */
   sealFailed?: boolean;
 }): SeatWaiverStanding {
   const word = waiverStanding(input.effective);
   // A changed release reads as what it is, never "Signed" beside the hold
-  // (dock review of #3885). The next step is a fresh link, or the one already
+  //. The next step is a fresh link, or the one already
   // out if the desk has sent it.
   if (input.sealFailed || input.effective?.integrityValid === false) {
     const own = waiverStanding(input.own);
@@ -954,7 +954,7 @@ export type MedicalWaiverMark = {
    * "imported" — trusted from the prior shop's own acceptance, never reviewed
    * here (ADR 20260724-import-waiver-acceptance). "cleared" — the questionnaire
    * referred this diver and a physician's evaluation was recorded against that
-   * record (issue #1252); its date is **the evaluation**, because that is the
+   * record; its date is **the evaluation**, because that is the
    * day the fitness question was actually answered and the day its own clock
    * starts. The first three run one 365-day clock from the signature; a cleared
    * record runs two and stands while both do (`isCompletedWaiverCurrent`), so
@@ -963,7 +963,7 @@ export type MedicalWaiverMark = {
   source: "digital" | "paper" | "imported" | "cleared";
   /**
    * **A referral this signature stands over, that nobody ever resolved**
-   * (issue #1282) — the date of it, or null in the ordinary case.
+   * — the date of it, or null in the ordinary case.
    *
    * The sign-once rules are deliberately symmetric: a disclosure made *at or
    * after* the last clean signature invalidates it (fail-closed, and correct),
@@ -979,14 +979,14 @@ export type MedicalWaiverMark = {
    * it, and staff decide. Derived on every read, never stored, so it cannot
    * drift from the records it describes.
    *
-   * **The owner kept the override** (2026-10-09, issue #2195, amending H-20261007-after-physician-says-no):
+   * **The owner kept the override** (amending H-20261007-after-physician-says-no):
    * a later clean release may stand over an unresolved referral, and the
    * warning links back to it ({@link overriddenReferral}).
    */
   overriddenReferralAt: Date | null;
   /**
    * The referral itself — its record and date — so a surface that can open a
-   * record links the warning to it (issue #2195). `overriddenReferralAt` is
+   * record links the warning to it. `overriddenReferralAt` is
    * this one's `at`, kept for the dated surfaces that carry no id (the
    * offline manifest carries the day and nothing else of the record).
    */
@@ -999,7 +999,7 @@ export type MedicalWaiverMark = {
   overriddenRefusal: OverriddenRefusal | null;
   /**
    * **The record a `cleared` mark hangs on, and whether the physician's
-   * evaluation itself is stored against it** (issue #1283) — null for every
+   * evaluation itself is stored against it** — null for every
    * other source.
    *
    * Derived here rather than by the diver record, because this function is
@@ -1055,11 +1055,11 @@ export type OverriddenReferral = { recordId: string; personId: string; at: Date 
 
 /**
  * {@link overriddenReferralAt} with the record it is about, so the warning
- * can link to the referral (issue #2195). The one derivation: the date above
+ * can link to the referral. The one derivation: the date above
  * is read from this.
  *
- * **Kept as a warning, not a block, by decision** (Aaron, 2026-10-09, issue
- * #2195, amending H-20261007-after-physician-says-no). A later clean signature clears the diver even over
+ * **Kept as a warning, not a block, by decision** (amending H-20261007-after-physician-says-no). A
+ * later clean signature clears the diver even over
  * a referral no physician answered, as it does over a physician's "no"; every
  * surface that warns about the refusal warns about this too, with the
  * referral one tap away. `effectiveWaiverForBooking` is unchanged.
@@ -1153,7 +1153,7 @@ function flaggedPromptsOf(record: WaiverRecord): string[] {
  * decided after the "no" (by the evaluation's date, not the signature's — two
  * referrals can be answered out of order) on a record that flagged at least
  * every question the refused one did. An ENT clearing ears says nothing about
- * a cardiologist's "no" (dive-domain review 2026-10-07). Separate from
+ * a cardiologist's "no". Separate from
  * {@link overriddenReferralAt}, which leaves refusals out, so one record is
  * never warned about twice.
  */
@@ -1171,11 +1171,11 @@ export function overriddenRefusal(
 /**
  * An earlier release a physician refused: its record, when staff recorded the
  * "no", and the physician's own evaluation day when one was stored. The day is
- * what a crew reads (dive-domain review of #2163); `at` stands in without it.
+ * what a crew reads; `at` stands in without it.
  */
 export type OverriddenRefusal = {
   recordId: string;
-  /** Whose record it is: the record's page lives under the person (issue #2348). */
+  /** Whose record it is: the record's page lives under the person. */
   personId: string;
   at: Date;
   /** Optional so a mark built by hand (a test, an older fixture) still types. */
@@ -1183,8 +1183,8 @@ export type OverriddenRefusal = {
 };
 
 /**
- * **A rider boarding on a release a medical holds** (H-20261009-rider-snorkeler-medical; dive-domain review
- * of #2212). A rider is never held at the rail on a referral or a physician's
+ * **A rider boarding on a release a medical holds** (H-20261009-rider-snorkeler-medical). A rider
+ * is never held at the rail on a referral or a physician's
  * "no" — they stay on the boat — but the crew still sees it, as a warning that
  * says "riding only", never as a blocker.
  *
@@ -1215,7 +1215,7 @@ export function riderMedicalHold(
   const held = isUnresolvedMedicalHold(release);
   // A "no" signed *after* the release the rider stands on — a refusal retired
   // so its seat could take a new link, which the rider path does not choose —
-  // is warned about whatever the release is (dive-domain re-review of #2212).
+  // is warned about whatever the release is.
   // On a held release every unanswered "no" counts, its own and earlier ones
   // too; on a clean one an earlier "no" is `overriddenRefusal`'s warning.
   const refusal = unansweredRefusal(
@@ -1321,8 +1321,8 @@ export function medicalWaiverMark(
   record: WaiverRecord | null,
   /**
    * The diver's other signed evidence at this shop, so the mark can say whether
-   * this signature replaced an unresolved referral rather than answering one
-   * (issue #1282). Defaults to nothing, which reads as "no referral behind it" —
+   * this signature replaced an unresolved referral rather than answering one.
+   * Defaults to nothing, which reads as "no referral behind it" —
    * the honest answer for a caller holding one record and no history.
    */
   personSignedWaivers: readonly WaiverRecord[] = [],

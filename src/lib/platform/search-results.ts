@@ -32,7 +32,7 @@ export type OrderHit = { id: string; personName: string; detail: string };
 /**
  * A unit of the shop's own gear. `label` is the tag written on it, which the
  * schema says in as many words is "how a wet hand finds the row" — and was the
- * one identifier the shop's search box could not find (issue #719).
+ * one identifier the shop's search box could not find.
  *
  * The **status code**, not its words: this module returns codes and the palette
  * picks the language (`src/i18n/gear-labels.ts`). Carried at all because

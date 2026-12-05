@@ -8,7 +8,7 @@
  * uncontrolled inputs came back empty. At a wet counter with a family waiting,
  * the staffer retyped the lot before they could correct the one thing the
  * notice named. It bites hardest on the namesake refusal, where the
- * confirmation tick only appears on the second pass (issue #1674).
+ * confirmation tick only appears on the second pass.
  *
  * So a refusal stops navigating and answers in `useActionState` instead,
  * carrying the values back with it. **Deliberately not in the URL**: this state
@@ -38,7 +38,7 @@
  * that says nothing.
  *
  * - `medical_attestation` — the tick was not given. Re-tick and resubmit.
- * - `guardian_name` — the co-signer's name is the diver's own (issue 1539).
+ * - `guardian_name` — the co-signer's name is the diver's own.
  *   The one refusal an *honest* submission produces, and the only one with a
  *   way through: the namesake confirmation, offered on the surfaces where the
  *   staffer watched both people sign.

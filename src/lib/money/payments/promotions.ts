@@ -64,7 +64,7 @@ export type CreateShopPromotionRequest = {
  *
  * So when a session carries a third-party pass-through fee — a marine-park
  * levy the shop collects and must remit **in full** — a percent code silently
- * takes its cut of that fee out of the shop's own margin (issue #1019). The
+ * takes its cut of that fee out of the shop's own margin. The
  * caller works out what the percent is worth against the discountable lines
  * only, and hands Stripe that number.
  */

@@ -77,7 +77,7 @@ export type TripCrewAssignment = {
    * `course_unstaffed` refusal and seat cap, the no-show seat hand-back, the
    * crew editor's "a course keeps an instructor" refusal — never do, because
    * H-20260825-staff-credentials-renewal-clock closed new-sale and new-assignment refusal on a locally recorded date
-   * and the 2026-09-16 ruling reopened only the ratio (issue #1853). One
+   * and the 2026-09-16 ruling reopened only the ratio. One
    * function, two answers, and which one a caller gets is written at the call.
    */
   lapsedRungs?: readonly LapsedRung[];
@@ -100,8 +100,8 @@ export function credentialIssuedBy(
 }
 
 /**
- * The kinds that must carry a renewal date when they are recorded (issue
- * #2172). Pro ratings renew every year, so a missing date is missing data, and
+ * The kinds that must carry a renewal date when they are recorded. Pro ratings renew every year, so
+ * a missing date is missing data, and
  * {@link lapsedRungs} reads an undated card as current: one old undated card
  * would keep a lapsed pro counted toward supervision. Every other kind stays
  * optional, and an undated rating already on file is still read as current,
@@ -135,7 +135,7 @@ export const RUNG_EVIDENCE_KINDS: readonly string[] = [
 ];
 
 /**
- * The roles a recorded credential can answer (issue #2548): the staff roles
+ * The roles a recorded credential can answer: the staff roles
  * that sail on a card. A shop role and a per-trip role share these names, so
  * one map reads both.
  */
@@ -182,8 +182,7 @@ export function rolesMissingCredential(
 
 /**
  * **Which rungs a person's recorded ratings have lapsed off on `divesOn`**
- * (issue #1853, ruled 2026-09-16: "read the credential where the ratio is
- * computed").
+ * (ruled 2026-09-16: "read the credential where the ratio is computed").
  *
  * A rung is lapsed only when the shop has recorded at least one rating that
  * evidences it **and every one of them** renewed before `divesOn`:
@@ -293,7 +292,7 @@ export function inWaterCrewRole(member: TripCrewAssignment): InWaterCrewRole {
    * Scuba experience — which is the only kind of session DiveDay models, since
    * a trip is one dated open-water outing. So the DSD cap (which grants an
    * assistant nothing) is where the difference bites hardest, and it is exactly
-   * the distinction the product was getting wrong (issue #1680).
+   * the distinction the product was getting wrong.
    *
    * Scoped to the open-water dive on purpose: PADI grants an AI real
    * prerogatives around intro-level activity in confined water and on land, and
@@ -411,7 +410,7 @@ export function narrowedByLapse(member: TripCrewAssignment): boolean {
  * the **instructor** rung can be why a session reads "no instructor". A
  * divemaster's lapse beside a session nobody rostered an instructor on is a
  * different fact, and saying it in place of "No instructor assigned" hid the
- * real gap (dive-domain review of issue #1853).
+ * real gap.
  */
 export function rungLostToLapse(member: TripCrewAssignment): LapsedRung | null {
   if (!member.lapsedRungs || member.lapsedRungs.length === 0) return null;
@@ -465,13 +464,13 @@ const IN_WATER_SHOP_ROLES = ["instructor", "assistant_instructor", "divemaster"]
 
 /**
  * **Whether this crew member gets wet on this trip**, which is what decides a
- * tank on the packing list (issue #1851).
+ * tank on the packing list.
  *
  * The rostered job answers it when there is one: a captain drives the boat and
  * a deckhand handles lines, whatever ratings they hold, and anyone rostered as
  * the instructor or divemaster is in the water. With no job rostered it falls
  * back to the standing roles, as {@link inWaterCrewRole} does; an Assistant
- * Instructor is in the water with students by definition (issue #1680).
+ * Instructor is in the water with students by definition.
  *
  * Not the supervision ratio: a person rostered in the water without the
  * qualification still needs a tank, though `inWaterCrewRole` counts them for
@@ -499,7 +498,7 @@ const PROFESSIONAL_RATINGS = [
 
 /**
  * **The rating beside the job, on the documents read after something went
- * wrong** (issue #1852).
+ * wrong**.
  *
  * `effectiveCrewRoles` answers "who is doing what today" and is right for the
  * boat. The departure log and the incident export are also asked "what rating

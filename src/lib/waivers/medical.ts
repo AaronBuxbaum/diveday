@@ -394,7 +394,7 @@ export function applicableMedicalQuestions(
 /**
  * The same responses with every inapplicable answer dropped.
  *
- * **One rule, three writers** (issue #1135). A questionnaire response map is
+ * **One rule, three writers**. A questionnaire response map is
  * written in three places — the form reader on submit, the component's initial
  * state, and the pre-hydration effect that harvests checked radios out of the
  * DOM — and each of them could put back what the others took out. The rule they

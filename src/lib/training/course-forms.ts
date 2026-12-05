@@ -45,12 +45,11 @@ export type RequiredCourseForm = {
   position: number;
   /**
    * A medical statement: blocks boarding whatever
-   * `COURSE_FORMS_BLOCK_BOARDING` says (#2337).
+   * `COURSE_FORMS_BLOCK_BOARDING` says.
    */
   medicalScreening?: boolean;
   /**
-   * Asked only of a student this age or younger on `sessionFirstDay` (issue
-   * #2265). Absent asks every student.
+   * Asked only of a student this age or younger on `sessionFirstDay`. Absent asks every student.
    */
   maxAgeYears?: number;
   /** The session's first day in the shop's zone, beside `maxAgeYears`. */
@@ -180,7 +179,7 @@ export function courseFormGaps(input: {
 }
 
 /**
- * **Whether a form is asked of this student at all** (issue #2265). A form
+ * **Whether a form is asked of this student at all**. A form
  * with an age bound is asked of a student at or under it on the session's
  * first day, and of one whose age the shop does not know: a youth
  * acknowledgment missed for a child is the failure nobody catches at the

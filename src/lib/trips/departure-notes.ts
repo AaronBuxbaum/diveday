@@ -5,7 +5,7 @@ import { hasSailed } from "./trips";
  * park at the Elks", sent once to every booked seat by its usual channel.
  *
  * Transactional, so it is held to what a transactional message is: short and
- * about this departure. It may carry links ("Park here: <map link>", #4062);
+ * about this departure. It may carry links ("Park here: <map link>");
  * what stands between a rogue staff login and the divers is the eight-second
  * Undo and the activity row, and the cap of three notes. The rules here are
  * the whole check; the send
@@ -68,7 +68,7 @@ export type DepartureNoteBlock = "cancelled" | "past" | "limit";
  * departure has its own messages (the blow-out, the cancellation), and one
  * that has sailed has nobody left to tell where to park.
  *
- * A multi-day course has sailed when its **last** day has (#2393): after day
+ * A multi-day course has sailed when its **last** day has: after day
  * one its students still have days two and three to turn up for, and those
  * are the people a "parking moved" note is for. `lastDayStartsAt` is that
  * day's start; absent or earlier, the departure's own start decides.

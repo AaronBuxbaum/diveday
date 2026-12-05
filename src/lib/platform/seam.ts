@@ -1,5 +1,5 @@
 /**
- * **The four lines every outbound seam needs** (issue #2779): an environment
+ * **The four lines every outbound seam needs**: an environment
  * to read, a `fetch` to inject, and the one answer to "has the fleet switched
  * external HTTP off?". A seam is a module that talks to somebody else's API
  * (usage probes, the marine forecast, analytics, a pasted image URL); each used

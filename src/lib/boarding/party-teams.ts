@@ -31,7 +31,7 @@
  * adult (H-20260724-certification-levels-agency-rules, H-20261013-under-18-on-party: the sale never asks an age), so two undeclared
  * thirteen-year-olds would pass. {@link partyAgesUnconfirmed} names those
  * parties, and one tap teams one only after a staffer confirms everyone in it
- * is 18 or over (issue 2808).
+ * is 18 or over.
  *
  * Boring on purpose: plain comparisons, a fixed order, no scoring. The order
  * decides only which reason is said when several apply, so every age reason
@@ -147,7 +147,7 @@ export function partyAgesUnconfirmed(members: readonly PartyMember[]): boolean {
 }
 
 /**
- * What a "Team up each party" tap that teamed nobody says (issue 2808): when a
+ * What a "Team up each party" tap that teamed nobody says: when a
  * party waited on its "18 or over" tick, the staffer is asked for it, never
  * left with a tap that seemed to do nothing. A code; the words are the
  * manifest bundle's.

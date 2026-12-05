@@ -155,13 +155,13 @@ export type WeeklyDigestFacts = {
      */
     lastYearRevenueCents: number | null;
     tipsCents: number;
-    /** What the shop is owed (`readOwed`, fourth UX review, item 23). */
+    /** What the shop is owed (`readOwed`). */
     owed: WeeklyDigestOwed;
     currency: string;
   };
   /**
-   * Units whose service clock is overdue or due soon, as Today lists them
-   * (fourth UX review, item 24). Reports grade only; zero for staff.
+   * Units whose service clock is overdue or due soon, as Today lists them.
+   * Reports grade only; zero for staff.
    */
   gearServiceDue: number;
   /**
@@ -171,7 +171,7 @@ export type WeeklyDigestFacts = {
    */
   safety: WeeklyDigestSafety;
   /**
-   * Last week's emergency reads of a diver's medical alert (issue #2990):
+   * Last week's emergency reads of a diver's medical alert:
    * how many, how many each reader opened, and the first of them in the order
    * they happened. Reports grade only (the owner and managers, who read the
    * diver's trail anyway); none for staff, so the section is never built for
@@ -209,8 +209,8 @@ export const NO_EMERGENCY_READS: WeeklyDigestEmergencyReads = {
 };
 
 /**
- * One `medical_alert_emergency_read` line, as the Monday email names it
- * (issue #2990). A name the trail holds blank is `null`, and the email says
+ * One `medical_alert_emergency_read` line, as the Monday email names it.
+ * A name the trail holds blank is `null`, and the email says
  * "a diver", "a staffer" or "a departure" instead: one malformed line never
  * stops the owner's email (domain review 1, N4; security L3).
  */
@@ -222,7 +222,7 @@ export type WeeklyDigestEmergencyRead = {
   at: Date;
 };
 
-/** A departure this week worth a last-minute deal (fifth loop, item 29). */
+/** A departure this week worth a last-minute deal. */
 export type WeakestDeparture = {
   tripId: string;
   title: string;
@@ -432,7 +432,7 @@ export const WEEKLY_DIGEST_SECTION_PATHS: Record<WeeklyDigestSectionKind, readon
  * Monday stops at the claim check. The other four days no shop anywhere is in
  * its Monday, so the pass is not scheduled on them at all, and the route skips
  * the database on the Sunday and Tuesday hours that are outside every zone's
- * Monday too (`weeklyDigestMayBeDueSomewhere`; code review 2026-10-10, item 11).
+ * Monday too (`weeklyDigestMayBeDueSomewhere`).
  */
 export const WEEKLY_DIGEST_CRON_CRONTAB = "4 * * * 0-2";
 

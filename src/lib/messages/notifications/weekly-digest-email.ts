@@ -100,7 +100,7 @@ function blockFor(
           t("notifications.weeklyDigest.money.tips", { amount: money(section.tipsCents) }),
         );
       }
-      // "Owed": the Orders page's line, in the email (fourth UX review, item 23).
+      // "Owed": the Orders page's line, in the email.
       const { owed } = section;
       if (owed.orderCents > 0) {
         lines.push(
@@ -137,7 +137,7 @@ function blockFor(
             percent: seatFillPercent(section.seatsFilled, section.seats) ?? 0,
           }),
         ],
-        // The emptiest boat no deal has gone out for (fifth loop, item 29).
+        // The emptiest boat no deal has gone out for.
         action: section.weakest
           ? {
               text: t("notifications.weeklyDigest.thisWeek.weakest", {
@@ -197,7 +197,7 @@ function blockFor(
         url: section.url,
         linkLabel: t("notifications.weeklyDigest.overdue.link"),
       };
-    // The owner's safety sentence and gear line (fourth UX review, item 24).
+    // The owner's safety sentence and gear line.
     case "safety": {
       const lines: string[] = [];
       if (section.openRollCalls > 0) {
@@ -218,7 +218,7 @@ function blockFor(
         linkLabel: t("notifications.weeklyDigest.safety.link"),
       };
     }
-    // Every emergency read of a medical alert last week (issue #2990): how
+    // Every emergency read of a medical alert last week: how
     // many, who opened how many, then who, whose, when and the departure, in
     // the shop's zone, for the first of them, and how many more. A blank name
     // is said as "a diver", "a staffer" or "a departure". Never the words.

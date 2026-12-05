@@ -31,7 +31,7 @@ export const welcomeSchema = z.object({
  * **One kind for "confirm this address"**, whoever the address belongs to.
  * `purpose` says whose: `account` is an owner proving the address on their
  * login (plain DiveDay, greeted by name); `shop_contact` is the front desk
- * proving the address that becomes Reply-To on diver mail (issue #1288);
+ * proving the address that becomes Reply-To on diver mail;
  * `shore_alert` is the shore contact agreeing to hear roll-call alerts (H-20261014-stale-roll-call-recipients).
  * The last two go to the shop, in the shop's language, branded as the shop only for `shore_alert`; `shop_contact` goes out as plain DiveDay (`shop-voice.ts`).
  * The fields are the same across all three; only the name the copy uses
@@ -137,7 +137,7 @@ export const newAccountAlertSchema = z.object({
   ownerEmail: emailAddressSchema,
   shopName: z.string().trim().min(1).max(120),
   shopSlug: z.string().trim().min(1).max(120),
-  /** The name matched the brand and trust-word list: its mail is sent as plain DiveDay until cleared (#2450). */
+  /** The name matched the brand and trust-word list: its mail is sent as plain DiveDay until cleared. */
   nameFlagged: z.literal(true).optional(),
 });
 

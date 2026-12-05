@@ -1,7 +1,7 @@
 import type { ReadinessBlocker, ReadinessResult } from "./readiness";
 
 /**
- * **What readiness said when a diver was counted aboard** (issue #2414, ADR
+ * **What readiness said when a diver was counted aboard** (ADR
  * 20261015-roll-call-records-readiness): the snapshot a `boarded` roll-call
  * event keeps, because readiness is recomputed live and "was blocked" is
  * unsayable once the card is verified. Blockers ride only on a `blocked`

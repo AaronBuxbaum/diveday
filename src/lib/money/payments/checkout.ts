@@ -72,7 +72,7 @@ export type CreateCheckoutSessionRequest = {
    * one case a percent code cannot express: a session carrying a third-party
    * pass-through fee, where the discount has to be worked out against the
    * discountable lines only and handed over as a fixed amount
-   * (`createSessionDiscount`, ./promotions.ts, issue #1019). Never both — the
+   * (`createSessionDiscount`,./promotions.ts). Never both — the
    * caller picks one, and Stripe would apply both if given both.
    */
   promotionCouponId?: string;
@@ -110,7 +110,7 @@ export type CheckoutSessionSnapshot = {
    * session never has one and a settled (or attempted-settlement) one does:
    * null is a fact about the processor, not a missing read. Stored locally so
    * diver erasure can raise an obligation against a customer object that
-   * actually exists (issue #1621).
+   * actually exists.
    */
   stripeCustomerId: string | null;
   expiresAt: Date | null;

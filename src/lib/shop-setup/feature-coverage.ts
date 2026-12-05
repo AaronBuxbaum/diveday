@@ -2,8 +2,8 @@ import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 import type { ShopSwitch } from "./shop-features";
 
 /**
- * **Is this a feature a shop could run without?** (Aaron, 2026-10-23: "when
- * we add new features they are considered for the list.")
+ * **Is this a feature a shop could run without?** (2026-10-23: "when we add new features they are
+ * considered for the list.")
  *
  * Every staff destination and every boolean on `shops` answers here, once:
  * either the Features-page switch it belongs to, or `core` with the one-line

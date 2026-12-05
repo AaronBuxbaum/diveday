@@ -18,7 +18,7 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
  * link, and a leaked link doesn't work forever (security review finding,
  * docs/product/archive/specialist-optimization-audit-20260731.md §5).
  *
- * **Revocable by epoch** (issue #3982): the payload also carries the booking's
+ * **Revocable by epoch**: the payload also carries the booking's
  * `recap_link_epoch`, and the link opens only while the booking still holds
  * that number (`openRecapLink`, `src/db/after-the-dive/recap-links.ts`, the one door every
  * recap surface reads through). Correcting the diver's email or phone bumps

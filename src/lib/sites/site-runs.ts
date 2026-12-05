@@ -4,8 +4,8 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 /**
  * The Sites row's words. Consecutive dives at the same site are one run, so a
  * two-tank day on one reef reads "Molasses Reef, two dives" rather than the
- * site twice, which looked like a data error on the card a diver screenshots
- * (UX audit #14). Only *consecutive* repeats collapse: a day that goes A, B,
+ * site twice, which looked like a data error on the card a diver screenshots.
+ * Only *consecutive* repeats collapse: a day that goes A, B,
  * then back to A still reads in the order it runs.
  */
 export function siteRunsLine(sites: readonly string[], locale: string, t: DiverTranslator): string {

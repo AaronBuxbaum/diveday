@@ -1,5 +1,5 @@
 /**
- * **How a shop takes money at the desk** (fifth-loop ideas, item 21). A seat
+ * **How a shop takes money at the desk**. A seat
  * "due at the shop" told a visitor what they owe and not how to pay it, so a
  * diver who brought no cash met a card-only desk at 6:30 AM, or the other way
  * round. The shop says it once, in Settings > Dock-day rhythm, and the booking

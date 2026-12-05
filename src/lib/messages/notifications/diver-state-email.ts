@@ -17,8 +17,8 @@ import { notificationGreeting } from "./greeting";
 
 /**
  * **The shape every reminder takes: the state in the subject, one sentence,
- * the one link, and the shop's line** (issue #2660, decided by Aaron
- * 2026-10-17). The diver's thread page holds the content (the forecast, what
+ * the one link, and the shop's line**. The diver's thread page holds the content (the forecast,
+ * what
  * to bring, who to text, the first-timer note, the fly-safe reasoning), so the
  * email is the doorbell rather than a second copy that can drift from it.
  *
@@ -27,7 +27,7 @@ import { notificationGreeting } from "./greeting";
  * - `home`: the after-dive recap, `trip_recap`.
  * - `fly_safe_correction`: the one line correcting a fly-safe wait the
  *   night-before email told a diver, once the departure is marked as
- *   decompression diving (issue #2927), `fly_safe_correction`.
+ *   decompression diving, `fly_safe_correction`.
  *
  * One `notification_kind` value per state is what keeps the once-per-booking
  * dedup rows (`src/lib/messages/reminders.ts`, `src/features/after-the-dive/recap/store.ts`) exact, so a state is

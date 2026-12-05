@@ -34,7 +34,7 @@ export function safeTripCreditBalance(value: string): number | null {
 const BUDDY_CREDIT_NAMESPACE = "6d3f9a52-1c47-4b8e-a0d1-5e2c7b9f4a36";
 
 /**
- * **The one ledger id a buddy seat's credit can have** (issue #4260): a
+ * **The one ledger id a buddy seat's credit can have**: a
  * name-based (version 5) UUID of the buddy's booking id, so however often the
  * sweep reads a referral it can only ever write this entry.
  */

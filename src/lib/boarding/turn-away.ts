@@ -3,7 +3,7 @@ import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessResult } from "./readiness";
 
 /**
- * **"Turned away" at the desk** (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone).
+ * **"Turned away" at the desk** (H-20261015-who-may-turn-someone).
  *
  * A diver the desk saw and would not board used to have one door, "Not here",
  * which records that they did not arrive. An insurer reading that line about
@@ -94,8 +94,8 @@ const REASON_FOR_BLOCKER: Record<ReadinessBlockerCode, TurnAwayReason | null> = 
  * without repeats. Empty for a ready row, and for a row blocked only by shop
  * setup or a failed lookup.
  *
- * **A held seat says only what belongs to the seat** (security review
- * 2026-10-16, F1): while `identity_unconfirmed` stands, every other blocker is
+ * **A held seat says only what belongs to the seat**: while `identity_unconfirmed` stands, every
+ * other blocker is
  * measured against the matched person's record, so it is filtered through
  * `heldSeatBlockers`, the same allow-list the held row's own copy reads. The
  * desk is offered "identity" (and "payment" when the seat owes), and the writer
@@ -159,7 +159,7 @@ export type TurnAwayGateInput = {
   bookingStatus: string;
   /**
    * The desk has this diver seen: the arrival trail's word, never a seat
-   * status (issue #2702). Read with the seat under its lock by the writer.
+   * status. Read with the seat under its lock by the writer.
    */
   checkedIn: boolean;
   /** As `NoShowGateInput.onTheWater`: `onTheWaterByRollCall` (src/db/boarding/manifests/). */

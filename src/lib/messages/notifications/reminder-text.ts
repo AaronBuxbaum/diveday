@@ -62,11 +62,11 @@ export function reminderSmsBody(
     diveMode?: "boat" | "shore" | "pool";
     /**
      * Where to go, short form: the label and the address, no landmark or
-     * parking (ux review 2026-10-11, item 4). The email carries the rest.
+     * parking. The email carries the rest.
      */
     meetingPoint?: MeetingPoint;
     /**
-     * The diver's own trip prep (ux review 2026-10-11, item 6): a phone-only
+     * The diver's own trip prep: a phone-only
      * diver had no way to reach the page that says what is left.
      */
     readinessUrl?: string;
@@ -110,7 +110,7 @@ export function reminderSmsBody(
         place: [input.meetingPoint.label, input.meetingPoint.address].filter(Boolean).join(", "),
       })}`
     : "";
-  // No short link (#2449): the length is the words, not the URL, and the
+  // No short link: the length is the words, not the URL, and the
   // transport folds the typography that forced UCS-2 (`smsPlainText`).
   // The same capability the email's button carries, minted once per reminder:
   // it goes only to this seat's own phone, as the email goes to its own inbox.

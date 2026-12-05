@@ -8,8 +8,8 @@ import {
 /**
  * **Where a diver goes for one departure**, in one shape every surface reads:
  * the public trip page and `/ready` ("Where to go", `TripArrivalCard`), the
- * confirmation, both reminders, the reminder text and the printed pass (ux
- * review 2026-10-11, items 4 and 27). Before this only the two pages said it,
+ * confirmation, both reminders, the reminder text and the printed pass. Before this only the two
+ * pages said it,
  * so everything a diver carries to the dock at 6:40 AM said when and not where.
  *
  * The departure's own meeting point when the shop set one, otherwise the
@@ -141,7 +141,7 @@ export function meetingPointOfRows(
  * Way, Key Largo" — the place, then its address when it has one. Staff pages
  * that state where the boat meets (the Details tab's About rows, the
  * manifest's plan) read this, so the crew never knows less than the diver
- * about the dock (UX review 2026-10-13, item 18).
+ * about the dock.
  */
 export function meetingPointLine(point: MeetingPoint): string {
   return point.address ? `${point.label} · ${point.address}` : point.label;

@@ -359,7 +359,7 @@ export function dockDayTimeline(
   for (const [index, offset] of offsets.entries()) {
     // **The ride out is the departure's, not a beat of its own.** It starts the
     // moment the lines are off, so on the clock it printed "7:00 AM Departure"
-    // then "7:00 AM Ride out to the site" (third UX review, item 29). The
+    // then "7:00 AM Ride out to the site". The
     // departure carries the ride's length instead; the run between sites
     // starts at its own time and keeps its row.
     if (offset.step === "boatRide" && offset.number === 1 && beats.at(-1)?.step === "departure") {
@@ -550,7 +550,7 @@ export function packingConfidence(
   briefs = true,
   /**
    * The rental kinds the departure's course includes in its fee
-   * (`courses.included_rental_kinds`, issue #2796; empty on a charter): the
+   * (`courses.included_rental_kinds`, empty on a charter): the
    * shop provides them, the student brings the personal gear the fee leaves
    * out, and the instructor briefs the class whatever the dock rhythm says.
    */
@@ -592,7 +592,6 @@ export function packingConfidence(
   // What the first provided line already says: the whole unit, or the tanks
   // with the weights only when the fee includes them. A fee that leaves the
   // weights out has `/ready` price them, so "We provide" must not promise them
-  // (dive-domain review, #2796).
   const weights = included.has("weights");
   const named: ReadonlySet<RentableItemKind> = wholeUnit
     ? SCUBA_UNIT_KINDS
@@ -610,7 +609,7 @@ export function packingConfidence(
 }
 
 /**
- * Whether the packing list suggests a logbook (issue #2795, #4896). The shop
+ * Whether the packing list suggests a logbook. The shop
  * decides whether it suggests one at all (`shops.packing_logbook`). On a
  * course session it is left off for a student who holds no certification: a
  * beginner has no dives to log yet, and the shop's own materials cover the
@@ -635,10 +634,9 @@ export function packsLogbook(input: {
  * The boat a diver is told they will be on. A course session names none: the
  * data cannot say which of its days are on the water (a course day has a title
  * and hours, no kind), and "You'll be on Mantis I" over a classroom and pool
- * day is wrong. A charter names its boat (#4896). The shop's own bring list
+ * day is wrong. A charter names its boat. The shop's own bring list
  * stays on a course: a ride-back layer listed on a classroom day costs nothing,
- * and a student on the boat with no seasickness tablets loses the dive
- * (dive-domain review, #4896).
+ * and a student on the boat with no seasickness tablets loses the dive.
  */
 export function boatToName(trip: { boatId: string | null; course: unknown }) {
   return trip.course ? null : trip.boatId;
@@ -648,7 +646,7 @@ export function boatToName(trip: { boatId: string | null; course: unknown }) {
  * Which word the pre-booking rental block leads with. A course whose fee
  * includes every core dive-gear kind the shop rents leaves only extras (a
  * camera) priced, and "Rental gear from" under a list of everything provided
- * reads as a hidden gear charge, so it says `extras` (#4896).
+ * reads as a hidden gear charge, so it says `extras`.
  */
 export function rentalPriceLabel(input: {
   courseSession: boolean;

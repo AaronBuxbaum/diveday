@@ -234,7 +234,7 @@ function groupNorthAmerican(national: string): string {
 
 /**
  * **The one grouping rule DiveDay actually knows** — and the only one it
- * applies (issue #1764).
+ * applies.
  *
  * Everywhere outside North America the national part is printed as one
  * unbroken run. This used to split it into threes, which is a guess at that
@@ -307,7 +307,7 @@ export function readTypedPhone(
  * right, and no longer shaped for the staffer reading it aloud down a phone
  * line while the diver stands at the counter. The grouping already exists one
  * function up, so this is `readTypedPhone` again rather than a second set of
- * rules that can drift from the first (#1712).
+ * rules that can drift from the first.
  *
  * **Only an E.164 value is grouped; anything else reaches the screen as
  * stored** — and the rows that are not E.164 are exactly the ones no writer

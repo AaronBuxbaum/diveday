@@ -1,6 +1,6 @@
 /**
  * **A lens is the shop's own word for a kind of day** — ADR
- * 20260904-reef-all-the-way-down, decision 2 (issue #1162).
+ * 20260904-reef-all-the-way-down, decision 2.
  *
  * The framework-free half: how a name becomes the `?lens=` slug a diver's link
  * carries, and how that slug resolves back to a lens. Codes and rows, never

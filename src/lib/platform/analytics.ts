@@ -187,8 +187,8 @@ export type AnalyticsEvent =
     }
   | {
       /**
-       * Staff opened the paper day — every departure of today as one document
-       * (issue #1599). Counted where the per-trip packet is counted, because
+       * Staff opened the paper day — every departure of today as one document.
+       * Counted where the per-trip packet is counted, because
        * the broader of the two was the one nothing measured.
        *
        * `departures` is how many sheets the document actually held. It is a

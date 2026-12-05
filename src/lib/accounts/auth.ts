@@ -66,8 +66,8 @@ import { passkeyAssertionSchema, passkeyCookie, passkeyRelyingParty } from "./pa
  * `/api/auth/callback/credentials` being directly POSTable, and a bare
  * credentials attempt still needs the right password either way.
  *
- * Logging mirrors what `src/lib/auth-logger.ts` used to do for next-auth
- * (issue #517): a refused sign-in — wrong password or rate-limited alike — is
+ * Logging mirrors what `src/lib/auth-logger.ts` used to do for next-auth:
+ * a refused sign-in — wrong password or rate-limited alike — is
  * a `warn` with a counter behind it (`auth.sign_in_refused`,
  * `SignInRefusals` in infra/lib/observability.ts), never an `error`, because
  * one person mistyping a password is noise on the query that finds real
@@ -301,7 +301,7 @@ function signedInResponse(value: ProviderSession) {
 }
 
 /**
- * better-auth's by-user session endpoints, switched off (issue #2493). They
+ * better-auth's by-user session endpoints, switched off. They
  * read sessions back without naming a token, and with the token stored as its
  * digest (src/lib/accounts/session-token-hash.ts) they would list digests and revoke
  * nothing, while reporting success. DiveDay revokes by session id
@@ -325,8 +325,8 @@ function hashedSessionAdapter<O, A extends object>(factory: (options: O) => A) {
  * The whole better-auth instance for one database handle. Exported so the
  * schema test can build the real thing over a test database: since 1.7.3 the
  * adapter compares this configuration against the Drizzle tables on the first
- * request and refuses to serve *any* request while the two disagree (issue
- * #1588), so a guard that re-declares the options would guard nothing.
+ * request and refuses to serve *any* request while the two disagree, so a guard that re-declares
+ * the options would guard nothing.
  */
 export function createAuth(db: DbExecutor) {
   return betterAuth({
@@ -384,7 +384,7 @@ export function createAuth(db: DbExecutor) {
     // compares both tables against these models before serving anything, so
     // `auth_provider_accounts` carries every column the account model writes
     // and this mapping has to match the one session uses above. Get either
-    // wrong and every request throws, sign-in included (issue #1588).
+    // wrong and every request throws, sign-in included.
     account: { fields: { userId: "userAccountId" } },
     // Every other table in this schema uses a native uuid primary key
     // (defaultRandom()); better-auth's own default id generator produces a
@@ -447,7 +447,7 @@ type SessionSnapshot = {
 };
 
 /**
- * Whether a session read has to write a cookie back (issue #2263). Two
+ * Whether a session read has to write a cookie back. Two
  * reasons, and nothing else:
  *
  * - **the sliding refresh is due**, better-auth's own rule
@@ -573,7 +573,7 @@ async function readSession(): Promise<DiveDaySession | null> {
 }
 
 /**
- * One session read per render (app audit 2026-10-07, item 2). The staff shell
+ * One session read per render. The staff shell
  * and the page gate beside it both ask, and each ask was a session-row read;
  * the row cannot change inside one render, and "sign out everywhere" still
  * lands on the very next request because `cache()` is request-scoped. Outside

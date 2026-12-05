@@ -1,6 +1,6 @@
 /**
- * **Which edits to a departure are a revision** (issue #1165, delight report
- * D05), framework-free so the rule can be read and tested without a database.
+ * **Which edits to a departure are a revision**, framework-free so the rule can be read and tested
+ * without a database.
  *
  * `trips.revision` is published as RFC 5545 `SEQUENCE` by both calendar
  * surfaces — the diver's one-off `.ics` download and the staff subscription

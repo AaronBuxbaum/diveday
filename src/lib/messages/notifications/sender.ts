@@ -23,7 +23,7 @@ export type ShopSenderSource = {
   contactEmail: string | null;
   /** `shops.contact_phone`, the number the shop publishes; ends every shop email (B31). */
   contactPhone?: string | null;
-  /** Null until the shop opened the confirmation link sent to `contactEmail` (issue #1288). */
+  /** Null until the shop opened the confirmation link sent to `contactEmail`. */
   contactEmailConfirmedAt: Date | null;
   addressStreet: string | null;
   addressLocality: string | null;
@@ -32,7 +32,7 @@ export type ShopSenderSource = {
   addressCountry: string | null;
   /** `shops.is_demo`: its seeded people's mail goes to the SES simulator. */
   isDemo?: boolean;
-  /** `shops.name_flagged_at` and `name_cleared_at`: the name is held for review (#2450). */
+  /** `shops.name_flagged_at` and `name_cleared_at`: the name is held for review. */
   nameFlaggedAt?: Date | null;
   nameClearedAt?: Date | null;
   /** `shops.logo_url`: a first-party storage URL, or a path on DiveDay's own origin. */
@@ -70,7 +70,7 @@ const replyToSchema = z.email().max(200);
 
 /**
  * The shop's contact address **when DiveDay may actually send to it**: null
- * until somebody opened the one-time link sent there (issue #1288).
+ * until somebody opened the one-time link sent there.
  *
  * One function, so every consumer that puts diver information *into* that
  * mailbox asks the same question: `shopSenderOf`'s front-desk `Reply-To`
@@ -78,7 +78,7 @@ const replyToSchema = z.email().max(200);
  * (`src/app/actions/inquiry.ts`), which pushes a diver's details to the box
  * unprompted.
  *
- * Delivery starts at the save (#4061): the person saving it is the shop's own
+ * Delivery starts at the save: the person saving it is the shop's own
  * owner or manager writing the shop's own address. `contactEmailConfirmedAt`
  * is a badge on the settings page, not a gate.
  */

@@ -1,5 +1,5 @@
 /**
- * **How a shop fills nitrox** (issue 3004, Aaron 2026-10-24), which decides
+ * **How a shop fills nitrox**, which decides
  * when Rent out says a tank's oxygen cleaning is missing. `blending`
  * (partial-pressure blending, the default) puts pure oxygen into the tank at
  * any final mix, 32 included; `membrane_premix` fills from a membrane or

@@ -13,7 +13,7 @@ import { log } from "./log";
  * `DATABASE_POOL_CONNECTION_TIMEOUT_MS`) for load testing or a different
  * provider's limits, without a code change.
  *
- * **`max` depends on what the URL points at** (app audit 2026-10-07, item 5).
+ * **`max` depends on what the URL points at**.
  * The cap that `max: 5` was protecting is Postgres's own `max_connections`,
  * which a *direct* connection spends one of per pooled client. Neon's pooled
  * URL — the `-pooler` host ADR 20260718-vercel-neon-hosting puts on the
@@ -105,7 +105,7 @@ interface ConnectingPool {
 }
 
 /**
- * Try a failed connection once more before anyone sees the error (pre-mortem 2026-10-23, item 6).
+ * Try a failed connection once more before anyone sees the error (pre-mortem 2026-10-23).
  *
  * Neon suspends the compute after five idle minutes (ADR 20260919-health-check-does-not-wake-the-database),
  * and the hourly crons keep it awake only about eleven minutes in sixty, so the first desk request

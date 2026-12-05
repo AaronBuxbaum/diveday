@@ -1,5 +1,5 @@
 /**
- * **Why a processor erasure is still owed, as a code** (issue #1865).
+ * **Why a processor erasure is still owed, as a code**.
  *
  * `processor_erasure_obligations.last_error` is the ledger's detail — an HTTP
  * status and Stripe's error code, or one of the fixed strings below — kept for
@@ -18,7 +18,7 @@ export const ERASURE_FAILURE_DETAIL = {
   notConfirmed: "stripe did not report the customer deleted",
   /**
    * The request never got an answer (a network throw). Fixed rather than the
-   * error's own text, which can carry a request fragment (issue #2239).
+   * error's own text, which can carry a request fragment.
    */
   unanswered: "stripe request did not complete",
 } as const;

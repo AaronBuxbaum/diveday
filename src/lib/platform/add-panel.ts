@@ -1,5 +1,5 @@
 /**
- * **"Add one" is one grammar** (issue #2737): a thing is added on its own
+ * **"Add one" is one grammar**: a thing is added on its own
  * index, in a panel the URL opens with `?add=`, and the form lands back on
  * that same URL with `?notice=`. Long create forms may have their own page.
  *

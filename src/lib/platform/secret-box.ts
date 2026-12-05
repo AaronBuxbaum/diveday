@@ -190,8 +190,8 @@ export type KeyringCheck =
     };
 
 /**
- * **Whether this keyring opens what is already stored under it** (issue
- * #2999). A malformed key is refused by the build's env check; a well-formed
+ * **Whether this keyring opens what is already stored under it**. A malformed key is refused by the
+ * build's env check; a well-formed
  * wrong one cannot be seen without the sealed data, and locks out every
  * staffer with two-factor sign-in. So the deploy hands this the stored values
  * and refuses to serve when any account would be locked out.
@@ -220,7 +220,7 @@ export function keyringOpensStored(
 }
 
 /**
- * The other kinds of sealed secret the deploy samples (issue #3022): a WhatsApp
+ * The other kinds of sealed secret the deploy samples: a WhatsApp
  * access token, a connector's credential envelope and a backup destination's
  * access key. A wrong key here breaks that integration, not sign-in, but it
  * breaks it silently until a shop notices, so the deploy says so first.
@@ -247,7 +247,7 @@ export type SampleCheck =
 
 /**
  * **Whether this keyring opens one stored value of each other sealed-secret
- * kind** (issue #3022), the sibling of `keyringOpensStored`. A kind with no
+ * kind**, the sibling of `keyringOpensStored`. A kind with no
  * rows has nothing to open and is not counted.
  */
 export function keyringOpensSamples(

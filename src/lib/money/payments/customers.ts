@@ -68,8 +68,7 @@ const STRIPE_ERROR_TOKEN = /^[a-z0-9_]{1,64}$/;
 /**
  * A short, non-identifying reason for the ledger's `last_error`: the HTTP
  * status, plus Stripe's error code (or, without one, its error type) when that
- * is a plain token. Never Stripe's `message`, which this column must not hold
- * (issue #2334).
+ * is a plain token. Never Stripe's `message`, which this column must not hold.
  */
 function failureFrom(status: number, error: unknown): { status: "failed"; error: string } {
   const tokens = stripeErrorTokens(error);
@@ -97,7 +96,7 @@ function stripeCustomerProvider(config: StripeKeySource, fetchImpl: Fetch): Cust
         if (status === 404) return { status: "already_deleted" };
         if (status !== null) return failureFrom(status, error);
         // Never the thrown text: a network error's message can carry a
-        // request fragment, and this lands in a ledger column (issue #2239).
+        // request fragment, and this lands in a ledger column.
         return { status: "failed", error: ERASURE_FAILURE_DETAIL.unanswered };
       }
       // Stripe answers `deleted: true` and nothing else counts. A 2xx that

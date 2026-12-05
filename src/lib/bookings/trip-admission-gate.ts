@@ -19,7 +19,7 @@ import {
  * describes one), and the instant it was minted. Callers supply all of it from
  * path params and the notice they are rendering, never from the query's gate,
  * so a genuine gate cannot be pasted beside another notice or onto another
- * seat, and does not outlive {@link GATE_LIFETIME_MS} (issue #3777).
+ * seat, and does not outlive {@link GATE_LIFETIME_MS}.
  *
  * Invalid, absent, repeated, wrong-binding, expired, or undecodable values
  * return null. Notice callers then use generic copy. This verifies a notice,

@@ -1,7 +1,7 @@
 import type { Environment } from "./seam";
 
 /**
- * **One answer to "is this the real thing?"** (issue #2781).
+ * **One answer to "is this the real thing?"**.
  *
  * The e2e harness switches a few product behaviors off the real path: a frozen
  * clock, open `/api/test/*` routes, bundled marine-life photo tiles. Each used

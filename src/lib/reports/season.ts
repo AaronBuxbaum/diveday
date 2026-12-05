@@ -52,7 +52,7 @@ export function seasonStartInstant(now: Date, timeZone: string, season: SeasonSt
 }
 
 /**
- * **The shop's year is its season** (issue #2657): the twelve months from the
+ * **The shop's year is its season**: the twelve months from the
  * shop's season start, as a window of shop-local days. The year page, its
  * card, Reports' year money and the shopfront's "Our year" all read this one
  * window, so the home's season count and the year page count over the same

@@ -40,7 +40,7 @@ export function readinessLinkPath(token: string): string {
 /**
  * The thread's Sign step, on the same `readiness` capability (ADR
  * 20261103-waiver-signs-in-the-thread): the seat's own release, which the
- * booking confirmation carries as its first step (issue #2743), so a diver
+ * booking confirmation carries as its first step, so a diver
  * signing their own seat is never handed a second link.
  */
 export function readinessWaiverLinkPath(token: string): string {
@@ -57,7 +57,7 @@ export function courseFormsLinkPath(token: string): string {
 }
 
 /**
- * **A minor's seat whose address its party's lead typed** (issue #4003): a
+ * **A minor's seat whose address its party's lead typed**: a
  * seat the public party form made for someone the lead declared Under 18,
  * not yet claimed by its diver. That address cannot prove a guardian, so it
  * is sent no readiness link and no release link: the lead signs the release

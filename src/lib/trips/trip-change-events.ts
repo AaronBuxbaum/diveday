@@ -21,7 +21,7 @@ export type TripConditionsSnapshot = TripChangeSnapshot & {
 };
 
 /**
- * **The day's sites, in the order the diver reads them** (issue #3060): the
+ * **The day's sites, in the order the diver reads them**: the
  * trip's own site first, then each dive's, each name once, as the diver's
  * "Planned sites" row lists them. Names only: a site's name is already
  * public on the trip page. `siteNames` is the run joined by a newline (a
@@ -84,7 +84,7 @@ export function tripConditionsSnapshot(trip: TripConditionsSnapshotInput): TripC
 
 /**
  * The dives' sites as the diver's "Planned sites" row reads them: dive order,
- * an unchosen site left out, a repeated site kept (review of #3061, dde-b 1).
+ * an unchosen site left out, a repeated site kept (dde-b 1).
  * A reorder, or a second dive at the same site, is a different day for the
  * diver, so it must not compare equal.
  */

@@ -191,7 +191,6 @@ export const FEATURE_PAGES: readonly FeaturePage[] = [
     key: "website",
     // Across the season, not before the dive day: a shop's site runs all
     // year, and it evens the directory's three columns at four rows each
-    // (visual review 2026-10-24, B43).
     phase: "season",
     screen: "storefront",
     demo: { role: "diver", landing: null },
