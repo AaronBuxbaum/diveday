@@ -52,7 +52,7 @@ export function issueBody(stacks, runUrl) {
   return renderFollowUpBody({
     kind: "risk",
     effort: "S",
-    touches: [".github/workflows/infra.yml", "infra/lib/infra-stack.ts"],
+    touches: [".github/workflows/infra.yml", "infra/lib/infra-stack.ts", "infra/lib/stack/"],
     noticed: `The weekly cdk diff against main shows changes no deploy has applied, in ${stacks.join(", ")}. Whatever merged there (an alarm, a schedule, a bucket rule) does not exist in AWS yet.${runUrl ? ` Run: ${runUrl}` : ""}`,
     why: "Deploying needs a human: a required reviewer approves the infra-deploy environment, or an operator runs pnpm infra:deploy with AWS credentials. Nothing an agent holds can do it.",
     proposed:

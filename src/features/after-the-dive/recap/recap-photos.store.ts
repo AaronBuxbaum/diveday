@@ -37,7 +37,7 @@ import { bookingsLeftAtTheDock } from "./store";
  * departure the recap is for, and the sharer's seat must still be one the
  * recap would show (not cancelled, not a no-show), so a seat taken off the
  * boat afterwards takes its shared photos off everyone else's page with it.
- * Erasure deletes the photo row itself (`src/features/records/anonymize.ts`), so an erased
+ * Erasure deletes the photo row itself (`src/features/records/anonymize/`), so an erased
  * diver's name can never reach this read.
  */
 export async function listRecapPhotosForBooking(

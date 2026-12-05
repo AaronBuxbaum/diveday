@@ -38,7 +38,7 @@ const ctx = fileScopedShopContext();
  * asserts both the refusal notice and that the row is as it was.
  *
  * Erasure has a *second* gate underneath: `anonymizeDiver` re-runs
- * `canPersonErasePersonalData` inside its own transaction (src/features/records/anonymize.ts),
+ * `canPersonErasePersonalData` inside its own transaction (src/features/records/anonymize/),
  * because "the route forgot to check" has no remedy for a one-way write. The
  * action-level gate tested here is the first of the two, and the one that
  * produces the notice staff actually see — deleting it turns these tests red on

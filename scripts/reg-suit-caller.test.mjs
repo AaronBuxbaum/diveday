@@ -43,14 +43,14 @@ describe("reg-suit consumer workflow", () => {
     expect(publisher).toContain("      id-token: write");
     expect(publisher).not.toContain("pull-requests: write");
     // GitHub mints `@main` as job_workflow_ref `...reg-suit-publish.yml@refs/heads/main`,
-    // the value GitHubActionsRegSuitRole's trust names (infra/lib/infra-stack.ts S18).
+    // the value GitHubActionsRegSuitRole's trust names (infra/lib/stack/github-ci.ts S18).
     // A SHA, another branch or `./.github/workflows/...` would be refused by AWS.
     expect(publisher).toMatch(
       /^ {4}uses: AaronBuxbaum\/diveday\/\.github\/workflows\/reg-suit-publish\.yml@main(?: #.*)?$/mu,
     );
     expect(CI.match(/uses: \S*reg-suit-publish\.yml/gu)).toHaveLength(1);
     expect(CI).not.toContain("./.github/workflows/reg-suit-publish.yml");
-    expect(readFileSync(path.join(ROOT, "infra/lib/infra-stack.ts"), "utf8")).toContain(
+    expect(readFileSync(path.join(ROOT, "infra/lib/stack/shared.ts"), "utf8")).toContain(
       '".github/workflows/reg-suit-publish.yml@refs/heads/main"',
     );
     expect(publisher).not.toContain("steps:");

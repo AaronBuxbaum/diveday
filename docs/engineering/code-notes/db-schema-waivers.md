@@ -87,7 +87,7 @@ Inside the integrity seal (`src/lib/waivers/waiver-integrity.ts`, v1), because a
 guardian's signature removed after the fact is the tampering the seal
 exists to catch. `guardian_name` and `guardian_email` are personal data
 of a third party and go with the diver's own under erasure
-(`src/features/records/anonymize.ts`); the fact and date of the co-signature survive,
+(`src/features/records/anonymize/`); the fact and date of the co-signature survive,
 exactly as the diver's `signed_at` does.
 
 ## waiverDeliveries

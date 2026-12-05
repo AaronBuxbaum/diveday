@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { and, eq, getTableName, isNull } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
@@ -25,6 +24,7 @@ import { PROCESSOR_OBJECT_COLUMNS } from "@/test/substrate-fixtures/db/erasure-p
 import {
   inRegistryDeleteFunction,
   REGISTRY_WRITE,
+  readErasureSource,
   registryDeletesRun,
   stripCommentsAndStrings,
 } from "@/test/substrate-fixtures/db/erasure-source.test-support";
@@ -157,7 +157,7 @@ function erasureWriteSites(): { written: Set<string>; unresolved: string[] } {
   // the static instrument is here to prevent, so leaving it would have been a
   // guard that reads green over the statement it stopped running (issue #1607,
   // found by a `security-reviewer` pass on the first draft of this file).
-  const source = stripCommentsAndStrings(readFileSync("src/features/records/anonymize.ts", "utf8"));
+  const source = stripCommentsAndStrings(readErasureSource());
   const written = new Set<string>();
   const unresolved: string[] = [];
   for (const match of source.matchAll(/\.(?:update|delete)\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)/g)) {
@@ -180,7 +180,7 @@ function erasureWriteSites(): { written: Set<string>; unresolved: string[] } {
  * into a deleted table is harmless if the referencing rows go first.
  */
 function erasureHardDeleteOrder(): string[] {
-  const source = stripCommentsAndStrings(readFileSync("src/features/records/anonymize.ts", "utf8"));
+  const source = stripCommentsAndStrings(readErasureSource());
   const order: string[] = [];
   const sites =
     /\.delete\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)|(?<!function )\bdeleteRegisteredPersonRows\(\s*tx\b/g;
@@ -231,7 +231,7 @@ const WRITTEN_VIA_HELPER: Record<string, string> = {
  * that does not was prose quoting a target in a docblock.
  */
 function erasureTargetLiterals(): Set<string> {
-  const source = readFileSync("src/features/records/anonymize.ts", "utf8");
+  const source = readErasureSource();
   const masked = stripCommentsAndStrings(source);
   const literals = new Set<string>();
   for (const match of source.matchAll(/target:\s*"([a-z_]+)"/g)) {
@@ -579,12 +579,14 @@ describe("erasure coverage", () => {
    * The sweeps run from `SCRUB_SECTIONS`, not from their position in the file,
    * so a sweep that is defined but left off the list would still satisfy the
    * write-set and order checks above while never running. The list must name
-   * every `scrub*` function, in the order the file defines them, which is the
+   * every `scrub*` function; `readErasureSource` lays the sweeps out in this list's order, which is the
    * order the order check reads.
    */
-  it("runs every scrub section, in the order the file defines them", () => {
-    const source = readFileSync("src/features/records/anonymize.ts", "utf8");
-    const defined = [...source.matchAll(/^async function (scrub\w+)\(/gm)].map((m) => m[1]);
+  it("runs every scrub section, each defined once and listed", () => {
+    const source = readErasureSource();
+    const defined = [...source.matchAll(/^(?:export )?async function (scrub\w+)\(/gm)].map(
+      (m) => m[1],
+    );
     const list = source.match(/const SCRUB_SECTIONS = \[([^\]]*)\]/)?.[1] ?? "";
     const listed = [...list.matchAll(/\b(scrub\w+)\b/g)].map((m) => m[1]);
     expect(defined.length).toBeGreaterThan(10);

@@ -7,7 +7,7 @@ erasure.
 
 - Leaving and arriving: `backup-export/`, `shop-backup-delivery-claims.ts`, `import/`,
   `imported-payment-history.ts`.
-- Forgetting: `anonymize.ts`, `anonymization.ts`, `guardian-erasure.ts`, `processor-erasure.ts`,
+- Forgetting: `anonymize/`, `anonymization.ts`, `guardian-erasure.ts`, `processor-erasure.ts`,
   `retention/`.
 
 ## Does not own
