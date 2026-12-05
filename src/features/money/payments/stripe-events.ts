@@ -85,7 +85,7 @@ export async function handleInvoicePaid(
   const outcome = await applyInvoicePaid(db, {
     stripeInvoiceId: invoice.data.id,
     amountPaidCents:
-      fromStripeAmountOrNull(invoice.data.amount_paid ?? 0, invoice.data.currency) ?? 0,
+      fromStripeAmountOrNull(invoice.data.amount_paid ?? 0, invoice.data.currency) ?? 0, // mutation-ok: both fallbacks are 0, so ?? and || agree
     expectedAccountId: event.account,
     taxCents: invoiceTaxCents(invoice.data),
     paidOutOfBand: invoice.data.paid_out_of_band,
@@ -160,8 +160,8 @@ export async function handleRefundUpdated(
         id: refund.data.id,
         amountCents: fromStripeAmount(refund.data.amount, refund.data.currency),
         currency: refund.data.currency,
-        status: refund.data.status ?? "",
-        failureReason: refund.data.failure_reason ?? null,
+        status: refund.data.status ?? "", // mutation-ok: on "" and on a missing status ?? and || both give ""
+        failureReason: refund.data.failure_reason ?? null, // mutation-ok: the transform yields a code or null, never another falsy value
       },
       occurredAt,
     },
@@ -290,7 +290,7 @@ export async function applyDisputeEvent(
 }
 
 function invoiceTaxCents(invoice: z.infer<typeof invoiceObjectSchema>): number | null {
-  const amounts = invoice.total_tax_amounts ?? invoice.total_taxes;
+  const amounts = invoice.total_tax_amounts ?? invoice.total_taxes; // mutation-ok: a tax list is an array, never falsy
   return amounts
     ? fromStripeAmountOrNull(
         amounts.reduce((total, entry) => total + entry.amount, 0),
@@ -379,7 +379,7 @@ export async function settleCheckoutPaid(
   // completion, and the purpose is checked here as well.
   if (checkout && checkout.purpose === "fare" && settlement.firstCompletion) {
     await sendPartyPaymentReceipt(db, checkout, {
-      currency: session.currency ?? null,
+      currency: session.currency ?? null, // mutation-ok: the schema refuses a currency under three letters, so ?? and || agree
       overCeiling: settlement.reportedOverCeiling,
     });
   }

@@ -134,4 +134,46 @@ describe("applyPayoutEvent", () => {
     });
     expect(JSON.stringify(vi.mocked(log).mock.calls)).not.toMatch(/po_1|acct_1|secret/);
   });
+  it("refuses an event with no account and records nothing", async () => {
+    const event = { ...payoutEvent({}), account: undefined };
+    expect(await applyPayoutEvent(db, event, OCCURRED_AT, true)).toBe("missing_account");
+    expect(recordStripePayout).not.toHaveBeenCalled();
+  });
+
+  it("records Stripe's arrival day as an instant and a manual payout as not automatic", async () => {
+    vi.mocked(recordStripePayout).mockResolvedValue({ status: "stale" });
+    const event = payoutEvent({ automatic: undefined, status: "failed", failure_code: "" });
+    await applyPayoutEvent(db, event, OCCURRED_AT, true);
+    expect(recordStripePayout).toHaveBeenCalledWith(db, {
+      stripeAccountId: "acct_1",
+      occurredAt: OCCURRED_AT,
+      payout: {
+        id: "po_1",
+        amountCents: 12_000,
+        currency: "usd",
+        status: "failed",
+        arrivalDate: new Date(1_790_000_000_000),
+        automatic: false,
+        failureCode: "",
+      },
+    });
+  });
+
+  it("asks Stripe nothing about a recorded payout that needs no summary", async () => {
+    vi.mocked(recordStripePayout).mockResolvedValue({
+      status: "recorded",
+      payout: {} as never,
+      needsSummary: false,
+    });
+    expect(await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true)).toBe("payout_recorded");
+    await settleAfter();
+    expect(summarizeStripePayout).not.toHaveBeenCalled();
+  });
+
+  it("answers a payout on an account DiveDay does not know", async () => {
+    vi.mocked(recordStripePayout).mockResolvedValue({ status: "not_found" });
+    expect(await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true)).toBe(
+      "payout_account_not_found",
+    );
+  });
 });
