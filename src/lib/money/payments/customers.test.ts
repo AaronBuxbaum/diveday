@@ -119,6 +119,12 @@ describe("stripe customer provider", () => {
     });
   });
 
+  it("takes any non-empty id in the deleted envelope, one character included", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(stripeResponse({ id: "c", deleted: true }, 200));
+    const provider = providerWith(CONFIGURED, fetchImpl);
+    expect(await provider.deleteCustomer("acct_1", "c", "key")).toEqual({ status: "deleted" });
+  });
+
   it("refuses to call it deleted when Stripe says it is not", async () => {
     const fetchImpl = vi
       .fn()

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nowMs } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { OfflineStorageBlocked, setOfflineBlobStore } from "./offline-blob-store";
 import {
@@ -6,10 +7,13 @@ import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
   loadOfflineManifest,
+  OFFLINE_MANIFEST_PENDING_GRACE_MS,
   purgeOfflineManifestsExceptShop,
   saveOfflineManifest,
 } from "./offline-manifest-store";
 import type { OfflineManifestPayload } from "./offline-manifests";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The store runs on any adapter. This file runs in Node, where there is no
@@ -106,6 +110,55 @@ describe("the offline manifest store on a non-IndexedDB adapter", () => {
     setOfflineBlobStore(store);
     expect((await loadOfflineManifest(tripId))?.snapshot.manifests[0].divers).toHaveLength(1);
   });
+});
+
+describe("a discard notice the device cannot write", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  class NoticeQuotaError extends Error {
+    override name = "NoticeQuotaError";
+  }
+
+  // The deletion past the ceiling wins over its own footnote, and the failure
+  // leaves a trace naming only the error's class, never its text.
+  it.each([
+    ["an Error", new NoticeQuotaError("nora@example.com"), "NoticeQuotaError"],
+    ["a non-Error throw", "nora@example.com", "unknown_error"],
+  ])(
+    "still deletes the copy and logs the class when the write rejects with %s",
+    async (_name, thrown, errorCode) => {
+      const store = memoryBlobStore();
+      await setAndSave(store);
+      await appendOfflineRollCall(tripId, {
+        bookingId: "22222222-2222-2222-2222-222222222222",
+        checkpoint: "departure",
+        status: "boarded",
+      });
+      const record = await store.readRecord(tripId);
+      if (!record) throw new Error("the saved copy is missing");
+      await store.writeRecord({
+        ...record,
+        expiresAt: new Date(nowMs() - OFFLINE_MANIFEST_PENDING_GRACE_MS - DAY_MS).toISOString(),
+      });
+      setOfflineBlobStore({
+        ...store,
+        writeMeta: (name, value) =>
+          name === "discarded-pending-roll-call"
+            ? Promise.reject(thrown)
+            : store.writeMeta(name, value),
+      });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      expect(await loadOfflineManifest(tripId)).toBeNull();
+      expect(await store.readRecord(tripId)).toBeUndefined();
+      const lines = errors.mock.calls.map((call) => String(call[0]));
+      const failed = lines
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .filter((line) => line.event === "offline_manifest.discard_notice_failed");
+      expect(failed).toEqual([expect.objectContaining({ errorCode })]);
+      expect(lines.join("\n")).not.toContain("nora@example.com");
+    },
+  );
 });
 
 async function setAndSave(store: ReturnType<typeof memoryBlobStore>) {
