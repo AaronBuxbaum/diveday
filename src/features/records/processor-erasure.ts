@@ -1,7 +1,7 @@
 /**
  * The processor half of diver erasure (ADR 20260803-processor-erasure-obligations).
  *
- * `anonymizeDiver` (src/features/records/anonymize.ts) empties every column DiveDay owns.
+ * `anonymizeDiver` (src/features/records/anonymize/) empties every column DiveDay owns.
  * Three tables keep pointers at records that live at Stripe instead — `orders`,
  * `tips` and `booking_checkouts` — and this module is what happens to them:
  *

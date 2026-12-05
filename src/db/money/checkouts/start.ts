@@ -360,7 +360,7 @@ export async function startBookingCheckout(
     // A pending row with no hosted page is not reusable, and the erasure path
     // depends on that: `anonymizeDiver` nulls `checkout_url` on every checkout
     // minted with an erased diver's address, including a party they paid for
-    // and hold no seat on (src/features/records/anonymize.ts). Dropping this
+    // and hold no seat on (src/features/records/anonymize/). Dropping this
     // clause would hand the next caller on those same bookings the page minted
     // for the diver we just told the shop had been erased.
     hasPageFor(existing, input.customerEmail) &&

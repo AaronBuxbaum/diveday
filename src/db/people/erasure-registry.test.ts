@@ -11,7 +11,9 @@ import { fileScopedShopContext } from "@/test/db";
 import { schemaTableNameOf } from "@/test/schema-tables";
 import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
 import {
+  ERASURE_DIR,
   erasureSweepText,
+  readErasureSource,
   registryDeletesRun,
   stripCommentsAndStrings,
 } from "@/test/substrate-fixtures/db/erasure-source.test-support";
@@ -26,7 +28,8 @@ const ctx = fileScopedShopContext({ history: true });
 
 /** Follow the sweep's actual module location, including named feature contracts. */
 function sweepText(sweep: string): string {
-  return erasureSweepText("src/features/records/anonymize.ts", sweep, (file) => {
+  return erasureSweepText(ERASURE_DIR, sweep, (file) => {
+    if (file === ERASURE_DIR) return readErasureSource();
     try {
       return readFileSync(file, "utf8");
     } catch (error) {
@@ -87,11 +90,9 @@ const NEVER_PLAIN_DELETED = [
  */
 describe("the registry's erase fates", () => {
   const sweeps = new Set(
-    [
-      ...readFileSync("src/features/records/anonymize.ts", "utf8").matchAll(
-        /^async function (scrub\w+)\(/gm,
-      ),
-    ].map((match) => match[1] as string),
+    [...readErasureSource().matchAll(/^(?:export )?async function (scrub\w+)\(/gm)].map(
+      (match) => match[1] as string,
+    ),
   );
 
   it("gives every column a fate", () => {
@@ -158,9 +159,7 @@ describe("the registry's erase fates", () => {
   it("runs its plain deletes, and only on tables scoped to one shop", () => {
     const plain = erasedPersonRowDeletes();
     expect(plain.length).toBeGreaterThan(2);
-    const source = stripCommentsAndStrings(
-      readFileSync("src/features/records/anonymize.ts", "utf8"),
-    );
+    const source = stripCommentsAndStrings(readErasureSource());
     expect(registryDeletesRun(source)).toBe(true);
     expect(plain.filter(({ table }) => NEVER_PLAIN_DELETED.includes(table))).toEqual([]);
     // Adversarial: a plain delete on anything but the subject's own rows refuses to list.
@@ -326,7 +325,7 @@ describe("the registry's erase fates", () => {
 });
 
 describe("sweep helper write proof", () => {
-  const entry = "src/features/records/anonymize.ts";
+  const entry = ERASURE_DIR;
   const fixture = new Map([
     [
       entry,
