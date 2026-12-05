@@ -15,7 +15,6 @@ const EXPLICIT = [
   "src/features/records/anonymize/erase.ts",
   "src/features/records/anonymize/forms.ts",
   "src/features/records/anonymize/history.ts",
-  "src/features/records/anonymize/index.ts",
   "src/features/records/anonymize/messages.ts",
   "src/features/records/anonymize/money.ts",
   "src/features/records/anonymize/names.ts",
