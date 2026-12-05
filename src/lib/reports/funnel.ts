@@ -26,110 +26,66 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
  * A tag stays registered after its door is removed, so the history it collected
  * still reads — but a retired tag is **not** free to reuse, because new traffic
  * would land in the same bucket as the old and neither could be read on its own.
- * `home-mid` is retired: the homepage's mid-page demo door came out on
- * 2026-08-13 when three consecutive banded CTAs merged into one close. A new
- * mid-page door on `/` needs a new tag.
+ * A new door needs a new tag.
  */
 const FIXED_SOURCES = [
   "home-hero",
-  // Retired 2026-10-05 — kept for history, not for reuse. The homepage's
-  // annotated screens each ended in one door into the demo as the screen's
-  // role (the 2026-09-24 voice decision), one tag per screen. The screens
-  // became the steps of one booking (H-20261005-public-pages-sell), and each step now links to
-  // its feature page, whose own demo door opens on that screen and carries
-  // that page's tag (`featureSource`).
+  // Retired: the homepage's annotated screens, one door each. Each step now links to its feature
+  // page, whose demo door carries that page's tag (`featureSource`).
   "home-diver-moment",
   "home-desk-moment",
   "home-dock-moment",
-  // Retired 2026-08-13 — kept for history, not for reuse. See above.
+  // Retired: the homepage's mid-page demo door.
   "home-mid",
-  // The records band's two doors onto the switching surface, split by position
-  // for the reason above: `home-records` is the band-level link to the hub,
-  // `home-records-arriving` the spreadsheet door inside the "Coming in" column.
-  // Folded into one tag, neither could be read on its own — and which of them a
-  // spreadsheet shop uses is the question that put the second one there
-  // (docs/product/marketing.md).
+  // The records band's two doors onto the switching surface: `home-records` is the band-level link
+  // to the hub, `home-records-arriving` the spreadsheet door inside the "Coming in" column. Which of
+  // them a spreadsheet shop uses is the question (docs/product/marketing.md).
   "home-records",
   "home-records-arriving",
-  // Retired 2026-09-25 with the hero it tagged: the door out of the homepage's
-  // "try it with your boats" drawing, which led to a self-serve sign-up that no
-  // longer exists (ADR 20260925-shops-are-set-up-by-hand). Kept for history,
-  // not for reuse.
+  // Retired: the homepage drawing's door to a self-serve sign-up that no longer exists
+  // (ADR 20260925-shops-are-set-up-by-hand).
   "home-drawn",
   "home-closing",
-  // The walkthrough's three doors under the player, one per role it names
-  // (desk, boat, diver). Each is a different person choosing a different
-  // part of the demo, so they are three buckets, not one.
+  // The walkthrough's three doors under the player, one per role it names (desk, boat, diver):
+  // three people choosing three parts of the demo, so three buckets.
   "home-walk-desk",
   "home-walk-boat",
   "home-walk-diver",
   "nav",
   "product",
-  // Retired 2026-10-05 with the dock chapter's card it tagged, when `/product`
-  // became the directory of the feature pages (H-20261005-public-pages-sell). Kept for history, not
-  // for reuse.
+  // Retired: `/product`'s dock chapter card (H-20261005-public-pages-sell).
   "product-mid",
-  // Retired 2026-10-05 — kept for history, not for reuse. The door under
-  // `/product`'s capability index, added 2026-08-28 when the index band's lede
-  // dared the reader to go do any of its lines in the demo
-  // (docs/product/marketing-review-20260827.md, "the dare gets a door"). The
-  // index folded into the feature directory's rows in review on 2026-10-05,
-  // and on a page that short the door stood 880px above the close's pair, the
-  // pressure that retired `home-mid`.
+  // Retired: the door under `/product`'s capability index.
   "product-index",
-  // The in-page switching doors on `/product` and `/about` — one each, so they
-  // take the page's name rather than a position suffix (the split above is for
-  // one *action* offered from several places, which is
-  // `home-records`/`home-records-arriving`). They are named apart from those
-  // demo/trial tags because they are a different action: the reader is going to
-  // read about moving, not to open the demo. Untagged until 2026-08-15, which
-  // left `/switching/spreadsheet` with one measurable inbound door and one
-  // invisible one — and `/product` is the page a reader lands on *after* the
-  // homepage convinced them, so the hole was in the denominator of the exact
-  // question the homepage door was added to answer.
+  // The in-page switching doors on `/product` and `/about`, one each, so they take the page's name
+  // rather than a position suffix. They are a different action from the demo tags: the reader goes
+  // to read about moving.
   //
-  // **A switching tag names its destination, not just its page**, because the
-  // question these numbers answer is which of the two destinations a reader
-  // chose. So `product-spreadsheet` groups with `home-records-arriving` (the
-  // spreadsheet guide direct) and `about-switching` with `home-records` (the
-  // hub, which forks) — a matched-looking `product-switching`/`about-switching`
-  // pair would have hidden that they land in different places. A third page's
-  // door follows the same rule: name where it goes.
+  // **A switching tag names its destination, not just its page**, because the question these
+  // numbers answer is which of the two destinations a reader chose. So `product-spreadsheet` groups
+  // with `home-records-arriving` (the spreadsheet guide direct) and `about-switching` with
+  // `home-records` (the hub, which forks). A third page's door follows the same rule: name where it
+  // goes.
   "product-spreadsheet",
   // The one-list band's door onto the switching guides, on /product.
   "product-one-list",
   "pricing",
   "pricing-close",
-  // The export band's annotated screen ends in one door into the demo as the
-  // owner, who downloads the export. Its own tag for the reason
-  // `switching-hub-preview` has one: a reader who opened the demo from the
-  // "what if I leave?" screen is a different moment from either pricing pair.
+  // The export band's annotated screen ends in one door into the demo as the owner, who downloads
+  // the export: a reader who opened the demo from "what if I leave?" is a different moment from
+  // either pricing pair.
   "pricing-export",
-  // `/about`'s two demo positions, split for the same reason as the three
-  // above. The four checkable rules are where that page manufactures its
-  // impulse — every card ends in the demo action that proves it, and the band
-  // is headed "Four rules, and you can check every one" — and until 2026-08-28
-  // the nearest thing to act on was a primary-weight mailto two bands further
-  // down (docs/product/marketing-review-20260827.md, "help arrives after the
-  // homework"). A reader who moved at the proof is a different moment from one
-  // who read the concessions, the founder and the export terms and arrived at
-  // the closing band; folded together neither could be read on its own.
-  // `about-closing` stays the page's original tag so its history spans the
-  // change.
+  // `/about`'s two demo positions: a reader who moved at the four checkable rules is a different
+  // moment from one who arrived at the closing band. `about-closing` stays the page's original tag
+  // so its history spans the split.
   "about-rules",
   "about-closing",
   "about-switching",
-  // Retired 2026-11-17 — kept for history, not for reuse. `/about`'s work band
-  // had its own set-up button beside the pricing and switching doors; the
-  // page's closing pair carries Get set up, so the band keeps the other two.
+  // Retired: `/about`'s work band set-up button; the closing pair carries Get set up.
   "about-work",
   "sign-in",
-  // `/onboard`'s footer line, on both of the page's faces. The
-  // page exists to start a shop, so a door back out of it is the one place
-  // the funnel runs in reverse — a reader who came to set up and chose to look
-  // first. That is a question worth its own bucket, and folded into `nav` or a
-  // page tag it could never be asked. Until 2026-10-06 the line linked to `/`
-  // and carried no tag at all.
+  // `/onboard`'s footer line, on both of the page's faces: the one place the funnel runs in
+  // reverse, a reader who came to set up and chose to look first.
   "onboard-demo",
   // `/onboard`'s closed door, for a reader who arrived from an old link: its
   // one button is the set-up form.
@@ -153,8 +109,7 @@ const FIXED_SOURCES = [
   "switching-alongside",
   "switching-alongside-close",
   "switching-alongside-concierge",
-  // Retired 2026-10-02 with the demo's three story doors (`/demo/<story>`,
-  // issue #1215), one tag per story. Kept for history, not for reuse.
+  // Retired: the demo's three story doors (`/demo/<story>`), one tag per story.
   "story-first-booking",
   "story-returning-diver",
   "story-weather-day",
@@ -166,8 +121,8 @@ const FIXED_SOURCES = [
   // `utm_content`).
   "hello",
   "hello-close",
-  // A prospect preview's link opened after its week (diver-public-13): the
-  // ended page's door into the live demo and its set-up link.
+  // A prospect preview's link opened after its week: the ended page's door into the live demo and
+  // its set-up link.
   "preview-ended",
 ] as const;
 

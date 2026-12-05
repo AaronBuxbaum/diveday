@@ -134,3 +134,44 @@ nobody legitimate requests.
 
 `pathname` is the public page being judged: the request's own, or, for an
 internal segment a framed page renders from, the page it stands for.
+
+## Refusal headers
+
+Why a refused public path carries the first pass's request headers, and why its response is `no-store`.
+
+Carrying a value off the incoming request is the one place this file does
+not overwrite a client-supplied header, so what forging one buys is worth
+stating exactly. A *browser* cannot send one: no top-level navigation
+carries a custom request header, and no cross-origin `fetch` sets an
+`x-diveday-*` one without a preflight this app never grants. Every other
+HTTP client can — `/_not-found` is inside the matcher at the bottom of
+this file, so `curl` reaches this line directly with both headers set.
+This comment used to say only same-origin script could forge one, which is
+true of browsers and of nothing else. Blanking the pair on a direct hit is
+not the fix: the rewrite pass above *is* a direct hit and indistinguishable
+from one, so blanking there is issue #765 all over again.
+
+What it buys is a page the forger is the only reader of. The response goes
+back to the client that sent the headers; the one route to a third party
+was a shared cache keeping the refusal, and the `no-store` below closes
+that. Both readers hold the value to the slug charset
+(`shopSlugFromPublicPath`), so the most a forged one can name is a shop of
+this app. Why that residual is left standing rather than closed by a
+lookup is weighed where the lookup would have to go: the note on
+`refusedShopSlug` in `src/app/not-found.tsx`.
+
+Measured rather than assumed, against `next build` + `next start` on
+2026-09-12: the refusal already came back `private, no-cache, no-store,
+max-age=0, must-revalidate`, which is Next's own default for a response it
+did not prerender, and so did a live storefront. So this line fixes no
+observed leak. It removes a dependence: the promise is this refusal's, the
+directive was the framework's, and nothing would go red the day that
+default changes or a CDN in front rewrites it.
+
+`no-store` rather than the referral cookies' `private, no-store`, and
+stamped before them so their stronger directive wins where both apply.
+
+Both passes: where the rewrite comes back through here (see "Whether the
+proxy runs twice"), the second pass sees `/_not-found` with `refused`
+null, and so does anything that asks for `/_not-found` by name. No 404 in
+this product is worth caching.

@@ -293,8 +293,7 @@ export function RowKind({
  *
  * A stretched overlay link with no children takes its accessible name from
  * nothing at all — an axe `link-name` violation on a control the row's own text
- * sits *behind* (the suite's axe scan caught it until it was removed on
- * 2026-10-24; the type below is the only net now), and
+ * sits *behind* (the type below is the only net), and
  * which principles.md §4 puts outside the set of things that may ever be
  * traded. Two independent optional props let a call site produce that by
  * omission; one union means the type system asks for the destination's name in
@@ -394,7 +393,7 @@ export function LedgerRow({
   /**
    * `md` is 52px, Reef's floor for a row ("rows never tighter than 52 tall" —
    * the system sheet's spacing rung between 32 and 84); `lg` (56px) for the
-   * counter's queue and the horizon rows. It read 48 until 2026-09-02.
+   * counter's queue and the horizon rows.
    */
   size?: "md" | "lg";
   /**
@@ -550,45 +549,12 @@ export function LedgerRow({
         // target, and the label keeps the destination's name for a screen
         // reader. Anything interactive in `trailing` sits above it.
         //
-        // **Prefetch: on, and the question is now closed (#1447, re-measured
-        // 2026-09-16).** The comment here used to carry 2026-09-07 figures and
-        // an admission that they were stale. They were: what made a prefetch
-        // expensive was the six awaits the staff layout held above
-        // `{children}` — session, shop row, locale, `countBlockedDiversNextBoatDay` —
-        // which #1446 moved into `ShopChrome`, beside `{children}` behind a
-        // `<Suspense>`, on 2026-09-08 (ADR 20260804-instant-navigation).
-        //
-        // Re-taken on the same surface, the seeded demo shop's diver roster,
-        // against a production build:
-        //
-        // | | 2026-09-07 | 2026-09-16 |
-        // | rows visible | 10 | 20 |
-        // | rows prefetched | every one | **4** |
-        // | distinct prefetch targets | 16 | **8** |
-        // | opening a row | 83-103ms | **73-98ms** |
-        //
-        // Two things changed and both point the same way. `next build` now
-        // reports `/shop/[shopSlug]/divers/[personId]` as **◐ Partial
-        // Prerender** — "prerendered as static HTML with dynamic
-        // server-streamed content" — so a prefetch pulls that shell rather
-        // than the ten-query authenticated render the old note was counting.
-        // And Next no longer fetches one per visible row: four of twenty, on
-        // a roster twice as long as the one measured before.
-        //
-        // What did *not* change is the double issue — every target is still
-        // requested exactly twice, which is what a zero dynamic stale time
-        // looks like from outside. Sixteen requests over eight targets, where
-        // it used to be thirty-two over sixteen. Halved without touching this
-        // line, which is what issue #1447 predicted its option 1 would do.
-        //
-        // So: nothing to change here, and the trade the issue asked the owner
-        // to weigh no longer exists. Two things still not to reach for if the
-        // numbers ever move again: `prefetch={true}`, which is the *per-link*
-        // prefetch and so the same problem with more work; and a `"use client"`
-        // boundary here for `router.prefetch` on pointer-enter/focus — Next's
-        // own guide names it for this shape, but 34 render trees would follow
-        // it to the client, and if it is ever taken it wraps this `<Link>`
-        // alone.
+        // **Prefetch stays on.** A prefetch pulls the row target's partial-prerender shell, not the
+        // authenticated render, and Next fetches a few rows, not every visible one. Not
+        // `prefetch={true}` (the per-link prefetch: the same cost, more work), and not a
+        // `"use client"` boundary for `router.prefetch` on hover, which would take 34 render trees
+        // to the client. The measurements: `docs/engineering/code-notes/components-ui-ledger.md`,
+        // "Prefetch".
         //
         // Its ring is drawn inside it (`INSET_RING`), and it takes the row's
         // own corner, so a row a caller rounds — Today's week panel — is ringed

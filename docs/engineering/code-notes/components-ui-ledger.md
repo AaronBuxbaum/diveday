@@ -89,3 +89,48 @@ for it.
 sweep refuses a `py-*` at a call site. The trailing slot overhangs it
 (`-my-2`): the inset is room around the *words*, and a 44px control laid in
 it would make every row with a Send or an Assign 60px instead of 52.
+
+## Prefetch
+
+The measurements behind the ledger row's stretched link keeping the default prefetch.
+
+**Prefetch: on, and the question is now closed (#1447, re-measured
+2026-09-16).** The comment here used to carry 2026-09-07 figures and
+an admission that they were stale. They were: what made a prefetch
+expensive was the six awaits the staff layout held above
+`{children}` — session, shop row, locale, `countBlockedDiversNextBoatDay` —
+which #1446 moved into `ShopChrome`, beside `{children}` behind a
+`<Suspense>`, on 2026-09-08 (ADR 20260804-instant-navigation).
+
+Re-taken on the same surface, the seeded demo shop's diver roster,
+against a production build:
+
+| | 2026-09-07 | 2026-09-16 |
+| --- | --- | --- |
+| rows visible | 10 | 20 |
+| rows prefetched | every one | **4** |
+| distinct prefetch targets | 16 | **8** |
+| opening a row | 83-103ms | **73-98ms** |
+
+Two things changed and both point the same way. `next build` now
+reports `/shop/[shopSlug]/divers/[personId]` as **◐ Partial
+Prerender** — "prerendered as static HTML with dynamic
+server-streamed content" — so a prefetch pulls that shell rather
+than the ten-query authenticated render the old note was counting.
+And Next no longer fetches one per visible row: four of twenty, on
+a roster twice as long as the one measured before.
+
+What did *not* change is the double issue — every target is still
+requested exactly twice, which is what a zero dynamic stale time
+looks like from outside. Sixteen requests over eight targets, where
+it used to be thirty-two over sixteen. Halved without touching this
+line, which is what issue #1447 predicted its option 1 would do.
+
+So: nothing to change here, and the trade the issue asked the owner
+to weigh no longer exists. Two things still not to reach for if the
+numbers ever move again: `prefetch={true}`, which is the *per-link*
+prefetch and so the same problem with more work; and a `"use client"`
+boundary here for `router.prefetch` on pointer-enter/focus — Next's
+own guide names it for this shape, but 34 render trees would follow
+it to the client, and if it is ever taken it wraps this `<Link>`
+alone.
