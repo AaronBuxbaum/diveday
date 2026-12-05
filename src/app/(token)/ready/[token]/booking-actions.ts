@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { addPartySeat, selfCancelBooking } from "@/db/bookings";
-import { startBookingCheckout } from "@/db/checkouts";
 import { getDb } from "@/db/client";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
+import { startBookingCheckout } from "@/db/money/checkouts";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { getShopById } from "@/db/shop-setup/shops";
 import {

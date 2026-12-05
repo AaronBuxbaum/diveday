@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { notificationDeliveries, people } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";

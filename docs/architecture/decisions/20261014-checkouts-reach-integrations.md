@@ -6,7 +6,7 @@
 ## Context
 
 QuickBooks, Xero and Zapier heard only about orders (`enqueueOrderIntegrationEvent`, called from
-`src/db/orders/`). A seat bought online is a `booking_checkouts` row and a tip is a `tips` row,
+`src/db/money/orders/`). A seat bought online is a `booking_checkouts` row and a tip is a `tips` row,
 so most of a shop's card revenue never reached its accounting. [H-20261014-checkouts-reach-the-books](../../product/human-decisions/H-20261014-checkouts-reach-the-books.md)
 chose one receipt per checkout and tips as income on their own line.
 

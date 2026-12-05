@@ -19,7 +19,7 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ redirect: hoisted.redirect }));
-vi.mock("@/db/orders", () => ({ createDiverPackageOrder: hoisted.createDiverPackageOrder }));
+vi.mock("@/db/money/orders", () => ({ createDiverPackageOrder: hoisted.createDiverPackageOrder }));
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -33,7 +33,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 
 const { buyPackageAction } = await import("./actions");
 const { checkRateLimit, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { createDivePackage } = await import("@/db/dive-packages");
+const { createDivePackage } = await import("@/db/money/dive-packages");
 const { getDb } = await import("@/db/client");
 const { calendarDateInTimezone, shiftCalendarDate } = await import("@/lib/time/calendar-date");
 const { nowDate } = await import("@/lib/time/clock");

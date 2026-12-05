@@ -20,7 +20,8 @@ import { setBookingNitrox } from "./gear/nitrox";
 import { recordRentalFit } from "./gear/rental-fit";
 import { askForDeparture } from "./interests";
 import { getTripManifest, recordRollCall } from "./manifests";
-import { setBookingPayment } from "./payments";
+import { setBookingPayment } from "./money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./money/stripe-accounts";
 import { listTripReadiness } from "./readiness";
 import {
   activityEvents,
@@ -35,7 +36,6 @@ import {
   trips,
   waiverRecords,
 } from "./schema";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import { getTripRoster, listStaff, setTripParticipantTerms } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { issueWaiverRequest } from "./waivers/waivers";

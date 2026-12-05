@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lt, sum } from "drizzle-orm";
-import { tipCheckout, tipNetCents } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
+import { tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
 import {
   bookingCheckouts,
   people,

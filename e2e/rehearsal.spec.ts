@@ -6,7 +6,7 @@ import { daysFromNow, e2eNow } from "./helpers";
  * from the schedule builder with one box ticked, flagged above its trip page so
  * nobody mistakes it for the real boat, and nowhere a diver can reach it.
  * What it never sends, charges or counts is walked in
- * `src/db/rehearsal-coverage.test.ts`; this is the flow a staffer runs.
+ * `src/db/money/rehearsal-coverage.test.ts`; this is the flow a staffer runs.
  */
 
 signedInAsOwner();

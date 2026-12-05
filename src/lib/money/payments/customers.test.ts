@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { customerProviderFromEnvironment } from "@/db/stripe-providers";
+import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 import { ERASURE_FAILURE_DETAIL } from "./erasure-failure";
 

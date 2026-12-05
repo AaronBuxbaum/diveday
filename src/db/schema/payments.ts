@@ -383,7 +383,7 @@ export const paymentEventOperation = pgEnum("payment_event_operation", [
  * `activity_events`): nothing is ever updated or deleted in place (legal
  * erasure scrubbing `note` is the one exception), and a correction is a
  * further row rather than a rewrite. Written only by `setBookingPayment` in
- * src/db/payments.ts, under the per-booking lock.
+ * src/db/money/payments.ts, under the per-booking lock.
  *
  * **Transitions, not writes.** A write that changes nothing material — a
  * replayed Stripe webhook re-running its self-healing cascade over an
@@ -929,7 +929,7 @@ export const checkoutStatus = pgEnum("checkout_status", ["pending", "completed",
  * never a deposit or a promotion, and its completion settles nothing but the
  * checkout itself (ADR 20260726-post-trip-tipping, amended 2026-11-03). Every
  * read of this table names the purposes it means (`fareCheckout()` /
- * `tipCheckout()` in `src/db/checkout-purpose.ts`): the checkout-purpose guard
+ * `tipCheckout()` in `src/db/money/checkout-purpose.ts`): the checkout-purpose guard
  * (`scripts/check-checkout-purpose.mjs`).
  */
 export const checkoutPurpose = pgEnum("checkout_purpose", ["fare", "tip"]);
@@ -1020,7 +1020,7 @@ export const bookingCheckouts = pgTable(
      * row written before this column existed. Those older rows keep the
      * conservative pre-column behaviour — a shop-wide code is still
      * reconstructible from its `deal_id`, and anything else falls back to the
-     * asked total (`attributableTotalCents`, src/db/checkouts/reads.ts). A completion
+     * asked total (`attributableTotalCents`, src/db/money/checkouts/reads.ts). A completion
      * is never refused and never recorded as zero for want of this figure.
      */
     appliedDiscountPercent: integer("applied_discount_percent"),
@@ -1456,7 +1456,7 @@ export const paymentOperationStatus = pgEnum("payment_operation_status", [
  * after, so the attempt itself is durable even if the process dies mid-call
  * or the local order/checkout/payment write that should follow never
  * happens. `id` is also the deterministic idempotency-key material
- * (`idempotencyKeyFor`, src/db/payment-operations.ts): retrying the same
+ * (`idempotencyKeyFor`, src/db/money/payment-operations.ts): retrying the same
  * logical attempt reuses the same intent row and the same Stripe idempotency
  * key, so a retry after a lost response converges on one Stripe object
  * instead of creating a second one. Exactly one of `tripId`/`bookingId`/
@@ -1492,7 +1492,7 @@ export const paymentOperationIntents = pgTable(
      * The capped discount a checkout_session attempt is spending, written under
      * the promo's advisory lock before Stripe is called. A `started` intent
      * carrying one is a reservation against the cap (`discountCapReached`,
-     * src/db/promo-caps.ts), so two attempts at a code's last use cannot both
+     * src/db/money/promo-caps.ts), so two attempts at a code's last use cannot both
      * reach Stripe.
      */
     dealId: uuid("deal_id").references(() => deals.id),
@@ -1512,7 +1512,7 @@ export const paymentOperationIntents = pgTable(
   },
   (table) => [
     index("payment_operation_intents_shop_status_idx").on(table.shopId, table.status),
-    // `claimBookingsForCheckout`'s stale-intent sweep (src/db/payment-operations.ts,
+    // `claimBookingsForCheckout`'s stale-intent sweep (src/db/money/payment-operations.ts,
     // DATA-M1) runs on every checkout click and is deliberately cross-shop, so
     // the `(shop_id, status)` index above cannot serve it at all. Partial on
     // `status = 'started'` because that is the only status the sweep ever looks

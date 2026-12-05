@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripMoney } from "./store";

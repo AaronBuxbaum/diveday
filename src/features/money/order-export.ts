@@ -18,7 +18,7 @@
  */
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { type ShopOrderFilter, shopOrderWhere } from "@/db/orders";
+import { type ShopOrderFilter, shopOrderWhere } from "@/db/money/orders";
 import { bookings, orderLineItems, orders, people, trips } from "@/db/schema/index";
 
 /**

@@ -9,7 +9,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/arrival-provenance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema/index";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/seat-balance";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips";

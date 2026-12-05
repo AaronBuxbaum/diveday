@@ -1,7 +1,7 @@
 import type { AppDb } from "@/db/client";
+import { canAcceptPayments } from "@/db/money/stripe-accounts";
 import type { Shop, ShopStripeAccount } from "@/db/schema/index";
 import { countDiveSites } from "@/db/sites/dive-sites";
-import { canAcceptPayments } from "@/db/stripe-accounts";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { emergencyCardHasNumbers } from "@/lib/safety/emergency-reference";
 import { isSampleRelease } from "@/lib/waivers/waivers";

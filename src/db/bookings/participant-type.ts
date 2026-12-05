@@ -1,9 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { publishManifestEvent } from "@/db/manifest-events";
-import { getBookingPayment } from "@/db/payments";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { getBookingPayment } from "@/db/money/payments";
+import { currentTripCreditCoverage } from "@/db/money/trip-credit-ledger";
 import { recordDeskLine, recordTripActivity } from "@/db/platform/operations";
 import { getBookingReadiness } from "@/db/readiness";
 import { effectiveCausalRowsForDb } from "@/db/roll-call-causal-store";
@@ -20,7 +21,6 @@ import {
   trips,
 } from "@/db/schema";
 import { dropTrainingMarkWithin } from "@/db/training/training-marks";
-import { currentTripCreditCoverage } from "@/db/trip-credit-ledger";
 import { rollCallDayIndex } from "@/db/trip-meeting-windows";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts } from "@/db/trips-queries";

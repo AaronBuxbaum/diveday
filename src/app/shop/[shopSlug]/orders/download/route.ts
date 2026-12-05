@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { listSeatPaymentsForExport } from "@/db/seat-payments";
+import { listSeatPaymentsForExport } from "@/db/money/seat-payments";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { listOrderLinesForExport, ORDER_EXPORT_MAX_LINES } from "@/features/money/order-export";

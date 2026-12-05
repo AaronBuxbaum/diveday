@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { bookingRecipient } from "@/db/booking-address";
-import { settledPartyPayment } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
+import { settledPartyPayment } from "@/db/money/checkouts";
 import {
   type BookingCheckout,
   bookingCheckoutBookings,

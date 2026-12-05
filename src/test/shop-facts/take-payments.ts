@@ -1,18 +1,18 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ownerLogins } from "@/db/accounts/owner-logins";
-import { startBookingCheckout } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { createDivePackage } from "@/db/dive-packages";
-import { createOrder } from "@/db/orders";
-import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";
+import { startBookingCheckout } from "@/db/money/checkouts";
+import { createDivePackage } from "@/db/money/dive-packages";
+import { createOrder } from "@/db/money/orders";
 import {
   canAcceptPayments,
   getShopStripeAccount,
   setShopStripeAccountStatus,
   upsertShopStripeAccount,
-} from "@/db/stripe-accounts";
+} from "@/db/money/stripe-accounts";
+import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips-queries";
 import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
 import { createDiver } from "@/features/people/divers/store";

@@ -1,8 +1,8 @@
 import { isOrientationDismissed } from "@/db/accounts/user-accounts";
 import { type AppDb, getDb } from "@/db/client";
+import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
 import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
 import { shopByIdCached } from "@/db/shop-setup/shops";
-import { shopStripeAccountForRender } from "@/db/stripe-accounts";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { readArrivalLookup } from "@/features/boarding/check-in";
 import { shopFirstBooking } from "@/features/bookings/first-booking";
@@ -23,7 +23,7 @@ import { roleLensFor } from "./today";
 import { getShopDayDepartures } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
 
-export { canAcceptPayments } from "@/db/stripe-accounts";
+export { canAcceptPayments } from "@/db/money/stripe-accounts";
 export { daySummaryBlocked } from "@/features/boarding/blockers";
 
 /** The day's closeout plus the demo's separate previous dusk station. */

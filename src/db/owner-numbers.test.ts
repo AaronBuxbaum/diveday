@@ -12,7 +12,7 @@ import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { unseededTestDb } from "@/test/db";
 import { weatherCallsInWindow } from "./blowouts";
 import type { AppDb } from "./client";
-import { paymentEntries } from "./payments";
+import { paymentEntries } from "./money/payments";
 import {
   boats,
   bookingCheckoutBookings,

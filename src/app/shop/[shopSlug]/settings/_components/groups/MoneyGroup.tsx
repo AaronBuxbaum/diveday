@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import { ShopNotice } from "@/components/ui/outcome";
-import { canAcceptPayments, type getShopStripeAccount } from "@/db/stripe-accounts";
+import { canAcceptPayments, type getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { disconnectAction, refreshAction } from "../../money-actions";
 import { SettingsDoorRow, SettingsRow } from "../SettingsRows";

@@ -39,7 +39,7 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
  * - {@link shopRehearsalIds}, what the export leaves out.
  *
  * The full list of places that honour the flag is the ADR's, and
- * `src/db/rehearsal-coverage.test.ts` walks it.
+ * `src/db/money/rehearsal-coverage.test.ts` walks it.
  */
 
 /**

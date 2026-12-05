@@ -31,11 +31,11 @@ vi.mock("@/features/platform/shops-cached", () => ({
         : null,
   ),
 }));
-vi.mock("@/db/dive-packages", () => ({
+vi.mock("@/db/money/dive-packages", () => ({
   listPackagesOnSale: vi.fn(async () => []),
   singleDivePriceOnSale: vi.fn(async () => null),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   shopStripeAccountForRender: vi.fn(async () => ({ id: "acct" })),
   canAcceptPayments: vi.fn((account: unknown) => account !== null),
 }));
@@ -45,8 +45,8 @@ vi.mock("@/i18n/request", () => ({
 
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
-const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/dive-packages");
-const { shopStripeAccountForRender } = await import("@/db/stripe-accounts");
+const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/money/dive-packages");
+const { shopStripeAccountForRender } = await import("@/db/money/stripe-accounts");
 const { default: PublicPackagesPage } = await import("./page");
 
 afterEach(cleanup);

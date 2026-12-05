@@ -19,7 +19,9 @@ const { sendNotification } = await import("./messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
 const { bookings, interests, people, trips } = await import("./schema");
-const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import("./stripe-accounts");
+const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
+  "./money/stripe-accounts"
+);
 const { upcomingTripsWithCounts } = await import("./trips-queries.test-support");
 const ana = { fullName: "Ana Reyes", email: "ana@example.com" };
 const openWater = { level: "open_water" as const, noCertification: false, nitrox: false };

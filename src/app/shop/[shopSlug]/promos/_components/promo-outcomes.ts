@@ -1,4 +1,4 @@
-import type { CodeOutcome } from "@/db/shop-promos";
+import type { CodeOutcome } from "@/db/money/shop-promos";
 import type { DealOutcome, OutstandingLastMinutePromo } from "@/features/money/trip-promos";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";

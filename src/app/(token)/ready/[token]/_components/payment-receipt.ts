@@ -1,6 +1,6 @@
-import { getLatestCheckoutForBooking, refreshCheckoutFromStripe } from "@/db/checkouts";
 import type { getDb } from "@/db/client";
-import { getBookingPayment } from "@/db/payments";
+import { getLatestCheckoutForBooking, refreshCheckoutFromStripe } from "@/db/money/checkouts";
+import { getBookingPayment } from "@/db/money/payments";
 import { tripCreditReceipt } from "@/features/money/trip-credit";
 
 /**

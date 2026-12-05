@@ -27,7 +27,7 @@ declarative window already supported.
   connected account — fetch-based, no SDK, the same shape as `invoicing.ts` `refundInvoice`. It
   degrades to `not_configured` with no Stripe key and reports `not_refundable` when a session never
   captured a payment.
-- **The orchestration fails safe.** `refundBookingOnCancellation` (`src/db/refunds/cancellation.ts`) is tenant-
+- **The orchestration fails safe.** `refundBookingOnCancellation` (`src/db/money/refunds/cancellation.ts`) is tenant-
   scoped and only ever flips a booking's payment row to `refunded` *after* Stripe confirms the
   reversal. A counter/cash payment (`provider !== "stripe"`), a disconnected account, or a Stripe
   failure returns `manual`/`failed` and leaves the payment untouched, so a "refunded" status never

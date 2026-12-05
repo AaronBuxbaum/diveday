@@ -3,7 +3,6 @@ import { diveDaysBefore, listExecutedDives } from "@/db/after-the-dive/executed-
 import { deskTrailSaysArrived } from "@/db/arrival-provenance";
 import { bookingAddress } from "@/db/booking-address";
 import { levelCardLevel } from "@/db/certifications/card-columns";
-import { refreshCheckoutFromStripe } from "@/db/checkouts";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
 import {
@@ -11,11 +10,12 @@ import {
   listAfterDiveRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/manifests";
+import { refreshCheckoutFromStripe } from "@/db/money/checkouts";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { getLatestTipForBooking } from "@/db/money/tips";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { listSiteFieldGuides } from "@/db/sites/dive-sites";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { getLatestTipForBooking } from "@/db/tips";
 import { getTripWithBooked, listTripDives, liveTrip, tripCrewByTrip } from "@/db/trips";
 import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import { satOutDives } from "@/features/after-the-dive/dive-participation";

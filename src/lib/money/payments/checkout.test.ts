@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
+import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 
 /** The `stripe_api.request_threw` lines a case wrote, parsed. */
@@ -461,7 +461,7 @@ describe("stripe checkout provider", () => {
 /**
  * Which key each call carries is decided per account and per holder
  * (`stripeKeySourceFromEnvironment`, tested with its database in
- * src/db/stripe-accounts.test.ts). What a provider adds is that a call with no
+ * src/db/money/stripe-accounts.test.ts). What a provider adds is that a call with no
  * key it may use is never made, and is reported as a failure.
  */
 describe("the demo's test-mode account", () => {

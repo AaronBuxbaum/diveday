@@ -10,7 +10,7 @@
 A shop's Stripe account is its own (Standard Connect), so an owner can refund a diver from the
 Stripe dashboard, and a diver's bank can open a dispute, without DiveDay hearing of either. Until
 now `charge.refunded` fell to the webhook's default arm on purpose: refunds moved only through
-`refundOrder` and the cancellation refunds in `src/db/refunds/`. The result was an order still
+`refundOrder` and the cancellation refunds in `src/db/money/refunds/`. The result was an order still
 reading `paid`, a Reports month overstating revenue, and QuickBooks/Xero/Zapier never receiving
 the `order.refunded` the shop's books needed. A dispute was invisible until the money was gone.
 

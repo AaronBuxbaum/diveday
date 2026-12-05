@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, trips } from "@/db/schema";
 import { getShopBySlug, setShopCurrency } from "@/db/shop-setup/shops";
 import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";

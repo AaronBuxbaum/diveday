@@ -243,7 +243,7 @@ const disabledPromotionProvider: PromotionProvider = {
 
 /**
  * The provider over a key source, or the one that answers `not_configured` when
- * there is none. The key source is built in `src/db/stripe-providers.ts`
+ * there is none. The key source is built in `src/db/money/stripe-providers.ts`
  * (`promotionProviderFromEnvironment`), because choosing a key reads who holds the
  * connected account, and that is a database read this layer does not make.
  */

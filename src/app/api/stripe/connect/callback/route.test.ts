@@ -15,7 +15,7 @@ vi.mock("@/db/client", () => ({
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   upsertShopStripeAccount: vi.fn(),
   setShopStripeAccountStatus: vi.fn(),
 }));
@@ -34,7 +34,7 @@ const { canPersonManagePaymentSettings } = await import("@/db/accounts/authz");
 const { getDb } = await import("@/db/client");
 const { getShopById } = await import("@/db/shop-setup/shops");
 const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
 const { connectProviderFromEnvironment } = await import("@/lib/money/payments/connect");
 const { GET } = await import("./route");

@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { packageDivesForBooking } from "@/db/dive-packages";
+import { packageDivesForBooking } from "@/db/money/dive-packages";
 import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";

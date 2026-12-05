@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordPaymentOnOpenOrder } from "@/db/orders";
+import { recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { orders, people } from "@/db/schema/index";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";

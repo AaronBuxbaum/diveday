@@ -4,10 +4,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonManageOrders } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/orders";
+import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/money/orders";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { certificationAgency, certificationLevel } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   checkOutCounterRental,

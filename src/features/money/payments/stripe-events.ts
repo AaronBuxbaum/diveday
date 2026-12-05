@@ -3,18 +3,18 @@
  * verifies, claims and dispatches; each handler here applies one event's object.
  */
 import { z } from "zod";
+import type { AppDb } from "@/db/client";
 import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
-} from "@/db/checkouts";
-import type { AppDb } from "@/db/client";
+} from "@/db/money/checkouts";
 import {
   applyInvoicePaid,
   markOrderVoidedByInvoiceId,
   recordOrderPaymentIntent,
-} from "@/db/orders";
-import { applyStripeAccountStatus } from "@/db/stripe-accounts";
+} from "@/db/money/orders";
+import { applyStripeAccountStatus } from "@/db/money/stripe-accounts";
 import { sendPartyPaymentReceipt } from "@/features/money/party-payment-receipt";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";

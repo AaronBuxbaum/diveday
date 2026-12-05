@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { numberedDiveDay } from "@/db/dive-days";
+import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { isNewerMark } from "@/db/roll-call-order";
 import { seatMarks } from "@/db/roll-call-subject";
@@ -14,7 +15,6 @@ import {
   tripCreditEntries,
   trips,
 } from "@/db/schema";
-import { lockTripCreditPerson, tripCreditBalance } from "@/db/trip-credit-ledger";
 import { notRehearsal, seatHeld } from "@/db/trips";
 import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/money/trip-credit";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";

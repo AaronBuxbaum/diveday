@@ -1,8 +1,8 @@
 import { and, asc, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/messages/courtesy-email";
+import { fareCheckout } from "@/db/money/checkout-purpose";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
 import { bookingCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";

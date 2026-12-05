@@ -5,7 +5,7 @@ vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(async () => ({ id: "shop-1", slug: "blue-mantis" })),
 }));
-vi.mock("@/db/counter-payment-hold", () => ({ commitCounterPaymentHold: vi.fn() }));
+vi.mock("@/db/money/counter-payment-hold", () => ({ commitCounterPaymentHold: vi.fn() }));
 vi.mock("@/features/shop-setup/integrations", () => ({
   dispatchIntegrationsAfterResponse: vi.fn(),
 }));
@@ -14,7 +14,7 @@ vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(async () => ({ user: { shopId: "shop-1", personId: "p-1" } })),
 }));
 
-const { commitCounterPaymentHold } = await import("@/db/counter-payment-hold");
+const { commitCounterPaymentHold } = await import("@/db/money/counter-payment-hold");
 const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
 const { POST } = await import("./route");

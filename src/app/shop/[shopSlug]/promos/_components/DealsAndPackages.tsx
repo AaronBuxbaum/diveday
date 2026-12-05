@@ -17,7 +17,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
 import type { AppDb } from "@/db/client";
-import { listDivePackages } from "@/db/dive-packages";
+import { listDivePackages } from "@/db/money/dive-packages";
 import { packageDivesOwedAt } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_PACKAGE_DIVE_COUNT } from "@/lib/money/dive-packages";

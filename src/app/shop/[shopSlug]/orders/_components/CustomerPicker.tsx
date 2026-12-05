@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import type { OrderableCustomer } from "@/db/orders";
+import type { OrderableCustomer } from "@/db/money/orders";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { searchOrderCustomersAction } from "../customer-search-actions";
 

@@ -28,7 +28,9 @@ const { offerSeats } = await import("./interest-offers");
 const { createBoat } = await import("@/features/crew-and-boats/boats/store");
 const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interests");
 const { deals, interests, people } = await import("./schema");
-const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import("./stripe-accounts");
+const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
+  "./money/stripe-accounts"
+);
 const { trips } = await import("./schema");
 const { listStaff, setTripCrew } = await import("./trips");
 const { upcomingTripsWithCounts } = await import("./trips-queries.test-support");
@@ -253,7 +255,7 @@ describe("offerSeats with a discount", () => {
 
 /**
  * **A rehearsal's offers never leave** (ADR 20261012-rehearsal-departures,
- * `src/db/rehearsal-coverage.test.ts`'s gate on this file). A departure made a
+ * `src/db/money/rehearsal-coverage.test.ts`'s gate on this file). A departure made a
  * rehearsal while the send was held offers nobody, with or without a deal:
  * Stripe is never asked, no promo or departure row is written, no mail goes.
  */

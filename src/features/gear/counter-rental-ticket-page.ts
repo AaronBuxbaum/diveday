@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { getOrder } from "@/db/orders";
+import { getOrder } from "@/db/money/orders";
 import {
   counterRentalWaiverStandings,
   getCounterRentalTicket,

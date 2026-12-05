@@ -56,8 +56,8 @@ vi.mock("@/features/bookings/interest-replies", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/interest-replies")>();
   return { ...actual, sendInterestReply: vi.fn() };
 });
-vi.mock("@/db/orders", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/orders")>();
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return { ...actual, resendOrderInvoice: vi.fn() };
 });
 vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
@@ -84,7 +84,7 @@ const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit"
 const { sendNotification } = await import("@/db/messages/notifications");
 const { sendStaffReply } = await import("@/db/messages/staff-reply");
 const { sendInterestReply } = await import("@/features/bookings/interest-replies");
-const { resendOrderInvoice } = await import("@/db/orders");
+const { resendOrderInvoice } = await import("@/db/money/orders");
 const { deliverWaiverBatch } = await import("@/db/waivers/waiver-issue");
 const { retireMedicalRefusal } = await import("@/db/waivers/waivers");
 const { sendNewWaiverAction } = await import("./trips/[id]/roster-waiver-actions");

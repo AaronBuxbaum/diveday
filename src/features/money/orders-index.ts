@@ -1,10 +1,10 @@
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { pagedOrdersByDay, type ShopOrderFilter } from "@/db/orders";
+import { pagedOrdersByDay, type ShopOrderFilter } from "@/db/money/orders";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopPersonName } from "@/db/people/people";
 import { readUnfinished } from "@/db/platform/unfinished";
 import { orderStatus } from "@/db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { getShopTripTitle } from "@/db/trips";
 import { listPaidAfterCloseCheckouts } from "@/features/money/checkouts-paid-after-close";
 import { latestShopPayouts } from "@/features/money/payouts";
@@ -23,7 +23,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 
-export { ORDER_DEFAULT_RANGE_DAYS } from "@/db/orders";
+export { ORDER_DEFAULT_RANGE_DAYS } from "@/db/money/orders";
 
 /** Every order status, in the enum's order: the Orders filter's choices. */
 export const ORDER_STATUSES = orderStatus.enumValues;

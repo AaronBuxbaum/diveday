@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
-import { createPerson } from "@/db/people/people";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   queueBookingRefundOnShopCancellation,
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
   shopCancellationPaymentStory,
-} from "@/db/refunds";
+} from "@/db/money/refunds";
+import { createPerson } from "@/db/people/people";
 import {
   bookingPaymentEvents,
   bookings,
@@ -400,10 +400,10 @@ it("keeps original-currency balances visible after a currency change", async () 
 
 it("refuses another checkout and preserves coverage when a late provider receipt is held for reconciliation", async () => {
   const { db, shop, trip, booking, grant, redeem } = await fixture();
-  const { startBookingCheckout } = await import("@/db/checkouts");
-  const { setBookingPaymentIfNotFinal } = await import("@/db/payments");
+  const { startBookingCheckout } = await import("@/db/money/checkouts");
+  const { setBookingPaymentIfNotFinal } = await import("@/db/money/payments");
   const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
-    "@/db/stripe-accounts"
+    "@/db/money/stripe-accounts"
   );
   const { recordingCheckout } = await import("@/test/fakes");
   await grantTripCredit(db, grant);

@@ -1,6 +1,6 @@
 /** Historical receipt evidence after a local disconnect; no credentials or provider calls. */
 import { and, eq, isNull } from "drizzle-orm";
-import { recordCounterOrder } from "@/db/orders";
+import { recordCounterOrder } from "@/db/money/orders";
 import { integrationSyncRecords, people, personRoles, userAccounts } from "@/db/schema";
 import type { FactContext } from "./index";
 import { FactRefused } from "./refusal";

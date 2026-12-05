@@ -18,7 +18,7 @@ import { bookings, people, personRoles, shops, trips } from "./schema";
  * lock has never once been contended in CI, and removing the trip-row lock
  * would leave the whole suite green. This file is the one place that is not
  * true (docs/engineering/testing.md; the same gap is stated from the money side
- * in `src/db/money-replay.test.ts`).
+ * in `src/db/money/money-replay.test.ts`).
  *
  * ## Why the tests hold a gate open
  *

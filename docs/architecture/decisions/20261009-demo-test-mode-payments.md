@@ -45,7 +45,7 @@ its account, and must never be called with the live one.
   allows it (the canonical demo on the configured account, or no live key configured at all), so
   `canAcceptPayments` is false for it on every surface.
 - **The connection is configuration, only on the canonical demo.** `syncDemoStripeAccount`
-  (`src/db/stripe-accounts.ts`) writes a connected, charges-enabled row for the shop at
+  (`src/db/money/stripe-accounts.ts`) writes a connected, charges-enabled row for the shop at
   `DEMO_SHOP_SLUG` with `is_demo`, and removes it when the pair is gone. It runs in the seed, in
   every demo reset (which clears the shop's Stripe row with its other settings) and in the nightly
   demo refresh, so configuring the pair connects the demo by the next morning. A real shop is never

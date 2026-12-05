@@ -755,7 +755,7 @@ describe("the demo shop's Stripe connection", () => {
   it("cannot be disconnected or refreshed from the demo's settings, even by its owner", async () => {
     const { db, shop, owner } = await context();
     const { shopStripeAccounts } = await import("@/db/schema");
-    const { syncDemoStripeAccount } = await import("@/db/stripe-accounts");
+    const { syncDemoStripeAccount } = await import("@/db/money/stripe-accounts");
     expect(shop.isDemo).toBe(true);
     await syncDemoStripeAccount(db, shop.id, {
       accountId: "acct_demoTestMode1",

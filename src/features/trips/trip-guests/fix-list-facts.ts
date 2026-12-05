@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { openOrdersForBookings } from "@/db/orders";
+import { openOrdersForBookings } from "@/db/money/orders";
 import { notificationDeliveries } from "@/db/schema/index";
 import { listTodayHelpWork, type TodayHelpRequest } from "@/features/messages/help-requests";
 import { nextReminderAt, TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";

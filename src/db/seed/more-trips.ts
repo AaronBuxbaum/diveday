@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
 import { listTripReadiness } from "@/db/readiness";
 import {
   boats,

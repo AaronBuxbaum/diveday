@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import type { NewOrderLineItem } from "@/db/orders";
+import type { NewOrderLineItem } from "@/db/money/orders";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";

@@ -1,16 +1,17 @@
 import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
-import {
-  markCheckoutExpiredBySessionId,
-  markCheckoutPaidBySessionId,
-  recordCheckoutStripeCustomer,
-} from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
   issuePersonCourtesyEmailUnsubscribeToken,
 } from "@/db/messages/courtesy-email";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import {
+  markCheckoutExpiredBySessionId,
+  markCheckoutPaidBySessionId,
+  recordCheckoutStripeCustomer,
+} from "@/db/money/checkouts";
+import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,7 +20,6 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import { liveTrip, seatHeld } from "@/db/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import {

@@ -6,11 +6,11 @@ import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   startBookingCheckout,
-} from "@/db/checkouts";
-import { getBookingPayment } from "@/db/payments";
-import { recordStripeChargeRefund } from "@/db/refunds";
+} from "@/db/money/checkouts";
+import { getBookingPayment } from "@/db/money/payments";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { activityEvents, bookingCheckouts, paymentOperationIntents } from "@/db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

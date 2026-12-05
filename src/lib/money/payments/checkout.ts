@@ -54,7 +54,7 @@ export type CreateCheckoutSessionRequest = {
   cancelUrl: string;
   /**
    * Deterministic per-attempt key (`idempotencyKeyFor`,
-   * src/db/payment-operations.ts) so a retry after a lost response converges
+   * src/db/money/payment-operations.ts) so a retry after a lost response converges
    * on the one Checkout session Stripe already created instead of minting a
    * second one (CR-005).
    */
@@ -172,7 +172,7 @@ export type RefundCheckoutResult = {
    * `unanswered`: the refund request went out and no answer came back (a
    * timeout, a reset connection, a body that never arrived), so Stripe may
    * have made it. Never `failed`, which a caller may safely retry: see
-   * `UNANSWERED_BY_STRIPE` in `src/db/payment-operations.ts`.
+   * `UNANSWERED_BY_STRIPE` in `src/db/money/payment-operations.ts`.
    */
   status: "refunded" | "not_configured" | "not_refundable" | "failed" | "unanswered";
   refundId?: string;
@@ -417,7 +417,7 @@ const disabledCheckoutProvider: CheckoutProvider = {
 
 /**
  * The provider over a key source, or the one that answers `not_configured` when
- * there is none. The key source is built in `src/db/stripe-providers.ts`
+ * there is none. The key source is built in `src/db/money/stripe-providers.ts`
  * (`checkoutProviderFromEnvironment`), because choosing a key reads who holds the
  * connected account, and that is a database read this layer does not make.
  */

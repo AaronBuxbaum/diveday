@@ -11,9 +11,9 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   admission may never refuse someone readiness would clear. Both compose the same effective
   requirement via `getTripSiteRequirement`.
 - **Payments and orders** (Stripe Connect): `src/lib/money/payments/` (checkout, connect, invoicing,
-  promotions, webhook); order/refund state in `src/db/orders/`, `payments.ts`, `checkouts.ts`,
+  promotions, webhook); order/refund state in `src/db/money/orders/`, `payments.ts`, `checkouts.ts`,
   `refunds.ts`, `stripe-accounts.ts`. Discount codes: shop-wide in `src/lib/money/promo-codes.ts` +
-  `src/db/shop-promos.ts`; one-trip last-minute deals in `src/features/money/trip-promos.ts`. Both resolve in
+  `src/db/money/shop-promos.ts`; one-trip last-minute deals in `src/features/money/trip-promos.ts`. Both resolve in
   `bookSpot`; Stripe owns the arithmetic.
 - **The Today work queue**: `src/features/day/today/today.ts` / `src/features/day/today/today-reader.ts`. `assembleDaySpine` re-files what
   `getTodayWork` ranked; no second detector. The end-of-day close-out composes from Today's own

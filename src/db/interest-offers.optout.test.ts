@@ -43,7 +43,9 @@ const { optOutPersonFromCourtesyEmailByToken, resolveCourtesyEmailUnsubscribeTok
 const { bookings, dateRequestOfferBookings, interests, people, shops, deals, trips } = await import(
   "./schema"
 );
-const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import("./stripe-accounts");
+const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
+  "./money/stripe-accounts"
+);
 const { createTrip } = await import("./trips");
 const { upcomingTripsWithCounts } = await import("./trips-queries.test-support");
 

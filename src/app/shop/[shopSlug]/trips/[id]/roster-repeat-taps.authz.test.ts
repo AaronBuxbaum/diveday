@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { bookings, cards, courses, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips-live";
 import { shopClock } from "@/features/day/shop-clock";
@@ -30,14 +30,14 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { trackEvent } = await import("@/lib/platform/analytics");
 const { removeBookingAction } = await import("./roster-seating-actions");
 const { certifyDiverFromRosterAction } = await import("./course-actions");

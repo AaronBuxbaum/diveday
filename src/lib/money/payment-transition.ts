@@ -5,7 +5,7 @@ import type { PaymentStatus } from "@/db/schema";
  *
  * This is the one place that says which status a provider reconciliation (a
  * webhook, a replayed or out-of-order event) may write over which. The locked
- * writer, `setBookingPaymentIfNotFinal` in `src/db/payments.ts`, asks here and
+ * writer, `setBookingPaymentIfNotFinal` in `src/db/money/payments.ts`, asks here and
  * decides nothing of its own, so the rule can be attacked with generated pairs
  * (`payment-transition.properties.test.ts`) without copying it.
  *

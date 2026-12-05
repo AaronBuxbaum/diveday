@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { trips } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips";
 import { editSeriesCadence } from "@/db/trips-series";
@@ -44,8 +44,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return {
     ...actual,
     refundBookingOnShopCancellation: vi.fn(async () => ({
@@ -59,7 +59,7 @@ vi.mock("@/db/refunds", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const { refundBookingOnShopCancellation, refundBookingsForShopCancelledTrip } = await import(
-  "@/db/refunds"
+  "@/db/money/refunds"
 );
 const { callBlowoutAction, releaseBlowoutRefundsAction } = await import("./blowout-actions");
 const { callDayBlowoutAction } = await import("../../schedule/blowout/day/[date]/actions");

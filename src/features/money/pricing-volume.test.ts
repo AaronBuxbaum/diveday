@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { recordCheckoutCollection, recordCollectionBalance } from "@/db/collection-ledger";
+import { recordCheckoutCollection, recordCollectionBalance } from "@/db/money/collection-ledger";
 import {
   bookingCheckouts,
   bookings,

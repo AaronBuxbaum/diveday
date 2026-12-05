@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { AddPanel } from "@/components/AddPanel";
 import type { AppDb } from "@/db/client";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";

@@ -40,7 +40,7 @@ re-derives it from intuition:
 - Unlike most objects, **a deleted customer can still be retrieved through the API** to track its
   history.
 - DiveDay creates **no subscriptions** on connected accounts (verified across `src/lib/money/payments/`
-  and `src/db/orders/`), so the cancel-subscriptions side effect does not apply to this product at
+  and `src/db/money/orders/`), so the cancel-subscriptions side effect does not apply to this product at
   all.
 
 So the cost the first design was protecting against does not exist, and what it bought instead was

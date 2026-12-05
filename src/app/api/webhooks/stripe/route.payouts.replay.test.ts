@@ -43,7 +43,7 @@ const { getDb } = await import("@/db/client");
 const { stripePayouts } = await import("@/db/schema");
 const { latestShopPayouts } = await import("@/features/money/payouts/store");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
 const { POST } = await import("./route");
 

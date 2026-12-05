@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { commitCounterPaymentHold } from "@/db/counter-payment-hold";
+import { commitCounterPaymentHold } from "@/db/money/counter-payment-hold";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";

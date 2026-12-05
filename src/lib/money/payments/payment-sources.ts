@@ -163,7 +163,7 @@ const disabledPaymentSourceLookup: PaymentSourceLookup = {
 /**
  * The lookup for a key source, or one that answers `not_configured` when there
  * is none. The environment's key source reads who holds each account from the
- * database, so it is built in `src/db/stripe-providers.ts`
+ * database, so it is built in `src/db/money/stripe-providers.ts`
  * (`paymentSourceLookupFromEnvironment`).
  */
 export function paymentSourceLookupFor(

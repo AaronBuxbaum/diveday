@@ -69,7 +69,7 @@ import { softDeleteCard } from "./certifications/card-delete";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEventsForPerson } from "./manifest-events";
 import { peopleMinorDeclared } from "./minor-declared";
-import { paymentsByBooking } from "./payments";
+import { paymentsByBooking } from "./money/payments";
 import { isUniqueConstraintViolation, queryAll } from "./platform/query-helpers";
 import type {
   Certification,

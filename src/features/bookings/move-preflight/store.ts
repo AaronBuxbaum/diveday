@@ -1,7 +1,7 @@
 import { and, asc, countDistinct, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { countOpenTripGearReservations } from "@/db/gear/gear";
-import { countTripOrders } from "@/db/orders";
+import { countTripOrders } from "@/db/money/orders";
 import {
   boats,
   bookings,

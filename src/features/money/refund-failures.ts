@@ -1,9 +1,11 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { lockSeatsInOrder } from "@/db/checkouts";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
-import { REFUND_FAILURE_ATTRIBUTION } from "@/db/payment-operations";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { lockSeatsInOrder } from "@/db/money/checkouts";
+import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
+import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
+import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, Order } from "@/db/schema/index";
 import {
   bookingCheckoutBookings,
@@ -14,8 +16,6 @@ import {
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema/index";
-import { findStripePaymentTarget } from "@/db/stripe-payment-targets";
-import { reverseTipRefundFailure } from "@/db/tip-reversals";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
@@ -111,7 +111,7 @@ export async function recordStripeRefundFailure(
  * has not counted the refund yet, so there is nothing to reverse, but the
  * failure is written down with the refund's own amount, so the refund's own
  * `charge.refunded`, stamped earlier and delivered later, nets it off
- * (`refundedTotalNetOfLaterFailures`, src/db/refunds/external.ts) instead of putting
+ * (`refundedTotalNetOfLaterFailures`, src/db/money/refunds/external.ts) instead of putting
  * the failed refund on the books. Owed until the figure already held, so it
  * never shows as money owed back.
  */

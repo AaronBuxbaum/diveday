@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { sendDueCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { drainNotificationRetries } from "@/db/messages/notifications";
 import { sendMissingDiverAlerts } from "@/db/missing-diver-alerts";
-import { sendDuePackageGifts } from "@/db/package-gifts";
+import { sendDuePackageGifts } from "@/db/money/package-gifts";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed";
 import { sendDueRecaps } from "@/features/after-the-dive/recap";
 import { sendStaleRollCallAlerts } from "@/features/boarding/roll-call-alerts";

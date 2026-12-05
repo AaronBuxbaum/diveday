@@ -6,12 +6,12 @@ import {
   recordBoardingObservation,
   settleBoardingObservations,
 } from "@/db/boarding-observations";
-import { expirePendingCheckoutsForBooking } from "@/db/checkouts";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { departureOpenToDiver } from "@/db/interest-offers";
 import { listDepartureInterests } from "@/db/interests";
 import { publishManifestEvent } from "@/db/manifest-events";
 import { onTheWaterByRollCall } from "@/db/manifests";
+import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { activityEvents, bookings, people, trips } from "@/db/schema/index";
 import { lockSeatDeparture } from "@/db/seat-locks";

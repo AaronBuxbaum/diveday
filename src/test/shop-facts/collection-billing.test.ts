@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingPayment } from "@/db/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { collectionEntries, shopSubscriptions } from "@/db/schema";
 import { getBillingPercentMonth } from "@/features/money/billing-page";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";

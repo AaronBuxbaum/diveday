@@ -91,9 +91,9 @@ describe("coverage-floors", () => {
 
   it("fails a fall, a file with no coverage and a safety file with no floor", () => {
     const floors = { ...all(90) };
-    delete floors["src/db/refunds/external.ts"];
+    delete floors["src/db/money/refunds/external.ts"];
     const current = { ...all(90), "src/lib/waivers/waivers.ts": 89.99 };
-    delete current["src/db/checkouts/start.ts"];
+    delete current["src/db/money/checkouts/start.ts"];
     const { failures } = compareFloors(floors, current);
     expect(failures).toHaveLength(3);
     expect(failures.join("\n")).toMatch(/src\/lib\/waivers\.ts: branch coverage 89\.99%/);
@@ -127,9 +127,9 @@ describe("coverage-floors", () => {
 
   it("refuses to write when a safety file has no coverage at all", () => {
     const current = all(90);
-    delete current["src/db/promo-caps.ts"];
+    delete current["src/db/money/promo-caps.ts"];
     expect(nextFloors(all(80), current).refused).toEqual([
-      "src/db/promo-caps.ts: no coverage recorded",
+      "src/db/money/promo-caps.ts: no coverage recorded",
     ]);
   });
 

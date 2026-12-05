@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { getTripBlowout } from "@/db/blowouts";
-import { getBookingPayment } from "@/db/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { createPerson } from "@/db/people/people";
 import { readRecoveryActivities } from "@/db/recovery-activities";
 import { recordedPurchaseDay } from "@/features/money/recorded-purchases";

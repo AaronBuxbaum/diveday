@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { AppDb } from "@/db/client";
-import { listDivePackages } from "@/db/dive-packages";
-import { tipPresetsMajor } from "@/db/tips";
+import { listDivePackages } from "@/db/money/dive-packages";
+import { tipPresetsMajor } from "@/db/money/tips";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips";
 import { recapComputerDives } from "@/features/after-the-dive/computer-dives";
 import type { DiveRecordComparison } from "@/features/after-the-dive/dive-record";
@@ -565,7 +565,7 @@ export async function buildAfterStateProps(input: {
     // The shop's declared currency (ADR 20260731-shop-currency), so a tip is
     // denominated the same way the trip the diver paid for was. The presets
     // are scaled by the same table as the tip bounds, so a preset can never
-    // sit below the minimum the action enforces (src/db/tips.ts).
+    // sit below the minimum the action enforces (src/db/money/tips.ts).
     currency: data.currency,
     canTip: data.canTip,
     tip: data.tip,

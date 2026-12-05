@@ -1,4 +1,4 @@
-import { ORDER_DEFAULT_RANGE_DAYS, type ShopOrderFilter } from "@/db/orders";
+import { ORDER_DEFAULT_RANGE_DAYS, type ShopOrderFilter } from "@/db/money/orders";
 import { orderStatus } from "@/db/schema";
 import { uuidParam } from "@/lib/platform/uuid";
 import { wallTimeToUtc } from "@/lib/time/zoned";

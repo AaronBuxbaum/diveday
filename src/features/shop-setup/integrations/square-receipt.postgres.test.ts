@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { recordCounterOrder } from "@/db/orders";
+import { recordCounterOrder } from "@/db/money/orders";
 import { collectionEntries, integrationSyncRecords, shops } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";

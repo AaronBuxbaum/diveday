@@ -2,7 +2,7 @@
  * Properties of `paymentTransitionRefusal` (src/lib/money/payment-transition.ts): a
  * payment status only moves forward under provider reconciliation.
  * That the locked writer does what this function says, for every pair, is
- * src/db/payments.test.ts ("agrees with the transition rule for every pair").
+ * src/db/money/payments.test.ts ("agrees with the transition rule for every pair").
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";

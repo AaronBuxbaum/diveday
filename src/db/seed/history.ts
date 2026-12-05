@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
+import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   boats,
   bookingPaymentEvents,
@@ -21,7 +22,6 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { recordSeedTips, type SeedTip } from "@/db/tips";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { demoEmail } from "@/lib/messages/simulator-email";

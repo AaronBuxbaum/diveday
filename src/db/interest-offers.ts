@@ -43,6 +43,8 @@ import {
 } from "./interests";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "./messages/courtesy-email";
 import { sendNotification } from "./messages/notifications";
+import { canAcceptPayments, getShopCurrency, getShopStripeAccount } from "./money/stripe-accounts";
+import { promotionProviderFromEnvironment } from "./money/stripe-providers";
 import { recordTripActivity } from "./platform/operations";
 import {
   bookings,
@@ -57,8 +59,6 @@ import {
   trips,
 } from "./schema";
 import { getShopById } from "./shop-setup/shops";
-import { canAcceptPayments, getShopCurrency, getShopStripeAccount } from "./stripe-accounts";
-import { promotionProviderFromEnvironment } from "./stripe-providers";
 import { livePerson, liveTrip } from "./trips-live";
 import { heldSeatCounts, seatHeld, seatNotCancelled, sellableCapacity } from "./trips-queries";
 import { getTripWithBooked } from "./trips-record";
@@ -402,7 +402,7 @@ export async function offerSeats(
       code,
       expiresAt: tripRow.startsAt,
       // The cap Stripe is about to be given, kept so the checkout can hold the
-      // same cap on the path Stripe cannot see (src/db/promo-caps.ts).
+      // same cap on the path Stripe cannot see (src/db/money/promo-caps.ts).
       maxRedemptions: openSeats,
       createdByPersonId: input.createdByPersonId,
     })

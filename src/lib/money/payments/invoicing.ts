@@ -77,7 +77,7 @@ export type CreateInvoiceRequest = {
   customerAddress?: InvoiceCustomerAddress;
   /**
    * Deterministic per-attempt key (`idempotencyKeyFor`,
-   * src/db/payment-operations.ts). Invoice creation is several POSTs
+   * src/db/money/payment-operations.ts). Invoice creation is several POSTs
    * (customer, invoiceitem(s), invoice, finalize) — each gets its own
    * `:step` suffix so a retry replays each step against the same Stripe
    * object it created the first time, never a second customer/item/invoice
@@ -606,7 +606,7 @@ const disabledInvoicingProvider: InvoicingProvider = {
 
 /**
  * The provider over a key source, or the one that answers `not_configured` when
- * there is none. The key source is built in `src/db/stripe-providers.ts`
+ * there is none. The key source is built in `src/db/money/stripe-providers.ts`
  * (`invoicingProviderFromEnvironment`), because choosing a key reads who holds the
  * connected account, and that is a database read this layer does not make.
  */

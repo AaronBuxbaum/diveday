@@ -1,4 +1,4 @@
-import type { ShopCancellationRefundOutcome } from "@/db/refunds";
+import type { ShopCancellationRefundOutcome } from "@/db/money/refunds";
 import { diverTranslator } from "@/i18n/messages";
 import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 

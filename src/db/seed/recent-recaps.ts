@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, inArray, lt, ne } from "drizzle-orm";
-import { tipCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
+import { tipCheckout } from "@/db/money/checkout-purpose";
+import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -10,7 +11,6 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema";
-import { recordSeedTips, type SeedTip } from "@/db/tips";
 import { seatHeld } from "@/db/trips-queries";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";

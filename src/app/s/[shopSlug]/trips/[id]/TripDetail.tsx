@@ -6,7 +6,7 @@ import { PhoneFootBar } from "@/components/PhoneFootBar";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { TripChangeLedger } from "@/components/TripChangeLedger";
 import { getDb } from "@/db/client";
-import { checkoutMode } from "@/db/stripe-accounts";
+import { checkoutMode } from "@/db/money/stripe-accounts";
 import type { KnownDiver } from "@/features/bookings/booking-handoff";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { shopBySlugCached } from "@/features/platform/shops-cached";

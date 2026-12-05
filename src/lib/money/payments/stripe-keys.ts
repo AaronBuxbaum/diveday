@@ -63,7 +63,7 @@ export function isDemoTestModeAccount(
 
 /**
  * Who holds a connected account, as the database says
- * (`stripeAccountHolder`, src/db/stripe-accounts.ts); null when no shop does.
+ * (`stripeAccountHolder`, src/db/money/stripe-accounts.ts); null when no shop does.
  * `isCanonicalDemo` is the demo shop at `DEMO_SHOP_SLUG` with `is_demo` set.
  */
 export type StripeAccountHolder = { isDemo: boolean; isCanonicalDemo: boolean } | null;

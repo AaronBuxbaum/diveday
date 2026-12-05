@@ -7,6 +7,7 @@ import { refuseEncounteredDockSightings } from "@/db/demo/demo-sighting-guard";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { clearCompletedDemoPhotoObligations } from "@/db/demo/private-photo-demo-guard";
 import { deleteHeldSendsAndDeskRows } from "@/db/departure-notes";
+import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
 import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { deleteDemoSafetyTrail } from "@/db/safety/incident-reports";
 import {
@@ -131,7 +132,6 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema";
-import { syncDemoStripeAccount } from "@/db/stripe-accounts";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";

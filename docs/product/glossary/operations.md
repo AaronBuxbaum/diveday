@@ -122,7 +122,7 @@
   email when there is one; for a phone-only diver it is the confirmation, and the seat's waiver
   reads sent by text. Kept to GSM-7 and two segments.
 - **Counter payment hold** — Cash or Card machine tapped on an open order's Record payment row: a
-  **held send** of kind `counter_payment` (`src/db/counter-payment-hold.ts`) that records the
+  **held send** of kind `counter_payment` (`src/db/money/counter-payment-hold.ts`) that records the
   order's balance only when its eight seconds run out, or as soon as the screen leaves (closed,
   hidden, or a navigation inside the app), with the hourly sweep as the fallback. Every path
   records the tap's own time as `paid_at`. The row reads "Recording $340.00 cash" with Undo; Undo

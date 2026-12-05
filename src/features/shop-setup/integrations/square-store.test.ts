@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { recordCounterOrder } from "@/db/orders";
+import { recordCounterOrder } from "@/db/money/orders";
 import { createPerson } from "@/db/people/people";
 import {
   collectionEntries,

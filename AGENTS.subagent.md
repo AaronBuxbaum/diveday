@@ -21,7 +21,7 @@ live and the rules a change must keep. Read `foo.test.ts` before `foo.ts`; tests
 | The booking transaction | `src/db/bookings/` |
 | Schema (never `drizzle/`) | `src/db/schema/` |
 | Export, import, backups | `src/db/export/index.ts`, `src/features/records/import/store.ts`, `src/features/records/backup-export/` |
-| Payments | `src/lib/money/payments/`, `src/db/orders/`, `src/db/payments.ts`, `src/db/refunds/` |
+| Payments | `src/lib/money/payments/`, `src/db/money/orders/`, `src/db/money/payments.ts`, `src/db/money/refunds/` |
 | Copy | `src/i18n/` bundles; readiness words in `src/i18n/readiness-labels.ts` |
 | Domain logic (framework-free) | `src/lib/`; dates in `src/lib/time/format.ts` |
 

@@ -83,7 +83,7 @@ shop:
   take back the dives not yet spent; a partial refund leaves them, and the desk decides what it
   meant. Nothing is deleted: an entitlement is spendable only while its order is `paid` or
   `partly_refunded` and no dispute on it was lost (`packageOrderStillBacks` in
-  `src/db/dive-packages.ts`), and Reports' "dives owed" asks the same question. Dives already spent
+  `src/db/money/dive-packages.ts`), and Reports' "dives owed" asks the same question. Dives already spent
   stay spent.
 
 **Nothing above changes the core decision** — entitlements rather than a balance, consumption
@@ -102,7 +102,7 @@ Packages tab in the public nav only while there is one. A diver picks one, gives
 email, and is sent to Stripe's hosted invoice page.
 
 The purchase is an ordinary order on the shop's connected account, raised by
-`createDiverPackageOrder` in `src/db/orders/packages.ts`, so `invoice.paid` grants the dives through the
+`createDiverPackageOrder` in `src/db/money/orders/packages.ts`, so `invoice.paid` grants the dives through the
 same `grantPackageEntitlementsForPaidOrder` a staff-raised invoice uses. Nothing about the grant is
 new. Because no staff member raises it, the function makes its own guarantees in place of the role
 check: the price is the package row's, the only line is one `dive_package` at quantity one, Stripe
@@ -131,7 +131,7 @@ it says "bought online" rather than "by <their name>" whatever roles anyone hold
 keeps the 2026-08-22 unit and makes it something a diver reads, not only something the ledger
 knows. The packages card says "One dive is one tank, so a two-tank trip uses two". The booking's
 money block on `/ready` says "Uses 2 of your 5 package dives, one per tank"
-(`countDivesSpentOnBooking`, `src/db/dive-packages.ts`). The demo's packages are priced as a deal
+(`countDivesSpentOnBooking`, `src/db/money/dive-packages.ts`). The demo's packages are priced as a deal
 against the single-tank fare: $200 for five, $375 for ten.
 
 ## Amendment, 2026-11-16: a package can be a gift

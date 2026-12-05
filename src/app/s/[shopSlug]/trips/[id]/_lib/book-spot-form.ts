@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { type CheckoutPromo, startBookingCheckout } from "@/db/checkouts";
 import type { AppDb, getDb } from "@/db/client";
+import { type CheckoutPromo, startBookingCheckout } from "@/db/money/checkouts";
 import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
 import { BUDDY_COOKIE, buddyReferralFromCookie } from "@/features/bookings/buddy-links";
 import { recordBuddyReferral, resolveBuddyReferral } from "@/features/bookings/buddy-referrals";

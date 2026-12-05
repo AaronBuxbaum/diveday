@@ -8,8 +8,8 @@
  * every table.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
+import { fareCheckout } from "@/db/money/checkout-purpose";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,

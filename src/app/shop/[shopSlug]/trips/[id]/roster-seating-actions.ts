@@ -20,7 +20,7 @@ import {
   type DepartureAskOutcome,
   ensureDepartureInterest,
 } from "@/db/interests";
-import { getBookingPayment } from "@/db/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { seatClashesAfterMove } from "@/db/people/person-clashes";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireShopSurface } from "@/features/accounts/session";

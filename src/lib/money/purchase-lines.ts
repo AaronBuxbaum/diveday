@@ -1,4 +1,4 @@
-import type { NewOrderLineItem } from "@/db/orders";
+import type { NewOrderLineItem } from "@/db/money/orders";
 import { currencyFractionDigits, majorToMinor } from "./money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "./order-limits";
 

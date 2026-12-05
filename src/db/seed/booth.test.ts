@@ -2,7 +2,7 @@ import { and, asc, eq, gt, gte, isNotNull, lt, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn } from "@/db/arrival-provenance";
 import { weatherCallsInWindow } from "@/db/blowouts";
-import { diverPackageBalance } from "@/db/dive-packages";
+import { diverPackageBalance } from "@/db/money/dive-packages";
 import { listTripReadiness } from "@/db/readiness";
 import {
   bookingPayments,

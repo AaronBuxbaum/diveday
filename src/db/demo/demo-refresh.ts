@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
+import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
 import { shops, trips } from "@/db/schema";
@@ -12,7 +13,6 @@ import {
   syncDemoShopPackingCopy,
   syncDemoShopWelcome,
 } from "@/db/seed";
-import { syncDemoStripeAccount } from "@/db/stripe-accounts";
 import { lockTripRevisionNotificationFence } from "@/db/trip-revision-notification-fence";
 import { upcomingScheduleRange } from "@/db/trips";
 import { liveTrip } from "@/db/trips-live";

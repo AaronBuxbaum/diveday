@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { createBookingParty, expireGroupHolds } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
 import { bookings } from "@/db/schema";
 import { createTrip } from "@/db/trips";
 import { HOUR_MS } from "@/lib/time/clock";

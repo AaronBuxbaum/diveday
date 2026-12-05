@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
   bookings,

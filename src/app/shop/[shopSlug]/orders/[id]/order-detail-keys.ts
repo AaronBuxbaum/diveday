@@ -1,5 +1,5 @@
 import type { NoticeTone } from "@/components/ui/tone";
-import type { RecordPaymentOnOrderOutcome } from "@/db/orders";
+import type { RecordPaymentOnOrderOutcome } from "@/db/money/orders";
 import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents } from "@/lib/time/format";

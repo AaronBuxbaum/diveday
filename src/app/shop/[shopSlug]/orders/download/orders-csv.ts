@@ -1,4 +1,4 @@
-import type { SeatPaymentRow } from "@/db/seat-payments";
+import type { SeatPaymentRow } from "@/db/money/seat-payments";
 import type { OrderExportLine } from "@/features/money/order-export";
 import { minorToMajor } from "@/lib/money/money";
 import { buildCsv, type CsvValue, exportDateStamp } from "@/lib/records/export";

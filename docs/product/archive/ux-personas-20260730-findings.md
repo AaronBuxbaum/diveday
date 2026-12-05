@@ -264,7 +264,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
 20. **[S] Fix the promo-code silent failure.** An invalid promo simply doesn't discount
     (`actions.ts` treats it as no-op) and the diver finds out on the Stripe page. Validate on
     submit and return a field-level "That code isn't active" error, reusing the redeemability
-    predicate in `src/lib/money/promo-codes.ts` / `src/db/shop-promos.ts`.
+    predicate in `src/lib/money/promo-codes.ts` / `src/db/money/shop-promos.ts`.
     **Done — this PR.**
 
 ---
@@ -399,7 +399,7 @@ unused. Booking validation errors are hardcoded English in the server action
 hardcoded USD across checkout, format defaults, and tip presets. Sentences are assembled from
 fragments in JSX ("Need help?" + link + suffix), which breaks word order in translation. Client
 validation in `ImageFileInput.tsx` is English on a localized page. Stripe line descriptions are
-built in English in the domain layer (`src/db/checkouts/`, `src/lib/training/courses.ts`).
+built in English in the domain layer (`src/db/money/checkouts/`, `src/lib/training/courses.ts`).
 
 ### Tasks
 
@@ -429,13 +429,13 @@ built in English in the domain layer (`src/db/checkouts/`, `src/lib/training/cou
     **Done — PR #272.**
 35. **[L] Localize money end-to-end.** Add `currency` to `shops` (schema-change skill), thread it
     through `formatMoneyCents` (`src/lib/time/format.ts` defaults `"usd"`), checkout creation
-    (`src/db/checkouts/`), tip presets (`recap/[token]/page.tsx` — `TIP_PRESETS_USD`), and
+    (`src/db/money/checkouts/`), tip presets (`recap/[token]/page.tsx` — `TIP_PRESETS_USD`), and
     course fee display. Stripe owns conversion arithmetic. This is a prerequisite for any
     non-US shop; needs an ADR note and careful test coverage of the payments path.
     **Deferred (Ingrid session, PR #272).** Cross-surface schema + payments-path change; scoped
     out of the i18n backlog pass to keep that PR reviewable. Needs its own ADR-led change.
 36. **[S] Move Stripe line descriptions out of the domain layer.** `` `Deposit — ${title}` `` in
-    `src/db/checkouts/` and `` `${course.title} — instruction` `` in `src/lib/training/courses.ts` are
+    `src/db/money/checkouts/` and `` `${course.title} — instruction` `` in `src/lib/training/courses.ts` are
     English sentences from `src/db`/`src/lib`. Return structured parts and compose the localized
     label at the call boundary.
     **Deferred (Ingrid session, PR #272).** Depends on task 35 landing currency handling first,
@@ -919,7 +919,7 @@ adjacent "Preview" link discards every unsaved edit without warning.
     **Done — this PR.** `src/components/Copyable.tsx` (new, generalized).
 88. **[S] Retry/delete for failed promos.** A `failed` Stripe promo shows a badge and nothing
     else. Add a "Try again" action (re-run creation) and allow deleting `failed`/`pending`
-    codes (`promos/actions.ts`, `src/db/shop-promos.ts`).
+    codes (`promos/actions.ts`, `src/db/money/shop-promos.ts`).
     **Done — this PR.**
 89. **[S] Label promo datetimes with the shop timezone.** Add "times are in {shop timezone}"
     hint under the `datetime-local` inputs in `promos/page.tsx`, matching how the list

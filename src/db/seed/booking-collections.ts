@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
-import { recordCheckoutCollection } from "@/db/collection-ledger";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

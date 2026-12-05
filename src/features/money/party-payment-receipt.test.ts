@@ -6,9 +6,9 @@ import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   startBookingCheckout,
-} from "@/db/checkouts";
+} from "@/db/money/checkouts";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "@/db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";

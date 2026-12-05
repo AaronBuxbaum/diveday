@@ -1,4 +1,4 @@
-import type { getOrder } from "@/db/orders";
+import type { getOrder } from "@/db/money/orders";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents } from "@/lib/time/format";
 import { KIND_KEYS } from "../order-detail-keys";

@@ -5,12 +5,12 @@ import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   startBookingCheckout,
-} from "@/db/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+} from "@/db/money/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { recordStripeChargeRefund } from "@/db/refunds";
 import { activityEvents, paymentOperationIntents } from "@/db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

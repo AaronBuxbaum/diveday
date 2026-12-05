@@ -36,8 +36,8 @@ vi.mock("@/features/accounts/step-up", () => ({
 vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
-vi.mock("@/db/orders", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/orders")>();
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return {
     ...actual,
     refreshOrderStatus: vi.fn(),
@@ -50,7 +50,7 @@ const { getDb } = await import("@/db/client");
 const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { stepUpChallengeUrl } = await import("@/features/accounts/security-step-up");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { refreshOrderStatus, refundOrder, voidOrder } = await import("@/db/orders");
+const { refreshOrderStatus, refundOrder, voidOrder } = await import("@/db/money/orders");
 const { refreshAction, refundAction, voidAction } = await import("./actions");
 
 const ORDER_ID = "00000000-0000-4000-8000-000000000001";

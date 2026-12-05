@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { ROOM_HOTEL_MAX, ROOM_NUMBER_MAX } from "@/db/orders";
+import { ROOM_HOTEL_MAX, ROOM_NUMBER_MAX } from "@/db/money/orders";
 import type { OrderCollection } from "@/db/schema";
 import { ORDER_COLLECTION_KEYS, paidAtCounterLine } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";

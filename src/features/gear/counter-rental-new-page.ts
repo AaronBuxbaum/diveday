@@ -1,7 +1,7 @@
 import { canPersonManageOrders } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { countGearItems, listAvailableGearUnits } from "@/db/gear/gear";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   counterRentalCards,
   counterRentalHasNitroxFillCard,

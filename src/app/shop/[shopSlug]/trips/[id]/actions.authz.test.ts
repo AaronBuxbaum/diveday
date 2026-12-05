@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { seatCheckedIn } from "@/db/arrival-provenance";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, cards, courses, tripRequirements, trips } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
@@ -55,14 +55,14 @@ vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam. Mocked so a refusal can be checked where the refund would
 // actually have been issued, rather than inferred from a notice string.
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { markPaymentAction } = await import("./roster-payment-actions");
 const { removeBookingAction, setParticipantTypeAction } = await import("./roster-seating-actions");
 const { reinstateTripAction } = await import("./details-actions");

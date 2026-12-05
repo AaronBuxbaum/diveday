@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import * as schema from "@/db/schema/index";
 import {
   accountSessions,

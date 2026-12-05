@@ -8,10 +8,10 @@ import {
   recordPaymentOnOpenOrder,
   refundOrder,
   voidCounterOrder,
-} from "@/db/orders";
-import { markOrderPaidByInvoiceId } from "@/db/orders.test-support";
+} from "@/db/money/orders";
+import { markOrderPaidByInvoiceId } from "@/db/money/orders.test-support";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { customerGearItems, customerGearNotices, orders, people, shops } from "@/db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import {
   addCustomerGearItem,
   createWorkOrder,

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
+import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import {
   bookingCheckouts,
   collectionEntries,

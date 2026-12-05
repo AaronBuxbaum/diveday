@@ -4,8 +4,9 @@ import { createBookingParty } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { setDateInterestOutcome } from "@/db/interests";
 import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound-messages";
-import { startPaymentOperation } from "@/db/payment-operations";
-import { setBookingPayment } from "@/db/payments";
+import { startPaymentOperation } from "@/db/money/payment-operations";
+import { setBookingPayment } from "@/db/money/payments";
+import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { queueMediaDeletion, resolveMediaDeletion } from "@/db/platform/media-deletions";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import {
@@ -18,7 +19,6 @@ import {
   tripAssignments,
   tripReviews,
 } from "@/db/schema";
-import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { submitTripReview } from "@/features/after-the-dive/reviews/store";

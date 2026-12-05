@@ -29,19 +29,19 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/checkouts", () => ({
+vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
   markCheckoutPaymentFailedBySessionId: vi.fn(),
   recordCheckoutStripeCustomer: vi.fn(),
   recordCheckoutPaymentIntent: vi.fn(),
 }));
-vi.mock("@/db/orders", () => ({
+vi.mock("@/db/money/orders", () => ({
   applyInvoicePaid: vi.fn(),
   markOrderVoidedByInvoiceId: vi.fn(),
   recordOrderPaymentIntent: vi.fn(),
 }));
-vi.mock("@/db/refunds", () => ({ recordStripeChargeRefund: vi.fn() }));
+vi.mock("@/db/money/refunds", () => ({ recordStripeChargeRefund: vi.fn() }));
 vi.mock("@/features/money/refund-failures", () => ({
   recordStripeRefundFailure: vi.fn(),
 }));
@@ -58,7 +58,7 @@ vi.mock("next/server", async (importOriginal) => ({
 vi.mock("@/features/money/stripe-restricted", () => ({
   tellOwnersPaymentsRestricted: vi.fn(),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   applyStripeAccountStatus: vi.fn(),
   disconnectShopStripeAccount: vi.fn(),
 }));
@@ -79,11 +79,11 @@ const {
   markCheckoutExpiredBySessionId,
   markCheckoutPaymentFailedBySessionId,
   recordCheckoutPaymentIntent,
-} = await import("@/db/checkouts");
+} = await import("@/db/money/checkouts");
 const { applyInvoicePaid, markOrderVoidedByInvoiceId, recordOrderPaymentIntent } = await import(
-  "@/db/orders"
+  "@/db/money/orders"
 );
-const { recordStripeChargeRefund } = await import("@/db/refunds");
+const { recordStripeChargeRefund } = await import("@/db/money/refunds");
 const { recordStripeRefundFailure } = await import("@/features/money/refund-failures");
 const { recordStripeDispute } = await import("@/features/money/payment-disputes");
 const { recordStripePayout, summarizeStripePayout } = await import(
@@ -91,7 +91,7 @@ const { recordStripePayout, summarizeStripePayout } = await import(
 );
 const { after } = await import("next/server");
 const { applyStripeAccountStatus, disconnectShopStripeAccount } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
 const { claimStripeWebhookEvent, hasNewerAccountUpdate } = await import(
   "@/features/platform/webhook-events"

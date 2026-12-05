@@ -474,7 +474,7 @@ export function weekBoard(db: DbExecutor, shopId: string, weekStartIso: string,
 **Interfaces.**
 
 ```ts
-// src/db/orders/
+// src/db/money/orders/
 export type OrdersDayGroup = {
   day: string;                                  // ISO date in shop TZ
   orders: Array<{ order: Order; person: People; trip: Trip | null }>;

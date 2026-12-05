@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings";
-import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { listStaff } from "@/db/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";

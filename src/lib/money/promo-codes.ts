@@ -3,7 +3,7 @@
  * whether it is live right now. Framework-free (docs ADR
  * 20260729-shop-promo-codes); the Stripe coupon/promotion-code calls live in
  * src/lib/money/payments/promotions.ts and the shop-scoped lookup in
- * src/db/shop-promos.ts.
+ * src/db/money/shop-promos.ts.
  *
  * This is the general model that ADR 20260727-last-minute-fill-promos
  * deliberately stopped short of. A trip-scoped last-minute code is still its
@@ -141,7 +141,7 @@ export type PromoRedeemability = {
  * the code itself reaches a Checkout session. The one path where it does not —
  * a pass-through fee, where the discount goes over as a one-off coupon — holds
  * the cap itself, at the checkout (`discountCapReached` in
- * `src/db/promo-caps.ts`).
+ * `src/db/money/promo-caps.ts`).
  */
 export function isPromoRedeemable(
   promo: PromoRedeemability,

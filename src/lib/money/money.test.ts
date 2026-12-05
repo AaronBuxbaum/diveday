@@ -52,7 +52,7 @@ describe("currency minor units", () => {
   });
 
   // The whole reason this module exists: ¥5,000 is stored as 5000, not
-  // 500000, so a literal /100 shows a ¥50 trip fee (src/db/tips.ts's task-35
+  // 500000, so a literal /100 shows a ¥50 trip fee (src/db/money/tips.ts's task-35
   // note called this out as the known gap).
   it("is 1 for a zero-decimal currency", () => {
     expect(currencyFractionDigits("jpy")).toBe(0);

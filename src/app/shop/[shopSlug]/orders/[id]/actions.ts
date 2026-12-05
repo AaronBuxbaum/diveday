@@ -2,7 +2,7 @@
 
 import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/orders";
+import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/money/orders";
 import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";

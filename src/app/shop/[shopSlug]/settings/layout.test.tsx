@@ -24,7 +24,7 @@ vi.mock("@/db/accounts/authz", () => ({
   canPersonManageShopSettings: vi.fn(),
   canPersonManagePaymentSettings: vi.fn(async () => false),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   canAcceptPayments: () => true,
   getShopStripeAccount: vi.fn(async () => null),
 }));

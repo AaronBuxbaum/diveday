@@ -5,7 +5,6 @@ import {
   listCertificationSummaries,
 } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { spendableDivesForTrip } from "@/db/dive-packages";
 import { listTripPrepDivers } from "@/db/gear/rental-fit";
 import { listDateInterestsInReach } from "@/db/interest-dates";
 import {
@@ -13,6 +12,8 @@ import {
   listOpenAnytimeInterests,
   specialtiesForFit,
 } from "@/db/interests";
+import { spendableDivesForTrip } from "@/db/money/dive-packages";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   listBookingNotes,
   listDiverNotesForTrip,
@@ -20,7 +21,6 @@ import {
 } from "@/db/platform/operations";
 import { getTripRequirements, getTripSiteRequirement, listTripReadiness } from "@/db/readiness";
 import type { DiveSpecialty } from "@/db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/training/course-codes";
 import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { getTripWithBooked } from "@/db/trips";

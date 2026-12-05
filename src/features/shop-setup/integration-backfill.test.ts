@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings";
-import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/checkouts";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookingCheckouts,
   integrationDeliveries,
@@ -11,7 +12,6 @@ import {
   trips,
 } from "@/db/schema/index";
 import { enqueueCheckoutIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

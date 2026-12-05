@@ -1,4 +1,4 @@
-import type { CancellationRefundOutcome } from "@/db/refunds";
+import type { CancellationRefundOutcome } from "@/db/money/refunds";
 
 /**
  * What a removed booking's refund outcome is called in the URL.

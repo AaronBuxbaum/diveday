@@ -132,7 +132,7 @@ not an estimate.
   before writing booking payment rows. `applyOrderUpdate` similarly commits order truth before
   cascading it to bookings. If the second write fails, replay observes an already-final provider
   record and can permanently leave readiness/payment truth stale.
-- **Owned paths:** `src/db/checkouts/`, `src/db/orders/`, `src/db/bookings/`, payment tests.
+- **Owned paths:** `src/db/money/checkouts/`, `src/db/money/orders/`, `src/db/bookings/`, payment tests.
 - **Acceptance criteria:**
   - local checkout/order and booking-payment transitions commit in one transaction;
   - reconciliation always derives booking state idempotently from the latest provider snapshot,
@@ -148,7 +148,7 @@ not an estimate.
 - **Why PR review should have caught it:** checkout-session and invoice creation can perform Stripe
   side effects before a durable local record exists; concurrent starts can create multiple payable
   sessions. Invoice creation/refund do not consistently use deterministic Stripe idempotency keys.
-- **Owned paths:** `src/lib/money/payments/**`, `src/db/checkouts/`, `src/db/orders/`,
+- **Owned paths:** `src/lib/money/payments/**`, `src/db/money/checkouts/`, `src/db/money/orders/`,
   `src/db/schema.ts`, payment actions/tests, migration, and an ADR if the state machine is new.
 - **Acceptance criteria:**
   - create-checkout, create-invoice, and refund operations have deterministic, shop-scoped

@@ -14,10 +14,10 @@ import {
   verifyBookingCapability,
 } from "./booking-capabilities";
 import { addPartySeat, createBooking, createBookingParty, expireGroupHolds } from "./bookings";
-import { startBookingCheckout } from "./checkouts";
-import { setBookingPayment } from "./payments";
+import { startBookingCheckout } from "./money/checkouts";
+import { setBookingPayment } from "./money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./money/stripe-accounts";
 import { bookings, paymentOperationIntents, people, shops } from "./schema";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import { createTrip, getTripWithBooked } from "./trips";
 
 const ctx = fileScopedShopContext();
@@ -166,7 +166,7 @@ describe("expiring party holds", () => {
     const { db, shop, until, member } = await heldParty();
     // A recent non-null claim is fenced by payment reconciliation.
     advanceClock(until.getTime() - nowDate().getTime());
-    const { startPaymentOperation } = await import("./payment-operations");
+    const { startPaymentOperation } = await import("./money/payment-operations");
     const intent = await startPaymentOperation(db, {
       shopId: shop.id,
       bookingId: member.bookingId,
@@ -231,7 +231,7 @@ describe("expiring party holds", () => {
 
   it("keeps a paid seat's checkout pointer when its hold expires", async () => {
     const { db, shop, until, member } = await heldParty();
-    const { startPaymentOperation } = await import("./payment-operations");
+    const { startPaymentOperation } = await import("./money/payment-operations");
     const intent = await startPaymentOperation(db, {
       shopId: shop.id,
       bookingId: member.bookingId,
@@ -265,7 +265,7 @@ describe("expiring party holds", () => {
   });
 
   it("moves past a due hold it must refuse to expire, to the holds after it", async () => {
-    const { startPaymentOperation } = await import("./payment-operations");
+    const { startPaymentOperation } = await import("./money/payment-operations");
     const first = await heldParty(4);
     const second = await heldParty(4);
     // The page is ordered by trip id, so the refused party is whichever sorts first.
@@ -314,7 +314,7 @@ describe("expiring party holds", () => {
 
   it("releases an abandoned provider claim instead of holding capacity forever", async () => {
     const { db, shop, until, member } = await heldParty();
-    const { startPaymentOperation } = await import("./payment-operations");
+    const { startPaymentOperation } = await import("./money/payment-operations");
     const intent = await startPaymentOperation(db, {
       shopId: shop.id,
       bookingId: member.bookingId,

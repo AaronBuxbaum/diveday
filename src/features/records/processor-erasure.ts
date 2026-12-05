@@ -35,14 +35,14 @@
 
 import { and, asc, eq, lt } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { idempotencyKeyFor } from "@/db/payment-operations";
+import { idempotencyKeyFor } from "@/db/money/payment-operations";
+import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   type ProcessorErasureObligation,
   type ProcessorErasureTarget,
   processorErasureObligations,
   shopStripeAccounts,
 } from "@/db/schema/index";
-import { customerProviderFromEnvironment } from "@/db/stripe-providers";
 import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { ERASURE_FAILURE_DETAIL } from "@/lib/money/payments/erasure-failure";
 import { log } from "@/lib/platform/log";

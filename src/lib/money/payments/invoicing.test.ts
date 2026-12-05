@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
+import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 
 /** The `stripe_api.request_threw` lines a case wrote, parsed. */

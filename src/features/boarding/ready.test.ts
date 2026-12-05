@@ -8,7 +8,8 @@ import {
 } from "@/db/bookings";
 import { getRentalFit, toDiverRentalFit } from "@/db/gear/rental-fit";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
-import { setBookingPayment } from "@/db/payments";
+import { setBookingPayment } from "@/db/money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   createCertification,
   getBookingReadiness,
@@ -26,7 +27,6 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver } from "@/db/waivers/waivers";

@@ -74,6 +74,7 @@ import {
   rewriteBoardingSnapshotReviewer,
 } from "@/db/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
+import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
@@ -145,7 +146,6 @@ import {
   workOrderLines,
   workOrders,
 } from "@/db/schema/index";
-import { customerProviderFromEnvironment } from "@/db/stripe-providers";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";

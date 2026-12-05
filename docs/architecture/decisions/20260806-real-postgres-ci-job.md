@@ -21,7 +21,7 @@ so Postgres-invalid SQL could sit in `drizzle/` with a fully green suite.
 **PGlite is single-connection, so no `FOR UPDATE` had ever been contended.** Two transactions cannot
 occupy the same critical section on one connection. The oversell guard in `createBookingRecord` and
 the serialization in `withBookingPaymentLock` (CR-004) were therefore structurally unexercisable —
-both could be deleted and every test would still pass. `src/db/money-replay.test.ts` already recorded
+both could be deleted and every test would still pass. `src/db/money/money-replay.test.ts` already recorded
 this limitation from the money side; it was a known gap with no mechanism behind it.
 
 The residue ticket OPS-2 / P1-3 asked for a real-Postgres CI job covering both.

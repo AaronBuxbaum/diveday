@@ -29,7 +29,7 @@ vi.mock("@/db/missing-diver-alerts", () => ({ sendMissingDiverAlerts: vi.fn() })
 vi.mock("@/features/messages/desk-pings", () => ({ sendTrailingDeskPings: vi.fn() }));
 vi.mock("@/features/bookings/seat-sold-alerts", () => ({ sendSeatSoldAlerts: vi.fn() }));
 vi.mock("@/db/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
-vi.mock("@/db/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
+vi.mock("@/db/money/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
 vi.mock("@/features/money/trip-credit", () => ({ grantBuddyCredits: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
@@ -56,7 +56,7 @@ const { sendMissingDiverAlerts } = await import("@/db/missing-diver-alerts");
 const { sendTrailingDeskPings } = await import("@/features/messages/desk-pings");
 const { sendSeatSoldAlerts } = await import("@/features/bookings/seat-sold-alerts");
 const { settleOpenBoardingObservations } = await import("@/db/boarding-observations");
-const { sendDuePackageGifts } = await import("@/db/package-gifts");
+const { sendDuePackageGifts } = await import("@/db/money/package-gifts");
 const { grantBuddyCredits } = await import("@/features/money/trip-credit");
 const Sentry = await import("@sentry/nextjs");
 const { SHOP_TICK_CRONTAB } = await import("@/lib/time/cron-schedule");

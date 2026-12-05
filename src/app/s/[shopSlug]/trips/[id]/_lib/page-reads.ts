@@ -1,16 +1,16 @@
 import { cache } from "react";
 import { liveBookingLink, verifyBookingCapability } from "@/db/booking-capabilities";
 import { getBookingForTrip } from "@/db/bookings";
-import { getLatestCheckoutForBooking } from "@/db/checkouts";
 import { type AppDb, getDb } from "@/db/client";
 import { getDepartureInterestForTrip } from "@/db/interests";
 import { bookingConfirmationMailState } from "@/db/messages/notification-deliveries";
+import { getLatestCheckoutForBooking } from "@/db/money/checkouts";
+import { tripMayTakeACode } from "@/db/money/shop-promos";
 import {
   getTripRequirements,
   getTripSiteRequirement,
   tripRequirementSummaries,
 } from "@/db/readiness";
-import { tripMayTakeACode } from "@/db/shop-promos";
 import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listDiveSiteBriefingExtras } from "@/db/sites/dive-sites";
 import { listTripChangeEvents } from "@/db/trip-change-events";

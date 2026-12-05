@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings";
-import { startBookingCheckout } from "@/db/checkouts";
-import { setBookingPayment } from "@/db/payments";
+import { startBookingCheckout } from "@/db/money/checkouts";
+import { setBookingPayment } from "@/db/money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -12,7 +13,6 @@ import {
 } from "@/db/schema/index";
 import { setShopTimezone } from "@/db/shop-setup/shops";
 import { setShopFeature, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { editTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";

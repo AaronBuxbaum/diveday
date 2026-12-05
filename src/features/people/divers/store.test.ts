@@ -7,7 +7,8 @@ import {
 } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { recordRentalFit } from "@/db/gear/rental-fit";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
+import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
   activityEvents,
@@ -41,7 +42,6 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";

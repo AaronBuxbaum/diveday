@@ -1,4 +1,4 @@
-import type { LedgerRow } from "@/db/orders";
+import type { LedgerRow } from "@/db/money/orders";
 import { ORDER_COLLECTION_KEYS, ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents } from "@/lib/time/format";

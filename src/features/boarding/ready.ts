@@ -13,7 +13,8 @@ import {
 } from "@/db/gear/rental-fit";
 import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/messages/inbound-messages";
 import { peopleMinorDeclared } from "@/db/minor-declared";
-import { getBookingPayment } from "@/db/payments";
+import { getBookingPayment } from "@/db/money/payments";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/readiness";
 import {
   bookings,
@@ -24,7 +25,6 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { courseCodesByBooking } from "@/db/training/course-codes";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers/waivers";

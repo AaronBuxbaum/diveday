@@ -16,7 +16,7 @@
  * instead of buried in a file-local default.
  *
  * Keep a local fake only when its behavior is genuinely different in kind — see
- * `src/db/refunds.test.ts`, whose checkout fake models Stripe's captured-amount
+ * `src/db/money/refunds.test.ts`, whose checkout fake models Stripe's captured-amount
  * ceiling per payment intent (PAY-M3). That is a simulator, not a stub.
  */
 

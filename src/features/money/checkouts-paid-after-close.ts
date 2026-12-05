@@ -1,8 +1,8 @@
 import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { AppDb } from "@/db/client";
-import { recordCheckoutCollection } from "@/db/collection-ledger";
 import { recordShopActivity } from "@/db/day/shop-activity";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
@@ -10,7 +10,9 @@ import {
   recordPaymentOperationStripeObject,
   resolvePaymentOperation,
   startPaymentOperation,
-} from "@/db/payment-operations";
+} from "@/db/money/payment-operations";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,8 +21,6 @@ import {
   people,
   trips,
 } from "@/db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
@@ -148,7 +148,7 @@ export type PaidAfterCloseRefundOutcome =
 
 /**
  * Refund what a closed checkout still owes, through the shop's own connected
- * account. The same shape as every refund in `src/db/refunds/`: the decision
+ * account. The same shape as every refund in `src/db/money/refunds/`: the decision
  * and the intent (this refund's idempotency key) are made under the checkout's
  * lock and committed **before** the Stripe call; the books move only after
  * Stripe confirms. Touches no seat: nothing was ever marked paid from this

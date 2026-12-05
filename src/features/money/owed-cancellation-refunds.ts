@@ -12,13 +12,13 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   type CancellationRefundOutcome,
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
   type ShopCancellationRefundOutcome,
-} from "@/db/refunds";
+} from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";

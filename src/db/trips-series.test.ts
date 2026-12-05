@@ -11,11 +11,11 @@ import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { callTripBlowout, getTripBlowout } from "./blowouts";
 import { createBookingParty } from "./bookings";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment, setBookingPayment } from "./money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./money/stripe-accounts";
 import { crewSubject } from "./roll-call-subject";
 import { bookings, courses, people, tripRequirements, tripSeries, trips } from "./schema";
 import { listDiveSites } from "./sites/dive-sites";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,

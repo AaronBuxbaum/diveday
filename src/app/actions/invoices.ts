@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { resendOrderInvoice } from "@/db/orders";
+import { resendOrderInvoice } from "@/db/money/orders";
 import { requireShopSurface } from "@/features/accounts/session";
 import { parseForm } from "@/features/platform/form-parse";
 import { trackEvent } from "@/lib/platform/analytics";

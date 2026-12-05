@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { canPersonRefund } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { refundOrder } from "@/db/orders";
+import { refundOrder } from "@/db/money/orders";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";

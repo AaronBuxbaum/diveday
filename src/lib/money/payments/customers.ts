@@ -37,7 +37,7 @@ export type DeleteCustomerResult =
 export interface CustomerProvider {
   /**
    * `idempotencyKey` follows the house pattern (`idempotencyKeyFor`,
-   * src/db/payment-operations.ts) even though deletion is idempotent by
+   * src/db/money/payment-operations.ts) even though deletion is idempotent by
    * construction: a retry of the *same* logical attempt should read to Stripe
    * as the same request, and passing the key costs nothing.
    */
@@ -121,7 +121,7 @@ const disabledCustomerProvider: CustomerProvider = {
 
 /**
  * The provider over a key source, or the one that answers `not_configured` when
- * there is none. The key source is built in `src/db/stripe-providers.ts`
+ * there is none. The key source is built in `src/db/money/stripe-providers.ts`
  * (`customerProviderFromEnvironment`), because choosing a key reads who holds the
  * connected account, and that is a database read this layer does not make.
  */

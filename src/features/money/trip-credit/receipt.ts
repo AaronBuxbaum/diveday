@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { currentTripCreditCoverage, tripCreditBalance } from "@/db/trip-credit-ledger";
+import { currentTripCreditCoverage, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 
 /** A credit receipt proves current coverage, never merely a provider label. */
 export async function tripCreditReceipt(

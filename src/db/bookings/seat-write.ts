@@ -7,12 +7,12 @@ import {
   lockDateRequestOffer,
   recordDateRequestOfferBooking,
 } from "@/db/date-request-offer-bookings";
+import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { nextOfflineGeneration } from "@/db/offline-generation";
 import type { CreatePersonInput } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, personRoles, trips } from "@/db/schema";
-import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";
 import { liveTrip } from "@/db/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";

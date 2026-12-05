@@ -46,8 +46,8 @@ vi.mock("@/db/day/shop-activity", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/day/shop-activity")>();
   return { ...actual, recordShopActivity: vi.fn() };
 });
-vi.mock("@/db/orders", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/orders")>();
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return {
     ...actual,
     recordPaymentOnOpenOrder: vi.fn(),
@@ -58,7 +58,9 @@ vi.mock("@/db/orders", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } = await import("@/db/orders");
+const { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } = await import(
+  "@/db/money/orders"
+);
 const { holdCounterPaymentAction, recordRoomChargeAction, settledCounterPaymentHrefAction } =
   await import("./counter-actions");
 const { releaseHeldSendAction, undoHeldSendAction } = await import("@/app/actions/held-sends");

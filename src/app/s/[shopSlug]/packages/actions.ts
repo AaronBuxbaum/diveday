@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { listPackagesOnSale } from "@/db/dive-packages";
-import { createDiverPackageOrder } from "@/db/orders";
-import type { PackageGiftInput } from "@/db/package-gifts";
+import { listPackagesOnSale } from "@/db/money/dive-packages";
+import { createDiverPackageOrder } from "@/db/money/orders";
+import type { PackageGiftInput } from "@/db/money/package-gifts";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { parseForm } from "@/features/platform/form-parse";
 import { diverTranslator } from "@/i18n/messages";

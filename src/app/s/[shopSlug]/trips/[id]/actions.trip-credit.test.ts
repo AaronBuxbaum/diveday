@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment } from "@/db/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { createPerson } from "@/db/people/people";
 import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips-create";

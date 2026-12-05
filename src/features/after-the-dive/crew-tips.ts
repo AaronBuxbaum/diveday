@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql, sum } from "drizzle-orm";
-import { tipCheckout, tipNetCents } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
+import { tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   boats,

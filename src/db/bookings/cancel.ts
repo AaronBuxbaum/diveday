@@ -6,8 +6,8 @@ import { revokeBookingCapabilities } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { publishManifestEvent } from "@/db/manifest-events";
+import { getBookingPayment } from "@/db/money/payments";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { getBookingPayment } from "@/db/payments";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
 import { bookings, people, trips } from "@/db/schema";
 import { lockSeatDeparture } from "@/db/seat-locks";
@@ -156,7 +156,7 @@ export async function cancelBookingRow(
     // capabilities are still live.
     await revokeBookingCapabilities(tx, { shopId, bookingId, now });
     if (expireHold) {
-      const { expirePendingCheckoutsForBooking } = await import("@/db/checkouts");
+      const { expirePendingCheckoutsForBooking } = await import("@/db/money/checkouts");
       await expirePendingCheckoutsForBooking(tx, shopId, bookingId);
     }
     // And the units the diver never collected: a cancelled booking must not

@@ -207,7 +207,7 @@ export const processorErasureObligations = pgTable(
     /**
      * The connected account the object lives on, snapshotted from the source
      * row's own `stripe_account_id` rather than re-derived from the shop at retry
-     * time — the same discipline `refundOrder` uses (src/db/orders/refund.ts). A shop
+     * time — the same discipline `refundOrder` uses (src/db/money/orders/refund.ts). A shop
      * that disconnects and reconnects gets a *different* account id, and a
      * delete aimed at the current one would 404 forever against an object that
      * is still sitting on the old one.

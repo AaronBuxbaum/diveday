@@ -10,8 +10,8 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/money/trip-credit", () => ({ tripCreditReceipt: db.tripCreditReceipt }));
-vi.mock("@/db/payments", () => ({ getBookingPayment: db.getBookingPayment }));
-vi.mock("@/db/checkouts", () => ({
+vi.mock("@/db/money/payments", () => ({ getBookingPayment: db.getBookingPayment }));
+vi.mock("@/db/money/checkouts", () => ({
   getLatestCheckoutForBooking: db.getLatestCheckoutForBooking,
   refreshCheckoutFromStripe: db.refreshCheckoutFromStripe,
 }));

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkoutProviderFromEnvironment,
   invoicingProviderFromEnvironment,
-} from "@/db/stripe-providers";
+} from "@/db/money/stripe-providers";
 import {
   NO_ERROR_BODY,
   STRIPE_REQUEST_TIMEOUT_MS,

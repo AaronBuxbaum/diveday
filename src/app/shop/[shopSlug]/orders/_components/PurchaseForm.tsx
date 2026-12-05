@@ -10,7 +10,7 @@ import {
   FieldGrid,
   FormStatus,
 } from "@/components/ui/form";
-import type { OrderableCustomer } from "@/db/orders";
+import type { OrderableCustomer } from "@/db/money/orders";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import { purchaseFormTotal } from "@/lib/money/purchase-lines";
 import { formatMoneyCents } from "@/lib/time/format";

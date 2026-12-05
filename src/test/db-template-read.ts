@@ -14,7 +14,7 @@ import { inputsFingerprint } from "./db-template-inputs";
  * The three database shapes tests ask for. `lean` is the small controlled
  * demo dataset unit tests are calibrated to; `history` adds seed/index.ts's
  * trailing-quarter back-fill, which the reporting-shaped assertions in
- * src/db/orders.test.ts, export/index.test.ts and search.test.ts read numbers out of.
+ * src/db/money/orders.test.ts, export/index.test.ts and search.test.ts read numbers out of.
  * `empty` is migrated and nothing else — what {@link unseededTestDb} hands a
  * test that seeds for itself, or whose subject *is* seeding.
  *

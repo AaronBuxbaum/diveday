@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
 import { listTripReadiness } from "@/db/readiness";
 import { oldestMarkFirst } from "@/db/roll-call-order";
 import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "@/db/roll-call-subject";

@@ -1,7 +1,7 @@
 "use server";
 
 import { getDb } from "@/db/client";
-import { type OrderableCustomer, searchOrderableCustomers } from "@/db/orders";
+import { type OrderableCustomer, searchOrderableCustomers } from "@/db/money/orders";
 import { requireStaffSession } from "@/features/accounts/session";
 
 /**

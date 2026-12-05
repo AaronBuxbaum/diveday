@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const account = vi.hoisted(() => ({ row: null as unknown, origin: "https://diveday.test" }));
 
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   getShopStripeAccount: vi.fn(async () => account.row),
   canAcceptPayments: (row: { chargesEnabled?: boolean } | null) => Boolean(row?.chargesEnabled),
 }));
 vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => account.origin }));
 
-const { getShopStripeAccount } = await import("@/db/stripe-accounts");
+const { getShopStripeAccount } = await import("@/db/money/stripe-accounts");
 const { payAtBookingFor } = await import("./pay-at-booking");
 
 const SHOP = { id: "shop-1", passThroughFee: null };

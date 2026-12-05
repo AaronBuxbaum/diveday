@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { getShopCurrency } from "@/db/stripe-accounts";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { markPartyPaid, previewPartyPayment } from "@/features/money/payment-marks";
 import { formValue, readForm, text } from "@/features/platform/form-parse";

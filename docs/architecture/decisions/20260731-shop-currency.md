@@ -152,7 +152,7 @@ Integers stay.
 
 - `src/lib/money/money.ts`, `src/lib/time/format.ts` — the arithmetic and the display
 - `src/lib/money/payments/stripe-amounts.ts` — where Stripe's minor unit differs from CLDR's
-- `src/db/stripe-accounts.ts` — `getShopCurrency`, `stripeCurrencyMismatch`
+- `src/db/money/stripe-accounts.ts` — `getShopCurrency`, `stripeCurrencyMismatch`
 - `src/db/shop-setup/shops.ts` — `setShopCurrency` and what it deliberately does not do
 - ADR 20260731-domain-layer-copy-leaks — why `src/lib`/`src/db` return codes, including currency
   codes, and never the words around them

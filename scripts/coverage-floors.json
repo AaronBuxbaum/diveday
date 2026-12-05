@@ -20,8 +20,8 @@
       "why": "Issue #2722 (card ledger, #3733): anonymize.ts and readiness.ts read one cards table instead of three; promo-caps.ts and refunds.ts changed on the base layer this stack merged. Measured by CI on #3733 at 9db4a0d4; the coverage artifact cannot be downloaded from an agent session, so the values are copied from the job log",
       "files": {
         "src/features/records/anonymize.ts": "91.77 -> 91.55",
-        "src/db/promo-caps.ts": "75 -> 73.33",
-        "src/db/refunds.ts": "84.18 -> 83.76",
+        "src/db/money/promo-caps.ts": "75 -> 73.33",
+        "src/db/money/refunds.ts": "84.18 -> 83.76",
         "src/lib/boarding/readiness.ts": "99.06 -> 99.05"
       }
     },
@@ -29,7 +29,7 @@
       "why": "Main CI went red on the coverage floors after merges that added untested branches (run 41740948676 at ef6d0693). Measured values copied from the job log because the coverage artifact cannot be downloaded from an agent session. booking-gates.ts and trip-admission.ts fell by several points; restoring tests is tracked in a follow-up issue",
       "files": {
         "src/features/records/anonymize.ts": "91.55 -> 90.79",
-        "src/db/checkouts.ts": "87.54 -> 87.5",
+        "src/db/money/checkouts.ts": "87.54 -> 87.5",
         "src/lib/bookings/booking-gates.ts": "93.75 -> 86.66",
         "src/lib/bookings/trip-admission.ts": "98.64 -> 95.52"
       }
@@ -112,10 +112,10 @@
   "src/db/bookings/types.ts": 100,
   "src/db/certifications/certification-evidence.ts": 50,
   "src/db/training/certifications-in-training.ts": 50,
-  "src/db/checkouts/reads.ts": 91.66,
-  "src/db/checkouts/reprice.ts": 88.57,
-  "src/db/checkouts/settle.ts": 87.83,
-  "src/db/checkouts/start.ts": 91.6,
+  "src/db/money/checkouts/reads.ts": 91.66,
+  "src/db/money/checkouts/reprice.ts": 88.57,
+  "src/db/money/checkouts/settle.ts": 87.83,
+  "src/db/money/checkouts/start.ts": 91.6,
   "src/db/erasure-coordinated-send.ts": 90.19,
   "src/db/export/crew-roll-call.ts": 58.33,
   "src/db/waivers/join-waiver-owed.ts": 100,
@@ -133,11 +133,11 @@
   "src/db/offline-roll-call-capture.ts": 95.34,
   "src/db/offline-roll-call-frontier.ts": 76.47,
   "src/db/pre-departure-check.ts": 86.66,
-  "src/db/promo-caps.ts": 87.5,
+  "src/db/money/promo-caps.ts": 87.5,
   "src/db/readiness.ts": 87.61,
-  "src/db/refunds/cancellation.ts": 88.57,
-  "src/db/refunds/external.ts": 86.25,
-  "src/db/refunds/shop-cancellation.ts": 83.78,
+  "src/db/money/refunds/cancellation.ts": 88.57,
+  "src/db/money/refunds/external.ts": 86.25,
+  "src/db/money/refunds/shop-cancellation.ts": 83.78,
   "src/db/roll-call-causal-store.ts": 76.76,
   "src/db/roll-call-history.ts": 66.66,
   "src/db/roll-call-order.ts": 100,

@@ -12,9 +12,9 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { fareCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
-import { packageOrderStillBacks } from "@/db/dive-packages";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { packageOrderStillBacks } from "@/db/money/dive-packages";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,

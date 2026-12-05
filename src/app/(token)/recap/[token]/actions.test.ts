@@ -49,8 +49,8 @@ vi.mock("@/features/after-the-dive/recap/recap-photos.store", async (importOrigi
 });
 vi.mock("@/features/after-the-dive/reviews/store", () => ({ submitTripReview: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({ storeRecapImage: vi.fn(), deleteStoredImage: vi.fn() }));
-vi.mock("@/db/tips", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/tips")>();
+vi.mock("@/db/money/tips", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/tips")>();
   return {
     ...actual,
     getTipCurrencyForBooking: vi.fn(async () => "usd"),
@@ -79,7 +79,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap-pulses.store");
 const { openRecapLink } = await import("@/db/after-the-dive/recap-links");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { startTipCheckout } = await import("@/db/tips");
+const { startTipCheckout } = await import("@/db/money/tips");
 const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");
 const { addRecapPhoto, canAddRecapPhoto, unshareRecapPhoto } = await import(
   "@/features/after-the-dive/recap/recap-photos.store"

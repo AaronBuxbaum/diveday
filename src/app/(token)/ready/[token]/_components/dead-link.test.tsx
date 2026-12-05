@@ -32,7 +32,7 @@ vi.mock("../booking-actions", () => ({ askToMoveFromCancelledAction: vi.fn() }))
 vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: db.getReadyPageData,
 }));
-vi.mock("@/db/payments", () => ({ getBookingPayment: db.getBookingPayment }));
+vi.mock("@/db/money/payments", () => ({ getBookingPayment: db.getBookingPayment }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: db.getShopById }));
 vi.mock("@/features/bookings/seat-claims/store", () => ({
   issuePartySeatClaims: db.issuePartySeatClaims,

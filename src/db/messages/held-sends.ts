@@ -1,9 +1,9 @@
 import { and, asc, eq, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import type { ConditionsNoticeOutcome } from "@/db/conditions-notices";
-import type { CounterPaymentOutcome } from "@/db/counter-payment-hold";
 import { type SendDepartureNoteOutcome, sendDepartureNote } from "@/db/departure-notes";
 import type { SeatOffersOutcome } from "@/db/interest-offers";
+import type { CounterPaymentOutcome } from "@/db/money/counter-payment-hold";
 import { notificationSendQueue } from "@/db/schema";
 import type { RescheduleNoticeOutcome } from "@/db/trip-rescheduled";
 import { deliverWaiverBatch, type WaiverBatchOutcome } from "@/db/waivers/waiver-issue";
@@ -317,7 +317,7 @@ async function runHeldSend(db: AppDb, row: HeldSendRow): Promise<HeldSendOutcome
     // Money, not a message (issue #3030): the order's balance is recorded
     // only now, and the writers refuse an order no longer open.
     case "counter_payment": {
-      const { recordHeldCounterPayment } = await import("@/db/counter-payment-hold");
+      const { recordHeldCounterPayment } = await import("@/db/money/counter-payment-hold");
       const outcome = await recordHeldCounterPayment(db, {
         shopId: row.shopId,
         actorPersonId: row.actorPersonId,

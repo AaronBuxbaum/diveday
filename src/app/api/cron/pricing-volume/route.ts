@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { checkoutProviderFromEnvironment } from "@/db/stripe-providers";
+import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   billingProviderFromEnvironment,
   percentBillingFromEnvironment,

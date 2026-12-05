@@ -5,6 +5,13 @@ import { createBooking } from "@/db/bookings";
 import { askForDeparture } from "@/db/interests";
 import { shopSenderFor } from "@/db/messages/notifications";
 import {
+  createShopPromoCode,
+  getShopPromoByCode,
+  listShopPromoCodes,
+  setShopPromoEnabled,
+} from "@/db/money/shop-promos";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import {
   accountSessions,
   activityEvents,
   boats,
@@ -24,13 +31,6 @@ import {
   todayReadMarks,
   userAccounts,
 } from "@/db/schema";
-import {
-  createShopPromoCode,
-  getShopPromoByCode,
-  listShopPromoCodes,
-  setShopPromoEnabled,
-} from "@/db/shop-promos";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers/waivers";

@@ -40,7 +40,7 @@ manual.
 **Both shop-caused cancellation paths refund the captured fare automatically, and the stated
 cancellation window is bypassed rather than reused.**
 
-- `refundBookingOnShopCancellation` (`src/db/refunds/shop-cancellation.ts`) is a second arm beside the diver-cancel
+- `refundBookingOnShopCancellation` (`src/db/money/refunds/shop-cancellation.ts`) is a second arm beside the diver-cancel
   one: same Stripe call, same connected-account rule, same durable payment-operation intent and
   idempotency key — and **no** `refundOnCancellation` window arithmetic and no `no_policy`
   short-circuit, because neither concept is about a trip the shop took away. A window is a rule

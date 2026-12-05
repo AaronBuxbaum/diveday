@@ -2,12 +2,12 @@
 
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shop-setup/shops";
 import {
   disconnectShopStripeAccount,
   getShopStripeAccount,
   refreshShopStripeAccountStatus,
-} from "@/db/stripe-accounts";
+} from "@/db/money/stripe-accounts";
+import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shop-setup/shops";
 import { trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { majorToMinor } from "@/lib/money/money";

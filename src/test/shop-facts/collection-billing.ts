@@ -1,9 +1,9 @@
 /** Synthetic money history for populated billing and mixed-payment browser states. No provider is called. */
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { createBooking } from "@/db/bookings";
-import { markCheckoutPaidBySessionId } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

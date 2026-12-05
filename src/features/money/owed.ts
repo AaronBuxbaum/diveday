@@ -19,9 +19,9 @@
  */
 import { and, count, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { owedSeatsAfterSailing } from "@/db/money/seat-payments";
 import { queryAll } from "@/db/platform/query-helpers";
 import { orders } from "@/db/schema/index";
-import { owedSeatsAfterSailing } from "@/db/seat-payments";
 
 export type Owed = {
   currency: string;

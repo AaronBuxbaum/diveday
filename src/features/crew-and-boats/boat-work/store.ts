@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
-import { countOpenOrdersBySeat } from "@/db/orders";
+import { countOpenOrdersBySeat } from "@/db/money/orders";
 import { bookings, cards, people, rentalFitProfiles, shops } from "@/db/schema/index";
 import { rentalFitCompleteness } from "@/lib/gear/rentals";
 import { seatUngatedNitrox } from "./rules";

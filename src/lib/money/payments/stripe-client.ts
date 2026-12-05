@@ -6,7 +6,7 @@ import Stripe from "stripe";
  * policies, which the SDK's defaults do not share.
  *
  * - **Ten seconds, then give up.** The SDK waits 80. A bare wait is not only a
- *   slow page: `createTipCheckout` (`src/db/tips.ts`) calls Stripe while it
+ *   slow page: `createTipCheckout` (`src/db/money/tips.ts`) calls Stripe while it
  *   holds the booking row `FOR UPDATE`, so a hung request held the seat, and
  *   every insert naming it, until the platform killed the function (fourth
  *   review, row 17). A caller may ask for longer per request.

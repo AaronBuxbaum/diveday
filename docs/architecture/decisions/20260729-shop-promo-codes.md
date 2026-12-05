@@ -115,7 +115,7 @@ the checkout holds the cap itself, and because uses spent through that coupon ar
 Stripe's own count, the local ledger is the authority on **every** path, fee or no fee (otherwise a
 code exhausted while a park fee applied would get its whole cap again from Stripe once the fee came
 off). After it claims the party's seats and before Stripe is called,
-`reserveDiscountUse` in `src/db/promo-caps.ts` takes a namespaced, transaction-scoped advisory lock
+`reserveDiscountUse` in `src/db/money/promo-caps.ts` takes a namespaced, transaction-scoped advisory lock
 on the discount, counts its uses (a shop code's redemptions or a deal's completed checkouts, checkouts
 still payable, and attempts that reserved a use and have not heard back), and either tags this
 attempt's payment-operation intent with the discount, which is the reservation the next attempt

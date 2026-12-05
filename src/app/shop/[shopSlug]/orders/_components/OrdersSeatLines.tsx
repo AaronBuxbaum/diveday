@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DbExecutor } from "@/db/client";
-import { countShopOrders, type ShopOrderFilter } from "@/db/orders";
+import { countShopOrders, type ShopOrderFilter } from "@/db/money/orders";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**

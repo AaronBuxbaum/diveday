@@ -3,7 +3,7 @@ import { cache } from "react";
 import { canPersonCallDayBlowout, canPersonRefund } from "@/db/accounts/authz";
 import { listNonBoatOfferOptions } from "@/db/blowout-alternatives";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { paymentsByBooking } from "@/db/payments";
+import { paymentsByBooking } from "@/db/money/payments";
 import { queryAll } from "@/db/platform/query-helpers";
 import { readRecoveryActivities } from "@/db/recovery-activities";
 import type { BlowoutCause, BlowoutMessageStatus, PaymentStatus } from "@/db/schema";

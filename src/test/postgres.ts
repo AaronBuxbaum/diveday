@@ -18,7 +18,7 @@ import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
  * designed around (`createBookingRecord`'s oversell lock,
  * `withBookingPaymentLock`) structurally unexercisable there, and leaves the
  * committed `drizzle/` migrations first meeting a real server during the
- * production deploy. `src/db/money-replay.test.ts`'s header states the same
+ * production deploy. `src/db/money/money-replay.test.ts`'s header states the same
  * limitation from the other side; docs/engineering/testing.md records what the
  * CI job built on this proves and what it still does not.
  *

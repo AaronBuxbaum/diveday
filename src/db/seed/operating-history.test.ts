@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fareCheckout } from "@/db/checkout-purpose";
+import { fareCheckout } from "@/db/money/checkout-purpose";
 import { listTripReadiness } from "@/db/readiness";
 import {
   boats,

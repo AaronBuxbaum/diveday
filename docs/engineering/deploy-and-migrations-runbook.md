@@ -210,7 +210,7 @@ on that job's checkout.
 
 The same job also races the two locks that PGlite structurally cannot contend, since it is
 single-connection: the oversell guard in `createBookingRecord` and the serialization in
-`withBookingPaymentLock` (`src/db/bookings.postgres.test.ts`, `src/db/payments.postgres.test.ts`).
+`withBookingPaymentLock` (`src/db/bookings.postgres.test.ts`, `src/db/money/payments.postgres.test.ts`).
 
 **What it does not prove.** Keep reviewing SQL by hand; this job narrows the gap, it does not close it.
 

@@ -7,15 +7,15 @@ import {
   canPersonReadMedicalClearanceDocument,
 } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { diverPackageBalance } from "@/db/dive-packages";
 import { canPersonExportShopData } from "@/db/export";
 import { countGearItems } from "@/db/gear/gear";
 import { personThread } from "@/db/messages/inbound-messages";
+import { diverPackageBalance } from "@/db/money/dive-packages";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listDiverMergeCandidates } from "@/db/people/diver-merge";
 import { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
 import { PAGE_SIZE } from "@/db/platform/paging";
 import { getBookingsReadiness } from "@/db/readiness";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { offsetUpcomingTripsWithCounts } from "@/db/trips";
 import { countComputerDives } from "@/features/after-the-dive/computer-dives";
 import { assistsAvailable } from "@/features/ai/assists";
@@ -77,7 +77,7 @@ async function loadDiverRecordGates(db: AppDb, shopId: string, actorPersonId: st
     canPersonReadMedicalClearanceDocument(db, shopId, actorPersonId),
     // Raising an invoice against this diver (#1920). Three gates already stand
     // behind the link (`orders?add=1`'s own `allow:`, its action's re-check, and
-    // `src/db/orders/` refusing at the write), so it was never a hole, only a
+    // `src/db/money/orders/` refusing at the write), so it was never a hole, only a
     // door a captain could not walk through. `src/db/accounts/authz.ts` states the rule
     // it broke: the UI hides the control when the permission is false, so a
     // crew member is never shown a button they will be bounced from (ADR

@@ -1,5 +1,5 @@
-import { recheckCollectionReview } from "@/db/checkouts";
 import type { AppDb } from "@/db/client";
+import { recheckCollectionReview } from "@/db/money/checkouts";
 import type { BillingProvider, PercentBillingConfig } from "@/features/money/billing";
 import {
   closePricingMonth,

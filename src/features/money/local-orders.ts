@@ -1,12 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordOrderCollection } from "@/db/collection-ledger";
-import type { NewOrderLineItem } from "@/db/orders";
+import { recordOrderCollection } from "@/db/money/collection-ledger";
+import type { NewOrderLineItem } from "@/db/money/orders";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { getShopCurrency } from "@/db/stripe-accounts";
 import { isStaff } from "@/lib/accounts/authz";
 import {
   ancillaryFingerprint,

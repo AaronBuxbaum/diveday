@@ -679,7 +679,7 @@ export const trips = pgTable(
      * set, nothing about this departure leaves the shop. It sends no message to
      * anyone, appears on no public page or feed, counts in no report, export,
      * availability answer or integration, and takes no money. The ADR lists
-     * every place that honours it, and `src/db/rehearsal-coverage.test.ts`
+     * every place that honours it, and `src/db/money/rehearsal-coverage.test.ts`
      * walks them, so a new read model that forgets it fails a test.
      *
      * The nightly cron deletes a rehearsal once fly-safe's look-back has run

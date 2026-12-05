@@ -1,7 +1,8 @@
 import { and, eq, gte, inArray, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordRollCall } from "@/db/manifests";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
+import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
   authProviderAccounts,
@@ -35,7 +36,6 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";

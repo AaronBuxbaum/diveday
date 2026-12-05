@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear/gear";
-import { paymentEntries } from "@/db/payments";
+import { paymentEntries } from "@/db/money/payments";
 import { bookingPaymentEvents, gearReservations, orders, people, shops } from "@/db/schema/index";
 import { createTrip } from "@/db/trips-create";
 import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";

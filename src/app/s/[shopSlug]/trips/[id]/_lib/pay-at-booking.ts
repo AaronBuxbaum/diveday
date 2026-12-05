@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import type { ShopStripeAccount } from "@/db/schema";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
 import { type CoursePricing, perDiverBookingPriceCents } from "@/lib/training/courses";

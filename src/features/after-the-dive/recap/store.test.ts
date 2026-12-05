@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings";
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { startTipCheckout } from "@/db/money/tips";
 import { recordDiverOwnLocale } from "@/db/people/people";
 import { issueShopCertification } from "@/db/readiness";
 import { crewSubject } from "@/db/roll-call-subject";
@@ -19,8 +21,6 @@ import {
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { startTipCheckout } from "@/db/tips";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
