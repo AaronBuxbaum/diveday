@@ -646,9 +646,8 @@ export async function attachStandardCourseForms(
     }
     const bound = medicalForms.has(formId) ? undefined : boundByTitle.get(titleKey(title));
     if (required.has(formId)) {
-      // Asked of everyone already, and the template, new in this version,
-      // names an age for it: the agency's bound
-      // applies. A shop's own age on it stands.
+      // Asked of everyone already, and the template, new in this version, names an age
+      // for it: the agency's bound applies. A shop's own age on it stands.
       const row = current.find((entry) => entry.formId === formId);
       if (bound !== undefined && row && row.maxAgeYears === null) {
         await db
