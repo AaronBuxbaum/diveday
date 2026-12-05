@@ -38,7 +38,7 @@ import {
 } from "@/lib/shop-setup/shop-activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
-import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
+import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
 import type { RentalItemKind } from "@/lib/trips/dive-prep";
@@ -57,7 +57,6 @@ import {
   closeoutDepartureDetailText,
   planChangeText,
 } from "./closeout-labels";
-import { compassText } from "./compass-labels";
 import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
 import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
 import { diveSiteDifficultyLabel } from "./dive-site-labels";
@@ -75,6 +74,7 @@ import {
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
+import { PLACE_LABEL_MAP_CASES, PLACE_SAME_IN_BOTH } from "./label-maps-place-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import {
@@ -127,7 +127,6 @@ import {
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
-import { CURATED_TIMEZONE_KEYS, TIMEZONE_GROUP_KEYS } from "./timezone-picker-labels";
 import {
   ACTION_KIND_KEYS,
   blockerActionLabelText,
@@ -465,6 +464,7 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   ...BUDDY_LABEL_MAP_CASES,
+  ...PLACE_LABEL_MAP_CASES,
   {
     module: "card-labels.ts",
     map: "CARD_STATUS_KEYS",
@@ -521,17 +521,6 @@ const CASES: readonly LabelMapCase[] = [
       planChangeText(staffTranslator(locale), locale, [
         { diveNumber: 1, siteName: "Blue Hole", reasonCode },
       ]),
-    ),
-  },
-  {
-    module: "compass-labels.ts",
-    map: "COMPASS_KEYS",
-    // Private, and the reason the module exists: five of the eight letters are
-    // the same in Spanish and three are not (O, SO, NO), so the table's
-    // es-ES assertion is the one that would have caught `.toUpperCase()`
-    // standing in for a lookup.
-    rows: codeRows(CARDINAL_DIRECTIONS, (locale, code) =>
-      compassText(staffTranslator(locale), code),
     ),
   },
   {
@@ -777,20 +766,6 @@ const CASES: readonly LabelMapCase[] = [
     map: "DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS",
     rows: codeRows(keysOf(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS), (locale, type) =>
       diverTranslator(locale)(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS[type]),
-    ),
-  },
-  {
-    module: "timezone-picker-labels.ts",
-    map: "TIMEZONE_GROUP_KEYS",
-    rows: codeRows(keysOf(TIMEZONE_GROUP_KEYS), (locale, group) =>
-      diverTranslator(locale)(TIMEZONE_GROUP_KEYS[group]),
-    ),
-  },
-  {
-    module: "timezone-picker-labels.ts",
-    map: "CURATED_TIMEZONE_KEYS",
-    rows: codeRows(keysOf(CURATED_TIMEZONE_KEYS), (locale, zone) =>
-      diverTranslator(locale)(CURATED_TIMEZONE_KEYS[zone]),
     ),
   },
   {
@@ -1102,20 +1077,7 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   ["DIVER_CERTIFICATION_AGENCY_KEYS.nss_cds", "agency acronym"],
   ["DIVER_CERTIFICATION_AGENCY_KEYS.nacd", "agency acronym"],
   ["DIVER_CERTIFICATION_AGENCY_KEYS.iantd", "agency acronym"],
-  // Pinned time-zone shortcuts named for a place Spanish spells the same way.
-  ["CURATED_TIMEZONE_KEYS.America/Cancun", "a place name, the same in both languages"],
-  ["CURATED_TIMEZONE_KEYS.America/Tegucigalpa", "a place name, the same in both languages"],
-  ["CURATED_TIMEZONE_KEYS.Asia/Bangkok", "a place name, the same in both languages"],
-  ["CURATED_TIMEZONE_KEYS.Asia/Manila", "a place name, the same in both languages"],
-  ["CURATED_TIMEZONE_KEYS.Pacific/Auckland", "a place name, the same in both languages"],
-  // The five compass points Spanish spells with the same letter. The three it
-  // does not — O, SO, NO — are the whole reason `compass-labels.ts` exists, so
-  // they are deliberately absent from this list and asserted as different.
-  ["COMPASS_KEYS.n", "same letter on both compasses"],
-  ["COMPASS_KEYS.ne", "same letters on both compasses"],
-  ["COMPASS_KEYS.e", "same letter on both compasses"],
-  ["COMPASS_KEYS.se", "same letters on both compasses"],
-  ["COMPASS_KEYS.s", "same letter on both compasses"],
+  ...PLACE_SAME_IN_BOTH,
   // The gear register's brand and initialism, and the prep list's own copy of
   // the first — one word, resolved through two maps.
   ["KIND_SOURCES.gopro", "brand name"],

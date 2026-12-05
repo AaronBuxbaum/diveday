@@ -1278,7 +1278,7 @@
     "src/features/reports/reporting/store.test.ts": 1379,
     "src/features/reports/reporting/store.ts": 1499,
     "src/features/training/courses/store.test.ts": 1676,
-    "src/i18n/label-maps.test.ts": 1236,
+    "src/i18n/label-maps.test.ts": 1219,
     "src/i18n/today-labels.ts": 1353,
     "src/lib/boarding/manifests.test.ts": 1019,
     "src/lib/boarding/manifests.ts": 1268,
