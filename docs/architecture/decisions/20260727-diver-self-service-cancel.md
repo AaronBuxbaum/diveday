@@ -11,7 +11,7 @@ diver-triggered cancel/reschedule mutates manifest and payment/refund state thro
 diver-facing surface, which AGENTS.md's hard rules place in the same safety-critical/security-
 sensitive bucket as roll call and cert gating — a `dive-domain-expert` and `security-reviewer`
 review, not routine growth work. The diver's existing `/ready/[token]` page (readiness capability,
-`docs ADR` — see `src/db/bookings/bookings/booking-capabilities.ts`) is already the transactional self-serve surface
+`docs ADR` — see `src/db/bookings/booking-capabilities.ts`) is already the transactional self-serve surface
 for waiver, payment, and rental fit; this slice extends the same page and the same token rather than
 inventing a new one.
 
@@ -54,7 +54,7 @@ trip fills, or was never actually available, between page load and submit.
   `?cancelled=...` — so the strict `verifyBookingCapability` can never see that redirect land; every
   self-cancel would otherwise show the generic "this link isn't available" notice instead of the
   refund-specific one, silently dropping the one piece of information the diver most needs right after
-  cancelling. `resolveRevokedBookingCapability` (`src/db/bookings/bookings/booking-capabilities.ts`) relaxes only the
+  cancelling. `resolveRevokedBookingCapability` (`src/db/bookings/booking-capabilities.ts`) relaxes only the
   revocation and cancelled-booking checks — the token hash must still genuinely match a real,
   correctly-scoped, unexpired capability row for the right purpose, the same guessing-resistance bar
   as the strict verifier — so this can't be used to fabricate a cancellation notice for a booking the

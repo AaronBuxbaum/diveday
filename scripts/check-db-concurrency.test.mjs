@@ -241,7 +241,7 @@ describe("a real-Postgres suite", () => {
     // The 2026-10-13 shape: seat-locks.test.ts held two describePostgres races
     // that skipped in every unit shard and were never picked up by the job.
     expect(
-      lines(findMisplacedRealServerSuites("src/db/bookings/bookings/seat-locks.test.ts", suite)),
+      lines(findMisplacedRealServerSuites("src/db/bookings/seat-locks.test.ts", suite)),
     ).toEqual([2, 3, 5]);
   });
 
@@ -279,7 +279,7 @@ describe("a real-Postgres suite", () => {
 
   it("leaves alone a *.postgres.test.ts in src/db, and the harness that defines it", () => {
     expect(
-      findMisplacedRealServerSuites("src/db/bookings/bookings/seat-locks.postgres.test.ts", suite),
+      findMisplacedRealServerSuites("src/db/bookings/seat-locks.postgres.test.ts", suite),
     ).toEqual([]);
     expect(
       findMisplacedRealServerSuites("src/db/seed/boat-at-sea.postgres.test.ts", suite),
@@ -297,7 +297,7 @@ describe("a real-Postgres suite", () => {
        */
     `;
     expect(
-      findMisplacedRealServerSuites("src/db/bookings/bookings/seat-locks.test.ts", comment),
+      findMisplacedRealServerSuites("src/db/bookings/seat-locks.test.ts", comment),
     ).toEqual([]);
   });
 });

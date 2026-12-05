@@ -23,7 +23,7 @@ import { nowDate } from "@/lib/time/clock";
  * subject id lands in.
  *
  * What a capability opens, and what opening it does, stays with the thing it
- * opens (`src/db/bookings/bookings/interests.ts`, `src/db/messages/courtesy-email.ts`,
+ * opens (`src/db/bookings/interests.ts`, `src/db/messages/courtesy-email.ts`,
  * `src/db/accounts/account-tokens.ts`): those modules call `verifyCapability` with their
  * own purpose and then read their own subject.
  */

@@ -24,14 +24,14 @@ const BOOKING_PATH = [
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
     .map((name) => `src/db/bookings/bookings/${name}`),
   "src/features/bookings/seat-diver.ts",
-  "src/db/bookings/bookings/seat-locks.ts",
+  "src/db/bookings/seat-locks.ts",
   "src/db/trips/trips-queries.ts",
   "src/db/boarding/readiness.ts",
   "src/lib/bookings/trip-admission.ts",
   "src/lib/boarding/readiness.ts",
 ];
 
-/** `src/db/bookings/bookings/interests.ts`, `src/db/interest-*.ts`, `src/lib/bookings/interests.ts`, `src/db/schema/interests.ts`. */
+/** `src/db/bookings/interests.ts`, `src/db/interest-*.ts`, `src/lib/bookings/interests.ts`, `src/db/schema/interests.ts`. */
 const INTEREST_MODULE = /(^|\/)(interests|interest-[a-z-]+)(\.ts)?$/;
 
 /** The schema bindings that are the interest tables. */

@@ -171,7 +171,7 @@ Read, in this order, before writing code:
    acceptance tests, and the must-nots.
 4. The current code the slice touches: src/app/(token)/ready/[token]/page.tsx and
    src/app/s/[shopSlug]/trips/[id]/_components/TripActions.tsx (where Add to calendar lives),
-   src/db/bookings/bookings/booking-capabilities.ts (verifyBookingCapability), src/features/boarding/ready.ts (getReadyPageData),
+   src/db/bookings/booking-capabilities.ts (verifyBookingCapability), src/features/boarding/ready.ts (getReadyPageData),
    src/features/trips/trip-stages.ts (latestTripStage), src/features/trips/trip-calendar.ts and src/lib/trips/trip-revision.ts
    (how the calendar reads trips.revision), src/lib/shop-setup/brand.ts (deriveBrandTheme),
    src/lib/accounts/bearer-tokens.ts, src/features/crew-and-boats/calendar-sync/ (the feature-module shape and README to

@@ -86,7 +86,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   seam already closes the "no abuse control at all" gap the review flagged. The interface is shaped
   so this is a follow-up, not a rewrite.
 - **Fixed-window counters.** Rejected for the thundering-herd/UX reasons above.
-- **Rate-limiting inside `verifyBookingCapability` itself** (`src/db/bookings/bookings/booking-capabilities.ts`),
+- **Rate-limiting inside `verifyBookingCapability` itself** (`src/db/bookings/booking-capabilities.ts`),
   covering every capability action from one place. Would need the client IP threaded through every
   one of its ~8 call sites and would pull a Next.js-specific concern (`headers()`) into `src/db`,
   which stays framework-free. The file-local chokepoint achieves the same "one check protects every

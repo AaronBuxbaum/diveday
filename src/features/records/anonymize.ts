@@ -2808,7 +2808,7 @@ async function scrubInterests(
   // 1. `person_id`, when the interest carries one. A public interest is still written
   //    before any person may exist, so the column stays nullable — but when the
   //    address on the form matched a live diver of this shop at capture time,
-  //    `askForDate` (src/db/bookings/bookings/interests.ts) snapshotted the link, and that snapshot is
+  //    `askForDate` (src/db/bookings/interests.ts) snapshotted the link, and that snapshot is
   //    an exact foreign key rather than a match against whatever the two rows
   //    happen to say today. It is the one handle that survives the diver
   //    changing their email afterwards, which the address sweep below cannot.

@@ -298,7 +298,7 @@
   it. The second offer is about the **diver**, not the seat: a departure cannot take a seat on
   another departure, so it names the person and links to the door that seats them on a **similar
   departure**, and beside each day carries a one-tap **direct invitation** to it
-  (`offerDepartureToDiver`, `src/db/bookings/bookings/interest-offers.ts`): the diver books the seat themselves from
+  (`offerDepartureToDiver`, `src/db/bookings/interest-offers.ts`): the diver books the seat themselves from
   the link, and a diver who turned off shop email is not emailed. Only a day that diver could book
   is named or sent: open, not private, not yet left, with a sellable seat, and one their cards admit
   them to (`departureOpenToDiver`). The third is said plainly, because a surface that invents an

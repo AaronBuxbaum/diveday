@@ -45,7 +45,7 @@ describe("recap tokens", () => {
   });
 
   it("refuses a readiness capability token — the two links are not interchangeable", () => {
-    // A readiness link (src/db/bookings/bookings/booking-capabilities.ts) is an unrelated opaque
+    // A readiness link (src/db/bookings/booking-capabilities.ts) is an unrelated opaque
     // bearer token with no HMAC structure at all, so it must not verify here.
     expect(verifyRecapToken(createBearerToken())).toBeNull();
   });

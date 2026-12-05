@@ -218,7 +218,7 @@ export function bookingLinkToken(
  * nothing about which exist.
  *
  * The caller must still require the row's `purpose` and `key_version` to be
- * the ones returned (`src/db/bookings/bookings/booking-capabilities.ts` does, for every lookup).
+ * the ones returned (`src/db/bookings/booking-capabilities.ts` does, for every lookup).
  */
 export function parseVerifiedCapabilityToken(
   token: unknown,

@@ -245,7 +245,7 @@ describe("what one request says", () => {
 /**
  * **The name is the door, and only when there is somewhere to go.** An interest is
  * tied to a diver on file by exact email match at capture time and never
- * back-filled (`src/db/bookings/bookings/interest-dates.ts`), so most requests are strangers
+ * back-filled (`src/db/bookings/interest-dates.ts`), so most requests are strangers
  * with no record to open — and a row that looks tappable and is not is worse
  * than one that never claimed to be.
  */

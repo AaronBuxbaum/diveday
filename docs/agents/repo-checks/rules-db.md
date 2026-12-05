@@ -48,7 +48,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   (`marineLife.*` in `diver.json`), and `MARINE_LIFE_CATALOG` is `as const`, so a species added
   without its copy is a **compile** error (ADR 20260813-marine-life-is-diveday-copy). A species
   DiveDay does not carry lands in `marine_life_requests` — a table nothing renders.
-- **Date interests** (`interests` with `scope = 'date'`, `src/db/bookings/bookings/interests.ts`, `src/db/bookings/bookings/interest-dates.ts`): `course_id`
+- **Date interests** (`interests` with `scope = 'date'`, `src/db/bookings/interests.ts`, `src/db/bookings/interest-dates.ts`): `course_id`
   is nullable and `interests_scope_columns` refuses a row naming neither a course nor an interest (ADR
   20261017-one-interest-with-a-scope).
 - **Integrations**: rows in `src/features/shop-setup/integrations/store.ts` (credentials sealed by `src/lib/platform/secret-box.ts`)

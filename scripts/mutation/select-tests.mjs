@@ -131,7 +131,7 @@ export function buildTestIndex(root) {
     // The tests named after the module (`readiness.test.ts`, `readiness-edges.test.ts`) are the
     // likeliest to catch a break, so the runner tries them first.
     // A folder module (`src/db/bookings/bookings/`) is also named by the tests beside the folder
-    // (`src/db/bookings/bookings.test.ts`, `src/db/bookings/bookings/bookings-capacity.test.ts`).
+    // (`src/db/bookings/bookings.test.ts`, `src/db/bookings/bookings-capacity.test.ts`).
     const folder = path.posix.basename(dir);
     const named = (file, stem, where) =>
       path.posix.dirname(file) === where &&
