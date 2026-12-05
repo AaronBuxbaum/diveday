@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { waiverSendCopy } from "@/app/actions/waiver-send-types";
-import type { HeldSendOutcome } from "@/db/held-sends";
+import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import { staffTranslator } from "@/i18n/staff-messages";
 
 // The control composes the `"use server"` action module — same treatment as

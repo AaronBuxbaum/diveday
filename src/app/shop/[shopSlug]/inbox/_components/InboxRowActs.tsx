@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { RowMenu } from "@/components/RowMenu";
 import { SubmitButton } from "@/components/SubmitButton";
 import { menuRowClass } from "@/components/ui/menu";
-import type { InboxRow as InboxMessageRow } from "@/db/inbound-messages";
+import type { InboxRow as InboxMessageRow } from "@/db/messages/inbound-messages";
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { mailtoHref } from "@/lib/messages/contact-links";

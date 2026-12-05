@@ -2,7 +2,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
 import { createBooking } from "@/db/bookings";
-import { recordInboundMessage } from "@/db/inbound-messages";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import { listTripReadiness } from "@/db/readiness";
 import {
   activityEvents,

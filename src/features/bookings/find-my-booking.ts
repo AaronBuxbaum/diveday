@@ -2,7 +2,7 @@ import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { hasLiveDeliveredReadinessLink, issueBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { recordTripActivity } from "@/db/platform/operations";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";

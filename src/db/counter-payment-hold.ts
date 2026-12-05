@@ -11,8 +11,8 @@ import {
   counterPaymentNotRecordedActivity,
   recordShopActivity,
 } from "./day/shop-activity";
-import { heldQueuedOfKind, heldSendValues } from "./held-send-rows";
-import { claimHeldSend, executeHeldSend, type HeldSendOutcome } from "./held-sends";
+import { heldQueuedOfKind, heldSendValues } from "./messages/held-send-rows";
+import { claimHeldSend, executeHeldSend, type HeldSendOutcome } from "./messages/held-sends";
 import {
   isStaleCounterClaim,
   type RecordPaymentOnOrderOutcome,

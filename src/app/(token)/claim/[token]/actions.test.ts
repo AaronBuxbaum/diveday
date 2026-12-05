@@ -41,8 +41,8 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 // The real senders, handed a recording provider instead of SES.
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return {
     ...actual,
     sendClaimedSeatConfirmation: (

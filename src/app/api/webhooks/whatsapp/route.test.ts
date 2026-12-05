@@ -8,8 +8,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 vi.mock("@/features/messages/whatsapp-webhook/store", () => ({
   recordWhatsAppDeliveredUsage: vi.fn(),
 }));
-vi.mock("@/db/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
-vi.mock("@/db/inbound-messages", () => ({ recordInboundMessage: vi.fn() }));
+vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
+vi.mock("@/db/messages/inbound-messages", () => ({ recordInboundMessage: vi.fn() }));
 // Stubbed rather than run, for the reason the email route's spec gives: the
 // keyword path has its own tests, and what this file owes is the handoff (ADR
 // 20260909-reply-keywords).
@@ -25,12 +25,12 @@ vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
 });
-vi.mock("@/db/whatsapp-accounts", () => ({ shopIdForWhatsAppEvent: vi.fn() }));
+vi.mock("@/db/messages/whatsapp-accounts", () => ({ shopIdForWhatsAppEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { recordWhatsAppDeliveredUsage } = await import("@/features/messages/whatsapp-webhook/store");
-const { applyProviderEmailEvent } = await import("@/db/notification-deliveries");
-const { recordInboundMessage } = await import("@/db/inbound-messages");
+const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
+const { recordInboundMessage } = await import("@/db/messages/inbound-messages");
 const { handleInboundReplyKeyword } = await import("@/features/messages/reply-keywords/store");
 const { pingDeskAfterHoursSafely } = await import("@/features/messages/desk-pings");
 const { after } = await import("next/server");
@@ -41,7 +41,7 @@ async function runDeferred() {
     await (typeof task === "function" ? task() : task);
   }
 }
-const { shopIdForWhatsAppEvent } = await import("@/db/whatsapp-accounts");
+const { shopIdForWhatsAppEvent } = await import("@/db/messages/whatsapp-accounts");
 const { POST } = await import("./route");
 
 const APP_SECRET = "diveday-meta-app-secret";

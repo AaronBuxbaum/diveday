@@ -4,7 +4,7 @@
  */
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { latestDeliveryOnly } from "@/db/latest-delivery";
+import { latestDeliveryOnly } from "@/db/messages/latest-delivery";
 import { notificationDeliveries, waiverDeliveries, waiverRecords } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import type { WaiverDeliveryChannel } from "./waivers-templates";

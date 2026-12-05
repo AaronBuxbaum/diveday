@@ -44,12 +44,12 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
-vi.mock("@/db/staff-reply", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/staff-reply")>();
+vi.mock("@/db/messages/staff-reply", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/staff-reply")>();
   return { ...actual, sendStaffReply: vi.fn() };
 });
 vi.mock("@/features/bookings/interest-replies", async (importOriginal) => {
@@ -69,8 +69,8 @@ vi.mock("@/features/after-the-dive/recap/recap-send.store", async (importOrigina
     await importOriginal<typeof import("@/features/after-the-dive/recap/recap-send.store")>();
   return { ...actual, sendTripRecaps: vi.fn() };
 });
-vi.mock("@/db/held-sends", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/held-sends")>();
+vi.mock("@/db/messages/held-sends", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/held-sends")>();
   return { ...actual, holdSend: vi.fn() };
 });
 vi.mock("@/db/waivers/waivers", async (importOriginal) => {
@@ -81,8 +81,8 @@ vi.mock("@/db/waivers/waivers", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { auth } = await import("@/lib/accounts/auth");
 const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
-const { sendStaffReply } = await import("@/db/staff-reply");
+const { sendNotification } = await import("@/db/messages/notifications");
+const { sendStaffReply } = await import("@/db/messages/staff-reply");
 const { sendInterestReply } = await import("@/features/bookings/interest-replies");
 const { resendOrderInvoice } = await import("@/db/orders");
 const { deliverWaiverBatch } = await import("@/db/waivers/waiver-issue");
@@ -92,7 +92,7 @@ const { replyToDiverAction } = await import("./divers/[personId]/details-actions
 const { inviteStaffAction, resendInviteAction } = await import("./settings/team/actions");
 const { resendInvoiceAction } = await import("@/app/actions/invoices");
 const { sendTripRecaps } = await import("@/features/after-the-dive/recap/recap-send.store");
-const { holdSend } = await import("@/db/held-sends");
+const { holdSend } = await import("@/db/messages/held-sends");
 const { sendRecapAction } = await import("./actions");
 const { replyToRequestAction } = await import("./requests/actions");
 const { holdDepartureNoteAction } = await import("./trips/[id]/departure-note-actions");

@@ -9,7 +9,7 @@ import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fie
  * above carries on its own (ADR 20260902-sender-standards-for-ses).
  *
  * Both optional, and resolved from the shop row at send time by
- * `src/db/notifications/` rather than threaded through every composer:
+ * `src/db/messages/notifications/` rather than threaded through every composer:
  * every DiveDay email leaves as `notifications@ses.dive.day` but greets as the
  * shop, so a diver who hits reply should reach the shop's front desk
  * (`shops.contact_email`), and a commercial send — one carrying an

@@ -6,7 +6,7 @@ import {
   readDiverSession,
 } from "@/db/accounts/diver-sign-in";
 import type { DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { DIVER_SESSION_TTL_MS } from "@/lib/accounts/capabilities";
 import {
   type NotificationProvider,

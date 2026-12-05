@@ -21,7 +21,7 @@ const APP_ORIGIN = "https://diveday.test";
 vi.mock("@/lib/messages/notifications/app-url", () => ({ publicAppUrl: () => APP_ORIGIN }));
 
 const sent = vi.fn();
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendAndRecordNotification: (_db: unknown, notification: unknown) => {
     sent(notification);
     return Promise.resolve({ status: "sent", providerMessageId: "test" });

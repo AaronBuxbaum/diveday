@@ -13,7 +13,7 @@ import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
 import { publishManifestEvent } from "@/db/manifest-events";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   queueBookingRefundOnShopCancellation,

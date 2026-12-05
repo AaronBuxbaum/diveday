@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { sendStaffReply, sendWhatsAppReopen } from "@/db/staff-reply";
+import { sendStaffReply, sendWhatsAppReopen } from "@/db/messages/staff-reply";
 import { recordDraftUse } from "@/features/ai/draft-use";
 import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { readForm, text } from "@/features/platform/form-parse";

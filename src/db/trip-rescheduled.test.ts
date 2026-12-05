@@ -6,7 +6,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { deleteHeldRows, heldRows } from "@/test/held-sends";
 import { confirmBookingIdentity, createBookingParty, splitBookingIdentity } from "./bookings";
-import { claimDueHeldSends } from "./held-sends.test-support";
+import { claimDueHeldSends } from "./messages/held-sends.test-support";
+import { recordSmsKeyword } from "./messages/sms-opt-outs";
 import {
   bookingCapabilities,
   bookings,
@@ -15,7 +16,6 @@ import {
   tripScheduleDays,
   trips,
 } from "./schema";
-import { recordSmsKeyword } from "./sms-opt-outs";
 import {
   holdRescheduleNotice,
   sendMissedRescheduleNotice,

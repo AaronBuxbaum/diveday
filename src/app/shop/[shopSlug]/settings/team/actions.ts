@@ -13,7 +13,7 @@ import {
   STAFF_CREDENTIAL_KINDS,
 } from "@/db/accounts/staff-credentials";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {

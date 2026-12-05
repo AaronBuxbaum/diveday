@@ -10,8 +10,8 @@ import {
   postgresTestDb,
   waitForLockWaiters,
 } from "@/test/postgres";
-import { latestDeliveryOnly } from "./latest-delivery";
-import { drainNotificationRetries } from "./notifications";
+import { latestDeliveryOnly } from "./messages/latest-delivery";
+import { drainNotificationRetries } from "./messages/notifications";
 import {
   bookingCapabilities,
   bookings,

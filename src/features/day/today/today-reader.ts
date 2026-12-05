@@ -8,7 +8,6 @@ import {
   listGearServiceDue,
   listOverdueGearReservations,
 } from "@/db/gear/gear";
-import { countUnansweredMessages } from "@/db/inbound-messages";
 import { countWaitingDateInterests } from "@/db/interest-dates";
 import { listOpenAnytimeWindows } from "@/db/interests";
 import {
@@ -16,7 +15,8 @@ import {
   listDepartureCrewRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/manifests";
-import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
+import { countUnansweredMessages } from "@/db/messages/inbound-messages";
+import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
 import { openOrdersForBookings } from "@/db/orders";
 import { listOwedSeatRefunds, listUnfinished } from "@/db/platform/unfinished";
 import { todayBoatSafety } from "@/db/safety/boat-safety";

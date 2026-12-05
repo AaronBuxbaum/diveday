@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/departure-call-texts";
-import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/notifications";
+import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/messages/notifications";
 import { refundBookingsForShopCancelledTrip, shopCancellationPaymentStory } from "@/db/refunds";
 import { cancelDeparturesBelowMinimum, listMinimumNotMetRecipients } from "@/db/trips";
 import {

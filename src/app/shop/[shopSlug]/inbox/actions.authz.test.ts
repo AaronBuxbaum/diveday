@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { countUnansweredMessages } from "@/db/inbound-messages";
+import { countUnansweredMessages } from "@/db/messages/inbound-messages";
 import { bookings, inboundMessages, shops } from "@/db/schema";
 import { messageSeats } from "@/features/boarding/running-late";
 import { nowDate } from "@/lib/time/clock";
@@ -141,7 +141,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
     // That assert is the outer of two refusals, not a replacement for the
     // inner one: `deleteStrangerInboundMessage`'s own `where` still refuses a
     // foreign `shopId`, pinned directly in
-    // `src/db/inbound-messages.test.ts` ("refuses to answer or delete another
+    // `src/db/messages/inbound-messages.test.ts` ("refuses to answer or delete another
     // shop's message"), so removing either one leaves a test red.
     const { db, shop, message, owner } = await context();
     const otherShop = { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" };

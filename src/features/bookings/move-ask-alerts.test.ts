@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, ne, not } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn } from "@/db/arrival-provenance";
-import { markInboundAnswered, recordMoveAsk } from "@/db/inbound-messages";
+import { markInboundAnswered, recordMoveAsk } from "@/db/messages/inbound-messages";
 import {
   bookings,
   inboundMessages,

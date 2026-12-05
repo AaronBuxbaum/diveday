@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { WhatsAppConnectRefusal } from "@/db/whatsapp-accounts";
+import type { WhatsAppConnectRefusal } from "@/db/messages/whatsapp-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   canPersonManageMessagingSettings,

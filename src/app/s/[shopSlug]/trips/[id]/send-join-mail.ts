@@ -2,7 +2,7 @@ import { issueBookingCapability } from "@/db/booking-capabilities";
 import { getBookingForTrip } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { codeForConfirmation } from "@/db/training/course-codes";
 import { getTripWithBooked } from "@/db/trips";
 import {

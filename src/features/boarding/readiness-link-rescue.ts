@@ -3,7 +3,7 @@ import { bookingAddress } from "@/db/booking-address";
 import { issueBookingCapability, staleReadinessBookingForResend } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips";
 import type { DiverLocale } from "@/i18n/settings";

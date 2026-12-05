@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { heldSendValues } from "@/db/held-send-rows";
+import { heldSendValues } from "@/db/messages/held-send-rows";
 import { notificationSendQueue } from "@/db/schema";
 import type { HeldSendPayload } from "@/lib/messages/held-sends";
 

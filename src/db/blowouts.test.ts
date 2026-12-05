@@ -14,7 +14,7 @@ import {
 } from "./blowouts";
 import { createBookingParty } from "./bookings";
 import { recordRollCall } from "./manifests";
-import { drainNotificationRetries } from "./notifications";
+import { drainNotificationRetries } from "./messages/notifications";
 import { setBookingPayment } from "./payments";
 import { listUnfinished } from "./platform/unfinished";
 import { refundBookingsForShopCancelledTrip } from "./refunds";

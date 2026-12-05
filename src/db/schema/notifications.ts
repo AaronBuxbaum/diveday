@@ -142,7 +142,7 @@ export const notificationProviderStatus = pgEnum("notification_provider_status",
 /**
  * One row per send the shop made about a booking (issue #2728): the attempt
  * trail is the rows, and "the latest status" of a booking's message is its
- * newest row for that kind (`latestDeliveryOnly`, `src/db/latest-delivery.ts`).
+ * newest row for that kind (`latestDeliveryOnly`, `src/db/messages/latest-delivery.ts`).
  * The once-only kinds (`ONCE_ONLY_DELIVERY_KINDS`) are the exception: a partial
  * unique index keeps each to one row per booking, and a retry updates it.
  */

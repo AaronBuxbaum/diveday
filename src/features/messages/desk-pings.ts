@@ -12,7 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { inboundMessages, people, personRoles, shops, userAccounts } from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import {

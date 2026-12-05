@@ -6,7 +6,12 @@ import { heldRows } from "@/test/held-sends";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import type { AppDb } from "./client";
 import { holdCounterPayment, pendingCounterPayment } from "./counter-payment-hold";
-import { claimHeldSend, drainHeldQueueRows, executeHeldSend, undoHeldSend } from "./held-sends";
+import {
+  claimHeldSend,
+  drainHeldQueueRows,
+  executeHeldSend,
+  undoHeldSend,
+} from "./messages/held-sends";
 import { activityEvents, orders, people, shops } from "./schema";
 
 /**

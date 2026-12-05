@@ -27,7 +27,7 @@ const ctx = fileScopedShopContext();
  * stranger's message filed on a named diver's conversation, and a staffer
  * answering that thread replying to the stranger, since the reply goes to the
  * address the message came from and never to the one on file
- * (src/db/staff-reply.ts). The converse is the real diver's `STOP` silently
+ * (src/db/messages/staff-reply.ts). The converse is the real diver's `STOP` silently
  * becoming `unknown_sender`.
  *
  * Two writers are pinned where their harness already lives rather than here —

@@ -8,7 +8,7 @@ import { seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { cancelBooking, createBooking } from "./bookings";
 import type { AppDb } from "./client";
-import { drainNotificationRetries, sendNotification } from "./notifications";
+import { drainNotificationRetries, sendNotification } from "./messages/notifications";
 import { bookings, notificationSendQueue, people, personRoles, trips } from "./schema";
 import { createTrip, listTripDiverContacts } from "./trips";
 

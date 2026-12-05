@@ -6,7 +6,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
-import { drainNotificationRetries } from "./notifications";
+import { drainNotificationRetries } from "./messages/notifications";
 import {
   acknowledgeFlySafeFollowUp,
   FLY_SAFE_CORRECTION_WINDOW_MS,

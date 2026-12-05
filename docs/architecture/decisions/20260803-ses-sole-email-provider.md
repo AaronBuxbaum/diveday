@@ -23,7 +23,7 @@ one AWS-SDK-backed implementation (SES) — for a single sender.
   (`parseResendEmailEvent` in `src/lib/messages/notifications/events.ts`, which otherwise stays as the shared
   `ProviderEmailStatus` vocabulary every provider's event mapping still imports); the
   `/api/webhooks/resend` route; the durable per-instance rate limiter
-  (`reserveResendRequest`/`notificationRateLimitState` key `"resend"`) in `src/db/notifications/`;
+  (`reserveResendRequest`/`notificationRateLimitState` key `"resend"`) in `src/db/messages/notifications/`;
   and the `RESEND_API_KEY`/`RESEND_FROM_EMAIL`/`RESEND_WEBHOOK_SECRET` env vars.
 - **`notificationProviderFromEnvironment` no longer branches on `EMAIL_PROVIDER`.** It always builds
   an SES config from `SES_AWS_REGION`/`SES_AWS_ACCESS_KEY_ID`/`SES_AWS_SECRET_ACCESS_KEY`/

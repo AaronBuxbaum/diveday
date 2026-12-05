@@ -9,7 +9,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, textareaClassFor } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import type { ThreadEntry } from "@/db/inbound-messages";
+import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {

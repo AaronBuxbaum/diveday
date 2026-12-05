@@ -40,15 +40,15 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" })) };
 });
 
 const { getDb } = await import("@/db/client");
 const { auth } = await import("@/lib/accounts/auth");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { inviteStaffAction } = await import("./actions");
 
 const ctx = fileScopedShopContext();

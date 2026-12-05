@@ -1,10 +1,10 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { certificationAgency, courses, people, shops, trips } from "@/db/schema/index";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { isJuniorOnDate } from "@/lib/certifications/depth-ceiling";
 import {

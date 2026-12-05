@@ -35,7 +35,7 @@ import { SkipLink } from "@/components/SkipLink";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { listPackagesOnSale } from "@/db/dive-packages";
-import { shopPublicWhatsAppNumber } from "@/db/whatsapp-accounts";
+import { shopPublicWhatsAppNumber } from "@/db/messages/whatsapp-accounts";
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";

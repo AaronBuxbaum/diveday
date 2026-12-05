@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { recordInboundMessage, shopIdForInboundEmailToken } from "@/db/inbound-messages";
+import { recordInboundMessage, shopIdForInboundEmailToken } from "@/db/messages/inbound-messages";
 import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
 import { parseSesInboundNotification } from "@/features/messages/email-events";

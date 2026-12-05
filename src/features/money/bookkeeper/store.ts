@@ -7,7 +7,7 @@ import {
 } from "@/db/accounts/capabilities";
 import { ownerLogins, roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { activityEvents, people, shops } from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {

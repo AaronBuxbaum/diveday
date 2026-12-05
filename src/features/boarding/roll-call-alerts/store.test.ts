@@ -9,8 +9,8 @@ import { sendStaleRollCallAlerts } from "./store";
 // The push half of the send path, made to throw on demand: the email half
 // reports a provider failure as a status, so a throw there is the database's.
 const pushFault = vi.hoisted(() => ({ throws: false }));
-vi.mock("@/db/push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/push-subscriptions")>();
+vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {
     ...actual,
     pushTripAlert: async (...args: Parameters<typeof actual.pushTripAlert>) => {

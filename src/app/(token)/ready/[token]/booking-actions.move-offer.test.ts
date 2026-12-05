@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("@/db/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
-vi.mock("@/db/inbound-messages", () => ({ recordMoveAsk: vi.fn() }));
+vi.mock("@/db/messages/inbound-messages", () => ({ recordMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-ask-alerts", () => ({ alertStaffToMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-offer", () => ({ strandedMoveAsk: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
@@ -33,7 +33,7 @@ vi.mock("./action-helpers", async (importOriginal) => {
   return { ...actual, contextFor: vi.fn(), strandedContextFor: vi.fn() };
 });
 
-const { recordMoveAsk } = await import("@/db/inbound-messages");
+const { recordMoveAsk } = await import("@/db/messages/inbound-messages");
 const { alertStaffToMoveAsk } = await import("@/features/bookings/move-ask-alerts");
 const { strandedMoveAsk } = await import("@/features/bookings/move-offer");
 const { getShopById } = await import("@/db/shop-setup/shops");

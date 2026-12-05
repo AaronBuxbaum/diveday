@@ -2,17 +2,17 @@ import { and, eq, gt, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-or
 import { diveDaysBefore, listExecutedDives } from "@/db/after-the-dive/executed-dives";
 import { bookingRecipient } from "@/db/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import {
   notificationProviderForDb,
   recordNotificationDelivery,
   sendNotificationBatch,
-} from "@/db/notifications";
+} from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { queryAll, queryBatches } from "@/db/platform/query-helpers";
 import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { tripsWithSomebodyMissing } from "@/features/boarding/roll-call-gaps";
 import { shopClock } from "@/features/day/shop-clock";
 import { recapLinkPath } from "@/lib/after-the-dive/recap-links";

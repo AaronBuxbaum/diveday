@@ -13,7 +13,7 @@ import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fie
 
 // Account-lifecycle mail (20260725-account-lifecycle-emails): no bookingId,
 // so these are structurally excluded from TrackedNotification
-// (src/db/notifications/) exactly like seat_offer_commercial already is —
+// (src/db/messages/notifications/) exactly like seat_offer_commercial already is —
 // there's no shop-facing delivery issue to surface for an account's own
 // welcome/verify/reset mail.
 export const welcomeSchema = z.object({

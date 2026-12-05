@@ -14,8 +14,8 @@ const ctx = fileScopedShopContext();
  * to one (`parent_interest_id`), keeping the snapshot a person-less request was
  * made with; the send is the reply to what they asked, which is service mail.
  */
-vi.mock("./notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./notifications")>();
+vi.mock("./messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
@@ -23,7 +23,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("./notifications");
+const { sendNotification } = await import("./messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { listDateInterestsInReach } = await import("./interest-dates");
 const { interests } = await import("./schema");

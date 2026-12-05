@@ -8,7 +8,7 @@ import {
   type DepartureNoteRefusal,
   departureNoteAudience,
 } from "@/db/departure-notes";
-import { holdSend } from "@/db/held-sends";
+import { holdSend } from "@/db/messages/held-sends";
 import { requireStaffSession } from "@/features/accounts/session";
 import { readForm, text } from "@/features/platform/form-parse";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

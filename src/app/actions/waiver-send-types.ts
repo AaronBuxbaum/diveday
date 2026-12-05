@@ -1,6 +1,6 @@
 import type { SendHoldCopy } from "@/components/SendHold";
 import { sendHoldCopy } from "@/components/send-hold-copy";
-import type { HeldSendOutcome } from "@/db/held-sends";
+import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
@@ -212,7 +212,7 @@ export function waiverSendCopy(t: StaffTranslator): WaiverSendCopy {
 }
 
 /**
- * A held send's outcome (`src/db/held-sends.ts`) in the shape every waiver
+ * A held send's outcome (`src/db/messages/held-sends.ts`) in the shape every waiver
  * surface renders. Names arrive as the executor found them; an empty name is
  * `unnamedDiver`, the word the immediate path always used.
  */

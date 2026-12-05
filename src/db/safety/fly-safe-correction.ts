@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "driz
 import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
 import { bookings, notificationSendQueue, people, shops, trips } from "@/db/schema";
 import { livePerson, liveTrip, notRehearsal } from "@/db/trips-live";

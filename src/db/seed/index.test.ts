@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { createBooking } from "@/db/bookings";
 import { askForDeparture } from "@/db/interests";
-import { shopSenderFor } from "@/db/notifications";
+import { shopSenderFor } from "@/db/messages/notifications";
 import {
   accountSessions,
   activityEvents,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { consumeAccountToken, issueAccountToken } from "@/db/accounts/account-tokens";
 import { issueCapability } from "@/db/accounts/capabilities";
 import type { AppDb } from "@/db/client";
-import { recordPushDevice } from "@/db/push-subscriptions";
+import { recordPushDevice } from "@/db/messages/push-subscriptions";
 import {
   capabilities,
   people,

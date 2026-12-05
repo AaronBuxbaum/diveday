@@ -11,7 +11,7 @@ import {
   type RentalFitItem,
   toDiverRentalFit,
 } from "@/db/gear/rental-fit";
-import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/inbound-messages";
+import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/messages/inbound-messages";
 import { peopleMinorDeclared } from "@/db/minor-declared";
 import { getBookingPayment } from "@/db/payments";
 import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/readiness";

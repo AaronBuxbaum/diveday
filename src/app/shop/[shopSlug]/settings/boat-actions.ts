@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import {
   getShopById,
   setShopEmergencyReference,

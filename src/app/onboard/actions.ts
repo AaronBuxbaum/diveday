@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { issueAccountToken } from "@/db/accounts/account-tokens";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { parseForm } from "@/features/platform/form-parse";
 import { createFirstDay, parseFirstDayFields } from "@/features/shop-setup/first-day";
 import { createSignedUpShop, type ShopSignupOutcome } from "@/features/shop-setup/shop-signup";

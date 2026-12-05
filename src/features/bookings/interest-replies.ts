@@ -1,10 +1,10 @@
 import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
 import { canPersonQuoteCharter } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { interestReplies, interests, people, shops } from "@/db/schema/index";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { parseCharterQuote } from "@/features/bookings/charter-quote";
 import {
   foldInterestReplyForText,

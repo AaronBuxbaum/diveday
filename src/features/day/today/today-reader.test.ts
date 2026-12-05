@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cancelBooking } from "@/db/bookings";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { recordNotificationDelivery } from "@/db/notifications";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { listTripReadiness } from "@/db/readiness";
 import { boats, diveSites, shops as shopsTable, tripAssignments, tripDives } from "@/db/schema";
 import { markShopUnitsConfirmed } from "@/db/shop-setup/shops";

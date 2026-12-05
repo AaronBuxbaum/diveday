@@ -69,14 +69,14 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { trackEvent } = await import("@/lib/platform/analytics");
-const { sendNotification } = await import("@/db/notifications");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { enterDemoAction } = await import("./demo");
 
 /** Run the action to its redirect, then drain the work it deferred with `after()`. */

@@ -4,7 +4,7 @@ import { getBookingForTrip } from "@/db/bookings";
 import { getLatestCheckoutForBooking } from "@/db/checkouts";
 import { type AppDb, getDb } from "@/db/client";
 import { getDepartureInterestForTrip } from "@/db/interests";
-import { bookingConfirmationMailState } from "@/db/notification-deliveries";
+import { bookingConfirmationMailState } from "@/db/messages/notification-deliveries";
 import {
   getTripRequirements,
   getTripSiteRequirement,

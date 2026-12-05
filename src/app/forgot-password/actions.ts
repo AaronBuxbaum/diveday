@@ -6,7 +6,7 @@ import { z } from "zod";
 import { DisabledAccountError, issueAccountToken } from "@/db/accounts/account-tokens";
 import { findActiveAccountByEmail } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { toDiverLocale } from "@/i18n/settings";
 import { resetPasswordLinkPath } from "@/lib/accounts/account-tokens";
 import { publicAppUrl } from "@/lib/messages/notifications";

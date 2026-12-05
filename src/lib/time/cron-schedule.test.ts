@@ -19,7 +19,7 @@ import {
 /**
  * config/crons.json is the deployed schedule. Everything else that names a cadence
  * (this module, the Sentry Cron Monitor config, the retry bounds in
- * `src/db/notifications/`) restates it and can drift; reading the real file
+ * `src/db/messages/notifications/`) restates it and can drift; reading the real file
  * is what catches a change made in one place only.
  */
 function vercelCrons(): Array<{ path: string; schedule: string }> {
@@ -151,7 +151,7 @@ describe("the daily tick", () => {
   });
 
   it("wakes no *queue-draining* pass more often than daily, so a day is the floor on retry latency", () => {
-    // `src/db/notifications/` depends on nothing **draining the notification
+    // `src/db/messages/notifications/` depends on nothing **draining the notification
     // send queue** more often than daily, which is what makes "one attempt per
     // pass" mean one attempt per day. A second daily cron is fine; the guard is
     // an allowlist, and adding a route is a product and operations change. Each

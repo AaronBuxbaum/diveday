@@ -1,6 +1,6 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips";
 import { staffLogins } from "@/features/messages/desk-pings";

@@ -9,8 +9,8 @@ import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
   issuePersonCourtesyEmailUnsubscribeToken,
-} from "@/db/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+} from "@/db/messages/courtesy-email";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

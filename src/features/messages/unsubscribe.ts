@@ -1,9 +1,9 @@
 import type { AppDb, DbExecutor } from "@/db/client";
+import { resolveInterestUnsubscribeToken, unsubscribeAnytimeInterestByToken } from "@/db/interests";
 import {
   optOutPersonFromCourtesyEmailByToken,
   resolveCourtesyEmailUnsubscribeToken,
-} from "@/db/courtesy-email";
-import { resolveInterestUnsubscribeToken, unsubscribeAnytimeInterestByToken } from "@/db/interests";
+} from "@/db/messages/courtesy-email";
 import { resolveBookkeeperStopToken, stopBookkeeperByToken } from "@/features/money/bookkeeper";
 import {
   resolveWeeklyDigestUnsubscribeToken,

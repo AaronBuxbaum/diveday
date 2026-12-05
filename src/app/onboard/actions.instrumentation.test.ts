@@ -51,13 +51,13 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { onboardAction } = await import("./actions");
 const { recordSetupRequest } = await import("@/features/reports/funnel");
 const { issueSetupLink } = await import("@/features/shop-setup/setup-links");

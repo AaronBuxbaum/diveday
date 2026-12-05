@@ -11,7 +11,7 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { packageOrderStillBacks } from "./dive-packages";
-import { notificationProviderForDb, sendNotification } from "./notifications";
+import { notificationProviderForDb, sendNotification } from "./messages/notifications";
 import { findOrCreatePerson } from "./people/people";
 import {
   divePackages,

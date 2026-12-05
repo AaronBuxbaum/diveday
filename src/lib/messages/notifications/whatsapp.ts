@@ -16,7 +16,7 @@ import { smsRecipient } from "./sms";
  * 1. **Credentials are per shop, not per deployment.** DiveDay is not the
  *    sender — the dive shop is. So there is no `whatsAppProviderFromEnvironment`
  *    counterpart to `smsProviderFromEnvironment`; a provider is constructed from
- *    a row (`src/db/whatsapp-accounts.ts`) and there are as many live senders as
+ *    a row (`src/db/messages/whatsapp-accounts.ts`) and there are as many live senders as
  *    there are connected shops.
  * 2. **Business-initiated messages must be templates.** WhatsApp only allows
  *    free-form text inside a 24-hour window opened by the *diver* messaging the

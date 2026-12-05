@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { bookings, people, shops } from "@/db/schema";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import type { RunningLateOutcome } from "@/features/boarding/running-late";
 import {
   recipientLocale,

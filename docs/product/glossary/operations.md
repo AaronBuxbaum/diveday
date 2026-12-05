@@ -1198,7 +1198,7 @@
   on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
   departure its person crews, and an owner's follows every departure, read from the roster when a
   push goes; the stale roll call, the missing-diver report, a manifest change, a diver running late
-  and a day-of help request push the followers. `src/db/push-subscriptions.ts`, ADR
+  and a day-of help request push the followers. `src/db/messages/push-subscriptions.ts`, ADR
   20261204-staff-alerts-follow-the-person.
 - **Stale roll call** — an after-dive roll call still open after its departure was due back. The
   hourly crew-notices pass asks from 30 minutes past the end; a count nobody started is open only
@@ -2290,7 +2290,7 @@
   on `staff_replies` without answering the message, and one per silence: a WhatsApp reply sent a
   full window after the diver last wrote can only be one, so `whatsAppReopenSentAt`
   (`src/lib/messages/inbox.ts`) finds it without a column. The diver's answer opens a fresh window and
-  the composer is back. Send path `sendWhatsAppReopen` in `src/db/staff-reply.ts`.
+  the composer is back. Send path `sendWhatsAppReopen` in `src/db/messages/staff-reply.ts`.
 - **STOP list** — the phone numbers that replied STOP to DiveDay's texting number (`sms_opt_outs`,
   ADR [20261007-sms-stop-and-help](../../architecture/decisions/20261007-sms-stop-and-help.md)). One
   list for the platform, because every shop texts from the one number. A listed number gets no SMS
@@ -2441,7 +2441,7 @@
   `src/lib/crew-and-boats/staffing-warnings.ts`; words in `src/i18n/staffing-warning-labels.ts`.
 - **Decompression card reminder** — one line per departure, on the staff roster, the roll call at the dock checkpoint, the printed packet and the offline copy, telling crew to check each diver's and guide's decompression card because DiveDay records no technical card ([H-20261017-decompression-departure-reminds-crew](../human-decisions/H-20261017-decompression-departure-reminds-crew.md)). Shown when the departure is marked `exceeds_no_deco_limits` and someone aboard dives; never on a finished departure's record. It informs and never gates: `needsDecompressionCardReminder` in `src/lib/safety/decompression-reminder.ts`, read by none of readiness, trip admission or the roll-call readiness.
 - **Seat** — one passenger place, the thing a diver buys and the trip offers, said by staff and divers alike ([H-20261014-seat-is-the-word](../human-decisions/H-20261014-seat-is-the-word.md)): "3 seats left", "Book 2 seats", "Cancel my seat". Sellable seats subtract one boat-occupant place for each assigned crew member. Never "spot" for capacity. its row in `config/vocabulary.mjs` refuses "spot" in every en-US bundle (`scripts/check-vocabulary.mjs`), and its `allow` keeps words that are not the thing bought (a marine-life "spot", "on the spot").
-- **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.
+- **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/messages/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.
 - **Reply notes** — what AI should know when it drafts a reply to a diver, in the shop's own words: where to park, which wetsuits it rents, what to bring. One box under the AI switch in Settings → Features ("Notes for AI"), drawn only while the shop's AI suggestions are lit, and an owner or manager changes it with the page’s one Save (Aaron, 2026-10-23; it began at the foot of the Inbox); and the `inbox-draft` assist reads it beside the schedule, prices and desk hours, so a time or price written there is one a draft may quote. Never a diver's details. Column `shops.reply_notes`, read by `replyFacts` (`src/features/ai/inbox-assists.ts`).
 - **Weather day** — on Reports, a shop-local day with at least one departure the weather called
   off and that stayed called off (`weatherCallsInWindow`, `src/db/blowouts/reads.ts`; fifth loop, item

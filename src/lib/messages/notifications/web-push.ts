@@ -8,7 +8,7 @@ import * as webpush from "web-push";
  * Deliberately thin and provider-shaped like the SES/SNS adapters beside it:
  * it knows how to sign and post one message and how to classify the outcome,
  * and nothing about trips, roll call, or when a push is warranted. The
- * decision to send lives in `src/db/push-subscriptions.ts`; the words live in
+ * decision to send lives in `src/db/messages/push-subscriptions.ts`; the words live in
  * the caller's message bundle. Nothing here returns a sentence a user reads.
  */
 

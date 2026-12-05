@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { getShopWhatsAppAccount } from "@/db/whatsapp-accounts";
+import { getShopWhatsAppAccount } from "@/db/messages/whatsapp-accounts";
 
 export { canPersonManageMessagingSettings } from "@/db/accounts/authz";
 

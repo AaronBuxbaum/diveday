@@ -12,7 +12,7 @@ import {
   sendAndRecordNotification,
   sendClaimedSeatConfirmation,
   sendNotification,
-} from "./notifications";
+} from "./messages/notifications";
 import {
   bookingCapabilities,
   bookings,

@@ -11,7 +11,7 @@ import { diveDay } from "@/db/dive-days";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { getRentalFit } from "@/db/gear/rental-fit";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, cards, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 

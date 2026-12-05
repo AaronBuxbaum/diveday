@@ -14,8 +14,8 @@ const ctx = fileScopedShopContext();
  * before Stripe, the departure rows after it, the interest's own unsubscribe link,
  * and the 24-hour cold-send window a deal skips rather than fails on.
  */
-vi.mock("./notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./notifications")>();
+vi.mock("./messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
@@ -23,7 +23,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("./notifications");
+const { sendNotification } = await import("./messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { createBoat } = await import("@/features/crew-and-boats/boats/store");
 const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interests");

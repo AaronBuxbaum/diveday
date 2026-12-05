@@ -11,8 +11,8 @@ import {
 } from "@/lib/messages/notifications";
 import type { AppDb } from "./client";
 import { isRehearsalTrip } from "./demo/rehearsals";
-import { stopListedSmsProvider } from "./sms-opt-outs";
-import { whatsAppProvidersForShops } from "./whatsapp-accounts";
+import { stopListedSmsProvider } from "./messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "./messages/whatsapp-accounts";
 
 /** The text transports for one shop's departure calls; injectable for tests. */
 export type DepartureCallChannels = {

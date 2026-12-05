@@ -14,7 +14,7 @@ const edge = vi.hoisted(() => ({
 // Server-rendered notice data and actions are the component's external edges;
 // query authorization and action gates retain their real database tests.
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/held-sends", () => ({ pendingHeldSend: edge.row }));
+vi.mock("@/db/messages/held-sends", () => ({ pendingHeldSend: edge.row }));
 vi.mock("@/db/trip-rescheduled", () => ({ heldRescheduleIsPlaceOnly: async () => false }));
 vi.mock("@/app/actions/held-sends", () => ({
   holdSendAction: edge.hold,

@@ -8,7 +8,7 @@ import { heldRows } from "@/test/held-sends";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import type { AppDb } from "./client";
 import { commitCounterPaymentHold, holdCounterPayment } from "./counter-payment-hold";
-import { drainHeldQueueRows } from "./held-sends";
+import { drainHeldQueueRows } from "./messages/held-sends";
 import { activityEvents, orders, people, shops } from "./schema";
 
 /**

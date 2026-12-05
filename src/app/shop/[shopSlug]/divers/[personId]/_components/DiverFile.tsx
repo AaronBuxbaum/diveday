@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
-import type { personThread } from "@/db/inbound-messages";
+import type { personThread } from "@/db/messages/inbound-messages";
 import type { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
 import type { personSentMessages } from "@/features/messages/person-sent-messages";
 import type { loadDiverGear } from "@/features/people/diver-record";

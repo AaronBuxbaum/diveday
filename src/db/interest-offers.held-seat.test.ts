@@ -6,8 +6,8 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("./notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./notifications")>();
+vi.mock("./messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
@@ -15,7 +15,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("./notifications");
+const { sendNotification } = await import("./messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
 const { bookings, interests, people, trips } = await import("./schema");

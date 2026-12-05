@@ -4,7 +4,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/inbound-messages", () => ({
+vi.mock("@/db/messages/inbound-messages", () => ({
   recordInboundMessage: vi.fn(),
   shopIdForInboundEmailToken: vi.fn(),
 }));
@@ -35,7 +35,9 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { recordInboundMessage, shopIdForInboundEmailToken } = await import("@/db/inbound-messages");
+const { recordInboundMessage, shopIdForInboundEmailToken } = await import(
+  "@/db/messages/inbound-messages"
+);
 const { handleInboundReplyKeyword } = await import("@/features/messages/reply-keywords/store");
 const { pingDeskAfterHoursSafely } = await import("@/features/messages/desk-pings");
 const { triageInboundMessagesSafely } = await import("@/features/ai/inbox-assists");

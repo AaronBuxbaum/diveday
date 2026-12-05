@@ -50,7 +50,7 @@ const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapa
 const APP_ORIGIN = "https://diveday.test";
 
 const sent = vi.fn();
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendAndRecordNotification: (_db: unknown, notification: unknown) => {
     sent(notification);
     return Promise.resolve({ status: "sent", providerMessageId: "test" });

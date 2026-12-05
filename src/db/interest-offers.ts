@@ -35,14 +35,14 @@ import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios"
 import { hasSailed, spotsRemaining } from "@/lib/trips/trips";
 import { courseStudentSeatCap, tripAdmissionFor, tripCourseCrewCounts } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "./courtesy-email";
 import { listDateInterestsInReach } from "./interest-dates";
 import {
   ensureDepartureInterest,
   issueInterestUnsubscribeToken,
   listAnytimeInterestsCovering,
 } from "./interests";
-import { sendNotification } from "./notifications";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "./messages/courtesy-email";
+import { sendNotification } from "./messages/notifications";
 import { recordTripActivity } from "./platform/operations";
 import {
   bookings,

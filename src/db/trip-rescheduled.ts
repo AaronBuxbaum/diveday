@@ -28,18 +28,18 @@ import { issueBookingCapability } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
 import { lastDayStartsAt } from "./departure-notes";
 import { withErasureCoordinatedBookingSend } from "./erasure-coordinated-send";
-import { heldQueuedOfKind, heldSendValues } from "./held-send-rows";
+import { heldQueuedOfKind, heldSendValues } from "./messages/held-send-rows";
 import {
   notificationProviderForDb,
   recordNotificationDelivery,
   sendAndRecordNotification,
-} from "./notifications";
+} from "./messages/notifications";
+import { isSmsOptedOut, stopListedSmsProvider } from "./messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "./messages/whatsapp-accounts";
 import { bookings, notificationSendQueue, people, shops, trips } from "./schema";
-import { isSmsOptedOut, stopListedSmsProvider } from "./sms-opt-outs";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { livePerson, liveTrip, notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
-import { whatsAppProvidersForShops } from "./whatsapp-accounts";
 
 /**
  * **Telling the booked divers a departure moved** (ux review 2026-10-11, item

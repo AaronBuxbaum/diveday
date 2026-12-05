@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
   incidentReportPeople,
   incidentReports,

@@ -7,7 +7,7 @@ import type { NotificationProvider } from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
-import { drainNotificationRetries } from "./notifications";
+import { drainNotificationRetries } from "./messages/notifications";
 import {
   notificationSendQueue,
   people,

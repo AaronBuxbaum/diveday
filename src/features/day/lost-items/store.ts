@@ -1,11 +1,11 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, notRehearsal } from "@/db/trips";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import {
   type CourtesyProvider,
   lostItemText,

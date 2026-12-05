@@ -1298,7 +1298,7 @@ export const people = pgTable(
      * rather than confirming or protecting it: wait-list openings, post-trip
      * recaps, checkout reminders and cold staff invitations. The list itself
      * lives on `issuePersonCourtesyEmailUnsubscribeToken` in
-     * `src/db/courtesy-email.ts` (docs features/story-backlog.md "Leo —
+     * `src/db/messages/courtesy-email.ts` (docs features/story-backlog.md "Leo —
      * self-serve email unsubscribe"). Deliberately narrower than
      * an anytime interest's `closed_as = 'unsubscribed'`: that opts a person out of
      * a *list they joined*, this one opts a person out of the courtesy

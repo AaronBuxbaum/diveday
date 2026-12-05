@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops } from "@/db/schema/index";
 import {
   connectShopWhatsAppAccount,
   getShopWhatsAppAccount,
@@ -10,7 +9,8 @@ import {
   openRegistrationPin,
   shopIdForWhatsAppEvent,
   whatsAppProviderForAccount,
-} from "@/db/whatsapp-accounts";
+} from "@/db/messages/whatsapp-accounts";
+import { shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { completeWhatsAppSignup } from "./store";
 

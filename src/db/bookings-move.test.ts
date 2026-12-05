@@ -12,8 +12,8 @@ import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixture
 import { createBooking, listSeatMoveTargets, moveBooking } from "./bookings";
 import { formBuddyTeam } from "./buddy-teams";
 import type { AppDb } from "./client";
-import { hasMoveAsk, recordMoveAsk } from "./inbound-messages";
 import { associateDateRequestOfferBooking } from "./interests";
+import { hasMoveAsk, recordMoveAsk } from "./messages/inbound-messages";
 import { listTripActivity } from "./platform/operations";
 import { recordFlySafeTold } from "./safety/fly-safe-correction";
 import {

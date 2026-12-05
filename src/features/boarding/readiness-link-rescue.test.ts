@@ -44,7 +44,7 @@ vi.mock("@/lib/messages/notifications/app-url", () => ({
 
 const sent = vi.fn();
 const delivery = vi.hoisted(() => ({ status: "sent" as "sent" | "failed" }));
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   // Records the delivery row as the real one does: the rescue's cooldown reads it.
   sendAndRecordNotification: async (
     db: AppDb,

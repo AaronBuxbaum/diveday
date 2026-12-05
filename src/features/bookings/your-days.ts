@@ -5,7 +5,7 @@ import { issueBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { diveDay, numberedDiveDay } from "@/db/dive-days";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
 

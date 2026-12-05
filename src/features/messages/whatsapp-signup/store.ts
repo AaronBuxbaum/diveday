@@ -8,7 +8,7 @@ import {
   SETUP_INCOMPLETE_TEMPLATE,
   type WhatsAppConnectRefusal,
   type WhatsAppSenderOptions,
-} from "@/db/whatsapp-accounts";
+} from "@/db/messages/whatsapp-accounts";
 import {
   type CourtesyTemplateCopy,
   confirmNumberInWaba,

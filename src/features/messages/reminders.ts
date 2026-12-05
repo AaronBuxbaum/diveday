@@ -7,7 +7,9 @@ import {
   notificationProviderForDb,
   recordNotificationDelivery,
   sendNotification,
-} from "@/db/notifications";
+} from "@/db/messages/notifications";
+import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { listTripsReadiness } from "@/db/readiness";
 import {
   correctFlySafeForBooking,
@@ -20,9 +22,7 @@ import {
 import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
 import type { TripRequirement } from "@/db/schema/index";
 import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
-import { optedOutPhones, stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { notRehearsal, seatHeld } from "@/db/trips";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";

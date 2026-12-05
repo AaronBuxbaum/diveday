@@ -21,7 +21,7 @@ export type CallerCheckedLink = {
 
 export const CALLER_CHECKED_LINKS: ReadonlyMap<string, CallerCheckedLink> = new Map([
   [
-    "courtesy-email.ts:issuePersonCourtesyEmailUnsubscribeToken",
+    "messages/courtesy-email.ts:issuePersonCourtesyEmailUnsubscribeToken",
     {
       links: ["capabilities.person_id -> people"],
       reason:
@@ -45,7 +45,7 @@ export const CALLER_CHECKED_LINKS: ReadonlyMap<string, CallerCheckedLink> = new 
     },
   ],
   [
-    "inbound-messages.ts:recordCancelByText",
+    "messages/inbound-messages.ts:recordCancelByText",
     {
       links: ["inbound_messages.person_id -> people", "inbound_messages.booking_id -> bookings"],
       reason:

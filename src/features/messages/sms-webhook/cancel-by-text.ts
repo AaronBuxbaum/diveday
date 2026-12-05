@@ -1,8 +1,8 @@
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { recordCancelByText } from "@/db/inbound-messages";
-import { sendAndRecordNotification } from "@/db/notifications";
+import { recordCancelByText } from "@/db/messages/inbound-messages";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, people, shops, trips } from "@/db/schema";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";

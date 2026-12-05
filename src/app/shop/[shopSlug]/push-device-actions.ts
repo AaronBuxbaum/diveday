@@ -7,7 +7,7 @@ import {
   deletePushDevice,
   isPushDeviceUsedElsewhere,
   recordPushDevice,
-} from "@/db/push-subscriptions";
+} from "@/db/messages/push-subscriptions";
 import { requireStaffSession } from "@/features/accounts/session";
 import { isAllowedPushEndpoint } from "@/lib/messages/notifications";
 

@@ -4,7 +4,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 // (the manifest changed, a stale roll call, a missing diver), on the same
 // footing as `./desk-notes.ts`: the service worker shows these words as they
 // arrive, so they are resolved here, per device, in its owner's locale.
-// `src/db/push-subscriptions.ts` and the alert passes decide who is pushed.
+// `src/db/messages/push-subscriptions.ts` and the alert passes decide who is pushed.
 
 export type StaffPushWords = { title: string; body: string };
 

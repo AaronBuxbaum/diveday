@@ -18,9 +18,9 @@ import { clearCrewAwayAcknowledgements } from "./crew-and-boats/crew-away-acknow
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "./crew-and-boats/crew-notices";
 import { rewindowTripGearReservations } from "./gear/gear";
 import { publishManifestEvent } from "./manifest-events";
+import { rearmTripReminders } from "./messages/reminder-rearm";
 import { nextOfflineGeneration } from "./offline-generation";
 import { queryAll } from "./platform/query-helpers";
-import { rearmTripReminders } from "./reminder-rearm";
 import { crewMarks, seatMarks } from "./roll-call-subject";
 import { rebindDepartureBoatSafetyTime } from "./safety/boat-safety";
 import type { Trip } from "./schema";

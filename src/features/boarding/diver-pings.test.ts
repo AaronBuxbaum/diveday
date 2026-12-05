@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { recordPushDevice } from "@/db/push-subscriptions";
+import { recordPushDevice } from "@/db/messages/push-subscriptions";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";

@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
-import { recordNotificationDelivery } from "@/db/notifications";
+import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { crewSubject } from "@/db/roll-call-subject";
 import {
   bookings,

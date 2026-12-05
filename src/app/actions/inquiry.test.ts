@@ -41,14 +41,14 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" as const })) };
 });
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/notifications");
+const { sendNotification } = await import("@/db/messages/notifications");
 const { submitInquiryAction } = await import("./inquiry");
 
 let db: AppDb;

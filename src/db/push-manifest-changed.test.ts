@@ -13,7 +13,7 @@ vi.mock("@/lib/messages/notifications/web-push", async (importOriginal) => {
 });
 
 const { sendWebPush } = await import("@/lib/messages/notifications/web-push");
-const { pushManifestChanged, recordPushDevice } = await import("./push-subscriptions");
+const { pushManifestChanged, recordPushDevice } = await import("./messages/push-subscriptions");
 
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/device-a";
 

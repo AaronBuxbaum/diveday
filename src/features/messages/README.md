@@ -15,7 +15,7 @@ desk.
 ## Does not own
 
 `notify()` and the renderers (`src/lib/messages/notifications/`), the WhatsApp account store
-(`src/db/whatsapp-accounts.ts`), and the words (the bundles).
+(`src/db/messages/whatsapp-accounts.ts`), and the words (the bundles).
 
 ## Invariants
 

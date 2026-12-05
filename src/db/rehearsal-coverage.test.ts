@@ -12,7 +12,7 @@ import { createBookingParty } from "./bookings";
 import { clearFinishedRehearsals, notificationHeldForRehearsal } from "./demo/rehearsals";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
 import { loadShopExportBundleInput, loadShopExportCounts } from "./export";
-import { sendNotification } from "./notifications";
+import { sendNotification } from "./messages/notifications";
 import {
   bookings,
   divePackageEntitlements,
@@ -195,18 +195,18 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no seat offer and no last-minute deal: `offerSeats` reads the departure when the held send fires and offers nobody on a rehearsal",
   },
   {
-    file: "src/db/notifications/send.ts",
+    file: "src/db/messages/notifications/send.ts",
     holds: "notificationHeldBeforeSend(",
     times: 2,
     why: "every email — the single send and the batch — asks the one door that holds a rehearsal",
   },
   {
-    file: "src/db/notifications/dispatch.ts",
+    file: "src/db/messages/notifications/dispatch.ts",
     holds: "notificationHeldBeforeSend(",
     why: "the retry drain asks the same door before it sends again",
   },
   {
-    file: "src/db/send-holds.ts",
+    file: "src/db/messages/send-holds.ts",
     holds: "notificationHeldForRehearsal(",
     times: 1,
     why: "the one door asks the rehearsal check first",
@@ -233,7 +233,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "crew news about a rehearsal is never written down to be told",
   },
   {
-    file: "src/db/push-subscriptions.ts",
+    file: "src/db/messages/push-subscriptions.ts",
     holds: "notRehearsal()",
     times: 2,
     why: "no push subscription and no push",
@@ -288,10 +288,10 @@ const SENDERS: Record<string, string> = {
     "the SMS/WhatsApp primitive; its callers are listed here",
   "src/lib/messages/notifications/web-push.ts":
     "the push primitive; its one caller is push-subscriptions",
-  "src/db/notifications/send.ts": "the chokepoint itself",
-  "src/db/notifications/delivery.ts": HELD_AT_CHOKEPOINT,
-  "src/db/notifications/confirmations.ts": HELD_AT_CHOKEPOINT,
-  "src/db/push-subscriptions.ts":
+  "src/db/messages/notifications/send.ts": "the chokepoint itself",
+  "src/db/messages/notifications/delivery.ts": HELD_AT_CHOKEPOINT,
+  "src/db/messages/notifications/confirmations.ts": HELD_AT_CHOKEPOINT,
+  "src/db/messages/push-subscriptions.ts":
     "`followersOf` reads the departure with `notRehearsal()`, so no push of any kind",
   "src/features/boarding/roll-call-alerts/store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or push",
@@ -351,7 +351,7 @@ const SENDERS: Record<string, string> = {
   "src/features/messages/desk-pings.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/money/stripe-restricted.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/safety/shore-alert-tokens.ts": NOT_ABOUT_A_DEPARTURE,
-  "src/db/staff-reply.ts": NOT_ABOUT_A_DEPARTURE,
+  "src/db/messages/staff-reply.ts": NOT_ABOUT_A_DEPARTURE,
   "src/db/package-gifts.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/reports/weekly-digest/digest.ts": "its counts carry `notRehearsal()`",
   "src/features/gear/work-order-follow-up/store.ts": NOT_ABOUT_A_DEPARTURE,

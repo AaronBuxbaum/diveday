@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { recordInboundMessage, recordStaffReply } from "@/db/inbound-messages";
+import { recordInboundMessage, recordStaffReply } from "@/db/messages/inbound-messages";
 import { courses, inboundMessages, people, personRoles, shops, trips } from "@/db/schema/index";
 import { setShopFeature, setShopReplyNotes } from "@/db/shop-setup/shops.test-support";
 import { REDACTED_TEXT } from "@/features/records/anonymization";

@@ -11,7 +11,9 @@ import {
   retryBookingConfirmation,
   sendAndRecordNotification,
   sendClaimedSeatConfirmation,
-} from "@/db/notifications";
+} from "@/db/messages/notifications";
+import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { getBookingReadiness } from "@/db/readiness";
@@ -24,10 +26,8 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { optedOutPhones, stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import {
   courseFormsLinkPath,
   readinessWaiverLinkPath,

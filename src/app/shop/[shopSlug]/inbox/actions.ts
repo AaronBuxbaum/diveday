@@ -9,7 +9,7 @@ import {
   getInboundMessage,
   markInboundAnswered,
   reopenInboundMessage,
-} from "@/db/inbound-messages";
+} from "@/db/messages/inbound-messages";
 import { requireStaffSession } from "@/features/accounts/session";
 import { markMessageRunningLate } from "@/features/boarding/running-late";
 import { parseForm } from "@/features/platform/form-parse";

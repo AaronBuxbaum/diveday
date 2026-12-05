@@ -60,7 +60,7 @@ const GUARD = "live-people";
 export const CARRIERS = {
   "src/db/people/diver-merge.ts": ["activeDiverWhere"],
   "src/features/people/divers/store.ts": ["removalScope", "rosterScope", "scope"],
-  "src/db/inbound-messages.ts": ["live"],
+  "src/db/messages/inbound-messages.ts": ["live"],
 };
 
 /**

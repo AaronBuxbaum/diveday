@@ -10,7 +10,10 @@ import {
 } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
 import { publishManifestEvent } from "@/db/manifest-events";
-import { sendCourseSeatConfirmation, sendStaffSeatingConfirmation } from "@/db/notifications";
+import {
+  sendCourseSeatConfirmation,
+  sendStaffSeatingConfirmation,
+} from "@/db/messages/notifications";
 import { recordSeatChange, type SeatChangeCode } from "@/db/platform/operations";
 import {
   correctFlySafeForPerson,

@@ -17,7 +17,7 @@ import type { S3Credentials } from "./s3-client";
  *
  * Its whole job is to keep the shop's S3 secret access key sealed everywhere
  * except the instant a bundle is uploaded — the same posture as
- * `src/db/whatsapp-accounts.ts`, and for the same reason: the secret *is* the
+ * `src/db/messages/whatsapp-accounts.ts`, and for the same reason: the secret *is* the
  * capability to the shop's storage, so nothing here ever returns it to a
  * caller outside this feature, and the module's `index.ts` deliberately does
  * not export the opener.

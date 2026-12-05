@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { applyProviderEmailEvent } from "@/db/notification-deliveries";
-import { recordSmsKeyword } from "@/db/sms-opt-outs";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";
 import {

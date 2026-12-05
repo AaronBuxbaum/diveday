@@ -17,7 +17,7 @@ export type NotificationDeliveryKind = (typeof notificationKind.enumValues)[numb
  *   reads the one row.
  * - `trip_reminder_7d`, `trip_reminder_24h`: the reminder pass sends a cadence
  *   only while no `sent` row exists for it (`src/features/messages/reminders.ts`); a move
- *   re-arms them by marking the rows superseded (`src/db/reminder-rearm.ts`).
+ *   re-arms them by marking the rows superseded (`src/db/messages/reminder-rearm.ts`).
  * - `trip_recap`: the recap pass sends only while no `sent` row exists
  *   (`src/features/after-the-dive/recap/store.ts`).
  *

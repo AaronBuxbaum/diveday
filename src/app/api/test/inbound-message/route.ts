@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";

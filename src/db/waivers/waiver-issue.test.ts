@@ -6,8 +6,8 @@ import { createBooking } from "@/db/bookings";
 import {
   applyProviderEmailEvent,
   bookingConfirmationMailState,
-} from "@/db/notification-deliveries";
-import { recordNotificationDelivery } from "@/db/notifications";
+} from "@/db/messages/notification-deliveries";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingCapabilities,

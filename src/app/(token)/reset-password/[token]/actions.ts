@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { consumeAccountToken } from "@/db/accounts/account-tokens";
 import { getAccountContact, setAccountPassword } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { toDiverLocale } from "@/i18n/settings";
 import { getAuth } from "@/lib/accounts/auth";
 import { hashPassword } from "@/lib/accounts/password-hashing";

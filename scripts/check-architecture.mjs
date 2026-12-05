@@ -99,7 +99,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  * 9. **Leaving a concept folder names the target by `@/`.** Inside `src/features` a
  *    relative `../` import that lands outside the importer's own concept is refused,
  *    tests included: `../../lib/x` breaks the day either file moves, and a grep for
- *    `@/db/notifications` should find every caller. Siblings keep `./`.
+ *    `@/db/messages/notifications` should find every caller. Siblings keep `./`.
  *
  * 10. **A test reset stays in tests.** A module whose state outlives a test exports one
  *    `__resetForTests`, and only test code (tests, `*.test-support.*`, `src/test/`) may

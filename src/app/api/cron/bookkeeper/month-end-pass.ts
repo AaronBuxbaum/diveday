@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { canPersonExportShopData } from "@/db/export";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import {
   bookkeeperClaimStands,
   bookkeeperMonthDue,

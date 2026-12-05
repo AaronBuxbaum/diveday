@@ -24,8 +24,8 @@ const ctx = fileScopedShopContext();
  *   not count against a three-seat boat (R2, M2);
  * - the held send rechecks the departure when it fires (dive-domain m3).
  */
-vi.mock("./notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./notifications")>();
+vi.mock("./messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
@@ -33,12 +33,12 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("./notifications");
+const { sendNotification } = await import("./messages/notifications");
 const { invitableSeats, offerSeats } = await import("./interest-offers");
 const { associateDateRequestOfferBooking, askAnytime, unsubscribeAnytimeInterestByToken } =
   await import("./interests");
 const { optOutPersonFromCourtesyEmailByToken, resolveCourtesyEmailUnsubscribeToken } = await import(
-  "./courtesy-email"
+  "./messages/courtesy-email"
 );
 const { bookings, dateRequestOfferBookings, interests, people, shops, deals, trips } = await import(
   "./schema"

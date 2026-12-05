@@ -51,7 +51,7 @@ Mechanically:
 - `checkoutRecoverySchema` gains `unsubscribeUrl` in the same `z.url().max(2_000)` shape as its two
   siblings — **required**, not optional, because an optional field is one a future caller forgets.
 - The send resolves the recipient through `findCourtesyEmailRecipientByAddress`
-  (`src/db/courtesy-email.ts`) and skips an opted-out person with a new `optedOut` outcome.
+  (`src/db/messages/courtesy-email.ts`) and skips an opted-out person with a new `optedOut` outcome.
 - The email renders the footer link with `notifications.common.courtesyUnsubscribe` — the same words
   and the same flag the wait-list invite uses, so a diver who turns courtesy email off turns off all
   of it rather than discovering a second switch later.

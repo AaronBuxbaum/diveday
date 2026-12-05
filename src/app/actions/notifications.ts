@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
+import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
 import { resendConfirmationWithWaiver } from "@/db/waivers/waiver-issue";
 import { requireShopSurface } from "@/features/accounts/session";
 import { operationalWindow } from "@/lib/day/operational-window";

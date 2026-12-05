@@ -35,7 +35,7 @@ const APP_ORIGIN = "https://diveday.test";
 const NOW = nowDate();
 
 const sent = vi.fn();
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
   sendAndRecordNotification: async (db: AppDb, notification: Record<string, unknown>) => {
     sent(notification);
     // The real one records a delivery row, which is what the cooldown reads.

@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { recordNotificationDelivery } from "@/db/notifications";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { bookings, people, trips } from "@/db/schema/index";
 
 /**

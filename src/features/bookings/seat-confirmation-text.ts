@@ -3,11 +3,11 @@ import { bookingRecipient } from "@/db/booking-address";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { recordNotificationDelivery } from "@/db/notifications";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
   type CourtesyChannel,

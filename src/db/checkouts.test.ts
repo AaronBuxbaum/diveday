@@ -23,7 +23,7 @@ import {
   startBookingCheckout,
 } from "./checkouts";
 import { askAnytime } from "./interests";
-import { retryBookingConfirmation } from "./notifications";
+import { retryBookingConfirmation } from "./messages/notifications";
 import { getBookingPayment, setBookingPayment } from "./payments";
 import {
   boats,

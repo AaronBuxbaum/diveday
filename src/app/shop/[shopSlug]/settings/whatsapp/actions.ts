@@ -2,14 +2,14 @@
 import { z } from "zod";
 import { canPersonManageMessagingSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shop-setup/shops";
 import {
   disconnectShopWhatsAppAccount,
   getShopWhatsAppAccount,
   markShopWhatsAppVerified,
   type WhatsAppConnectRefusal,
   whatsAppProviderForAccount,
-} from "@/db/whatsapp-accounts";
+} from "@/db/messages/whatsapp-accounts";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   completeWhatsAppSignup,

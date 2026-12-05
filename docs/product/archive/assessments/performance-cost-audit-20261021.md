@@ -446,7 +446,7 @@ Consolidated under INF-05 below; this is one recommendation, not a second work i
 **Confirmed application config; database role/provider defaults are unknown.**
 `src/lib/platform/db-pool-config.ts:34-81` configures pool size and connection/idle timeouts only;
 `src/db/platform/lock-bounds.ts:31` applies only a lock-wait timeout. An explicit statement timeout
-appears in the WhatsApp transaction (`src/db/whatsapp-accounts.ts:322-324`), not as a general
+appears in the WhatsApp transaction (`src/db/messages/whatsapp-accounts.ts:322-324`), not as a general
 request-query policy. A connected but expensive query can occupy a backend long after a
 short operation's useful deadline unless provider/role defaults supply a bound.
 

@@ -1,8 +1,8 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
-import { applyProviderEmailEvent } from "@/db/notification-deliveries";
-import { shopIdForWhatsAppEvent } from "@/db/whatsapp-accounts";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { shopIdForWhatsAppEvent } from "@/db/messages/whatsapp-accounts";
 import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     // that raced an in-flight message — is skipped.
     // `applyProviderEmailEvent` with no `shopId` matches the provider message
     // id across every shop's rows. That is deliberate for SES, where the
-    // tenant is genuinely unknowable (src/db/notifications/), and wrong here
+    // tenant is genuinely unknowable (src/db/messages/notifications/), and wrong here
     // where it is merely missing: one shop's delivery status would land on
     // another's row. Fail closed, the same way the inbound-message loop above
     // does (security review, 2026-09-12).

@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { recordPreviewActivity } from "@/features/demo/demo-preview";
 import { recordDemoEntry } from "@/features/reports/funnel";

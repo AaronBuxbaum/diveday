@@ -5,7 +5,7 @@
  * (`DAILY_TICK_CRONTAB`, mirrored from config/crons.json). That cadence, not the
  * backoff arithmetic a queue writes into `next_attempt_at`, is the real floor
  * on how soon those messages can be tried again: under a once-a-day drain
- * every rung of `src/db/notifications/`'s 30s -> 1h ladder collapses to the
+ * every rung of `src/db/messages/notifications/`'s 30s -> 1h ladder collapses to the
  * next tick (OPS-6). Consumers derive their bounds from the constants here
  * rather than restating a cadence the queue cannot deliver.
  *

@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { canPersonManageOrders } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "@/db/notifications";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   type CounterCollection,
   type CreateOrderOutcome,
@@ -30,10 +32,8 @@ import {
   workOrderItems,
   workOrders,
 } from "@/db/schema/index";
-import { stopListedSmsProvider } from "@/db/sms-opt-outs";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/stripe-providers";
-import { whatsAppProvidersForShops } from "@/db/whatsapp-accounts";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   customerGearDueDates,

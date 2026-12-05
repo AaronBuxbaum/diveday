@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { drainNotificationRetries } from "@/db/notifications";
+import { drainNotificationRetries } from "@/db/messages/notifications";
 import { retryPendingMediaDeletions } from "@/db/platform/media-deletions";
 import { reapExpiredDemoShops } from "@/db/seed";
 import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";

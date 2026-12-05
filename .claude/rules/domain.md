@@ -130,7 +130,7 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   signatures are verified before any event is trusted, Meta's over the raw body; an event that
   names a tenant applies only to it. One channel per diver per message: WhatsApp when connected,
   otherwise SMS, and a WhatsApp failure falls back to SMS. WhatsApp connects only through Embedded
-  Signup, and its token never reads back out of `src/db/whatsapp-accounts.ts`.
+  Signup, and its token never reads back out of `src/db/messages/whatsapp-accounts.ts`.
 - **Reviews and promos**: a review comes only from a diver's own recap link, for a booking that
   dived; a bare rating publishes now, words wait for staff, and added words go back to moderation;
   the average never counts a held review or rounds up; `netOfPercentDiscount` mirrors Stripe's

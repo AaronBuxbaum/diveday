@@ -44,9 +44,9 @@ import {
 import { recordShopActivityWithin } from "./day/shop-activity";
 import { releaseUnclaimedGearReservationsForTrips } from "./gear/gear";
 import { publishManifestEvent } from "./manifest-events";
+import { rearmTripReminders } from "./messages/reminder-rearm";
 import { nextOfflineGeneration } from "./offline-generation";
 import { recordDeskLine } from "./platform/operations";
-import { rearmTripReminders } from "./reminder-rearm";
 import { recordedRollCallRows } from "./roll-call-history";
 import {
   captureDepartureBoatSafety,

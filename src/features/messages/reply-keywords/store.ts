@@ -3,7 +3,8 @@ import { heldAtTheDoor } from "@/db/aboard-at-sea";
 import { seatCheckedIn } from "@/db/arrival-provenance";
 import { previewPartyCancel, selfCancelBooking } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { getInboundMessage } from "@/db/inbound-messages";
+import { getInboundMessage } from "@/db/messages/inbound-messages";
+import { sendStaffReply } from "@/db/messages/staff-reply";
 import {
   bookings,
   inboundMessages,
@@ -12,7 +13,6 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { sendStaffReply } from "@/db/staff-reply";
 import { liveTrip } from "@/db/trips";
 import { markPersonRunningLate } from "@/features/boarding/running-late";
 import {

@@ -24,8 +24,10 @@ import {
 import { bookingRecipient } from "./booking-address";
 import { type IssuedCapability, issueBookingCapabilities } from "./booking-capabilities";
 import type { AppDb, DbExecutor } from "./client";
-import { heldQueuedOfKind } from "./held-send-rows";
-import { notificationProviderForDb, sendNotificationBatch } from "./notifications";
+import { heldQueuedOfKind } from "./messages/held-send-rows";
+import { notificationProviderForDb, sendNotificationBatch } from "./messages/notifications";
+import { stopListedSmsProvider } from "./messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "./messages/whatsapp-accounts";
 import { recordTripActivity } from "./platform/operations";
 import {
   bookings,
@@ -37,15 +39,13 @@ import {
   tripScheduleDays,
   trips,
 } from "./schema";
-import { stopListedSmsProvider } from "./sms-opt-outs";
 import { liveTrip, notRehearsal } from "./trips";
 import { seatHeld } from "./trips-queries";
-import { whatsAppProvidersForShops } from "./whatsapp-accounts";
 
 /**
  * **A note to everyone on a departure** (batch 4, J4): the consequence path
  * behind the trip page's "Note to everyone". The tap holds the send for the
- * same eight seconds every held send gets (`src/db/held-sends.ts`, ADR
+ * same eight seconds every held send gets (`src/db/messages/held-sends.ts`, ADR
  * 20260906-before-you-ask), and `sendDepartureNote` is what runs when the hold
  * drains — so everything is checked twice: at the hold, and again here, where
  * a departure cancelled or sailed during the hold is refused and nobody is

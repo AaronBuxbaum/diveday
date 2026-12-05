@@ -9,8 +9,8 @@ import { sendDueReminders } from "./reminders";
 
 const state = vi.hoisted(() => ({ fail: false }));
 
-vi.mock("@/db/notifications", async (importActual) => {
-  const actual = await importActual<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importActual) => {
+  const actual = await importActual<typeof import("@/db/messages/notifications")>();
   return {
     ...actual,
     sendNotification: (...args: Parameters<typeof actual.sendNotification>) => {

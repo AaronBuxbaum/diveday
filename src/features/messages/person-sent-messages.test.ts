@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings";
-import { recordNotificationDelivery } from "@/db/notifications";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { advanceClock } from "@/test/clock";

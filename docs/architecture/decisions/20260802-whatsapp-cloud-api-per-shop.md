@@ -58,7 +58,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
   and a database dump containing one in plaintext is a compromise of that shop's WhatsApp presence.
   GCM rather than plain CBC/CTR because it authenticates as well as encrypts: a tampered ciphertext
   fails to open instead of decrypting into garbage that then gets sent to Meta as a bearer token.
-  Nothing outside `src/db/whatsapp-accounts.ts` can read a token back — the module's only export
+  Nothing outside `src/db/messages/whatsapp-accounts.ts` can read a token back — the module's only export
   path is a ready-made provider that has already closed over it, so no route, action, or log line
   can surface one.
 

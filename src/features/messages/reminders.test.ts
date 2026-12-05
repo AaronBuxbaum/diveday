@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import {
   createCertification,
   deleteCertification,
@@ -17,7 +18,6 @@ import {
   trips,
 } from "@/db/schema/index";
 import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
-import { recordSmsKeyword } from "@/db/sms-opt-outs";
 import { editTrip, listStaff, moveTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";

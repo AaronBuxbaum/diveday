@@ -14,7 +14,7 @@ vi.mock("@/lib/messages/notifications/web-push", async (importOriginal) => {
 });
 
 const { sendWebPush } = await import("@/lib/messages/notifications/web-push");
-const { pushTripAlert, recordPushDevice } = await import("./push-subscriptions");
+const { pushTripAlert, recordPushDevice } = await import("./messages/push-subscriptions");
 
 const ctx = fileScopedShopContext();
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/staffer-device";

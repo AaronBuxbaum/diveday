@@ -18,8 +18,8 @@ const fileCtx = fileScopedShopContext();
  * test environment otherwise degrades to the composer fallback before either
  * question is asked.
  */
-vi.mock("./notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./notifications")>();
+vi.mock("./messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
 });
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
@@ -27,7 +27,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("./notifications");
+const { sendNotification } = await import("./messages/notifications");
 const { getCourseBySlug } = await import("@/features/training/courses/store");
 const { listBookableDivers } = await import("@/features/people/divers/store");
 const { capabilities, notificationSendQueue, interests, people } = await import("./schema");
@@ -316,7 +316,9 @@ describe("deliverSeatOffer", () => {
         interestId,
       };
       // The real send, so a thrown provider error lands on the retry queue.
-      const actual = await vi.importActual<typeof import("./notifications")>("./notifications");
+      const actual = await vi.importActual<typeof import("./messages/notifications")>(
+        "./messages/notifications",
+      );
       vi.mocked(sendNotification).mockImplementation(actual.sendNotification);
       let calls = 0;
       const provider = {
