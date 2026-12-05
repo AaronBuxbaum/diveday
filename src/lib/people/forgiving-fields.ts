@@ -56,7 +56,7 @@ export const NEVER_FORGIVING_FIELD_NAMES = [
   "maximumDepth",
   "emergencyContactName",
   // The number the crew dials from the manifest when something has gone wrong.
-  // `src/db/person-phone.ts` says it plainly -- "a number rewritten on a safety
+  // `src/db/people/person-phone.ts` says it plainly -- "a number rewritten on a safety
   // document is the failure that rule exists to prevent" -- and the writer
   // honours that, storing it trimmed and unnormalized. Until a security review
   // on 2026-09-12 the policy held only by accident: every one of the six call
@@ -318,7 +318,7 @@ export function readTypedPhone(
  * swallowed an extension's digits into the number — `+1 305 555 0142 x21` read
  * back as `+1 305 555 014 221` — and it re-resolved a bare national run against
  * the shop's *current* country, which is the read-time dependency `storedPhone`
- * (src/db/person-phone.ts) exists to take out of the meaning. A staffer dials
+ * (src/db/people/person-phone.ts) exists to take out of the meaning. A staffer dials
  * what they see, so a number DiveDay cannot vouch for is shown untouched.
  *
  * The `tel:` href stays the stored value either way: `telHref` keeps only

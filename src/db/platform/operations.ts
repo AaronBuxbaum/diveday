@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { writeTargetPersonId } from "@/db/people";
+import { writeTargetPersonId } from "@/db/people/people";
 import { activityEvents, bookings, internalNotes, people, trips } from "@/db/schema";
 import { startReadMark } from "@/db/trip-read-marks";
 import { livePerson, liveTrip } from "@/db/trips-live";

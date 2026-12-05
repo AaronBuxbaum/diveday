@@ -19,7 +19,7 @@ import {
 import { commitContactImport } from "@/test/words-wiring";
 import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
-import { mergeDiverRecords } from "./diver-merge";
+import { mergeDiverRecords } from "./people/diver-merge";
 import { waiverRecords } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { issueAndDeliverPersonWaiver, issueAndDeliverWaiver } from "./waiver-issue";

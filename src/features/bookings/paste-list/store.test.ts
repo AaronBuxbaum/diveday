@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { bookings, people, personRoles, trips as tripsTable } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";

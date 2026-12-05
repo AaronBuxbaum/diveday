@@ -1,7 +1,7 @@
 import { ilike, or, type SQL, sql } from "drizzle-orm";
+import { people } from "@/db/schema";
 import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/people/person-fields";
 import { containsPattern } from "@/lib/platform/like-pattern";
-import { people } from "./schema";
 
 /**
  * Literal, case-insensitive substring search across name, email and phone; the name is

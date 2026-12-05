@@ -17,7 +17,7 @@ import { describePostgres, postgresTestDb } from "@/test/postgres";
  *
  * That is not an argument for distrusting PGlite. It is an argument for the
  * difference being a **maintained list** rather than an unexamined assumption,
- * which is the same reasoning `src/db/diver-merge.test.ts` applies to
+ * which is the same reasoning `src/db/people/diver-merge.test.ts` applies to
  * `person_id` columns: enumerate them, classify each, and fail on one nobody
  * has classified.
  *

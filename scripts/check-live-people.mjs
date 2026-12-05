@@ -58,7 +58,7 @@ const GUARD = "live-people";
  * listed carrier, or it carries nothing ({@link carriersIn}).
  */
 export const CARRIERS = {
-  "src/db/diver-merge.ts": ["activeDiverWhere"],
+  "src/db/people/diver-merge.ts": ["activeDiverWhere"],
   "src/features/people/divers/store.ts": ["removalScope", "rosterScope", "scope"],
   "src/db/inbound-messages.ts": ["live"],
 };

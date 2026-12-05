@@ -9,7 +9,7 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { openOnDevice, shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { mintCapability } from "./accounts/capabilities";
-import { revokeLinksSentToOldContact } from "./contact-change";
+import { revokeLinksSentToOldContact } from "./people/contact-change";
 import {
   activityEvents,
   capabilities,

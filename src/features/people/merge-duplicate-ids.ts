@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { activeDiverWhere } from "@/db/diver-merge";
+import { activeDiverWhere } from "@/db/people/diver-merge";
 import { people, personRoles } from "@/db/schema";
 import { diverDuplicateReasons } from "@/lib/people/diver-duplicates";
 

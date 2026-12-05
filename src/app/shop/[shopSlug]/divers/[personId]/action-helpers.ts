@@ -9,7 +9,7 @@
 import { notFound } from "next/navigation";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { getMergedIntoPersonId } from "@/db/people";
+import { getMergedIntoPersonId } from "@/db/people/people";
 import { requireShopSurface } from "@/features/accounts/session";
 import { diverRecordIsClear } from "@/features/people/diver-record";
 import { revalidateAndRedirect } from "@/features/platform/navigation";

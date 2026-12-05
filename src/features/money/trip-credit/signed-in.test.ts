@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { endDiverSession, issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { bookings, people } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

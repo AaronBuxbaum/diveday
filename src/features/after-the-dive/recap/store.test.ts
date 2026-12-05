@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings";
 import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { recordDiverOwnLocale } from "@/db/people";
+import { recordDiverOwnLocale } from "@/db/people/people";
 import { issueShopCertification } from "@/db/readiness";
 import { crewSubject } from "@/db/roll-call-subject";
 import {

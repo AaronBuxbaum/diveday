@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/payments";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";

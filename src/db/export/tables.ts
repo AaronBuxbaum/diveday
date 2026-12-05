@@ -12,7 +12,7 @@ import {
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { tipAmountCents, tipCheckout } from "@/db/checkout-purpose";
 import type { DbExecutor } from "@/db/client";
-import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/person-columns";
+import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/people/person-columns";
 import { auditMarkFirst } from "@/db/roll-call-order";
 import {
   activityEvents,

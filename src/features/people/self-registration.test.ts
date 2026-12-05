@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRentalFit, recordRentalFit } from "@/db/gear/rental-fit";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { cards, people, waiverDeliveries, waiverRecords } from "@/db/schema/index";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

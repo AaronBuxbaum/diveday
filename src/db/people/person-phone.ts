@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { shops } from "@/db/schema";
 import { phoneForStorage } from "@/lib/people/phone";
-import type { DbExecutor } from "./client";
-import { shops } from "./schema";
 
 /**
  * The form a diver's phone number is written in: E.164 (`+13055550110`), read
@@ -13,7 +13,7 @@ import { shops } from "./schema";
  * other system. **Every** writer of `people.phone` goes through this or through
  * its pure half (`phoneForStorage`, for the importer, which already holds the
  * shop row): `createDiver` and `editDiver` (src/features/people/divers/store.ts),
- * `findOrCreatePerson` (src/db/people.ts) and therefore the public booking,
+ * `findOrCreatePerson` (src/db/people/people.ts) and therefore the public booking,
  * wait-list, last-minute-list and self-registration doors,
  * `createPhoneOnlyPerson` (src/features/people/self-registration.ts), the no-email booking
  * insert (src/db/bookings/), the seat claimant's contact write

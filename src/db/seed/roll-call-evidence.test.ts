@@ -2,7 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { getTripManifest } from "@/db/manifests";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { scopedCausalEvidence } from "@/db/roll-call-causal-store";
 import { bookings, rollCallEvents, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
 import {

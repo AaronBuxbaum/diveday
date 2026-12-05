@@ -9,7 +9,7 @@ import {
   PERSON_COLUMNS,
   type PersonColumn,
   personColumnKey,
-} from "@/db/person-columns";
+} from "@/db/people/person-columns";
 import { addDiverNote } from "@/db/platform/operations";
 import * as schema from "@/db/schema";
 import {

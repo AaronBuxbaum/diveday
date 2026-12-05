@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocale } from "@/db/people";
+import { recordDiverOwnLocale } from "@/db/people/people";
 import type { MedicalAnswers, waiverRecords } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getWaiverSignerOnFile } from "@/db/waiver-signing";

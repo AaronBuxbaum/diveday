@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { personSearchMatch } from "@/db/people/person-search";
 import type { DbExecutor } from "../client";
-import { personSearchMatch } from "../person-search";
 import type { Order } from "../schema";
 import { bookings, courses, orders, people, trips } from "../schema";
 import { livePerson } from "../trips-live";

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, postgresTestDb } from "@/test/postgres";

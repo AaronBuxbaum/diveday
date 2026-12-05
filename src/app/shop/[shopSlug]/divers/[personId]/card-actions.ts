@@ -11,7 +11,7 @@ import {
   reviewNitroxCertification,
   unreviewNitroxCertification,
 } from "@/db/gear/nitrox";
-import { getShopPersonName } from "@/db/people";
+import { getShopPersonName } from "@/db/people/people";
 import {
   type CardSighting,
   type CertificationReviewRefusal,

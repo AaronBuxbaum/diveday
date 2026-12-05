@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { mintCapability } from "@/db/accounts/capabilities";
+import { capabilities, people, personRoles, waiverRecords } from "@/db/schema";
+import { waiverLinkDoor } from "@/db/waivers-completion";
+import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { mintCapability } from "./accounts/capabilities";
 import { mergeDiverRecords } from "./diver-merge";
-import { capabilities, people, personRoles, waiverRecords } from "./schema";
-import { waiverLinkDoor } from "./waivers-completion";
-import { getCurrentWaiverTemplate } from "./waivers-templates";
 
 /**
  * **A merge leaves one door per unsigned release** (issue #4020, point 1).

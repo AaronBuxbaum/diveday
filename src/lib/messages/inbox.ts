@@ -117,7 +117,7 @@ export function normalizeEmailAddress(raw: string | null | undefined): string | 
  * halves.
  *
  * **The country is a fallback, not the input it looks like.** Every writer of
- * `people.phone` stores E.164 (`storedPhone`, src/db/person-phone.ts), so for
+ * `people.phone` stores E.164 (`storedPhone`, src/db/people/person-phone.ts), so for
  * an ordinary row `toE164` here is a no-op that ignores `shopCountry`
  * entirely. That is deliberate: this function is where a bare column's meaning
  * used to follow the shop's address setting, which is the incident

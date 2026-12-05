@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocaleForBooking } from "@/db/people";
+import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import { getTipCurrencyForBooking, startTipCheckout, tipBoundsCents } from "@/db/tips";
 import {
   isRecapOpen,

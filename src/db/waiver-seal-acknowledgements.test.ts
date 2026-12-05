@@ -9,7 +9,7 @@ import {
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import type { DbExecutor } from "./client";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
+import { getDiverMergePreview, mergeDiverRecords } from "./people/diver-merge";
 import {
   activityEvents,
   people,

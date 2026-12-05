@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { EXPORT_TABLES, type ExportTableRead } from "@/db/export/tables";
-import { erasedPersonRowDeletes } from "@/db/person-columns";
+import { erasedPersonRowDeletes } from "@/db/people/person-columns";
 import * as schema from "@/db/schema";
 import {
   bookings,

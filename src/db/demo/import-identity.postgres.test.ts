@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { cards, internalNotes, people, shops, userAccounts, waiverRecords } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { prepareContactImport } from "@/lib/records/import";

@@ -16,7 +16,7 @@ import { nowDate } from "@/lib/time/clock";
 import { requireActiveStaffId } from "./accounts/authz";
 import type { AppDb, DbExecutor } from "./client";
 import { publishManifestEvent } from "./manifest-events";
-import { survivingPersonNames } from "./people";
+import { survivingPersonNames } from "./people/people";
 import { isLockWaitRefusal } from "./platform/lock-bounds";
 import { isUniqueConstraintViolation, queryAll } from "./platform/query-helpers";
 import {

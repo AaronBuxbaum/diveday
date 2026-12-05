@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { people, rentalFitProfiles, userAccounts } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";

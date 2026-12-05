@@ -1,12 +1,12 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
+import type { DbExecutor } from "@/db/client";
+import { bookings, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import { legWindow, windowsOverlap } from "@/db/trips-clashes";
+import { liveTrip } from "@/db/trips-live";
+import { seatHeld } from "@/db/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
-import type { DbExecutor } from "./client";
-import { bookings, people, tripAssignments, tripScheduleDays, trips } from "./schema";
-import { legWindow, windowsOverlap } from "./trips-clashes";
-import { liveTrip } from "./trips-live";
-import { seatHeld } from "./trips-queries";
 
 /** How a person is on a departure: rostered as crew, or holding a seat. */
 export type PersonPresence = "crew" | "diver";

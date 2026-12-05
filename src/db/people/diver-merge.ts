@@ -1,15 +1,23 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { canPersonMergeDiver } from "@/db/accounts/authz";
+import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
+import { seatCheckedIn } from "@/db/arrival-provenance";
+import {
+  lockBoardingCertificationEvidence,
+  rewriteBoardingSnapshotReviewer,
+} from "@/db/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { nextOfflineGeneration } from "@/db/offline-generation";
 import {
   movedPersonTables,
   refusedPersonOnlyTables,
   refusedPersonTables,
   singletonPersonTables,
-} from "@/db/person-columns";
+} from "@/db/people/person-columns";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { reconcileRecoveryActivityIdentity } from "@/db/recovery-activities-merge";
 import {
   activityEvents,
   bookingCapabilities,
@@ -23,7 +31,11 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
+import { refileCourseFormRecords } from "@/db/training/course-forms";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
+import { liveTrip } from "@/db/trips-live";
+import { seatNotCancelled } from "@/db/trips-queries";
+import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waiver-refile";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import {
   type DiverDuplicateReason,
@@ -34,19 +46,7 @@ import { normalizePersonName, personNamesMatch } from "@/lib/people/person-name"
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
-import { retireRecapLinks } from "./after-the-dive/recap-links";
-import { seatCheckedIn } from "./arrival-provenance";
-import {
-  lockBoardingCertificationEvidence,
-  rewriteBoardingSnapshotReviewer,
-} from "./boarding-certification-snapshot";
 import { contactReplaced, revokeLinksSentToOldContact } from "./contact-change";
-import { nextOfflineGeneration } from "./offline-generation";
-import { reconcileRecoveryActivityIdentity } from "./recovery-activities-merge";
-import { refileCourseFormRecords } from "./training/course-forms";
-import { liveTrip } from "./trips-live";
-import { seatNotCancelled } from "./trips-queries";
-import { refileWaiverRecords, setAsideImportedOverHold } from "./waiver-refile";
 
 /**
  * Why a second active diver record was offered as a likely duplicate.

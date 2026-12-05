@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { isStaff } from "@/lib/accounts/authz";
 import { packageOnSale } from "@/lib/money/dive-packages";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import type { AppDb } from "../client";
 import { type PackageGiftInput, recordPackageGift } from "../package-gifts";
-import { createPerson, findOrCreatePerson } from "../people";
 import type { Order } from "../schema";
 import { divePackages, people, personRoles, shops } from "../schema";
 import { canAcceptPayments, getShopStripeAccount } from "../stripe-accounts";

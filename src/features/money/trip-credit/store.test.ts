@@ -3,7 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/payments";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import {
   queueBookingRefundOnShopCancellation,
   refundBookingOnCancellation,
@@ -455,7 +455,7 @@ it("refuses another checkout and preserves coverage when a late provider receipt
 
 it("merges balances as an audited identity correction without changing economic journal amounts", async () => {
   const { db, shop, actor, diver, grant, redeem } = await fixture();
-  const { mergeDiverRecords } = await import("@/db/diver-merge");
+  const { mergeDiverRecords } = await import("@/db/people/diver-merge");
   const survivor = await createPerson(db, {
     shopId: shop.id,
     fullName: diver.fullName,

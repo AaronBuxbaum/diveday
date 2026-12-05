@@ -29,7 +29,7 @@ import {
 } from "./certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "./client";
 import { lockDateRequestOffer, recordDateRequestOfferBooking } from "./date-request-offer-bookings";
-import { findOrCreatePerson } from "./people";
+import { findOrCreatePerson } from "./people/people";
 import { getTripRequirements, getTripSiteRequirement } from "./readiness";
 import {
   bookings,

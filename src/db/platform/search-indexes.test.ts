@@ -187,7 +187,7 @@ describe("the accent-blind name search expression", () => {
   const NAME_EXPRESSION = "immutable_unaccent(${people.fullName})";
 
   it("is the same expression in the query and in the index", () => {
-    const query = readFileSync(path.join(process.cwd(), "src/db/person-search.ts"), "utf8");
+    const query = readFileSync(path.join(process.cwd(), "src/db/people/person-search.ts"), "utf8");
     const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
     expect(query).toContain(`${NAME_EXPRESSION} ilike`);
     expect(schemaSource).toContain(
@@ -229,7 +229,7 @@ describe("the accent-blind name search expression", () => {
  * #719). The sweep above cannot see it: it reads `ilike(<table>.<column>` call
  * sites, and this arm is neither.
  *
- * It lives in `src/db/person-search.ts`, the one predicate every staff search
+ * It lives in `src/db/people/person-search.ts`, the one predicate every staff search
  * box runs, rather than in the command palette that first needed it — four
  * copies of that predicate had drifted, and only the palette's normalised a
  * phone number at all (issue #1765).
@@ -251,7 +251,7 @@ describe("the phone-digits search expression", () => {
   const DIGITS_EXPRESSION = "regexp_replace(coalesce(${people.phone}, ''), '[^0-9]', '', 'g')";
 
   it("is the same expression in the query and in the index", async () => {
-    const query = readFileSync(path.join(process.cwd(), "src/db/person-search.ts"), "utf8");
+    const query = readFileSync(path.join(process.cwd(), "src/db/people/person-search.ts"), "utf8");
     const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
 
     expect(query).toContain(DIGITS_EXPRESSION);

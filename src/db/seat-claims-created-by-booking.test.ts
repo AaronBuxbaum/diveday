@@ -5,7 +5,7 @@ import { issuePartySeatClaims, openMinorSeatWaiver } from "@/features/bookings/s
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
 import type { AppDb } from "./client";
-import { mergeDiverRecords } from "./diver-merge";
+import { mergeDiverRecords } from "./people/diver-merge";
 import { bookings, people, personRoles } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 

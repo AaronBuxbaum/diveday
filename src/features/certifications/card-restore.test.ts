@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   createCertification,
   createSpecialtyCertification,

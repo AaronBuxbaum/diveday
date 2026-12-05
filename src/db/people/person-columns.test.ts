@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import * as schema from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { PERSON_COLUMNS, personColumnKey } from "./person-columns";
-import * as schema from "./schema";
 
 const ctx = fileScopedShopContext();
 

@@ -1,7 +1,7 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { rollCallEvents, shops, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";

@@ -5,7 +5,7 @@ import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
 import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/buddy-teams";
 import type { AppDb } from "@/db/client";
 import { getTripManifests } from "@/db/manifests";
-import { survivingPersonNames } from "@/db/people";
+import { survivingPersonNames } from "@/db/people/people";
 import {
   latestPreDepartureChecksForTrip,
   listChecklistItemsForTrip,

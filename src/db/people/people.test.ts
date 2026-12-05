@@ -1,11 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBookingParty } from "@/db/bookings";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { bookings, people, personRoles, shops } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
 import { firstHandLocale } from "@/i18n/negotiate";
 import type { DiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { createBookingParty } from "./bookings";
 import {
   createPerson,
   findOrCreatePerson,
@@ -13,8 +15,6 @@ import {
   recordDiverOwnLocaleForBooking,
   selectActivePersonByEmail,
 } from "./people";
-import { bookings, people, personRoles, shops } from "./schema";
-import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.

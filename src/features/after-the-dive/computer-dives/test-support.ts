@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { shops, userAccounts } from "@/db/schema";
 import { previewComputerFiles } from "./store";
 export const file = (id = "one", depth = "20") => ({

@@ -8,7 +8,7 @@ import {
   resolveCourtesyEmailUnsubscribeToken,
 } from "./courtesy-email";
 import { askAnytime } from "./interests";
-import { findOrCreatePerson } from "./people";
+import { findOrCreatePerson } from "./people/people";
 import { capabilities, interests, people, shops } from "./schema";
 
 async function seededPerson() {

@@ -12,8 +12,8 @@ import {
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { createPerson, findOrCreatePerson } from "@/db/people";
-import { storedPhone } from "@/db/person-phone";
+import { createPerson, findOrCreatePerson } from "@/db/people/people";
+import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { getBookingReadiness } from "@/db/readiness";

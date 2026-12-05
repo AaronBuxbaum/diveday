@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { bookings, priorVisits, shops, trips } from "@/db/schema";
 import { createDiver, listDiverSummaries } from "@/features/people/divers/store";
 import { unseededTestDb } from "@/test/db";
-import type { AppDb } from "./client";
-import { bookings, priorVisits, shops, trips } from "./schema";
 
 /**
  * The roster's "Lapsed regulars" view (issue #4246): three or more dive days

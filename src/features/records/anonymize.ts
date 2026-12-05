@@ -74,7 +74,7 @@ import {
   rewriteBoardingSnapshotReviewer,
 } from "@/db/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { erasedPersonRowDeletes } from "@/db/person-columns";
+import { erasedPersonRowDeletes } from "@/db/people/person-columns";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   type DeleteFn,

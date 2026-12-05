@@ -8,8 +8,8 @@ import {
   recordDateRequestOfferBooking,
 } from "@/db/date-request-offer-bookings";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import type { CreatePersonInput } from "@/db/people";
-import { storedPhone } from "@/db/person-phone";
+import type { CreatePersonInput } from "@/db/people/people";
+import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, personRoles, trips } from "@/db/schema";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/trip-credit-release";

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocaleForBooking } from "@/db/people";
+import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import { claimPartySeatRecord, settleClaimedSeat } from "@/features/bookings/seat-claims";
 import { parseForm } from "@/features/platform/form-parse";
 import { requestFirstHandLocale } from "@/i18n/request";

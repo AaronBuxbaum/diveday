@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { issueMagicSignIn, startMagicSignIn } from "@/db/accounts/magic-sign-in";
 import { issueBookingCapability } from "@/db/booking-capabilities";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   bookingCapabilities,
   bookings,

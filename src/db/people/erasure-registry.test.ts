@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import * as schema from "@/db/schema";
+import { bookings, people, personRoles } from "@/db/schema";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
@@ -19,8 +21,6 @@ import {
   PERSON_COLUMNS,
   personColumnKey,
 } from "./person-columns";
-import * as schema from "./schema";
-import { bookings, people, personRoles } from "./schema";
 
 const ctx = fileScopedShopContext({ history: true });
 

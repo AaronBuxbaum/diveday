@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { demoRoleEmail } from "@/db/people";
+import { demoRoleEmail } from "@/db/people/people";
 import {
   boardingObservations,
   bookings,

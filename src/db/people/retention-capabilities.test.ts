@@ -1,10 +1,10 @@
 import { inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { capabilities } from "@/db/schema";
 import { RETENTION_DAYS } from "@/features/records/retention/rules";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
 import { fileScopedShopContext } from "@/test/db";
 import { findOrCreatePerson } from "./people";
-import { capabilities } from "./schema";
 
 /**
  * Issue #3721: a stop link mailed to a shop's own address (the shore

@@ -141,7 +141,7 @@ describe("export bundle", () => {
 
   /**
    * Each family the person-column registry withholds from a diver's own
-   * bundle (`exportWhy` in src/db/person-columns.ts) that a diver could ask
+   * bundle (`exportWhy` in src/db/people/person-columns.ts) that a diver could ask
    * for gets a README line, so "everything" is not claimed over a gap.
    */
   it("names in the diver README each record family it leaves out", () => {

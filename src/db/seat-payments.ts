@@ -26,7 +26,7 @@ import { containsPattern } from "@/lib/platform/like-pattern";
 import { fareCheckout } from "./checkout-purpose";
 import type { DbExecutor } from "./client";
 import type { ShopOrderFilter } from "./orders";
-import { personNameMatch } from "./person-search";
+import { personNameMatch } from "./people/person-search";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,

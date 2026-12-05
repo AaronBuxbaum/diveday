@@ -718,7 +718,7 @@ test.describe("the divers search on a phone", () => {
  * covered in the browser by #1787).
  *
  * One module prints the phone number (`displayStoredPhone`) and a different one
- * matches it (`src/db/person-search.ts`), and the bug was that they disagreed
+ * matches it (`src/db/people/person-search.ts`), and the bug was that they disagreed
  * on one surface while each was individually correct — a unit test of either
  * half passed, and did. So this reads the number **out of the page** and
  * searches with that exact string. A literal here would pass while the two

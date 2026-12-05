@@ -1,11 +1,8 @@
 import { eq, getTableName, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { capturedDemoResetPlan, resetDemoFromSnapshot } from "@/features/demo/demo-reset-snapshot";
-import { seededTestDb } from "@/test/db";
-import type { AppDb, DbExecutor } from "./client";
-import { PERSON_COLUMNS } from "./person-columns";
-import * as schema from "./schema";
+import type { AppDb, DbExecutor } from "@/db/client";
+import * as schema from "@/db/schema";
 import {
   accountSessions,
   mediaDeletionAttempts,
@@ -13,13 +10,16 @@ import {
   people,
   shops,
   userAccounts,
-} from "./schema";
+} from "@/db/schema";
 import {
   clearDemoSchedule,
   createDemoShop,
   deleteDemoShopCascade,
   resetDemoSchedule,
-} from "./seed";
+} from "@/db/seed";
+import { capturedDemoResetPlan, resetDemoFromSnapshot } from "@/features/demo/demo-reset-snapshot";
+import { seededTestDb } from "@/test/db";
+import { PERSON_COLUMNS } from "./person-columns";
 
 /**
  * The structural guard on the two hand-maintained delete orderings —

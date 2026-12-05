@@ -36,8 +36,8 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb } from "@/db/client";
-import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
-import { createPerson } from "@/db/people";
+import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
+import { createPerson } from "@/db/people/people";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
@@ -489,7 +489,7 @@ export async function commitContactImport(
       // the numbers are somebody else's export — a bare national column out of
       // the incumbent system is the ordinary case, not the odd one — and a bare
       // number in `people.phone` means whatever the shop's address says today
-      // (`storedPhone`, src/db/person-phone.ts). The shop's country is read
+      // (`storedPhone`, src/db/people/person-phone.ts). The shop's country is read
       // once for the whole file, above, rather than per row.
       const phone = phoneForStorage(row.phone, shop?.country);
 
@@ -550,7 +550,7 @@ export async function commitContactImport(
         // a failed statement aborts the whole enclosing `tx` until an
         // explicit rollback, and a plain try/catch here would poison `tx`
         // for the reread below instead of converging on the winner
-        // (see src/db/people.ts's findOrCreatePerson for the same pattern).
+        // (see src/db/people/people.ts's findOrCreatePerson for the same pattern).
         try {
           const inserted = await tx.transaction(async (tx2) => {
             return await createPerson(tx2, {

@@ -52,7 +52,7 @@ function renderHeader({
 }
 
 /**
- * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/person-phone.ts),
+ * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/people/person-phone.ts),
  * so this line read `+13055550142` — right, and eleven digits in a row for the
  * staffer reading it aloud while the diver stands at the counter. The grouping
  * is display only: the `tel:` the same anchor carries is still the stored value,

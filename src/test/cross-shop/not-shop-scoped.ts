@@ -207,7 +207,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "safety/fly-safe-correction.ts:queuedFlySafeCorrectionState",
       "interest-offers.ts:invitableSeats",
       "platform/operations.ts:recordActivityRow",
-      "people.ts:recordDiverOwnLocaleForBooking",
+      "people/people.ts:recordDiverOwnLocaleForBooking",
       "readiness.ts:getBookingReadinessDetail",
       "after-the-dive/recap-links.ts:recapTokenFor",
       "demo/rehearsals.ts:notificationHeldForRehearsal",

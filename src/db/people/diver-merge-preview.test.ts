@@ -1,13 +1,9 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { guardianSignatureMissing } from "@/lib/people/guardian";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
-import { createBooking } from "./bookings";
-import { getDiverMergePreview, listDiverMergeCandidates, mergeDiverRecords } from "./diver-merge";
-import { recordInboundMessage } from "./inbound-messages";
-import { listTripReadiness } from "./readiness";
+import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
+import { createBooking } from "@/db/bookings";
+import { recordInboundMessage } from "@/db/inbound-messages";
+import { listTripReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookingCapabilities,
@@ -19,8 +15,12 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "./schema";
-import { liveTrip } from "./trips-live";
+} from "@/db/schema";
+import { liveTrip } from "@/db/trips-live";
+import { guardianSignatureMissing } from "@/lib/people/guardian";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { getDiverMergePreview, listDiverMergeCandidates, mergeDiverRecords } from "./diver-merge";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

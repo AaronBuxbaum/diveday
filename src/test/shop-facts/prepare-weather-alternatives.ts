@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { createCertification, reviewCertification } from "@/db/readiness";
 import { createTrip, listStaff } from "@/db/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   activityEvents,
   cards,

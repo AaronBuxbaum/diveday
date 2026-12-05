@@ -988,7 +988,7 @@ export const personRole = pgEnum("person_role", [
 
 /**
  * **How a person came to be** (issue #2726): the door that minted the row,
- * written once at birth by `createPerson` (`src/db/people.ts`) and never changed.
+ * written once at birth by `createPerson` (`src/db/people/people.ts`) and never changed.
  * A code, not a sentence, so a destination system and the counter can read it
  * the same way. `seed` is the database default and means nobody's door wrote the
  * row (a seed, a test fixture); a production row that carries it went around
@@ -1381,13 +1381,13 @@ export const people = pgTable(
     // the live rows only, matching the archive-not-delete pattern elsewhere:
     // a soft-deleted person's email frees up for a genuinely new person, and
     // an undelete that would collide with an active row is refused
-    // (src/db/people.ts — findOrCreatePerson, restoreDiver-style callers).
+    // (src/db/people/people.ts — findOrCreatePerson, restoreDiver-style callers).
     uniqueIndex("people_shop_email_unique")
       .on(table.shopId, sql`lower(${table.email})`)
       .where(sql`${table.deletedAt} is null and ${table.email} is not null`),
     // Backs the leading-wildcard ILIKE every staff box runs: only pg_trgm's GIN index can serve
     // `ilike '%query%'`. The name without its accents ("Jose" finds José), in the same
-    // expression as `personNameMatch` (src/db/person-search.ts), or Postgres will not use it.
+    // expression as `personNameMatch` (src/db/people/person-search.ts), or Postgres will not use it.
     index("people_full_name_trgm_idx").using(
       "gin",
       sql`immutable_unaccent(${table.fullName}) gin_trgm_ops`,
@@ -1397,7 +1397,7 @@ export const people = pgTable(
     // The same column with its punctuation removed: `people.phone` is free text ("+1 305 555
     // 0142"), and search compares the digits off a caller ID to digits, indexed. The
     // expression here must stay character-for-character identical to the one in
-    // `src/db/person-search.ts`, or Postgres will not use this index at all.
+    // `src/db/people/person-search.ts`, or Postgres will not use this index at all.
     //
     // `[^0-9]` rather than `\D` deliberately: drizzle-kit's migration writer
     // swallows the backslash, so `\D` reached the generated SQL as a bare `D`

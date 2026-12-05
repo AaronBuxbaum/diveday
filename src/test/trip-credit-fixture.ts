@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { bookings, shops, trips, userAccounts } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 

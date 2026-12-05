@@ -1,12 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
-import { mergeDiverRecords } from "./diver-merge";
-import { loadDiverExportBundleInput, loadShopExportBundleInput } from "./export";
-import { table } from "./export/bundle-table.test-support";
+import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
+import { table } from "@/db/export/bundle-table.test-support";
 import {
   computerDiveProfiles,
   computerDives,
@@ -14,8 +9,13 @@ import {
   people,
   personRoles,
   shops,
-} from "./schema";
-import { clearDemoSchedule, deleteDemoShopCascade } from "./seed";
+} from "@/db/schema";
+import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
+import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { mergeDiverRecords } from "./diver-merge";
 
 const ctx = fileScopedShopContext();
 

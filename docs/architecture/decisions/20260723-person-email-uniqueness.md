@@ -24,7 +24,7 @@ notice short of staff spotting a duplicate on the roster.
   undelete that would collide with a since-created active person is refused rather than silently
   merging two records.
 - **One shared conflict-safe helper**, not four independent retrofits: `findOrCreatePerson`
-  (`src/db/people.ts`) is now the single path every walk-in-identity write goes through
+  (`src/db/people/people.ts`) is now the single path every walk-in-identity write goes through
   (`src/db/bookings/`, `src/db/waitlist.ts`, `src/features/records/import/store.ts`). It still reads first (the
   common case never touches the constraint), but on an insert that loses the race, it catches the
   unique-violation and re-reads the winner instead of throwing — two concurrent calls for the same

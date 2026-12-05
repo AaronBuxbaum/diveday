@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { issueBookingCapability, verifyBookingCapability } from "@/db/booking-capabilities";
 import { cancelBooking, createBookingParty } from "@/db/bookings";
 import type { AppDb } from "@/db/client";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { getBookingReadiness } from "@/db/readiness";
 import {
   bookingCapabilities,
@@ -472,7 +472,7 @@ describe("claimPartySeat", () => {
     expect(claimant).toMatchObject({
       fullName: "Milo Actual",
       email: "milo@example.com",
-      // Stored E.164, not as the claimant typed it (src/db/person-phone.ts).
+      // Stored E.164, not as the claimant typed it (src/db/people/person-phone.ts).
       phone: "+13055550142",
     });
     const roles = await db
@@ -565,7 +565,7 @@ describe("claimPartySeat", () => {
 
     // Not the bare national number the claimant typed. A public form is exactly
     // where an unnormalised row comes from, and a bare row's meaning follows
-    // the shop's address field rather than the row (src/db/person-phone.ts).
+    // the shop's address field rather than the row (src/db/people/person-phone.ts).
     const [sasha] = await db.select().from(people).where(eq(people.id, existing.id));
     expect(sasha?.phone).toBe("+13055550142");
   });

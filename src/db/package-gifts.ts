@@ -12,7 +12,7 @@ import { nowDate } from "@/lib/time/clock";
 import type { AppDb, DbExecutor } from "./client";
 import { packageOrderStillBacks } from "./dive-packages";
 import { notificationProviderForDb, sendNotification } from "./notifications";
-import { findOrCreatePerson } from "./people";
+import { findOrCreatePerson } from "./people/people";
 import {
   divePackages,
   orderLineItems,

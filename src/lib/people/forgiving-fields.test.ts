@@ -129,7 +129,7 @@ describe("readTypedPhone", () => {
 });
 
 /**
- * `people.phone` holds E.164 (`storedPhone`, src/db/person-phone.ts), so every
+ * `people.phone` holds E.164 (`storedPhone`, src/db/people/person-phone.ts), so every
  * staff surface that prints the column prints one unbroken run of digits until
  * this groups it (#1712). A North American number, a number from anywhere else,
  * and a stored string that is not E.164 at all — the last shown exactly as

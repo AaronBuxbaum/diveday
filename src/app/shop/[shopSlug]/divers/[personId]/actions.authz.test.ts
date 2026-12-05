@@ -71,7 +71,7 @@ const { requireStaffSession } = await import("@/features/accounts/session");
 const { replyToDiverAction, savePersonAction } = await import("./details-actions");
 const { deletePersonAction, eraseGuardianEmailAction, erasePersonAction, mergeDiverAction } =
   await import("./record-actions");
-const { mergeDiverRecords } = await import("@/db/diver-merge");
+const { mergeDiverRecords } = await import("@/db/people/diver-merge");
 
 /**
  * A seeded diver — someone with no *staff* role. `anonymizeDiver` refuses to

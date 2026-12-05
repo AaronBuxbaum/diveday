@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { writeTargetPersonId } from "@/db/people";
+import { writeTargetPersonId } from "@/db/people/people";
 import { bookings, people, type rentalFitItem, rentalFitProfiles, shops } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips-queries";
 import { seatName } from "@/lib/bookings/held-seat";

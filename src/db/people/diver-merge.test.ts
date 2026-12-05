@@ -1,25 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { getIncidentExport } from "@/features/safety/incident-export";
-import { nowDate } from "@/lib/time/clock";
-import {
-  computeWaiverIntegrityHash,
-  verifyWaiverIntegrity,
-  WAIVER_INTEGRITY_VERSION_MOVED,
-  WAIVER_INTEGRITY_VERSION_SIGNED,
-} from "@/lib/waivers/waiver-integrity";
-import { fileScopedShopContext } from "@/test/db";
-import { listTripBuddyTeams } from "./buddy-teams";
-import {
-  DIVER_HISTORY_TABLES,
-  DIVER_MERGE_COUNT_GROUPS,
-  getDiverMergePreview,
-  listDiverMergeCandidates,
-  mergeDiverRecords,
-} from "./diver-merge";
-import { survivingPersonNames } from "./people";
-import { getBookingReadiness } from "./readiness";
+import { listTripBuddyTeams } from "@/db/buddy-teams";
+import { getBookingReadiness } from "@/db/readiness";
 import {
   activityEvents,
   bookings,
@@ -38,7 +20,25 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "./schema";
+} from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { getIncidentExport } from "@/features/safety/incident-export";
+import { nowDate } from "@/lib/time/clock";
+import {
+  computeWaiverIntegrityHash,
+  verifyWaiverIntegrity,
+  WAIVER_INTEGRITY_VERSION_MOVED,
+  WAIVER_INTEGRITY_VERSION_SIGNED,
+} from "@/lib/waivers/waiver-integrity";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  DIVER_HISTORY_TABLES,
+  DIVER_MERGE_COUNT_GROUPS,
+  getDiverMergePreview,
+  listDiverMergeCandidates,
+  mergeDiverRecords,
+} from "./diver-merge";
+import { survivingPersonNames } from "./people";
 
 async function mergeFixtures() {
   const { db, shop } = ctx;

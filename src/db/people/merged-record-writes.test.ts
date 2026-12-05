@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getRentalFit, recordRentalFit, recordRentalFitNote } from "@/db/gear/rental-fit";
+import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
+import { internalNotes, people, personRoles, rentalFitProfiles } from "@/db/schema";
+import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
-import { getRentalFit, recordRentalFit, recordRentalFitNote } from "./gear/rental-fit";
 import { writeTargetPersonId } from "./people";
-import { addDiverNote, listDiverRecordNotes } from "./platform/operations";
-import { internalNotes, people, personRoles, rentalFitProfiles } from "./schema";
-import { setShopRentalItems } from "./shop-setup/shops.test-support";
 
 /**
  * A staffer with a diver's record open in another tab keeps saving after the

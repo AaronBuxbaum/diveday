@@ -39,7 +39,7 @@ export const localeSchema = z.enum(DIVER_LOCALES);
  * Which language to write to this recipient in.
  *
  * `people.locale` is a first-hand signal — captured from a request the diver
- * themselves made (src/db/people.ts, `recordDiverOwnLocale`) — so it outranks
+ * themselves made (src/db/people/people.ts, `recordDiverOwnLocale`) — so it outranks
  * the shop's declared default, which is a guess about everyone at once. Null,
  * or a stored value DiveDay no longer carries a bundle for, falls straight back
  * to the shop's locale, which is exactly the behaviour every notification had

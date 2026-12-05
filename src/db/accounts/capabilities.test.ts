@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { mergeDiverRecords } from "@/db/diver-merge";
 import { askAnytime } from "@/db/interests";
-import { findOrCreatePerson } from "@/db/people";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { findOrCreatePerson } from "@/db/people/people";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
 import { issueWaiverRequest } from "@/db/waivers-requests";
 import { anonymizeDiver } from "@/features/records/anonymize";

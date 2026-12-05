@@ -2,8 +2,8 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revokeBookingCapabilities } from "@/db/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { nextOfflineGeneration } from "@/db/offline-generation";
-import { createPerson } from "@/db/people";
-import { storedPhone } from "@/db/person-phone";
+import { createPerson } from "@/db/people/people";
+import { storedPhone } from "@/db/people/person-phone";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {

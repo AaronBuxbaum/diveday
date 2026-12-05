@@ -8,7 +8,7 @@ import {
   listDepartureBoardedBookingIds,
   type OnTheWater,
 } from "@/db/manifests";
-import { personSearchMatch } from "@/db/person-search";
+import { personSearchMatch } from "@/db/people/person-search";
 import { recordActivityRow } from "@/db/platform/operations";
 import { getBookingReadiness, listTripsReadiness } from "@/db/readiness";
 import {
@@ -179,7 +179,7 @@ export async function hasArrivals(db: AppDb, shopId: string, now: Date = nowDate
  * always comes from the shared service, never a second gate.
  *
  * The person half of the search is `personSearchMatch`
- * (`src/db/person-search.ts`), so Today's arrival lookup finds a diver by
+ * (`src/db/people/person-search.ts`), so Today's arrival lookup finds a diver by
  * name, email or phone exactly as the diver search does (issue #1765).
  *
  * `tripId` narrows the read to one departure: the Trip page, once arrivals open.

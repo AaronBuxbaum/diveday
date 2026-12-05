@@ -69,7 +69,7 @@ describe("commitContactImport", () => {
     const person = await personByEmail(db, shop.id, "nadia.import@example.com");
     // E.164, not the spacing the CSV carried: every writer of `people.phone`
     // normalises so the column does not change meaning when a shop edits its
-    // address (src/db/person-phone.ts).
+    // address (src/db/people/person-phone.ts).
     expect(person).toMatchObject({ fullName: "Nadia Okonkwo", phone: "+13055550140" });
     if (!person) throw new Error("person not created");
 
@@ -134,7 +134,7 @@ describe("commitContactImport", () => {
     // rather than the insert. A CSV is where somebody else's export arrives,
     // and a bare national column is the ordinary shape it arrives in — stored
     // bare, its meaning would follow the shop's address field
-    // (src/db/person-phone.ts).
+    // (src/db/people/person-phone.ts).
     await commitContactImport(
       db,
       shop.id,

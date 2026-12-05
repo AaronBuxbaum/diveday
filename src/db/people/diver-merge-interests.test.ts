@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { issueInterestUnsubscribeToken, resolveInterestUnsubscribeToken } from "@/db/interests";
+import { interests, people, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
-import { issueInterestUnsubscribeToken, resolveInterestUnsubscribeToken } from "./interests";
-import { interests, people, personRoles } from "./schema";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.

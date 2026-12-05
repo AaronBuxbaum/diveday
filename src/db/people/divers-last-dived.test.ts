@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { bookings, priorVisits, shops, trips } from "@/db/schema";
 import { createDiver, listDiverSummaries, notBackCutoff } from "@/features/people/divers/store";
 import { unseededTestDb } from "@/test/db";
-import type { AppDb } from "./client";
-import { bookings, priorVisits, shops, trips } from "./schema";
 
 /**
  * The roster's "Last dived" sort and its "Not back in 12 months" view

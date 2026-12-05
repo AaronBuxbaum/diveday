@@ -11,7 +11,7 @@
  * **Stored is not displayed, and it is not compared.** The staff surfaces print
  * a grouped reading of the column (`displayStoredPhone`), staff search compares
  * the digits of the query to the digits of the column (`personSearchMatch`,
- * src/db/person-search.ts), and the inbound router matches on the last seven
+ * src/db/people/person-search.ts), and the inbound router matches on the last seven
  * (`src/db/inbound-messages.ts`). Assuming those three are one string is issue
  * #1765: the screen grouped the number, the search box did not, and a staffer
  * pasting what they were looking at found nobody.
@@ -151,7 +151,7 @@ export function toE164(
  * This is the *whole* rule for that column, and it is pure so that the writer
  * holding the shop's country already (the CSV importer, which reads the shop
  * once for a file of thousands of rows) and the writer that has to go and fetch
- * it (`storedPhone`, src/db/person-phone.ts) cannot drift apart.
+ * it (`storedPhone`, src/db/people/person-phone.ts) cannot drift apart.
  *
  * Normalising on **write** rather than at each read is what makes the stored
  * string carry its own country instead of the shop's current address setting.

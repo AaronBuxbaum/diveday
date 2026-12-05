@@ -5,8 +5,12 @@ import {
   canPersonErasePersonalData,
   canPersonMergeDiver,
 } from "@/db/accounts/authz";
-import { DIVER_MERGE_FIELDS, type DiverMergeChoices, mergeDiverRecords } from "@/db/diver-merge";
-import { getMergedIntoPersonId } from "@/db/people";
+import {
+  DIVER_MERGE_FIELDS,
+  type DiverMergeChoices,
+  mergeDiverRecords,
+} from "@/db/people/diver-merge";
+import { getMergedIntoPersonId } from "@/db/people/people";
 import { countCrewDeparturesNotHome } from "@/db/trips";
 import { deleteDiver, getDiverProfile } from "@/features/people/divers";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";

@@ -41,7 +41,7 @@ their own language), and the dispatch in `render.ts`.
 agent, no referrer beyond the `FunnelSource` registry, no generated demo-owner email. The `shopId`
 field exists only because `notification_send_queue.shop_id` is a non-null FK; it points at the
 throwaway demo shop, which the 7-day reaper deletes along with that table's rows
-(`deleteDemoShopCascade`, guarded by `src/db/delete-path-coverage.test.ts`).
+(`deleteDemoShopCascade`, guarded by `src/db/people/delete-path-coverage.test.ts`).
 
 **Idempotency keys off the minted slug** — `demo-started-alert/<slug>`. Every entry mints its own
 shop under a freshly generated identity, so the slug *is* the entry's identity; no timestamp is

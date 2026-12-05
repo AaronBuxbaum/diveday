@@ -13,7 +13,7 @@ import {
   type DiverMergeRefusal,
   type DiverMergeSide,
   type DiverMergeWarning,
-} from "@/db/diver-merge";
+} from "@/db/people/diver-merge";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { isMinorOnDate } from "@/lib/people/age";
 import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";

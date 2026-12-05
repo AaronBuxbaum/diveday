@@ -1,12 +1,12 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { bookings, type PersonOrigin, people, personRoles, shops } from "@/db/schema";
+import { livePerson } from "@/db/trips-live";
 import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { log } from "@/lib/platform/log";
-import type { DbExecutor } from "./client";
 import { storedPhone } from "./person-phone";
-import { isUniqueConstraintViolation } from "./platform/query-helpers";
-import { bookings, type PersonOrigin, people, personRoles, shops } from "./schema";
-import { livePerson } from "./trips-live";
 
 /** A person's role, as the `person_roles` table spells it. */
 type PersonRoleName = typeof personRoles.$inferInsert.role;
@@ -75,7 +75,7 @@ export type FindOrCreatePersonInput = {
   email: string;
   /**
    * As the person typed it. Normalised here, not by the caller — see
-   * `storedPhone` (src/db/person-phone.ts) for why the column may not hold a
+   * `storedPhone` (src/db/people/person-phone.ts) for why the column may not hold a
    * bare national number.
    */
   phone?: string;

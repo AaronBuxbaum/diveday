@@ -15,7 +15,7 @@ the roster, the catalog, the dive sites, the promo codes, the waiver template �
 spec that cancels a departure or fills a boat leaves nothing behind.
 
 What it does not restore is the shop's **configuration**, and that gap is not a rounding error. The
-guard that already enumerates it is `src/db/delete-path-coverage.test.ts`'s `RESET_KEEPS`:
+guard that already enumerates it is `src/db/people/delete-path-coverage.test.ts`'s `RESET_KEEPS`:
 
 - four shop-scoped tables — `shop_backup_destinations`, `shop_backup_deliveries`,
   `shop_whatsapp_accounts`, `media_deletion_attempts`;
@@ -99,7 +99,7 @@ a private shop, and must instead only write what the reset restores.
   it is paid only where it buys something.
 - A file using `privateShop` must not also call `signedInAsOwner()`: that seeds a blue-mantis
   session into the same browser context and the two race for the cookie.
-- `RESET_KEEPS` in `src/db/delete-path-coverage.test.ts` is now load-bearing twice over. Adding a
+- `RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts` is now load-bearing twice over. Adding a
   shop-scoped table there is no longer only a note about the reset — it is a statement that any
   spec writing that table needs a private shop, and the entry says so.
 - A spec that writes only what the reset restores deliberately keeps sharing blue-mantis. That

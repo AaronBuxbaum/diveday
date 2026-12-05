@@ -20,7 +20,7 @@ vi.mock("@/features/platform/navigation", () => ({
 }));
 // All upload data operations below are mocked, so this unit needs only an opaque handle.
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
+vi.mock("@/db/people/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
   return { ...actual, isRecapOpen: vi.fn(async () => true) };

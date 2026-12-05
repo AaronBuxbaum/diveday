@@ -14,7 +14,7 @@ import {
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { commitContactImport } from "@/test/words-wiring";
 import { splitBookingIdentity } from "./bookings";
-import { createPerson } from "./people";
+import { createPerson } from "./people/people";
 import { bookings, waiverRecords } from "./schema";
 import { listWaiverIntegrityAudit } from "./waivers-audit";
 import { completeWaiver, getWaiverForToken } from "./waivers-completion";

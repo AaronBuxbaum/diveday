@@ -10,7 +10,7 @@ import { isUuid } from "@/lib/platform/uuid";
 import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
 import { verifyWaiverIntegrity, type WaiverSealedFields } from "@/lib/waivers/waiver-integrity";
 import type { DbExecutor } from "./client";
-import { personSearchMatch } from "./person-search";
+import { personSearchMatch } from "./people/person-search";
 import { offsetPage, PAGE_SIZE } from "./platform/paging";
 import { bookings, people, trips, waiverRecords } from "./schema";
 import {

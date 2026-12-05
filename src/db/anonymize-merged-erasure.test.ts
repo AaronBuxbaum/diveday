@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
 import { recordCrewRollCall } from "./manifests";
+import { getDiverMergePreview, mergeDiverRecords } from "./people/diver-merge";
 import { crewSubject } from "./roll-call-subject";
 import { people, personRoles, rollCallEvents, shops, tripAssignments, trips } from "./schema";
 

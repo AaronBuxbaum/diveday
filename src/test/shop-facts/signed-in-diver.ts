@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { issueDiverSignIn } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { shops } from "@/db/schema/index";
 import { getShopCurrency } from "@/db/stripe-accounts";
 import { createTrip, listStaff } from "@/db/trips";

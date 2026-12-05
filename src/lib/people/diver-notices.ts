@@ -1,4 +1,4 @@
-import type { DiverMergeRefusal } from "@/db/diver-merge";
+import type { DiverMergeRefusal } from "@/db/people/diver-merge";
 import type { SendStaffReplyRefusal, SendWhatsAppReopenRefusal } from "@/db/staff-reply";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import type { FormNotice, NoticeCodeOf } from "@/lib/platform/staff-notices";

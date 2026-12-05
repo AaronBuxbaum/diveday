@@ -1,7 +1,7 @@
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { pagedOrdersByDay, type ShopOrderFilter } from "@/db/orders";
-import { getShopPersonName } from "@/db/people";
+import { getShopPersonName } from "@/db/people/people";
 import { readUnfinished } from "@/db/platform/unfinished";
 import { orderStatus } from "@/db/schema/index";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";

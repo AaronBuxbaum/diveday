@@ -4,8 +4,8 @@ import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import type { AppDb } from "./client";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
 import { getTripManifest, recordRollCall } from "./manifests";
+import { getDiverMergePreview, mergeDiverRecords } from "./people/diver-merge";
 import { bookings, people, personRoles, rollCallEvents } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";

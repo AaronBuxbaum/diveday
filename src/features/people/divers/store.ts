@@ -22,14 +22,14 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { revokePersonCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { contactReplaced, revokeLinksSentToOldContact } from "@/db/contact-change";
 import { diveDay, numberedDiveDay } from "@/db/dive-days";
 import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/manifests";
 import { listOrdersForPerson } from "@/db/orders";
 import { listPersonBookingPayments } from "@/db/payments";
-import { createPerson } from "@/db/people";
-import { storedPhone } from "@/db/person-phone";
-import { personSearchMatch } from "@/db/person-search";
+import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
+import { createPerson } from "@/db/people/people";
+import { storedPhone } from "@/db/people/person-phone";
+import { personSearchMatch } from "@/db/people/person-search";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
@@ -410,7 +410,7 @@ export const DIVER_PAGE_SIZE = PAGE_SIZE.list;
 
 /**
  * The diver roster stays server-fed: search is `personSearchMatch`
- * (`src/db/person-search.ts`) over the columns the front desk actually types
+ * (`src/db/people/person-search.ts`) over the columns the front desk actually types
  * (name, email, phone — the same predicate the command palette and the counter
  * use, so a number copied off one of them finds the row on all of them), and
  * pages are bounded so a shop with thousands of records costs one page, not the

@@ -621,7 +621,7 @@ the last of which is the surprising one:
   nested transactions become interleaved savepoints on one connection, so the race proves nothing
   and can fail for reasons of its own.
 - **A test that builds its fixture twice** and so collides with itself on a unique key
-  (`src/db/diver-merge-preview.test.ts`).
+  (`src/db/people/diver-merge-preview.test.ts`).
 - **A test that provokes a database error and keeps querying.** Postgres aborts the *whole*
   transaction on a failed statement (`current transaction is aborted, commands ignored until end of
   transaction block`, 25P02), so every line after an expected `.rejects.toThrow()` fails too — or
@@ -879,7 +879,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   behind. It deliberately does not put back the shop's configuration: four shop-scoped tables
   (`shop_backup_destinations`, `shop_backup_deliveries`, `shop_whatsapp_accounts`,
   `media_deletion_attempts`), every `shops` column but three, and the shifts and calendar feeds of
-  the permanent staff. The list is `RESET_KEEPS` in `src/db/delete-path-coverage.test.ts`, and it
+  the permanent staff. The list is `RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`, and it
   fails when a new shop-scoped table joins it without a written reason. A test writing any of those
   asks for the `privateShop` fixture (`e2e/fixtures.ts`), which mints a whole seeded shop for that
   one test and signs in as its owner; the next test's reset purges it. See ADR

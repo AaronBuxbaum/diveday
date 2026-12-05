@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/courtesy-email";
 import { askAnytime, issueInterestUnsubscribeToken } from "@/db/interests";
-import { findOrCreatePerson } from "@/db/people";
+import { findOrCreatePerson } from "@/db/people/people";
 import { interests, people, shops, userAccounts } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips";

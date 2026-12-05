@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 
 /**
- * Every person is minted by `createPerson` (`src/db/people.ts`), which writes
+ * Every person is minted by `createPerson` (`src/db/people/people.ts`), which writes
  * `people.origin` and the roles together (issue #2726).
  *
  * Nine places used to `.insert(people)` by hand, each choosing its own columns
@@ -16,7 +16,7 @@ import { filesUnder } from "./files-under.mjs";
  * ## What is guarded
  *
  * `.insert(people)` in non-test sources under {@link GUARDED_ROOTS}, anywhere but
- * `src/db/people.ts`. Seeds (`seed*.ts`), fixtures, `src/test/` and `src/app/api/test/` are exempt: a fixture
+ * `src/db/people/people.ts`. Seeds (`seed*.ts`), fixtures, `src/test/` and `src/app/api/test/` are exempt: a fixture
  * has no door. A write that is not a new person says
  * `diveday:allow-person-insert: <why>` in a comment on the line or just above it.
  */
@@ -25,7 +25,7 @@ const ROOT = process.cwd();
 const GUARDED_ROOTS = ["src"];
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const IS_TEST = /\.test\.tsx?$/;
-const DOOR = path.normalize("src/db/people.ts");
+const DOOR = path.normalize("src/db/people/people.ts");
 const INSERT = /\.insert\(\s*people\s*,?\s*\)/g;
 const ALLOW = /diveday:allow-person-insert:/;
 
@@ -75,7 +75,7 @@ async function main() {
       `A person minted outside createPerson:\n${violations.map((violation) => `- ${violation}`).join("\n")}`,
     );
     console.error(
-      "Call `createPerson(tx, { shopId, fullName, email, phone, origin, roles })` (src/db/people.ts): it writes the origin and the roles with the row. A write that is not a new person says `diveday:allow-person-insert: <why>`.",
+      "Call `createPerson(tx, { shopId, fullName, email, phone, origin, roles })` (src/db/people/people.ts): it writes the origin and the roles with the row. A write that is not a new person says `diveday:allow-person-insert: <why>`.",
     );
     process.exit(1);
   }

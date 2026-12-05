@@ -7,7 +7,7 @@ import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
 import type { AppDb } from "./client";
 import { DEV_STAFF_LOGINS } from "./demo/dev-credentials";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
+import { getDiverMergePreview, mergeDiverRecords } from "./people/diver-merge";
 import {
   activityEvents,
   bookings,

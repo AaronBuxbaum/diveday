@@ -40,7 +40,7 @@
 - **Identity match key** — self-service paths (booking, wait-list, CSV import) treat a shop's
   active people as unique by `(shop_id, lower(email))` and **reuse** the matching person on any
   submission with that email, so a re-typed regular collapses onto their own cert/waiver/rental-fit
-  history (`findOrCreatePerson`, `src/db/people.ts`, CR-008). **Name-mismatch safeguard (H-20260724-one-person-per-email):** the
+  history (`findOrCreatePerson`, `src/db/people/people.ts`, CR-008). **Name-mismatch safeguard (H-20260724-one-person-per-email):** the
   reuse is never silent — `findOrCreatePerson` compares the submitted name to the stored one
   (`personNamesMatch`, `src/lib/people/person-name.ts`; case/accent/order/middle-initial tolerant), and a
   booking or seat claim on a known email under a genuinely different name is **another diver on a
@@ -160,14 +160,14 @@
   on the departure (`identity_repointed`) and on both records (`identity_repointed_off`,
   `identity_repointed_onto`).
 - **Origin (of a person)** — how a person record came to be, as a code written once at birth by
-  `createPerson` (`src/db/people.ts`) and never changed: `public_booking`, `waitlist`,
+  `createPerson` (`src/db/people/people.ts`) and never changed: `public_booking`, `waitlist`,
   `last_minute`, `self_registration`, `counter`, `import`, `invite`, `onboard`, `public_order`,
   `identity_split`. A matched returning person keeps the origin they were born with, so a record
   the shop typed in never becomes the diver's own (issue #2726). `seed` is the column default and
   means no door wrote the row. It replaced `self_registered_at`, whose fact is `origin =
   self_registration` with `created_at`.
 - **Merge (two diver records)** — the shop saying two records are one diver, and the record kept
-  taking everything the other held (`mergeDiverRecords`, `src/db/diver-merge.ts`; issue #1240).
+  taking everything the other held (`mergeDiverRecords`, `src/db/people/diver-merge.ts`; issue #1240).
   Owner or manager only. A **likely duplicate** is offered on the record and flagged on the roster
   when two live records share one mailbox (a `+tag`, or Gmail's dots, folded away), one phone, or
   one name and one date of birth; a name with a date missing on one side is offered only when an
@@ -193,13 +193,13 @@
   into it (`diver_merged`).
 - **Seat left behind** — a **cancelled** seat that stays on the record **merged away**, because the
   record kept holds its own seat on the same departure and `bookings` allows one seat per diver per
-  departure (`assessMerge`, `src/db/diver-merge.ts`; issue #2177). Only the booking row stays: its
+  departure (`assessMerge`, `src/db/people/diver-merge.ts`; issue #2177). Only the booking row stays: its
   pointer and the departure log are untouched, while the release, order and notes tied to it move to
   the kept record with the rest of the diver's file (their `booking_id` still names the seat). Only
   the seat's own `cancelled` status qualifies; a live seat is never left behind, on a deleted
   departure or anywhere else. Where a seat left behind is shown — the departure log and the buddy
   teams panel — it reads under the kept record's name, followed through any later merge
-  (`survivingPersonNames`, `src/db/people.ts`; issue #2333), and the row itself is not rewritten.
+  (`survivingPersonNames`, `src/db/people/people.ts`; issue #2333), and the row itself is not rewritten.
 - **Remove vs. erase (a diver)** — two different operations, deliberately not the same button.
   **Removing** a diver is the reversible archive action every entity has
   ([20260719-crud-archive-semantics](../../architecture/decisions/20260719-crud-archive-semantics.md)):

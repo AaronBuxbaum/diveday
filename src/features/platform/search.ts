@@ -13,7 +13,7 @@ export type {
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearUnitSearchMatch } from "@/db/gear/gear";
-import { personNameMatch, personSearchMatch } from "@/db/person-search";
+import { personNameMatch, personSearchMatch } from "@/db/people/person-search";
 import type { GearItemStatus } from "@/db/schema";
 import {
   courses,
@@ -105,7 +105,7 @@ export async function searchShop(
             eq(people.shopId, shopId),
             isNull(people.deletedAt),
             // Name, email and phone through the one shared predicate
-            // (`src/db/person-search.ts`), which is where the digits-to-digits
+            // (`src/db/people/person-search.ts`), which is where the digits-to-digits
             // phone comparison and its index coupling are argued.
             personSearchMatch(query),
           ),

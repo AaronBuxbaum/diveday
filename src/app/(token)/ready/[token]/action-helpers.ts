@@ -4,7 +4,7 @@ import {
   verifyStrandedBookingCapability,
 } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocale } from "@/db/people";
+import { recordDiverOwnLocale } from "@/db/people/people";
 import { getReadyPageData, type ReadyPageData } from "@/features/boarding/ready";
 import { requestFirstHandLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";

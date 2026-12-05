@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as authz from "@/db/accounts/authz";
 import { createBooking } from "@/db/bookings";
 import { getBookingPayment } from "@/db/payments";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { activityEvents, collectionEntries, orders, shops } from "@/db/schema";
 import * as currencies from "@/db/stripe-accounts";
 import { getTripRoster } from "@/db/trips";

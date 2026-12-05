@@ -37,7 +37,7 @@ import { nowMs } from "@/lib/time/clock";
  * the capture copies every table, runs the clear half, and the rows that went
  * are the shadow. A table added to the clear half is in the shadow the next
  * time a server starts, and a table the clear half forgets is the same leak it
- * always was (`src/db/delete-path-coverage.test.ts`). Kept rows the re-seed
+ * always was (`src/db/people/delete-path-coverage.test.ts`). Kept rows the re-seed
  * *changes* (a column it writes on the shop row, say) are found the same way,
  * column by column, and written back with an `UPDATE` of just those columns,
  * so everything else on a kept row keeps whatever a test left there, exactly as

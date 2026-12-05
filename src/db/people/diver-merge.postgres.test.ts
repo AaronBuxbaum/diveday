@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
+import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import type { AppDb } from "./client";
 import { mergeDiverRecords } from "./diver-merge";
-import { people, personRoles, shops, userAccounts } from "./schema";
 
 /**
  * Two staff merging the same pair in opposite directions at the same instant.

@@ -2,7 +2,7 @@ import { canPersonConfigureTrips } from "@/db/accounts/authz";
 import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
 import type { AppDb } from "@/db/client";
 import { listDateInterestsByIds, listOpenDateInterestsForDates } from "@/db/interest-dates";
-import { personClashesByTrip } from "@/db/person-clashes";
+import { personClashesByTrip } from "@/db/people/person-clashes";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { departuresWeekBefore, tripCrewByTrip, upcomingScheduleRange, weekBoard } from "@/db/trips";
 import { openAfterDiveRollCalls } from "@/features/boarding/roll-call-gaps";

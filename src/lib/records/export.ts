@@ -373,7 +373,7 @@ export function buildExportBundle(input: ExportBundleInput, now: Date): ExportFi
  * that is deliberately absent from a diver's own bundle, and why — the same
  * discipline `NOT_INCLUDED` above holds the shop bundle to, so a diver reading
  * their own README can tell "not applicable" from "silently dropped". Each
- * withheld `subject` row in `src/db/person-columns.ts` (`exportWhy`) that a
+ * withheld `subject` row in `src/db/people/person-columns.ts` (`exportWhy`) that a
  * diver could ask for has a line here.
  */
 const DIVER_NOT_INCLUDED = [

@@ -14,7 +14,7 @@ import { createBookingParty } from "./bookings";
 import type { AppDb, DbExecutor } from "./client";
 import { lockCrewSchedule } from "./crew-and-boats/crew-schedule-lock";
 import { recordRollCall } from "./manifests";
-import { personClashesByTrip } from "./person-clashes";
+import { personClashesByTrip } from "./people/person-clashes";
 import { boardingObservations, bookings, trips } from "./schema";
 import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";

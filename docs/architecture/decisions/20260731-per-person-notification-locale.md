@@ -58,7 +58,7 @@ write this column. A front-desk agent in Cozumel booking a German walk-in would 
 default is an honest guess, a staff header is a confident wrong answer.
 
 **The rule is enforced by shape, not by discipline.** The write lives behind
-`recordDiverOwnLocale` in `src/db/people.ts` (and `recordDiverOwnLocaleForBooking`, for the recap
+`recordDiverOwnLocale` in `src/db/people/people.ts` (and `recordDiverOwnLocaleForBooking`, for the recap
 link, which resolves a booking id to its person), whose doc comment states the constraint and why.
 It is deliberately *not* an optional `locale` parameter on `findOrCreatePerson` — that function is
 the shared identity path for booking, wait-list, walk-ins and the CSV importer, and a parameter

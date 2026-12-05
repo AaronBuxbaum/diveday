@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { getDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
-import { demoRoleEmail } from "@/db/people";
+import { demoRoleEmail } from "@/db/people/people";
 import { resetDemoSchedule } from "@/db/seed";
 import { dismissDemoStarts, getShopById, getShopBySlug } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
