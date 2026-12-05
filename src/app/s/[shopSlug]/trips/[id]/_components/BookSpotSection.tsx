@@ -9,7 +9,8 @@ import {
   bookSpot,
   type TripRef,
 } from "@/app/s/[shopSlug]/trips/[id]/actions";
-import { BookingPartyFields, type JuniorFacts } from "@/components/BookingPartyFields";
+import { BookingPartyFields } from "@/components/BookingPartyFields";
+import type { JuniorFacts } from "@/components/PartyMemberChoices";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, choiceClass, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import {
