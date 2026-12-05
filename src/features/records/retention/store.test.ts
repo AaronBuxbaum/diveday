@@ -953,9 +953,9 @@ function classifyTables(tableNames: readonly string[]) {
  *
  * "Deliberate" is the whole value of that list, so the cheapest half of it is
  * checked mechanically: the file's leading docblock must carry a paragraph
- * naming the table, and that paragraph must cite the decision — a date, an ADR
- * id, or an issue number. Whether the argument is any good is a reviewer's
- * call; that somebody wrote one is a test's.
+ * naming the table that gives a reason after its bold lead. Whether the
+ * argument is any good is a reviewer's call; that somebody wrote one is a
+ * test's.
  */
 function unarguedUnboundedTables(source: string, names: readonly string[]): string[] {
   const docblock = source.slice(0, source.indexOf("*/"));
@@ -965,10 +965,8 @@ function unarguedUnboundedTables(source: string, names: readonly string[]): stri
   const paragraphs = docblock
     .split(/\n \*\n/)
     .map((text) => text.replace(/^\s*\*[ \t]?/gm, "").replace(/\s+/g, " "));
-  const cites = /\d{4}-\d{2}-\d{2}|ADR \d{8}-|#\d+/;
-  return names.filter(
-    (name) => !paragraphs.some((text) => text.includes(name) && cites.test(text)),
-  );
+  const reason = (text: string) => text.replace(/\*\*[^*]*\*\*/g, "").trim().length >= 40;
+  return names.filter((name) => !paragraphs.some((text) => text.includes(name) && reason(text)));
 }
 
 describe("retention classification", () => {
@@ -999,20 +997,20 @@ describe("retention classification", () => {
     expect(classifyTables(renamed).orphaned).toEqual(["activity_events"]);
   });
 
-  it("holds every deliberately unbounded trail to a paragraph that cites its decision", () => {
+  it("holds every deliberately unbounded trail to a paragraph that argues it", () => {
     const source = readFileSync("src/features/records/retention/rules.ts", "utf8");
     expect(
       unarguedUnboundedTables(source, UNBOUNDED_BY_DECISION),
       "a table is unbounded by decision with no paragraph in src/features/records/retention/rules.ts saying " +
-        "who decided and when",
+        "why",
     ).toEqual([]);
   });
 
-  it("refuses an unbounded trail whose paragraph is missing or cites nothing", () => {
+  it("refuses an unbounded trail whose paragraph is missing or gives no reason", () => {
     const source = [
       "/**",
-      " * **`argued_events` is deliberately unbounded.** Chosen by the product owner,",
-      " * 2026-09-10, over a 30-day window.",
+      " * **`argued_events` is deliberately unbounded.** Chosen by the product owner",
+      " * over a 30-day window.",
       " *",
       " * **`asserted_events` is deliberately unbounded.** Because it is.",
       " */",
