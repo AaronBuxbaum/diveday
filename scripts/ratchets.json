@@ -971,7 +971,6 @@
     "src/app/shop/[shopSlug]/settings/import/setup-actions.ts": 3,
     "src/app/shop/[shopSlug]/settings/integrations/actions.ts": 11,
     "src/app/shop/[shopSlug]/settings/shop-actions.ts": 2,
-    "src/app/shop/[shopSlug]/settings/team/actions.ts": 12,
     "src/app/shop/[shopSlug]/settings/waivers/actions.ts": 3,
     "src/app/shop/[shopSlug]/settings/waivers/assist-actions.ts": 1,
     "src/app/shop/[shopSlug]/settings/whatsapp/actions.ts": 3,

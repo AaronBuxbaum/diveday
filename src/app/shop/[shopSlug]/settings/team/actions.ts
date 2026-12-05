@@ -1,10 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { issueAccountToken } from "@/db/accounts/account-tokens";
-import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
 import {
   changeStaffCredential,
   createStaffCredential,
@@ -15,7 +13,6 @@ import {
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   cancelStaffInvite,
   getStaffRoles,
@@ -28,8 +25,8 @@ import {
   setStaffLanguages,
   setStaffRoles,
 } from "@/features/accounts/staff-accounts";
-import { formValue, readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { formValue, text } from "@/features/platform/form-parse";
+import { defineAction, land, reasonNotice } from "@/features/platform/server-action";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
@@ -40,8 +37,8 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { TEAM_GATE } from "./team-gate";
 
 /**
  * An invite is an email to an address the staffer typed, so each kind of send
@@ -54,29 +51,6 @@ async function withinInviteSendLimit(kind: "invite" | "invite-resend", personId:
     RATE_LIMITS.staffSendByActor,
   );
   return result.allowed;
-}
-
-/**
- * This page's own path, with the slug escaped. It arrives on the session, but
- * every action here is a POST endpoint whose id ships to the browser, so the
- * path is built rather than interpolated — see `shopPath` in
- * src/lib/platform/staff-notices.ts.
- */
-function teamPath(shopSlug: string): string {
-  return shopPath(shopSlug, "settings", "team");
-}
-
-/** Refuses here so callers cannot forget to act on a returned redirect target. */
-async function teamManagementBlock(session: {
-  user: { shopId: string; personId: string; shopSlug: string };
-}): Promise<void> {
-  const path = teamPath(session.user.shopSlug);
-  const allowed = await canPersonManageStaffAccounts(
-    await getDb(),
-    session.user.shopId,
-    session.user.personId,
-  );
-  if (!allowed) redirect(noticeUrl(path, "not-authorized"));
 }
 
 /**
@@ -100,20 +74,18 @@ const teamForm = z
   })
   .catchall(formValue());
 
+const UUID = z.string().uuid();
+
 /**
  * A row id that is not a UUID cannot be on the roster, so it gets the answer a
  * missing row gets (`not-found`) rather than reaching a uuid column and
- * raising. A blank id keeps each action's own redirect.
+ * raising. A blank id keeps each action's own landing.
  */
-function refuseMalformedIds(path: string, ...ids: string[]): void {
-  const uuid = z.string().uuid();
-  if (ids.some((id) => id !== "" && !uuid.safeParse(id).success)) {
-    redirect(noticeUrl(path, "not-found"));
-  }
+function malformedId(...ids: string[]): boolean {
+  return ids.some((id) => id !== "" && !UUID.safeParse(id).success);
 }
 
-function rolesFromFormData(formData: FormData): Role[] {
-  const fields = readForm(teamForm, formData);
+function rolesFrom(fields: Record<string, unknown>): Role[] {
   return STAFF_ROLES.filter((role) => fields[`role_${role}`] === "on");
 }
 
@@ -180,97 +152,94 @@ async function sendInviteEmail(input: {
   });
 }
 
-export async function inviteStaffAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
+export const inviteStaffAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, personId, path, session }, fields) {
+    const page = path("settings", "team");
+    const parsed = inviteSchema.safeParse({ fullName: fields.fullName, email: fields.email });
+    const roles = rolesFrom(fields);
+    if (!parsed.success || roles.length === 0) return land(page, "invite-invalid");
+    if (!(await withinInviteSendLimit("invite", personId))) return land(page, "send-limit");
 
-  const parsed = inviteSchema.safeParse(Object.fromEntries(formData));
-  const roles = rolesFromFormData(formData);
-  if (!parsed.success || roles.length === 0) {
-    redirect(noticeUrl(path, "invite-invalid"));
-  }
-  if (!(await withinInviteSendLimit("invite", session.user.personId))) {
-    redirect(noticeUrl(path, "send-limit"));
-  }
+    const shop = await getShopById(db, shopId);
+    if (!shop) return land(page);
+    const result = await inviteStaffMember(db, {
+      shopId,
+      fullName: parsed.data.fullName,
+      email: parsed.data.email,
+      roles,
+    });
 
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) redirect(path);
+    if (!result.ok) {
+      // Exhaustive by construction: a new refusal code cannot reach the page
+      // wordless (the same discipline `SEAT_SURFACES.refusalNotice` uses).
+      return land(
+        page,
+        {
+          already_on_team: "invite-already-on-team",
+          email_registered_elsewhere: "invite-email-taken",
+          // The reserved demo namespace (ADR 20260803-demo-bypass-containment).
+          email_reserved: "invite-email-reserved",
+        }[result.reason] as
+          | "invite-already-on-team"
+          | "invite-email-taken"
+          | "invite-email-reserved",
+      );
+    }
 
-  const result = await inviteStaffMember(db, {
-    shopId: session.user.shopId,
-    fullName: parsed.data.fullName,
-    email: parsed.data.email,
-    roles,
-  });
+    await sendInviteEmail({
+      userAccountId: result.userAccountId,
+      shopId,
+      shopName: shop.name,
+      locale: shop.defaultLocale,
+      to: parsed.data.email,
+      inviteeName: parsed.data.fullName,
+      inviterName:
+        session.user.name ?? staffTranslator(shop.defaultLocale)("settings.team.unnamedInviter"),
+      roles,
+      timezone: shop.timezone,
+    });
 
-  if (!result.ok) {
-    // Exhaustive by construction: a new refusal code cannot reach the page
-    // wordless (the same discipline `SEAT_SURFACES.refusalNotice` uses).
-    const notice = {
-      already_on_team: "invite-already-on-team",
-      email_registered_elsewhere: "invite-email-taken",
-      // The reserved demo namespace (ADR 20260803-demo-bypass-containment).
-      email_reserved: "invite-email-reserved",
-    }[result.reason];
-    redirect(noticeUrl(path, notice));
-  }
-
-  await sendInviteEmail({
-    userAccountId: result.userAccountId,
-    shopId: session.user.shopId,
-    shopName: shop.name,
-    locale: shop.defaultLocale,
-    to: parsed.data.email,
-    inviteeName: parsed.data.fullName,
-    inviterName:
-      session.user.name ?? staffTranslator(shop.defaultLocale)("settings.team.unnamedInviter"),
-    roles,
-    timezone: shop.timezone,
-  });
-
-  revalidateAndRedirect(path, noticeUrl(path, "invited"));
-}
+    return land(page, "invited");
+  },
+});
 
 async function findTeamMember(shopId: string, userAccountId: string) {
   const staff = await listShopStaff(await getDb(), shopId);
   return staff.find((member) => member.userAccountId === userAccountId) ?? null;
 }
 
-export async function resendInviteAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.userAccountId);
+export const resendInviteAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, personId, path, session }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.userAccountId)) return land(page, "not-found");
 
-  const userAccountId = fields.userAccountId;
-  const member = await findTeamMember(session.user.shopId, userAccountId);
-  if (member?.accountStatus !== "invited") redirect(path);
-  if (!(await withinInviteSendLimit("invite-resend", session.user.personId))) {
-    redirect(noticeUrl(path, "send-limit"));
-  }
+    const member = await findTeamMember(shopId, fields.userAccountId);
+    if (member?.accountStatus !== "invited") return land(page);
+    if (!(await withinInviteSendLimit("invite-resend", personId))) return land(page, "send-limit");
 
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) redirect(path);
+    const shop = await getShopById(db, shopId);
+    if (!shop) return land(page);
 
-  await sendInviteEmail({
-    userAccountId: member.userAccountId,
-    shopId: session.user.shopId,
-    shopName: shop.name,
-    locale: shop.defaultLocale,
-    to: member.email,
-    inviteeName: member.fullName,
-    inviterName:
-      session.user.name ?? staffTranslator(shop.defaultLocale)("settings.team.unnamedInviter"),
-    roles: member.roles,
-    timezone: shop.timezone,
-  });
+    await sendInviteEmail({
+      userAccountId: member.userAccountId,
+      shopId,
+      shopName: shop.name,
+      locale: shop.defaultLocale,
+      to: member.email,
+      inviteeName: member.fullName,
+      inviterName:
+        session.user.name ?? staffTranslator(shop.defaultLocale)("settings.team.unnamedInviter"),
+      roles: member.roles,
+      timezone: shop.timezone,
+    });
 
-  revalidateAndRedirect(path, noticeUrl(path, "invite-resent"));
-}
+    return land(page, "invite-resent");
+  },
+});
 
 /**
  * **One teammate's roles, saved when their row's disclosure closes** — ADR
@@ -294,61 +263,61 @@ export async function resendInviteAction(formData: FormData) {
  * Enable/Disable/Delete stay separate immediate actions below, exactly as they
  * were — they never waited for the retired button and do not wait for this.
  */
-export async function saveStaffRolesAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId);
+export const saveStaffRolesAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  if (!personId) redirect(path);
-  const rowPath = `${path}#staff-${personId}`;
+    const personId = fields.personId;
+    if (!personId) return land(page);
+    const rowPath = `${page}#staff-${personId}`;
 
-  const roles = rolesFromFormData(formData);
-  if (roles.length === 0) {
-    redirect(noticeUrl(rowPath, "roles-invalid", { rolesFor: personId }));
-  }
+    const roles = rolesFrom(fields);
+    if (roles.length === 0)
+      return land(rowPath, "roles-invalid", { extra: { rolesFor: personId } });
 
-  const db = await getDb();
-  // Snapshotted before the write, and only the `STAFF_ROLES` subset — exactly
-  // what `setStaffRoles` replaces, so an Undo hands back the same shape.
-  const before = await getStaffRoles(db, session.user.shopId, personId);
+    // Snapshotted before the write, and only the `STAFF_ROLES` subset — exactly
+    // what `setStaffRoles` replaces, so an Undo hands back the same shape.
+    const before = await getStaffRoles(db, shopId, personId);
 
-  // The roles the row was rendered with, posted back by the disclosure (and by
-  // its Undo). `setStaffRoles` is a delete-then-insert of the whole staff
-  // subset, so without this a second writer's close silently reverts whatever
-  // the first one added — the lost update the course editor already refuses
-  // rather than performs (`ConflictGuardedForm`). The comparison
-  // runs inside `setStaffRoles`, under the shop lock, so two closes from the
-  // same baseline cannot both pass it.
-  //
-  // Absent means unchecked, and deliberately so: this is a concurrency guard,
-  // not an authorization one — `teamManagementBlock` above is what a hand-made
-  // post has to get past, and a caller who omits the field only forfeits being
-  // told that somebody moved first.
-  const baseline = fields.baseline;
-  const base = { shopId: session.user.shopId, personId, roles };
-  const result =
-    typeof baseline === "string"
-      ? await setStaffRoles(db, { ...base, baseline: baseline.split(",").filter(Boolean) })
-      : await setStaffRoles(db, base);
-  if (!result.ok) {
-    const notice = result.reason === "roles_conflict" ? "roles-conflict" : result.reason;
-    revalidateAndRedirect(path, noticeUrl(rowPath, notice, { rolesFor: personId }));
-    return;
-  }
+    // The roles the row was rendered with, posted back by the disclosure (and by
+    // its Undo). `setStaffRoles` is a delete-then-insert of the whole staff
+    // subset, so without this a second writer's close silently reverts whatever
+    // the first one added — the lost update the course editor already refuses
+    // rather than performs (`ConflictGuardedForm`). The comparison
+    // runs inside `setStaffRoles`, under the shop lock, so two closes from the
+    // same baseline cannot both pass it.
+    //
+    // Absent means unchecked, and deliberately so: this is a concurrency guard,
+    // not an authorization one — `TEAM_GATE` above is what a hand-made
+    // post has to get past, and a caller who omits the field only forfeits being
+    // told that somebody moved first.
+    const baseline = fields.baseline;
+    const base = { shopId, personId, roles };
+    const result =
+      typeof baseline === "string"
+        ? await setStaffRoles(db, { ...base, baseline: baseline.split(",").filter(Boolean) })
+        : await setStaffRoles(db, base);
+    if (!result.ok) {
+      return land(
+        rowPath,
+        result.reason === "roles_conflict" ? "roles-conflict" : reasonNotice(result.reason),
+        { extra: { rolesFor: personId }, also: [page] },
+      );
+    }
 
-  const isUndo = fields.undo === "1";
-  const changed = rolesKey(before) !== rolesKey(roles);
-  revalidateAndRedirect(
-    path,
-    noticeUrl(rowPath, "changes-saved", {
-      rolesFor: personId,
-      priorRoles: isUndo || !changed ? undefined : before.join(","),
-    }),
-  );
-}
+    const isUndo = fields.undo === "1";
+    const changed = rolesKey(before) !== rolesKey(roles);
+    return land(rowPath, "changes-saved", {
+      extra: {
+        rolesFor: personId,
+        priorRoles: isUndo || !changed ? undefined : before.join(","),
+      },
+    });
+  },
+});
 
 /**
  * One staff member's emergency contact, from the team page.
@@ -358,186 +327,151 @@ export async function saveStaffRolesAction(formData: FormData) {
  * and account management rather than being readable-and-writable by anyone who
  * can open the settings page.
  */
-export async function saveStaffEmergencyContactAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId);
+export const saveStaffEmergencyContactAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  if (!personId) redirect(path);
+    const personId = fields.personId;
+    if (!personId) return land(page);
 
-  const result = await setStaffEmergencyContact(await getDb(), {
-    shopId: session.user.shopId,
-    personId,
-    name: fields.emergencyContactName,
-    phone: fields.emergencyContactPhone,
-  });
-  // `contactFor` names the row that produced this, so the outcome renders in
-  // that card's own action row rather than as a banner at the top of a page of
-  // staff — the same routing the invite form's refusals already get, and what
-  // docs/design/forms-and-controls.md asks of a form-level result.
-  const notice = result.ok ? "contact-saved" : result.reason;
-  revalidateAndRedirect(
-    path,
-    noticeUrl(`${path}#staff-${personId}`, notice, { contactFor: personId }),
-  );
-}
+    const result = await setStaffEmergencyContact(db, {
+      shopId,
+      personId,
+      name: fields.emergencyContactName,
+      phone: fields.emergencyContactPhone,
+    });
+    // `contactFor` names the row that produced this, so the outcome renders in
+    // that card's own action row rather than as a banner at the top of a page of
+    // staff — the same routing the invite form's refusals already get, and what
+    // docs/design/forms-and-controls.md asks of a form-level result.
+    return land(
+      `${page}#staff-${personId}`,
+      result.ok ? "contact-saved" : reasonNotice(result.reason),
+      { extra: { contactFor: personId } },
+    );
+  },
+});
 
 /**
  * One staff member's spoken languages, from the team page.
  * Behind `teamManagementBlock`, the same gate every other mutation here uses.
  */
-export async function saveStaffLanguagesAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId);
+export const saveStaffLanguagesAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  if (!personId) redirect(path);
+    const personId = fields.personId;
+    if (!personId) return land(page);
 
-  const languages = COMMON_SPOKEN_LANGUAGES.filter((code) => fields[`language_${code}`]);
-  const saved = await setStaffLanguages(await getDb(), {
-    shopId: session.user.shopId,
-    personId,
-    languages: [...languages],
-  });
-  revalidateAndRedirect(
-    path,
-    noticeUrl(`${path}#staff-${personId}`, saved ? "languages-saved" : "not-found", {
-      languagesFor: personId,
-    }),
-  );
-}
+    const languages = COMMON_SPOKEN_LANGUAGES.filter((code) => fields[`language_${code}`]);
+    const saved = await setStaffLanguages(db, { shopId, personId, languages: [...languages] });
+    return land(`${page}#staff-${personId}`, saved ? "languages-saved" : "not-found", {
+      extra: { languagesFor: personId },
+    });
+  },
+});
 
-export async function setStaffStatusAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId, fields.userAccountId);
+export const setStaffStatusAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId, fields.userAccountId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  const userAccountId = fields.userAccountId;
-  const status = fields.status === "active" ? "active" : "disabled";
-  if (!personId || !userAccountId) redirect(path);
+    const { personId, userAccountId } = fields;
+    const status = fields.status === "active" ? "active" : "disabled";
+    if (!personId || !userAccountId) return land(page);
 
-  const result = await setStaffAccountStatus(await getDb(), {
-    shopId: session.user.shopId,
-    personId,
-    userAccountId,
-    status,
-  });
-  const notice = result.ok ? (status === "active" ? "reactivated" : "disabled") : result.reason;
-  revalidateAndRedirect(path, noticeUrl(path, notice));
-}
+    const result = await setStaffAccountStatus(db, { shopId, personId, userAccountId, status });
+    return land(
+      page,
+      result.ok ? (status === "active" ? "reactivated" : "disabled") : reasonNotice(result.reason),
+    );
+  },
+});
 
-export async function removeStaffAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId, fields.userAccountId);
+export const removeStaffAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId, fields.userAccountId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  const userAccountId = fields.userAccountId;
-  const fullName = fields.fullName;
-  if (!personId || !userAccountId) redirect(path);
+    const { personId, userAccountId, fullName } = fields;
+    if (!personId || !userAccountId) return land(page);
 
-  const db = await getDb();
-  // Snapshotted before the strip below — a land-then-undo toast needs it to
-  // hand back to `setStaffRoles` on restore (principle 7: stripping roles is
-  // a purely reversible edit, not a send or a money-mover, so it gets an
-  // Undo banner rather than a blocking confirm).
-  const roles = await getStaffRoles(db, session.user.shopId, personId);
-  const result = await removeStaffMember(db, {
-    shopId: session.user.shopId,
-    personId,
-    userAccountId,
-  });
-  if (!result.ok) {
-    revalidateAndRedirect(path, noticeUrl(path, result.reason));
-    return;
-  }
-  revalidateAndRedirect(
-    path,
-    noticeUrl(path, "removed", {
-      undoPersonId: personId,
-      undoUserAccountId: userAccountId,
-      undoRoles: roles.join(","),
-      undoName: fullName,
-    }),
-  );
-}
+    // Snapshotted before the strip below — a land-then-undo toast needs it to
+    // hand back to `setStaffRoles` on restore (principle 7: stripping roles is
+    // a purely reversible edit, not a send or a money-mover, so it gets an
+    // Undo banner rather than a blocking confirm).
+    const roles = await getStaffRoles(db, shopId, personId);
+    const result = await removeStaffMember(db, { shopId, personId, userAccountId });
+    if (!result.ok) return land(page, reasonNotice(result.reason));
+    return land(page, "removed", {
+      extra: {
+        undoPersonId: personId,
+        undoUserAccountId: userAccountId,
+        undoRoles: roles.join(","),
+        undoName: fullName,
+      },
+    });
+  },
+});
 
 /**
  * Withdraws an invite nobody has accepted: the invitee leaves the team list, the
  * emailed link stops working, and the toast carries the Undo `removeStaffAction` carries.
  */
-export async function cancelInviteAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId, fields.userAccountId);
+export const cancelInviteAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId, fields.userAccountId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  const userAccountId = fields.userAccountId;
-  if (!personId || !userAccountId) redirect(path);
+    const { personId, userAccountId } = fields;
+    if (!personId || !userAccountId) return land(page);
 
-  const db = await getDb();
-  const roles = await getStaffRoles(db, session.user.shopId, personId);
-  const result = await cancelStaffInvite(db, {
-    shopId: session.user.shopId,
-    personId,
-    userAccountId,
-  });
-  if (!result.ok) {
-    revalidateAndRedirect(path, noticeUrl(path, result.reason));
-    return;
-  }
-  revalidateAndRedirect(
-    path,
-    noticeUrl(path, "invite-canceled", {
-      undoPersonId: personId,
-      undoUserAccountId: userAccountId,
-      undoRoles: roles.join(","),
-      undoName: fields.fullName,
-    }),
-  );
-}
+    const roles = await getStaffRoles(db, shopId, personId);
+    const result = await cancelStaffInvite(db, { shopId, personId, userAccountId });
+    if (!result.ok) return land(page, reasonNotice(result.reason));
+    return land(page, "invite-canceled", {
+      extra: {
+        undoPersonId: personId,
+        undoUserAccountId: userAccountId,
+        undoRoles: roles.join(","),
+        undoName: fields.fullName,
+      },
+    });
+  },
+});
 
-export async function restoreStaffAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  refuseMalformedIds(path, fields.personId, fields.userAccountId);
+export const restoreStaffAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    if (malformedId(fields.personId, fields.userAccountId)) return land(page, "not-found");
 
-  const personId = fields.personId;
-  const userAccountId = fields.userAccountId;
-  const roles = fields.roles
-    .split(",")
-    .filter((value): value is Role => (STAFF_ROLES as readonly string[]).includes(value));
-  if (!personId || !userAccountId || roles.length === 0) redirect(path);
+    const { personId, userAccountId } = fields;
+    const roles = fields.roles
+      .split(",")
+      .filter((value): value is Role => (STAFF_ROLES as readonly string[]).includes(value));
+    if (!personId || !userAccountId || roles.length === 0) return land(page);
 
-  const db = await getDb();
-  const result = await restoreStaffMember(db, {
-    shopId: session.user.shopId,
-    personId,
-    userAccountId,
-    roles,
-  });
-  const notice = !result.ok
-    ? "restore-failed"
-    : result.resendInvite
-      ? "restored-resend-invite"
-      : "restored";
-  revalidateAndRedirect(path, noticeUrl(path, notice));
-}
+    const result = await restoreStaffMember(db, { shopId, personId, userAccountId, roles });
+    return land(
+      page,
+      !result.ok ? "restore-failed" : result.resendInvite ? "restored-resend-invite" : "restored",
+    );
+  },
+});
 
 /**
  * **Staff credentials** — ratings, insurance and first-aid cards with the date
@@ -556,99 +490,92 @@ const credentialSchema = z.object({
   renewsAt: z.string().refine((value) => value === "" || isValidCalendarDate(value)),
 });
 
-export async function saveStaffCredentialAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  const parsed = credentialSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(path, "credential-invalid"));
-  if (RENEWAL_DATE_REQUIRED_KINDS.includes(parsed.data.kind) && !parsed.data.renewsAt) {
-    redirect(noticeUrl(path, "credential-renewal-required"));
-  }
-  const renewalOf = formData.get("renewalOf");
-  const correctionOf = formData.get("correctionOf");
-  if (renewalOf && correctionOf) redirect(noticeUrl(path, "credential-invalid"));
-  const credentialId = renewalOf || correctionOf;
-  if (credentialId && !z.string().uuid().safeParse(credentialId).success) {
-    redirect(noticeUrl(path, "credential-invalid"));
-  }
-  const revisionValue = formData.get("revision");
-  const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(revisionValue);
-  if (credentialId && (!revision.success || !Number.isSafeInteger(revision.data))) {
-    redirect(noticeUrl(path, "credential-invalid"));
-  }
-  const input = {
-    shopId: session.user.shopId,
-    personId: parsed.data.personId,
-    kind: parsed.data.kind,
-    name: parsed.data.name,
-    issuingBody: parsed.data.issuingBody || null,
-    identifier: parsed.data.identifier || null,
-    issuedAt: parsed.data.issuedAt || null,
-    renewsAt: parsed.data.renewsAt || null,
-  };
-  const db = await getDb();
-  const row =
-    typeof credentialId === "string"
-      ? await changeStaffCredential(db, {
-          ...input,
-          credentialId,
-          expectedRevision: revision.success ? revision.data : -1,
-          change: renewalOf ? "renewed" : "corrected",
-        })
-      : await createStaffCredential(db, input);
-  const notice = !row
-    ? "credential-invalid"
-    : renewalOf
-      ? "credential-renewed"
-      : correctionOf
-        ? "credential-corrected"
-        : "credential-saved";
-  revalidateAndRedirect(
-    path,
-    noticeUrl(path, notice, credentialId ? { credentialChangeFor: input.personId } : undefined),
-  );
-}
+export const saveStaffCredentialAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, path }, fields) {
+    const page = path("settings", "team");
+    const parsed = credentialSchema.safeParse(fields);
+    if (!parsed.success) return land(page, "credential-invalid");
+    if (RENEWAL_DATE_REQUIRED_KINDS.includes(parsed.data.kind) && !parsed.data.renewsAt) {
+      return land(page, "credential-renewal-required");
+    }
+    const renewalOf = fields.renewalOf;
+    const correctionOf = fields.correctionOf;
+    if (renewalOf && correctionOf) return land(page, "credential-invalid");
+    const credentialId = renewalOf || correctionOf;
+    if (credentialId && !UUID.safeParse(credentialId).success) {
+      return land(page, "credential-invalid");
+    }
+    const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(fields.revision);
+    if (credentialId && (!revision.success || !Number.isSafeInteger(revision.data))) {
+      return land(page, "credential-invalid");
+    }
+    const input = {
+      shopId,
+      personId: parsed.data.personId,
+      kind: parsed.data.kind,
+      name: parsed.data.name,
+      issuingBody: parsed.data.issuingBody || null,
+      identifier: parsed.data.identifier || null,
+      issuedAt: parsed.data.issuedAt || null,
+      renewsAt: parsed.data.renewsAt || null,
+    };
+    const row =
+      typeof credentialId === "string"
+        ? await changeStaffCredential(db, {
+            ...input,
+            credentialId,
+            expectedRevision: revision.success ? revision.data : -1,
+            change: renewalOf ? "renewed" : "corrected",
+          })
+        : await createStaffCredential(db, input);
+    return land(
+      page,
+      !row
+        ? "credential-invalid"
+        : renewalOf
+          ? "credential-renewed"
+          : correctionOf
+            ? "credential-corrected"
+            : "credential-saved",
+      { extra: credentialId ? { credentialChangeFor: input.personId } : undefined },
+    );
+  },
+});
 
-export async function reviewStaffCredentialAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  const id = z.string().uuid().safeParse(fields.credentialId);
-  const status = z.enum(["pending", "verified"]).safeParse(fields.status);
-  const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(formData.get("revision"));
-  if (!id.success || !status.success || !revision.success || !Number.isSafeInteger(revision.data))
-    redirect(noticeUrl(path, "credential-invalid"));
-  const row = await reviewStaffCredential(await getDb(), {
-    shopId: session.user.shopId,
-    credentialId: id.data,
-    expectedRevision: revision.data,
-    status: status.data,
-    reviewNote: fields.reviewNote.trim().slice(0, 300) || null,
-    reviewedByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(path, noticeUrl(path, row ? "credential-reviewed" : "credential-invalid"));
-}
+export const reviewStaffCredentialAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, personId, path }, fields) {
+    const page = path("settings", "team");
+    const id = UUID.safeParse(fields.credentialId);
+    const status = z.enum(["pending", "verified"]).safeParse(fields.status);
+    const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(fields.revision);
+    if (!id.success || !status.success || !revision.success || !Number.isSafeInteger(revision.data))
+      return land(page, "credential-invalid");
+    const row = await reviewStaffCredential(db, {
+      shopId,
+      credentialId: id.data,
+      expectedRevision: revision.data,
+      status: status.data,
+      reviewNote: fields.reviewNote.trim().slice(0, 300) || null,
+      reviewedByPersonId: personId,
+    });
+    return land(page, row ? "credential-reviewed" : "credential-invalid");
+  },
+});
 
-export async function deleteStaffCredentialAction(formData: FormData) {
-  const fields = readForm(teamForm, formData);
-  const session = await requireStaffSession();
-  const path = teamPath(session.user.shopSlug);
-  await teamManagementBlock(session);
-  const id = z.string().uuid().safeParse(fields.credentialId);
-  const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(formData.get("revision"));
-  if (!id.success || !revision.success || !Number.isSafeInteger(revision.data))
-    redirect(noticeUrl(path, "credential-invalid"));
-  const deleted = await deleteStaffCredential(
-    await getDb(),
-    session.user.shopId,
-    id.data,
-    session.user.personId,
-    revision.data,
-  );
-  revalidateAndRedirect(
-    path,
-    noticeUrl(path, deleted ? "credential-deleted" : "credential-invalid"),
-  );
-}
+export const deleteStaffCredentialAction = defineAction({
+  gate: [TEAM_GATE],
+  input: teamForm,
+  async run({ db, shopId, personId, path }, fields) {
+    const page = path("settings", "team");
+    const id = UUID.safeParse(fields.credentialId);
+    const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(fields.revision);
+    if (!id.success || !revision.success || !Number.isSafeInteger(revision.data))
+      return land(page, "credential-invalid");
+    const deleted = await deleteStaffCredential(db, shopId, id.data, personId, revision.data);
+    return land(page, deleted ? "credential-deleted" : "credential-invalid");
+  },
+});
