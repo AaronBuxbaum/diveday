@@ -32,10 +32,10 @@ import {
 } from "@/db/schema/index";
 import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
 
-import { confirmClaimedSeat } from "@/db/waiver-issue";
-import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
-import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers-completion";
-import { openWaiverInThread } from "@/db/waivers-requests";
+import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
+import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
+import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { hasArrived } from "@/lib/boarding/presence";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";

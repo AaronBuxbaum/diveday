@@ -16,7 +16,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips";
-import { completeWaiver } from "@/db/waivers";
+import { completeWaiver } from "@/db/waivers/waivers";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

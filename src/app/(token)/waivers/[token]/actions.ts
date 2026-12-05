@@ -2,14 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
-import { emailFreshWaiverLink, type WaiverLinkRescue } from "@/db/waiver-issue";
+import { emailFreshWaiverLink, type WaiverLinkRescue } from "@/db/waivers/waiver-issue";
 import {
   claimCounterLink,
   refuseLinkSignedElsewhere,
   staleWaiverRecordForToken,
   type WaiverKey,
   waiverLinkDoor,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";

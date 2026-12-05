@@ -13,7 +13,7 @@ import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 describePostgres("boarding certification capture and concurrent erasure", () => {
   it("refuses a transaction whose snapshot can predate the evidence lock", async () => {

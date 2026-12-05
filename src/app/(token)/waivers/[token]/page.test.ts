@@ -4,10 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { bookingCapabilities, bookings, trips, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
-import { recordDoorDraft } from "@/db/waiver-drafts";
-import { completeWaiver, recordWaiverDraft, threadWaiverKey } from "@/db/waivers-completion";
-import { recordMedicalEvaluation } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { recordDoorDraft } from "@/db/waivers/waiver-drafts";
+import {
+  completeWaiver,
+  recordWaiverDraft,
+  threadWaiverKey,
+} from "@/db/waivers/waivers-completion";
+import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

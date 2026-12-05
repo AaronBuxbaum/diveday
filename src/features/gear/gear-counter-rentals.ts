@@ -28,7 +28,7 @@ import {
   people,
   shops,
 } from "@/db/schema/index";
-import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
+import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers/waivers";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import {

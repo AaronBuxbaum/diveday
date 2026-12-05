@@ -17,7 +17,7 @@ import { bookingArrivalEvents, bookings, rollCallEvents, trips } from "./schema"
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { moveTrip } from "./trips-schedule";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 /**
  * **Arrival is a trail, not a status** (issue #2702, ADR

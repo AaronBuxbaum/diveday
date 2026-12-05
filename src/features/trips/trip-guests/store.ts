@@ -24,7 +24,7 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/training/course-codes";
 import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { getTripWithBooked } from "@/db/trips";
-import { textableSeats } from "@/db/waiver-issue";
+import { textableSeats } from "@/db/waivers/waiver-issue";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
 import { type IssuedCard, issuedCardsForTrip } from "@/features/certifications/agency-processing";
 import {

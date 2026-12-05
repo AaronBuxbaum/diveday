@@ -212,7 +212,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "the one door asks the rehearsal check first",
   },
   {
-    file: "src/db/waiver-issue.ts",
+    file: "src/db/waivers/waiver-issue.ts",
     holds: 'trip.isRehearsal ? "link"',
     times: 2,
     why: "a release or course-forms link is issued for hand-over, never texted or emailed",
@@ -302,7 +302,7 @@ const SENDERS: Record<string, string> = {
     "correction email passes through sendNotification and notificationHeldForRehearsal",
   "src/features/after-the-dive/recap/recap-send.store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
-  "src/db/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
+  "src/db/waivers/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
   "src/features/bookings/seat-confirmation-text.ts":
     "holds the text itself, before any send, for a rehearsal departure, a demo shop or a number a party's lead typed",
   "src/db/crew-and-boats/crew-notices.ts": "a rehearsal's crew news is never recorded",

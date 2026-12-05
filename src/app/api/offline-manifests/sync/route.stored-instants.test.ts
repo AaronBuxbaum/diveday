@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
 import { createChecklistItem } from "@/db/pre-departure-check";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowMs } from "@/lib/time/clock";

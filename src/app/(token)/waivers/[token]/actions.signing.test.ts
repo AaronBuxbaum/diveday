@@ -6,7 +6,7 @@ import { createBookingParty } from "@/db/bookings";
 import { createPerson } from "@/db/people/people";
 import { activityEvents, bookingCapabilities, capabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, threadWaiverKey } from "@/db/waivers-completion";
+import { completeWaiver, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   emptyMedicalAnswers,
@@ -75,7 +75,7 @@ vi.mock("next/headers", () => ({
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { issueWaiverRequest } = await import("@/db/waivers");
+const { issueWaiverRequest } = await import("@/db/waivers/waivers");
 const { completeWaiverAction, saveWaiverDraftAction } = await import("./actions");
 
 /** The phone that opened the counter link first, holding its claim cookie. */

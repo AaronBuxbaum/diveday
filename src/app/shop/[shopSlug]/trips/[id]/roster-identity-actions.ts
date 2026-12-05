@@ -5,8 +5,11 @@ import { z } from "zod";
 import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings";
 import { getDb } from "@/db/client";
 import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
-import { type IdentityReleaseOutcome, sendReleasesOnceIdentityKnown } from "@/db/waiver-issue";
-import { recordBookingEmergencyContact } from "@/db/waivers";
+import {
+  type IdentityReleaseOutcome,
+  sendReleasesOnceIdentityKnown,
+} from "@/db/waivers/waiver-issue";
+import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { checkbox, readForm, text } from "@/features/platform/form-parse";

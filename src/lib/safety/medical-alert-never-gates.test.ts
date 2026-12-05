@@ -18,7 +18,7 @@ const GATES = [
   "src/lib/waivers/medical.ts",
   "src/lib/public-site/referrals.ts",
   "src/db/readiness.ts",
-  "src/db/waivers-medical.ts",
+  "src/db/waivers/waivers-medical.ts",
 ];
 
 /** `medicalAlert`, `draftMedicalAlert`, `medical_alert`, or the module itself. */

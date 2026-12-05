@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { listNotificationDeliveryIssues } from "@/db/notification-deliveries";
-import { resendConfirmationWithWaiver } from "@/db/waiver-issue";
+import { resendConfirmationWithWaiver } from "@/db/waivers/waiver-issue";
 import { requireShopSurface } from "@/features/accounts/session";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { trackEvent } from "@/lib/platform/analytics";

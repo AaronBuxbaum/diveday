@@ -20,7 +20,7 @@ import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
 import { recordSmsKeyword } from "@/db/sms-opt-outs";
 import { editTrip, listStaff, moveTrip } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/sites/diver-planning";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

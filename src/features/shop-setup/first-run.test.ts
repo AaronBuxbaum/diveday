@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordWaiverTemplate } from "@/db/waivers-templates";
+import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DEFAULT_WAIVER_BODY } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { firstRunFrom, liveReleaseIsSample, loadFirstRunFacts } from "./first-run";

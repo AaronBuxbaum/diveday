@@ -5,7 +5,7 @@ import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getTripDiveSitesPeek } from "@/db/trips";
-import { doctorPageOpen, getWaiverForToken } from "@/db/waivers";
+import { doctorPageOpen, getWaiverForToken } from "@/db/waivers/waivers";
 import { partySeatWaiverKey } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

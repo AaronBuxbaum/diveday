@@ -20,7 +20,7 @@ import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 /**
  * **The desk and the rail, contending for one seat** (security and dive-domain

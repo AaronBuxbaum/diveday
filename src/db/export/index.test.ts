@@ -17,7 +17,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips";
-import { getCurrentWaiverTemplate, issueWaiverRequest } from "@/db/waivers";
+import { getCurrentWaiverTemplate, issueWaiverRequest } from "@/db/waivers/waivers";
 import { createDiver, deleteDiver } from "@/features/people/divers/store";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";

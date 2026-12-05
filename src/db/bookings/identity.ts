@@ -22,8 +22,8 @@ import {
 } from "@/db/trip-rescheduled";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { clearWaiverDrafts } from "@/db/waiver-drafts";
-import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
+import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import {
   type HeldContactChoice,
   heldContactCarry,

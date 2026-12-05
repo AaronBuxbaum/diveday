@@ -25,7 +25,7 @@ import {
   WaiverDeliveryMark,
   type WaiverDeliveryMarkName,
 } from "@/components/WaiverActionIcon";
-import type { WaiverChannelDeliveryState, WaiverChannelDeliveryStates } from "@/db/waivers";
+import type { WaiverChannelDeliveryState, WaiverChannelDeliveryStates } from "@/db/waivers/waivers";
 import { fill } from "@/i18n/fill";
 
 /** The words on the three delivery buttons, resolved server-side. */

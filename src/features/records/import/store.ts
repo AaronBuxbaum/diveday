@@ -50,7 +50,7 @@ import {
   shops,
   waiverRecords,
 } from "@/db/schema/index";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { ingestImageUrl } from "@/features/platform/storage";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { canImportShopData } from "@/lib/accounts/authz";

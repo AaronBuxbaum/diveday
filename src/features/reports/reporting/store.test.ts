@@ -18,7 +18,7 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import type { Role } from "@/lib/accounts/authz";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";

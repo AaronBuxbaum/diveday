@@ -10,7 +10,7 @@ import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";
 const DEMO_MEDICAL_REVIEW_DIVER = "Morgan Vale";
 const DEMO_MEDICAL_REVIEW_TRIP = "Afternoon Two-Tank — French Reef";
 
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 
 describe("seeded medical-review training scenario", () => {
   it("blocks one synthetic, future-trip diver without storing medical answers", async () => {

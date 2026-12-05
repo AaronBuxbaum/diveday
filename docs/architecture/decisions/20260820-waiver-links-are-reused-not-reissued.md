@@ -6,7 +6,7 @@
 
 ## Context
 
-`issueWaiverRequest` (`src/db/waivers.ts`) minted a fresh 256-bit token on every call and marked
+`issueWaiverRequest` (`src/db/waivers/waivers.ts`) minted a fresh 256-bit token on every call and marked
 every non-superseded record for that booking or person `superseded_at = now`. One live link at a
 time, and the newest wins — which reads as obviously correct until you watch what a shop does with
 it.

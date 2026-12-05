@@ -27,7 +27,7 @@ import {
 import { cards, courses, diveSites, shops, tripAssignments, trips } from "./schema";
 import { createTrip, getTripRoster, listStaff, listTripDives } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 /** Ids of the shop's live (unarchived) level cards, read straight off the table. */
 async function activeCertificationIds(

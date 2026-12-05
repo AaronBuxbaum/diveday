@@ -15,7 +15,7 @@ import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";
 import { createTrip, getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 /**
  * **One lock order for a seat: the trip, then the booking** (#2324; the order

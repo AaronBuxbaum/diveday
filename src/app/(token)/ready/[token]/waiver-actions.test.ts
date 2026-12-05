@@ -58,7 +58,7 @@ vi.mock("next/headers", () => ({
 const { getDb } = await import("@/db/client");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { completeWaiver, issueWaiverRequest, threadWaiverAwaitsPhysician, waiverLinkDoor } =
-  await import("@/db/waivers");
+  await import("@/db/waivers/waivers");
 const { completeWaiverFromReady, openWaiverFromReady, saveWaiverDraftFromReady } = await import(
   "./waiver-actions"
 );

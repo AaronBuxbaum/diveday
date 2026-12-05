@@ -5,7 +5,7 @@ import {
   canPersonReadShopAnswers,
 } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waivers";
+import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waivers/waivers";
 
 /**
  * **One signed release, as this reader may see it** (issue #2757). What they

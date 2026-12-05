@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
-import type { SignedWaiverEntry } from "@/db/waivers";
+import type { SignedWaiverEntry } from "@/db/waivers/waivers";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SignatureLog, signatureRowId } from "./SignatureLog";
 

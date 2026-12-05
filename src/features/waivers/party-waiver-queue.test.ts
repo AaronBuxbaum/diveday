@@ -14,11 +14,15 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import * as completionDb from "@/db/waivers-completion";
-import { completeWaiver, doorNeedsDeskGuardian, getWaiverForToken } from "@/db/waivers-completion";
-import * as medicalDb from "@/db/waivers-medical";
-import { recordMedicalEvaluation } from "@/db/waivers-medical";
-import * as requestsDb from "@/db/waivers-requests";
+import * as completionDb from "@/db/waivers/waivers-completion";
+import {
+  completeWaiver,
+  doorNeedsDeskGuardian,
+  getWaiverForToken,
+} from "@/db/waivers/waivers-completion";
+import * as medicalDb from "@/db/waivers/waivers-medical";
+import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
+import * as requestsDb from "@/db/waivers/waivers-requests";
 import { seatParty } from "@/features/bookings/seat-diver";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { signingDate } from "@/lib/people/guardian";

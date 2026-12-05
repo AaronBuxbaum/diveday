@@ -10,7 +10,7 @@ import {
   deleteCourseForm,
   recordCourseFormVersion,
 } from "@/db/training/course-forms";
-import { recordWaiverTemplate, standingWaiverExposure } from "@/db/waivers";
+import { recordWaiverTemplate, standingWaiverExposure } from "@/db/waivers/waivers";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   blankAsAbsent,

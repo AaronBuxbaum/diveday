@@ -12,7 +12,7 @@ import { createBookingParty } from "./bookings";
 import { bookingCapabilities, bookings, people } from "./schema";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { issueAndDeliverWaiver, resendConfirmationWithWaiver } from "./waiver-issue";
+import { issueAndDeliverWaiver, resendConfirmationWithWaiver } from "./waivers/waiver-issue";
 
 /**
  * **An adult party member gets the links any booker gets** (ux-over-hardening,

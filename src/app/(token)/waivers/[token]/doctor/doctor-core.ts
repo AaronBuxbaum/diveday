@@ -8,7 +8,7 @@ import {
   getWaiverForToken,
   revealDoctorReferral,
   type WaiverKey,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

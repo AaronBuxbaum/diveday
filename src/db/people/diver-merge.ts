@@ -35,7 +35,7 @@ import { refileCourseFormRecords } from "@/db/training/course-forms";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { liveTrip } from "@/db/trips-live";
 import { seatNotCancelled } from "@/db/trips-queries";
-import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waiver-refile";
+import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waivers/waiver-refile";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import {
   type DiverDuplicateReason,

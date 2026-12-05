@@ -17,7 +17,7 @@ import {
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { issueWaiverRequest } from "@/db/waivers";
+import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

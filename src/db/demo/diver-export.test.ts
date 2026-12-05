@@ -20,7 +20,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 

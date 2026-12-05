@@ -244,7 +244,7 @@ export function fillCourseFormText(body: string, context: CourseFormContext): st
 
 /**
  * A form's text as it is stored and compared: line endings as `\n`, Unicode
- * in NFC, ends trimmed — the release's own rule (`src/db/waivers.ts`), so a
+ * in NFC, ends trimmed — the release's own rule (`src/db/waivers/waivers.ts`), so a
  * paste from Word that differs only in encoding is not an edit.
  */
 export function normalizeCourseFormText(text: string): string {

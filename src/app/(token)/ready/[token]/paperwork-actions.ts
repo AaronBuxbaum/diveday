@@ -10,7 +10,7 @@ import {
   signCourseFormForLink,
   verifyCourseFormsLink,
 } from "@/db/training/course-forms";
-import { recordBookingEmergencyContact } from "@/db/waivers";
+import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";

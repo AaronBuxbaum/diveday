@@ -14,7 +14,7 @@ import { createCertification, reviewCertification } from "./readiness";
 import { bookings, cards, people, personRoles, rollCallEvents } from "./schema";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
 const ctx = fileScopedShopContext();

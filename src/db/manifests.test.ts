@@ -50,7 +50,7 @@ import {
 } from "./schema";
 import { createTrip, getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 

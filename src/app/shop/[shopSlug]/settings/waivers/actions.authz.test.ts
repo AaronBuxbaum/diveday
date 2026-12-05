@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { courseForms, shops } from "@/db/schema";
 import { createCourseForm, listCourseForms } from "@/db/training/course-forms";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,

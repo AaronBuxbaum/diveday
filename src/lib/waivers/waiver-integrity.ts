@@ -85,7 +85,7 @@ export function isWaiverIntegrityVersion(value: number | null): value is WaiverI
  * **Every column a seal can cover, under any version, the seal itself, and
  * the physician's answer the readers show beside it.**
  * The integrity readers (the signature log, one signed record) select exactly
- * these (`WAIVER_SEALED_COLUMNS`, src/db/waiver-record-columns.ts), never the
+ * these (`WAIVER_SEALED_COLUMNS`, src/db/waivers/waiver-record-columns.ts), never the
  * bearer token or the unsigned draft. Every field set below takes
  * {@link WaiverSealedFields}, so a field a version starts sealing that is
  * missing here fails to compile rather than hashing `undefined`.

@@ -33,14 +33,14 @@ vi.mock("@/db/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn(), cancelBooking: vi.fn() };
 });
-vi.mock("@/db/waivers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers")>();
+vi.mock("@/db/waivers/waivers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waivers")>();
   return { ...actual, recordInPersonWaiver: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
 const { cancelBooking, getShopBookingTripId } = await import("@/db/bookings");
-const { recordInPersonWaiver } = await import("@/db/waivers");
+const { recordInPersonWaiver } = await import("@/db/waivers/waivers");
 const { requireShopSurface } = await import("@/features/accounts/session");
 const {
   addKnownDiverToWaitlistAction,

@@ -22,7 +22,7 @@ import {
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { recordSeedTips, type SeedTip } from "@/db/tips";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { DAY_MS, nowDate } from "@/lib/time/clock";

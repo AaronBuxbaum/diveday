@@ -38,7 +38,7 @@ import {
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 import { getTripRoster, listStaff, setTripParticipantTerms } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { issueWaiverRequest } from "./waivers";
+import { issueWaiverRequest } from "./waivers/waivers";
 
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();

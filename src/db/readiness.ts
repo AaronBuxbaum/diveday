@@ -103,7 +103,7 @@ import {
   getCurrentWaiverGeneration,
   listSignedWaiversByPerson,
   listTripsWaiverStatuses,
-} from "./waivers";
+} from "./waivers/waivers";
 
 export async function getTripRequirements(db: DbExecutor, shopId: string, tripId: string) {
   const [requirement] = await db

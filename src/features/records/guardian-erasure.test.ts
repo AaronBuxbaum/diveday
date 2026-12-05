@@ -12,13 +12,13 @@ import {
 } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { refileWaiverRecords } from "@/db/waiver-refile";
+import { refileWaiverRecords } from "@/db/waivers/waiver-refile";
 import {
   completeWaiver,
   getSignedWaiverForDiver,
   issueWaiverRequest,
   recordWaiverDraft,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

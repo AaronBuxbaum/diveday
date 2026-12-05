@@ -19,7 +19,7 @@ import {
   recordMedicalEvaluation,
   recordWaiverTemplate,
   retireMedicalRefusal,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";

@@ -39,9 +39,9 @@ describe("which reviewer a diff needs", () => {
       "src/components/MedicalClearanceControl.tsx",
       "src/features/bookings/seat-diver.ts",
       "src/db/bookings/create.ts",
-      "src/db/waivers.ts",
+      "src/db/waivers/waivers.ts",
       "src/lib/waivers/waivers.ts",
-      "src/db/waivers-medical.ts",
+      "src/db/waivers/waivers-medical.ts",
     ]) {
       expect(reviewsNeeded([file]).map((r) => r.agent)).toContain("dive-domain-expert");
     }
@@ -85,8 +85,8 @@ describe("which reviewer a diff needs", () => {
   });
 
   it.each([
-    "src/db/waivers.test.ts",
-    "src/db/waivers-expiry-before-write.test.ts",
+    "src/db/waivers/waivers.test.ts",
+    "src/db/waivers/waivers-expiry-before-write.test.ts",
     "src/lib/waivers/paper-waiver-form.test.ts",
     "src/test/substrate-fixtures/db/waivers-test-fixtures.ts",
     "src/test/waiver-history.ts",
@@ -160,8 +160,8 @@ describe("which reviewer a diff needs", () => {
       "src/db/export/shared-files.ts",
       "src/db/schema/accounts.ts",
       "src/features/records/backup-export/index.ts",
-      "src/db/waivers.ts",
-      "src/db/waivers-requests.ts",
+      "src/db/waivers/waivers.ts",
+      "src/db/waivers/waivers-requests.ts",
       "src/lib/money/payments/checkout.ts",
       "src/app/api/webhooks/stripe/route.ts",
       "src/app/api/webhooks/sms/route.ts",

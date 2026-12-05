@@ -8,7 +8,7 @@ import {
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { boats, trips } from "./schema";
 import { getTripRoster } from "./trips";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 

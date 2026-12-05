@@ -4,7 +4,7 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manife
 import { boats, bookings, cards, people, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips-live";
 import { seatHeld } from "@/db/trips-queries";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { anActiveStaffPerson } from "./active-staff";

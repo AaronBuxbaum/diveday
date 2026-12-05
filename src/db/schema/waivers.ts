@@ -689,7 +689,7 @@ export const MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE = 1000;
  * must not be able to write its own all-clear.
  *
  * `state_digest` pins the release as it stood when it was acknowledged
- * (`waiverSealStateDigest`, `src/db/waiver-seal-acknowledgements.ts`): the
+ * (`waiverSealStateDigest`, `src/db/waivers/waiver-seal-acknowledgements.ts`): the
  * nightly check (`recheckWaiverSeals`) stops counting a broken release only
  * while an acknowledgement matches its current state, so an edit made after
  * the acknowledgement rings again. Nothing here repairs the seal or changes

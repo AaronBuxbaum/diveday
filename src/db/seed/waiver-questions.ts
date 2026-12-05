@@ -1,7 +1,7 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, waiverRecords, waiverTemplates } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers-templates";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
   computeWaiverIntegrityHash,

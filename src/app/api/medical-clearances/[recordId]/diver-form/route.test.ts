@@ -2,13 +2,13 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityEvents, shops, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
-import { completeWaiver } from "@/db/waivers-completion";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,
   recordMedicalEvaluation,
-} from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+} from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { fileScopedShopContext } from "@/test/db";
 import {
   medicalReferralAnswers,

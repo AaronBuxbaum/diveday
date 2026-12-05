@@ -17,7 +17,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "./schema";
-import { issueAndDeliverPersonWaiver } from "./waiver-issue";
+import { issueAndDeliverPersonWaiver } from "./waivers/waiver-issue";
 
 async function fixture(pg: Awaited<ReturnType<typeof postgresTestDb>>, suffix: string) {
   const [shop] = await pg.db

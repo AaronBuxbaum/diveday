@@ -6,9 +6,9 @@ import { recordDiverActivity } from "@/db/platform/operations";
 import { listTripReadiness } from "@/db/readiness";
 import { bookings, shops, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips";
-import { getWaiverForToken, threadWaiverKey } from "@/db/waivers-completion";
-import { type DoctorReferral, getDoctorReferral } from "@/db/waivers-medical";
-import { openWaiverInThread } from "@/db/waivers-requests";
+import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";
+import { type DoctorReferral, getDoctorReferral } from "@/db/waivers/waivers-medical";
+import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import {
   guardianSignatureMissing,
   guardianSignatureRequired,

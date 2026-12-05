@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import { getTripRoster } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";

@@ -12,7 +12,7 @@ import { listTripReadiness } from "./readiness";
 import { activityEvents, bookings, cards, tripRequirements, trips, waiverRecords } from "./schema";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { issueWaiverRequest } from "./waivers";
+import { issueWaiverRequest } from "./waivers/waivers";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

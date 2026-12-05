@@ -2,9 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { waiverRecords } from "@/db/schema";
-import { completeWaiver } from "@/db/waivers-completion";
-import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {

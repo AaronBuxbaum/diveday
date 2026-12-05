@@ -4,7 +4,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { peopleMinorDeclared } from "./minor-declared";
 import { bookings, trips } from "./schema";
-import { listTripsWaiverStatuses } from "./waivers-trip-status";
+import { listTripsWaiverStatuses } from "./waivers/waivers-trip-status";
 
 const context = waiverContextFor(fileScopedShopContext());
 

@@ -5,7 +5,7 @@ import { getDb } from "@/db/client";
 import { recordDiverOwnLocale } from "@/db/people/people";
 import type { MedicalAnswers, waiverRecords } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getWaiverSignerOnFile } from "@/db/waiver-signing";
+import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
 import {
   completeWaiver,
   getWaiverForToken,
@@ -13,7 +13,7 @@ import {
   recordWaiverDraft,
   refuseSignedElsewhere,
   type WaiverKey,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { formValue, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";

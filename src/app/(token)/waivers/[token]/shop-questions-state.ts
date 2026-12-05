@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { getWaiverTemplateQuestions } from "@/db/waivers";
+import { getWaiverTemplateQuestions } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import {
   type DraftShopAnswers,

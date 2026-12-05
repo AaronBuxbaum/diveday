@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { InPersonWaiverOutcome } from "@/db/waivers";
+import type { InPersonWaiverOutcome } from "@/db/waivers/waivers";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import type {
   PaperWaiverFormState,

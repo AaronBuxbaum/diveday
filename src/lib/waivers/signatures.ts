@@ -82,7 +82,7 @@ export const inPersonAttestationProvider: SignatureProvider = {
  * **The namesake co-signature, and nothing else** (issue #1573, owner decision
  * 2026-09-10).
  *
- * Written by exactly one caller — `recordInPersonWaiver` in `src/db/waivers.ts`
+ * Written by exactly one caller — `recordInPersonWaiver` in `src/db/waivers/waivers.ts`
  * — for exactly one case: a minor's *paper* release whose co-signer's name
  * reads as the diver's own, where the staffer recording it has ticked an
  * explicit confirmation that they watched two people sign. Three conditions,

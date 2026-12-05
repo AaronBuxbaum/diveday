@@ -12,8 +12,8 @@ import { listTripsReadiness, upsertTripRequirements } from "./readiness";
 import { bookings, trips, waiverRecords } from "./schema";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
-import { recordInPersonWaiver } from "./waivers-in-person";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
+import { recordInPersonWaiver } from "./waivers/waivers-in-person";
 
 const ctx = fileScopedShopContext();
 

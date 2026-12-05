@@ -5,7 +5,7 @@ import { askAnytime } from "@/db/interests";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { findOrCreatePerson } from "@/db/people/people";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";

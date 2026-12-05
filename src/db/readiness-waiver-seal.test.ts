@@ -12,11 +12,14 @@ import {
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getBookingReadiness, listTripReadiness, upsertTripRequirements } from "./readiness";
 import { waiverRecords } from "./schema";
-import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
-import { acknowledgeBrokenWaiverSeal, waiverSealStateDigest } from "./waiver-seal-acknowledgements";
-import { recheckWaiverSeals } from "./waiver-seal-checks";
-import { completeWaiver } from "./waivers-completion";
-import { issueWaiverRequest } from "./waivers-requests";
+import { WAIVER_SEALED_COLUMNS } from "./waivers/waiver-record-columns";
+import {
+  acknowledgeBrokenWaiverSeal,
+  waiverSealStateDigest,
+} from "./waivers/waiver-seal-acknowledgements";
+import { recheckWaiverSeals } from "./waivers/waiver-seal-checks";
+import { completeWaiver } from "./waivers/waivers-completion";
+import { issueWaiverRequest } from "./waivers/waivers-requests";
 
 /**
  * **A release changed after signing does not board** (issue #3885), end to

@@ -9,7 +9,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { readOwnerStats } from "./owner-stats";
 

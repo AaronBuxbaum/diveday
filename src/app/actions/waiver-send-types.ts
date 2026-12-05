@@ -20,7 +20,7 @@ export type WaiverSendSurface = "today" | "roster" | "diver" | "counter";
 
 /**
  * Which way the shop asked DiveDay to hand the link over. Structurally the same
- * union as `WaiverSendChannel` in `src/db/waiver-issue.ts`, declared again here
+ * union as `WaiverSendChannel` in `src/db/waivers/waiver-issue.ts`, declared again here
  * because `src/db` may not import from `src/app` and this value has to be
  * readable by a Client Component (`pnpm check:architecture`). The two are
  * assigned across in `sendWaiversAction`, so a drift is a type error there

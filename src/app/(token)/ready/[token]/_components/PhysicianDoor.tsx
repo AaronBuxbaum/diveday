@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
-import { threadWaiverAwaitsPhysician } from "@/db/waivers";
+import { threadWaiverAwaitsPhysician } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**

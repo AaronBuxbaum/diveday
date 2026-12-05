@@ -13,9 +13,9 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
-import { completeWaiver } from "@/db/waivers-completion";
-import { issueWaiverRequest } from "@/db/waivers-requests";
-import { recordWaiverTemplate } from "@/db/waivers-templates";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

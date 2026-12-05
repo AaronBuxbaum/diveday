@@ -59,7 +59,7 @@ import {
   setTripStatus,
 } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { issueWaiverRequest } from "./waivers";
+import { issueWaiverRequest } from "./waivers/waivers";
 
 async function seededContext() {
   const { db, shop } = ctx;

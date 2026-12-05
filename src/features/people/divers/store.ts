@@ -47,7 +47,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { livePerson, seatNotCancelled } from "@/db/trips";
-import { personSealFailed } from "@/db/waiver-seal-checks";
+import { personSealFailed } from "@/db/waivers/waiver-seal-checks";
 import {
   earlierReferralForOpenHold,
   getCurrentWaiverGeneration,
@@ -55,7 +55,7 @@ import {
   getDiverWaiverChannelStates,
   getDiverWaiverRequestStatus,
   listSignedWaiversByPerson,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { friendsBroughtBy } from "@/features/bookings/buddy-referrals";
 import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
 import { STAFF_ROLES } from "@/lib/accounts/authz";

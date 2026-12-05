@@ -147,7 +147,7 @@ import {
 } from "@/db/schema/index";
 import { customerProviderFromEnvironment } from "@/db/stripe-providers";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
-import { clearWaiverDrafts } from "@/db/waiver-drafts";
+import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
 import { voidWalletPassesForPerson } from "@/features/boarding/wallet-pass";
 import { BOOKKEEPER_CLEARED, tellOwnersAboutBookkeeper } from "@/features/money/bookkeeper";

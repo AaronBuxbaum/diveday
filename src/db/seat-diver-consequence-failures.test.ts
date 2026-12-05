@@ -41,8 +41,8 @@ vi.mock("./notifications", async (importOriginal) => {
     },
   };
 });
-vi.mock("./waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./waiver-issue")>();
+vi.mock("./waivers/waiver-issue", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./waivers/waiver-issue")>();
   return {
     ...actual,
     issueWaiverOnJoin: (...args: Parameters<typeof actual.issueWaiverOnJoin>) => {

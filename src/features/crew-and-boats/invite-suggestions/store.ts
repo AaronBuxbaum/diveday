@@ -33,7 +33,7 @@ import { listCourseSeatsInTraining } from "@/db/training/certifications-in-train
 import { tripPrimarySiteId, tripVisitsSite } from "@/db/trip-primary-site";
 import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
 
-import { WAIVER_STATE_COLUMNS } from "@/db/waiver-record-columns";
+import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import { nowDate } from "@/lib/time/clock";
 import { inTrainingBefore } from "@/lib/training/in-training";

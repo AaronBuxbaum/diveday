@@ -12,8 +12,12 @@ import { mintCapability } from "./accounts/capabilities";
 import { activityEvents, bookings, capabilities, people, waiverRecords } from "./schema";
 import { getTripRoster } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { deliverWaiverBatch, issueAndDeliverPersonWaiver } from "./waiver-issue";
-import { completeWaiver, doorNeedsDeskGuardian, waiverLinkDoor } from "./waivers-completion";
+import { deliverWaiverBatch, issueAndDeliverPersonWaiver } from "./waivers/waiver-issue";
+import {
+  completeWaiver,
+  doorNeedsDeskGuardian,
+  waiverLinkDoor,
+} from "./waivers/waivers-completion";
 
 /**
  * **Copy link on a minor's release with no seat** (issue #4019). Signed, that

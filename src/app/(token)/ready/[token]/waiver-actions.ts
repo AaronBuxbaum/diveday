@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { openWaiverInThread, threadWaiverKey } from "@/db/waivers";
+import { openWaiverInThread, threadWaiverKey } from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import type { DoctorAnswersState, DoctorFormState } from "../../waivers/[token]/doctor/doctor-core";
 import {

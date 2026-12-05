@@ -6,7 +6,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { storedPhone } from "@/db/people/person-phone";
 import { bookings, people, trips } from "@/db/schema";
 import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { recordPersonEmergencyContact } from "@/db/waivers";
+import { recordPersonEmergencyContact } from "@/db/waivers/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import { nowDate } from "@/lib/time/clock";

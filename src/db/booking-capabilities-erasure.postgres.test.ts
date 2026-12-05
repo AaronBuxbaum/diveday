@@ -25,7 +25,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "./schema";
-import { issueAndDeliverWaiver } from "./waiver-issue";
+import { issueAndDeliverWaiver } from "./waivers/waiver-issue";
 
 async function waitForStage<T>(promise: Promise<T>, stage: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -91,7 +91,7 @@ export function PaperWaiverControl({
    * them.** The checkbox says, in the first person, that the staffer watched
    * two people sign; the counter queue and the trip roster are the doors a
    * diver is standing at, and the diver record is documented as the absentee
-   * case (`InPersonWaiverSubject` in `src/db/waivers.ts` — "they phoned ahead,
+   * case (`InPersonWaiverSubject` in `src/db/waivers/waivers.ts` — "they phoned ahead,
    * or handed the release over months before they book anything"). Offering
    * the tick to somebody reading a scanned PDF asks them to attest to a thing
    * nobody witnessed, and `in_person_attested_namesake` exists to tell a

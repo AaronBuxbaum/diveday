@@ -15,7 +15,7 @@ import { isMinorOnDate } from "./age";
  * evidence (`src/lib/waivers/signatures.ts`).
  *
  * Everything here is a pure rule over a record and a signer; the writers in
- * `src/db/waivers.ts` refuse on it and the readiness engine blocks on it.
+ * `src/db/waivers/waivers.ts` refuse on it and the readiness engine blocks on it.
  */
 
 /**

@@ -9,7 +9,7 @@ import { listTripsReadiness, upsertTripRequirements } from "./readiness";
 import { trips, waiverRecords } from "./schema";
 import { getTripRoster } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 const ctx = fileScopedShopContext();
 

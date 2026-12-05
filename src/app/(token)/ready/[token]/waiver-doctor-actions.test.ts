@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/booking-capabilities";
 import { people, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips";
-import { completeWaiver } from "@/db/waivers-completion";
-import { recordMedicalEvaluation } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
 import { fileScopedShopContext } from "@/test/db";
 import {

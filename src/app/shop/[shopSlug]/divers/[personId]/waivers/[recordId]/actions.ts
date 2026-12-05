@@ -3,7 +3,7 @@
 import { canPersonReadMedicalAlert, canPersonReadMedicalAnswers } from "@/db/accounts/authz";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { recordMedicalAlertTrailLine } from "@/db/safety/medical-alerts";
-import { getSignedWaiverForDiver } from "@/db/waivers";
+import { getSignedWaiverForDiver } from "@/db/waivers/waivers";
 import { requireShopSurface } from "@/features/accounts/session";
 import { uuidParam } from "@/lib/platform/uuid";
 import { type AnsweredMedicalQuestion, answeredMedicalQuestions } from "@/lib/waivers/medical";

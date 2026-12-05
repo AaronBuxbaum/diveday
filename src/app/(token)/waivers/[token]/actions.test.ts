@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * The action's own job, isolated from the send it wraps: throttle first, then
  * turn a domain outcome code into the one-word query value the page reads. The
  * delivery rules themselves are covered against a real database in
- * `src/db/waiver-issue.test.ts`.
+ * `src/db/waivers/waiver-issue.test.ts`.
  */
 
 vi.mock("next/navigation", () => ({
@@ -18,16 +18,16 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
-vi.mock("@/db/waiver-issue", () => ({ emailFreshWaiverLink: vi.fn() }));
-vi.mock("@/db/waivers", () => ({ staleWaiverRecordForToken: vi.fn() }));
+vi.mock("@/db/waivers/waiver-issue", () => ({ emailFreshWaiverLink: vi.fn() }));
+vi.mock("@/db/waivers/waivers", () => ({ staleWaiverRecordForToken: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { emailFreshWaiverLink } = await import("@/db/waiver-issue");
-const { staleWaiverRecordForToken } = await import("@/db/waivers");
+const { emailFreshWaiverLink } = await import("@/db/waivers/waiver-issue");
+const { staleWaiverRecordForToken } = await import("@/db/waivers/waivers");
 const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 const { emailFreshWaiverLinkAction } = await import("./actions");
 

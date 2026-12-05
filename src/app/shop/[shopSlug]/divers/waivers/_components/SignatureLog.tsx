@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { GroupLabel } from "@/components/ui/group-label";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
-import type { SignedWaiverEntry } from "@/db/waivers";
+import type { SignedWaiverEntry } from "@/db/waivers/waivers";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatCalendarDate, groupByLocalDay } from "@/lib/time/calendar-date";
@@ -42,7 +42,7 @@ import { formatDateTimeTz, formatShortDate, formatTime } from "@/lib/time/format
  * where the medical detail lives, which is the same gating the trip roster
  * applies (`RosterSection.tsx`): the summary says where a medical hold stands, and
  * the prompts themselves are one deliberate gesture away. Nothing here ever
- * renders the raw questionnaire — `src/db/waivers.ts` does not carry it.
+ * renders the raw questionnaire — `src/db/waivers/waivers.ts` does not carry it.
  *
  * The links live in the block rather than on the summary on purpose: a link
  * inside a `<summary>` is a control nested in a control, which is both an axe

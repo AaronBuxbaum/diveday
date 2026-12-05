@@ -17,10 +17,12 @@ describe("check-assist-prompts", () => {
   it("refuses a caller of runAssist that reads the waiver answers", () => {
     const result = runGuard(GUARD, {
       "src/app/shop/x/actions.ts":
-        'import { runAssist } from "@/db/assists";\nimport { medicalFor } from "@/db/waivers-medical";\nconst q = row.medicalAnswers;\n',
+        'import { runAssist } from "@/db/assists";\nimport { medicalFor } from "@/db/waivers/waivers-medical";\nconst q = row.medicalAnswers;\n',
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("src/app/shop/x/actions.ts:2: imports @/db/waivers-medical");
+    expect(result.stderr).toContain(
+      "src/app/shop/x/actions.ts:2: imports @/db/waivers/waivers-medical",
+    );
     expect(result.stderr).toContain("src/app/shop/x/actions.ts:3: names medical data");
   });
 

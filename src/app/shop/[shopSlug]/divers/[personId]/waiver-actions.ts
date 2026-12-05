@@ -9,7 +9,7 @@ import {
   recordInPersonWaiver,
   recordMedicalEvaluation,
   rejectDiverMedicalForm,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { storeMedicalClearanceDocument } from "@/lib/platform/storage";

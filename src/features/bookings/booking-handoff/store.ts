@@ -19,7 +19,7 @@ import {
   getCurrentWaiverGeneration,
   getEmergencyContactForPerson,
   listSignedWaiversByPerson,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import type { DiverLocale } from "@/i18n/settings";
 import { type LastGear, type RentableItemKind, toRentableKinds } from "@/lib/gear/rentals";
 import {

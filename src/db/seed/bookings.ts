@@ -12,7 +12,7 @@ import {
   trips,
   waiverRecords,
 } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";

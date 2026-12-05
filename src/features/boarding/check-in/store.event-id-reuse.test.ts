@@ -4,7 +4,7 @@ import { standingArrivalStatus } from "@/db/arrival-provenance";
 import { bookingArrivalEvents } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";

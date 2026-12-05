@@ -16,7 +16,7 @@ import { heldSendValues } from "./held-send-rows";
 import type { SeatOffersOutcome } from "./interest-offers";
 import { notificationSendQueue } from "./schema";
 import type { RescheduleNoticeOutcome } from "./trip-rescheduled";
-import { deliverWaiverBatch, type WaiverBatchOutcome } from "./waiver-issue";
+import { deliverWaiverBatch, type WaiverBatchOutcome } from "./waivers/waiver-issue";
 
 /**
  * The held sends (ADR 20260906-before-you-ask, decision 2), kept as rows of

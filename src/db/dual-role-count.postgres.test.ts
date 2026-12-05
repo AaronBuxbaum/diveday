@@ -21,7 +21,7 @@ import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 // Main c627897c5 on PostgreSQL16.15 reproduced 2 aboard for one dual-role person,
 // and print15 versus14 unique identities. Both cancellation attempts were refused.

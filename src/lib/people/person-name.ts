@@ -20,7 +20,7 @@
  * dropped surname — is a mismatch and routes to staff confirmation.
  *
  * **A second caller depends on the two-character floor below, and it is
- * safety-critical.** `guardianEvidence` (`src/db/waivers.ts`) uses this to
+ * safety-critical.** `guardianEvidence` (`src/db/waivers/waivers.ts`) uses this to
  * refuse a guardian whose name is the diver's own, so that a minor cannot
  * co-sign their own release. Because a middle *initial* is dropped and a middle
  * name written out is not, `waiver.errorGuardianNameIsDiver` tells a same-named

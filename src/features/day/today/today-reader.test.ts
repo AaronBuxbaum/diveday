@@ -8,7 +8,7 @@ import { boats, diveSites, shops as shopsTable, tripAssignments, tripDives } fro
 import { markShopUnitsConfirmed } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";

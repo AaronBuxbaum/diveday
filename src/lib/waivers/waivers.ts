@@ -16,7 +16,7 @@ import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
 /**
  * **A waiver record as a status decision reads it**: every column but the
  * release text, the unsigned draft and the seal
- * (`WAIVER_STATE_COLUMNS`, src/db/waiver-record-columns.ts). Every rule in
+ * (`WAIVER_STATE_COLUMNS`, src/db/waivers/waiver-record-columns.ts). Every rule in
  * this file decides from status, signature and clearance stamps, so each takes
  * this narrower shape: a roster or readiness pass can hand over the light row,
  * and a whole stored record still fits.

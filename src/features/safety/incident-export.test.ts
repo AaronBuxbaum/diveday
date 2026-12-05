@@ -18,7 +18,7 @@ import { activityEvents, shops, waiverRecords, waiverTemplates } from "@/db/sche
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";

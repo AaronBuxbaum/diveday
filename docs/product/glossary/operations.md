@@ -1659,7 +1659,7 @@
   shop and someone paying to be taken diving, so DiveDay never counts a divemaster or an instructor
   in the exposure figures above and never chases one for a signature — a crew member reaches a
   departure through `trip_crew`, not a booking, and `standingWaiverExposure`
-  (`src/db/waivers.ts`) joins bookings only. What stands behind staff in the water is the
+  (`src/db/waivers/waivers.ts`) joins bookings only. What stands behind staff in the water is the
   employment relationship and the professional liability their agency or the shop carries, not a
   document their employer asks them to sign each season; a release signed by an employee does not
   create employer coverage and asking for one blurs which relationship is which. Answering this by
@@ -1877,7 +1877,7 @@
   whoever is at the desk next. A diver re-evaluated three months later gets back on a boat by
   **signing a fresh release** — a new questionnaire, a new record, which is also the honest thing
   to do with a disclosure that is now months old. The act is **Send a new waiver** on the refused
-  diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers.ts`) that
+  diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers/waivers.ts`) that
   marks the refused record superseded and emails a fresh link. The refusal stays on file and
   **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers/waivers.ts`), so the
   seat stays blocked as not cleared until the new release is signed. **A clean new release clears

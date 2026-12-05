@@ -64,7 +64,7 @@ vi.mock("next/headers", () => ({
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { closedCounterCode } = await import("@/db/waivers");
+const { closedCounterCode } = await import("@/db/waivers/waivers");
 const { autosaveWaiverDraftAction } = await import("./actions");
 
 async function counterSeat() {

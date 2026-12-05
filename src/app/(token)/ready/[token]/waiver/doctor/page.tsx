@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { verifyBookingCapability } from "@/db/booking-capabilities";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getDoctorReferral, getWaiverForToken, threadWaiverKey } from "@/db/waivers";
+import { getDoctorReferral, getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DoctorReferralBody } from "../../../../waivers/[token]/doctor/DoctorReferralBody";

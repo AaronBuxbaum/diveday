@@ -21,7 +21,7 @@ import {
 } from "./readiness";
 import { bookings, cards } from "./schema";
 import { createTrip } from "./trips";
-import { recordInPersonWaiver } from "./waivers-in-person";
+import { recordInPersonWaiver } from "./waivers/waivers-in-person";
 
 /**
  * **A change to a diver's readiness evidence tells every manifest they are on

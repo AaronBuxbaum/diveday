@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { BrandStyle } from "@/components/BrandStyle";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { getShopById } from "@/db/shop-setup/shops";
-import type { DoctorReferral } from "@/db/waivers";
+import type { DoctorReferral } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { PACKET_PAPER, storefrontAddress } from "@/lib/platform/print-sheets";

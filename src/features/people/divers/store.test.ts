@@ -43,7 +43,7 @@ import {
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";

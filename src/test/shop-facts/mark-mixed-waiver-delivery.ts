@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, waiverRecords } from "@/db/schema/index";
-import { issueWaiverRequest, recordWaiverDelivery } from "@/db/waivers";
+import { issueWaiverRequest, recordWaiverDelivery } from "@/db/waivers/waivers";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /**

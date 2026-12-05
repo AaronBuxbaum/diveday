@@ -11,7 +11,7 @@ import { seedDemo } from "./seed";
 import { getShopBySlug } from "./shop-setup/shops";
 import { getTripRoster, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 describePostgres("dual-role homecoming physical totals", () => {
   it("counts each person once per departure and keeps a conflicting missing alarm", async () => {

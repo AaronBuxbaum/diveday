@@ -27,7 +27,7 @@ import {
 import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
 import { courseCodesByBooking } from "@/db/training/course-codes";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
-import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers";
+import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers/waivers";
 import {
   type CarriedPreparation,
   carriedPreparation,

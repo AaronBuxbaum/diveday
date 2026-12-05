@@ -8,7 +8,7 @@
 `waiver_records` carries a single delivery block — `delivery_status`,
 `delivery_provider_message_id`, `delivery_provider_status`, `delivery_provider_status_at`,
 `delivery_error` — written by the one seam every issue-and-deliver path ends at,
-`recordWaiverDelivery` (`src/db/waivers.ts`). One record, one outcome.
+`recordWaiverDelivery` (`src/db/waivers/waivers.ts`). One record, one outcome.
 
 That was true when a waiver went out one way. It stopped being true with the diver record's four
 peer CTAs (#573): **Email waiver**, **Text waiver**, **Copy link**, and the paper attestation, each
@@ -60,7 +60,7 @@ the behaviour the record-level column already had.
 ## Consequences
 
 - Every `recordWaiverDelivery` caller passes `shopId` and `channel`; both call sites in
-  `src/db/waiver-issue.ts` already had them in scope, so the drift is a compile error.
+  `src/db/waivers/waiver-issue.ts` already had them in scope, so the drift is a compile error.
 - `waiver_deliveries` is shop-scoped, so it joins both hand-maintained delete orderings
   (`resetDemoSchedule`, `deleteDemoShopCascade`) ahead of `waiver_records`, and it is decided as
   **excluded** from the export bundle — the outcome another system could act on is already on

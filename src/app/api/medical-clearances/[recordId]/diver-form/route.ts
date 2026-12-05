@@ -2,7 +2,7 @@ import { canPersonReadDiverMedicalForm } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getDiverMedicalForm } from "@/db/waivers";
+import { getDiverMedicalForm } from "@/db/waivers/waivers";
 import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";

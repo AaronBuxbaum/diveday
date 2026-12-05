@@ -3,7 +3,7 @@ import { DeadLink } from "@/components/DeadLink";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getTripDiveSitesPeek } from "@/db/trips";
-import { getBookingTripId } from "@/db/waiver-signing";
+import { getBookingTripId } from "@/db/waivers/waiver-signing";
 import {
   closedCounterCode,
   doorNeedsDeskGuardian,
@@ -11,7 +11,7 @@ import {
   signedElsewhereShop,
   staleWaiverRecordForToken,
   waiverLinkDoor,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

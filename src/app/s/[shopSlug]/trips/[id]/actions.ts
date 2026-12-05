@@ -13,7 +13,7 @@ import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import { getRedeemableShopPromo } from "@/db/shop-promos";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips";
-import { openJoinSignStep } from "@/db/waiver-issue";
+import { openJoinSignStep } from "@/db/waivers/waiver-issue";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { parseForm, readForm } from "@/features/platform/form-parse";

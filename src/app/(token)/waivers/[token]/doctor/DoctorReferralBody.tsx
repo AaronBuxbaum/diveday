@@ -5,7 +5,7 @@ import { ThreadShell } from "@/components/thread/ThreadShell";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { getShopById } from "@/db/shop-setup/shops";
-import type { DoctorReferral } from "@/db/waivers";
+import type { DoctorReferral } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import { capabilityPagePrintRule } from "@/lib/platform/print-sheets";
 import { MAX_IMAGE_MB } from "@/lib/platform/storage";

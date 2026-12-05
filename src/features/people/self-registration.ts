@@ -5,7 +5,7 @@ import { recordRentalFit } from "@/db/gear/rental-fit";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { people } from "@/db/schema/index";
-import { issueAndDeliverPersonWaiver } from "@/db/waiver-issue";
+import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import type { CourtesyProviders } from "@/lib/messages/notifications";
 import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/people/self-registration";

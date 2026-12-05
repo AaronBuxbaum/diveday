@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
 import { bookings, trips } from "./schema";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
 
 /**
  * **A called-off day never tells a declared minor's family their solo

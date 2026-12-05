@@ -33,7 +33,7 @@ import {
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
 import { listStaff } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers";
+import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers/waivers";
 import { inviteStaffMember } from "@/features/accounts/staff-accounts";
 import {
   issueShoreAlertConfirmation,

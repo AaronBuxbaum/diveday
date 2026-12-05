@@ -3,7 +3,7 @@ import { diverTranslator } from "@/i18n/messages";
 // i18n-exempt-file: the terminal renderer for the waiver-link text, on the same
 // footing as `./desk-notes.ts`: nothing downstream picks words for a sent text,
 // so this resolves its own words in the recipient's locale
-// (docs ADR 20260731-notification-locale). `src/db/waiver-issue.ts` decides who
+// (docs ADR 20260731-notification-locale). `src/db/waivers/waiver-issue.ts` decides who
 // gets the link and hands over the facts.
 
 export type WaiverLinkTextInput = {

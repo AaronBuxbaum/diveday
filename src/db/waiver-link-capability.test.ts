@@ -22,7 +22,7 @@ import {
   getWaiverForToken,
   recordWaiverDraft,
   waiverLinkDoor,
-} from "./waivers-completion";
+} from "./waivers/waivers-completion";
 
 /**
  * **The counter tablet's waiver link** (`waiver_link`, issue #2743, ADR

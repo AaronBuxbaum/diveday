@@ -10,8 +10,8 @@ import { createBookingParty } from "./bookings";
 import { bookings, people, shops, trips } from "./schema";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "./waivers";
-import { recordInPersonWaiver } from "./waivers-in-person";
+import { completeWaiver, issueWaiverRequest } from "./waivers/waivers";
+import { recordInPersonWaiver } from "./waivers/waivers-in-person";
 
 /**
  * **The diver record is honest about a declared minor with no date of birth**

@@ -24,7 +24,7 @@ import {
   issueWaiverOnJoin,
   openJoinSignStep,
   settleJoinWaiverDelivery,
-} from "@/db/waiver-issue";
+} from "@/db/waivers/waiver-issue";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { trackEvent } from "@/lib/platform/analytics";
@@ -252,7 +252,7 @@ function collapse(reason: BookingRefusalReason, detail: SeatDiverRefusalDetail):
  * `IssueAndDeliverWaiverResult`, and only `delivery: "sent"` means a diver
  * actually received something — `no_email`, `unconfigured`, `test_recipient`,
  * and `failed` all mean a link exists that only staff can hand over
- * (`WaiverDelivery`, src/db/waiver-issue.ts). `already_completed` reaches here
+ * (`WaiverDelivery`, src/db/waivers/waiver-issue.ts). `already_completed` reaches here
  * as a refusal but is not a problem: the diver's signature is already on file,
  * which is the same nothing-to-do as `null`.
  */

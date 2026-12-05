@@ -6,7 +6,7 @@ import { createBooking, getBookingForTrip } from "@/db/bookings";
 import { bookings, waiverRecords } from "@/db/schema";
 import { getTripWithBooked } from "@/db/trips";
 import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { threadWaiverKey } from "@/db/waivers";
+import { threadWaiverKey } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendJoinMail } from "./send-join-mail";

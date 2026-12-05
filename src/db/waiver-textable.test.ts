@@ -9,7 +9,7 @@ import { recordNotificationDelivery } from "./notifications";
 import { bookings, people } from "./schema";
 import { recordSmsKeyword } from "./sms-opt-outs";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { deliverWaiverBatch, issueAndDeliverWaiver, textableSeats } from "./waiver-issue";
+import { deliverWaiverBatch, issueAndDeliverWaiver, textableSeats } from "./waivers/waiver-issue";
 
 /**
  * **Whether a seat can be texted** (issue #4039). A number on file is not

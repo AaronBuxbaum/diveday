@@ -1,8 +1,8 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents, tripAssignments, trips, userAccounts, waiverRecords } from "@/db/schema";
-import { completeWaiver } from "@/db/waivers-completion";
-import { issueWaiverRequest } from "@/db/waivers-requests";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
