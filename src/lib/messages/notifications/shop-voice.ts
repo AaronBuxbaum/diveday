@@ -66,6 +66,7 @@ export function shopVoiceOf(notification: Notification): string | null {
     case "staff_invite":
     case "operator_alert":
     case "setup_request_receipt":
+    case "group_list":
     case "interest_received":
     case "weekly_digest":
     case "desk_after_hours":

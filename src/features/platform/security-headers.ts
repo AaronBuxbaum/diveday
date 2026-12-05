@@ -85,6 +85,11 @@ export const TOKEN_ROUTE_PREFIXES = [
   // that boat's or that shop's day, so it must not leave in a referrer.
   "b",
   "board",
+  // A trip leader's group list: each link opens one group's names and answers.
+  "group",
+  "join",
+  "answers",
+  "boat-list",
 ];
 
 export function securityHeaderRules(): ConfigHeaderRule[] {

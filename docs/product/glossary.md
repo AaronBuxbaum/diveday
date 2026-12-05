@@ -303,6 +303,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Fill rate
 - Fix list
 - Group hold
+- Group list
 - Group seat link
 - Held
 - Holds the hull

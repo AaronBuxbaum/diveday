@@ -96,6 +96,9 @@ export function notificationIsQueueable(notification: Notification): boolean {
     case "seat_already_held":
     case "party_not_booked":
     case "setup_request_receipt":
+    // A group list names no shop, and the queue is keyed by one; the leader
+    // can press again.
+    case "group_list":
       return false;
     default:
       return true;
@@ -234,6 +237,17 @@ export function notificationIdempotencyKey(notification: Notification): string {
       return `interest-received-ack/${notification.interestId}`;
     case "setup_request_receipt":
       return `setup-request-receipt/${notification.setupRequestId}`;
+    case "group_list":
+      switch (notification.event) {
+        case "leader_link":
+          return `group-list-leader/${notification.groupListId}`;
+        case "diver_link":
+        case "nudge":
+          return `group-list-${notification.event}/${notification.diverId}/${notification.sentOn}`;
+        case "boat_list":
+          return `group-list-boat/${notification.groupListId}/${notification.sentAt.toISOString()}`;
+      }
+      break;
     // One receipt per checkout, ever; the webhook sends it only on the call
     // that completes the checkout.
     case "party_payment_receipt":

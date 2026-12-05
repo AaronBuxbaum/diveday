@@ -35,6 +35,8 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   // Monotone per-trip device-snapshot ordering; no person data, and resetting
   // while stale device copies exist could let an older response win.
   "offline_manifest_snapshot_revisions",
+  // A group list's divers go with their list (`RETENTION_DAYS.group_lists`).
+  "group_list_divers",
   // Shop configuration stays until the shop edits or deletes it.
   "shops",
   "boats",

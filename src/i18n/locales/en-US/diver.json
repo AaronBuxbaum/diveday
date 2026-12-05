@@ -4026,6 +4026,7 @@
     "pricing": "Pricing",
     "switch": "Switch",
     "about": "About",
+    "groups": "For trip leaders",
     "status": "Status",
     "privacy": "Privacy",
     "terms": "Terms",
@@ -5045,6 +5046,31 @@
       "body": "Tap the button to sign in to {shopName}. No password needed.",
       "choose": "Sign in",
       "expiry": "This link works until {expiresAt}. If you didn’t ask for it, ignore this email."
+    },
+    "groupList": {
+      "leader": {
+        "subject": "Your group list for {groupName}",
+        "body": "Your list for {groupName} on {tripDate} is ready. Keep this email: its link is how you get back to the list.",
+        "choose": "Open your list",
+        "share": "Share this link with your divers:",
+        "keep": "Anyone with your list’s link can manage it, so keep that one to yourself."
+      },
+      "diver": {
+        "subject": "{leaderName} is getting {groupName} ready",
+        "body": "{leaderName} is gathering what the boat needs for {groupName} on {tripDate}: your card, nitrox, last dive, sizes, and an emergency contact. It takes about two minutes.",
+        "choose": "Add your answers"
+      },
+      "nudge": {
+        "subject": "A reminder from {leaderName}",
+        "body": "{leaderName} is almost ready to send the list for {groupName} on {tripDate}. A couple of your answers are still missing."
+      },
+      "boat": {
+        "subject": "{groupName}: {divers, plural, one {# diver} other {# divers}} for {tripDate}",
+        "greeting": "Hi,",
+        "body": "{leaderName} is bringing {groupName} ({divers, plural, one {# diver} other {# divers}}) to {place} on {tripDate}. Their cards, nitrox, last dives, sizes, and emergency contacts are on one list, ready to print or download.",
+        "choose": "Open the list",
+        "foot": "The link works without signing in until 14 days after the trip."
+      }
     }
   },
   "brand": {
@@ -5264,5 +5290,167 @@
     "nextTitle": "Next boat with space",
     "nextSeats": "{count, plural, one {# seat left} other {# seats left}}",
     "nextCta": "Book a seat"
+  },
+  "groupList": {
+    "start": {
+      "title": "Get your group ready for the boat",
+      "description": "One link for your divers. Each adds their card, sizes, and last dive, and you send the boat one tidy list.",
+      "footer": "Free for trip leaders. Nothing to install, no account.",
+      "name": "Group name",
+      "namePlaceholder": "Reef Rats, Bonaire week",
+      "leaderName": "Your name",
+      "leaderEmail": "Your email",
+      "tripDate": "Trip date",
+      "timeZone": "Time zone",
+      "place": "Where you’re diving",
+      "placePlaceholder": "Key Largo",
+      "boatName": "Boat or dive shop",
+      "submit": "Email me my list"
+    },
+    "sent": {
+      "title": "Check your email",
+      "text": "Your list’s link is on its way. Open it to share the link with your divers."
+    },
+    "errors": {
+      "required": "Fill this in.",
+      "invalid": "That doesn’t look right.",
+      "email": "Enter an email address, like name@example.com.",
+      "past": "Pick today or a day ahead."
+    },
+    "deadLinkNext": "A list is deleted 30 days after its trip. Start a new one any time.",
+    "status": {
+      "ready": "Ready",
+      "halfway": "Halfway",
+      "needsCard": "Needs a card",
+      "notStarted": "Not started"
+    },
+    "gaps": {
+      "card": "card",
+      "nitrox": "nitrox",
+      "lastDive": "last dive",
+      "gear": "gear",
+      "sizes": "sizes",
+      "emergency": "emergency contact"
+    },
+    "leader": {
+      "readyCount": "{ready} of {total} ready for the boat",
+      "shareTitle": "Invite your divers",
+      "shareBody": "Send this link to the group. Each diver fills in their own answers, and nobody sees anyone else’s.",
+      "copyLink": "Copy the link",
+      "copied": "Link copied",
+      "copyFailed": "Couldn’t copy. The link is also in your email.",
+      "diversTitle": "Your divers",
+      "empty": "Nobody yet. Share the link and names appear here as divers join.",
+      "stillMissing": "Still missing: {items}",
+      "remove": "Remove",
+      "removeConfirm": "Remove",
+      "removeLabel": "Remove {name}",
+      "addTitle": "Add divers yourself",
+      "addLabel": "Names and emails",
+      "addHint": "One diver a line, like “Ana Ruiz, ana@example.com”. Each gets their own link.",
+      "addSubmit": "Add and email them",
+      "nudge": "{count, plural, =0 {Everyone’s nudged today} one {Nudge # diver} other {Nudge # divers}}",
+      "nudgeHint": "A friendly reminder to anyone not ready, once a day at most.",
+      "boatTitle": "Send the list to the boat",
+      "boatBody": "The boat gets a link to everyone’s card, nitrox card, last dive, sizes, and emergency contact, ready to print.",
+      "boatSent": "Sent to {email} on {when}. Send again any time to share the latest.",
+      "boatEmail": "Boat’s email",
+      "boatSubmit": "Send the list",
+      "lifetime": "This list and every answer on it are deleted 30 days after the trip.",
+      "delete": "Delete this list",
+      "deleteConfirm": "Delete",
+      "deleteMessage": "Delete the list and every diver’s answers? The boat’s link stops working too.",
+      "deletedTitle": "Your list is deleted",
+      "deletedText": "Every diver’s answers went with it.",
+      "done": {
+        "added": "Added. Each diver has their link.",
+        "addedNone": "Everyone on that list is already here.",
+        "removed": "Removed.",
+        "nudged": "Nudged.",
+        "sent": "Sent to the boat."
+      }
+    },
+    "join": {
+      "eyebrow": "{leader}’s group",
+      "description": "{date} in {place}. {leader} is getting the group ready for the boat.",
+      "footer": "Only your trip leader and the boat see your answers. Other divers don’t.",
+      "fullName": "Your name",
+      "email": "Your email",
+      "submit": "Continue",
+      "sentTitle": "Check your email",
+      "sentText": "Your answers open from the link we just sent you.",
+      "deadLinkNext": "Ask your trip leader for a fresh link.",
+      "full": "This group is full. Ask your trip leader to make room."
+    },
+    "answers": {
+      "eyebrow": "{group}",
+      "title": "Hi {name}, a few things for the boat",
+      "description": "{date} in {place}. Fill in what you can. Your link keeps your answers, so you can come back.",
+      "footer": "Your answers go to {leader} as one status word and to the boat in full. They’re deleted 30 days after the trip.",
+      "fullName": "Your name",
+      "cardTitle": "Your dive card",
+      "cardAgency": "Agency",
+      "cardLevel": "Level",
+      "cardNumber": "Card number",
+      "choose": "Choose",
+      "nitrox": "Nitrox certified?",
+      "nitroxYes": "Yes",
+      "nitroxNo": "No",
+      "lastDive": "Your last dive",
+      "lastDiveHint": "(month and year)",
+      "lastDiveInvalid": "Pick a month that’s already happened.",
+      "gearTitle": "Gear",
+      "gearOwn": "I’m bringing my own",
+      "gearRent": "I’m renting some",
+      "rentsLegend": "What you’ll rent",
+      "emergencyTitle": "Emergency contact",
+      "emergencyName": "Name",
+      "emergencyPhone": "Phone",
+      "submit": "Save my answers",
+      "savedReady": "Saved. That’s everything the boat asked for.",
+      "savedMissing": "Saved. Still missing: {items}."
+    },
+    "boat": {
+      "band": "Group list",
+      "title": "Divers for your boat",
+      "titleWithBoat": "Divers for {boat}",
+      "count": "{divers, plural, one {# diver} other {# divers}}",
+      "asOf": "As of {when}",
+      "leader": "Trip leader: {name}, {email}",
+      "figures": {
+        "cards": "Cards given",
+        "nitrox": "Nitrox certified",
+        "renting": "Need rental gear",
+        "lastDive": "Last dive over a year ago"
+      },
+      "column": {
+        "name": "Diver",
+        "card": "Card",
+        "nitrox": "Nitrox card",
+        "lastDive": "Last dive",
+        "gear": "Renting",
+        "sizes": "Sizes",
+        "emergency": "Emergency contact",
+        "email": "Email"
+      },
+      "size": {
+        "bcd": "BCD {size}",
+        "wetsuit": "Wetsuit {size}",
+        "boots": "Boots {size}",
+        "fins": "Fins {size}",
+        "weights": "Weights {weight}"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "ownGear": "Own gear",
+      "empty": "No divers on the list yet.",
+      "print": "Print",
+      "download": "Download CSV",
+      "deadLinkNext": "This list closed 14 days after its trip.",
+      "doorTitle": "Every boat could arrive like this",
+      "doorBody": "DiveDay gets every diver’s card, waiver, and sizes in before the dock, for every trip you run.",
+      "doorLink": "See how DiveDay works",
+      "selfReported": "As each diver gave them. Cards not checked."
+    }
   }
 }

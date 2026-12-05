@@ -112,6 +112,11 @@ const EDGE_EXEMPT = new Map<string, string>(
     "/unsubscribe/[token]",
     "/verify/[token]",
     "/waivers/[token]",
+    "/group/[token]",
+    "/join/[token]",
+    "/join/[token]/sent",
+    "/answers/[token]",
+    "/boat-list/[token]",
   ].map((route) => [
     route,
     "a bearer-token route: the token is a row question, and the page is noindex",

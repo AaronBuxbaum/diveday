@@ -152,7 +152,8 @@ export type RetainedTable =
   | "email_bounces"
   | "incident_reports"
   | "lost_items"
-  | "departure_notes";
+  | "departure_notes"
+  | "group_lists";
 
 /**
  * 90 days **past each account token's own expiry**, not past its creation
@@ -499,6 +500,14 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * it describes are.
    */
   departure_notes: 400,
+  /**
+   * 30 days, measured on the trip date, or on the leader's Delete when that
+   * comes first. A group list is a trip leader's page of their divers' cards,
+   * sizes and emergency contacts (glossary, "Group list"): its whole use is
+   * the one trip, and a month after it nobody needs it. Its divers and its
+   * links go with it (`on delete cascade`).
+   */
+  group_lists: 30,
 };
 
 /**

@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  addDiversAsLeader,
+  deleteListAsLeader,
+  joinAsDiver,
+  nudgeDivers,
+  readBoatList,
+  readDiverAnswers,
+  readJoinPage,
+  readLeaderPage,
+  recordDiverAnswers,
+  sendListToBoat,
+  startGroupList,
+} from ".";
+import { mintGroupLink } from "./links";
+import { GROUP_LIST_MAX_DIVERS, type GroupDiverAnswerInput } from "./store";
+
+/**
+ * The group list's door, through the same calls its pages make: a leader
+ * starts it, divers join by the shared link, the leader nudges and sends it
+ * to the boat. Mail is returned, never sent, so nothing here leaves the test.
+ */
+const ctx = fileScopedShopContext();
+
+const ANSWERS: GroupDiverAnswerInput = {
+  fullName: "Ana Ruiz",
+  cardAgency: "padi",
+  cardLevel: "advanced_open_water",
+  cardNumber: "1803A2291",
+  nitrox: true,
+  lastDiveMonth: "2026-01-01",
+  rents: [],
+  bcdSize: null,
+  wetsuitSize: null,
+  bootSize: null,
+  finSize: null,
+  weightPreference: null,
+  emergencyName: "Luis Ruiz",
+  emergencyPhone: "+1 305 555 0142",
+};
+
+async function started(leaderEmail: string) {
+  const { db } = ctx;
+  const { list } = await startGroupList(db, {
+    name: "Reef Rats",
+    leaderName: "Maya Chen",
+    leaderEmail,
+    locale: "en-US",
+    tripDate: "2099-03-06",
+    timeZone: "America/New_York",
+    place: "Key Largo",
+    boatName: null,
+  });
+  const leader = await mintGroupLink(db, { purpose: "group_leader", list, subjectId: list.id });
+  const page = await readLeaderPage(db, leader);
+  if (!page) throw new Error("leader page missing");
+  const join = new URL(page.joinUrl).pathname.split("/").at(-1) ?? "";
+  return { list, leader, join };
+}
+
+describe("a group list", () => {
+  it("counts a diver ready only once every answer the boat needs is in", async () => {
+    const { db } = ctx;
+    const { leader, join } = await started("maya.ready@example.com");
+    expect(await readJoinPage(db, join)).not.toBeNull();
+
+    const ana = await joinAsDiver(db, {
+      token: join,
+      fullName: "Ana Ruiz",
+      email: "Ana@Example.com",
+      locale: "en-US",
+    });
+    const ben = await joinAsDiver(db, {
+      token: join,
+      fullName: "Ben Okafor",
+      email: "ben@example.com",
+      locale: "en-US",
+    });
+    if (!ana?.diverToken || !ben?.diverToken) throw new Error("join refused");
+    await recordDiverAnswers(db, ana.diverToken, { ...ANSWERS, rents: [] });
+    await recordDiverAnswers(db, ben.diverToken, {
+      ...ANSWERS,
+      fullName: "Ben Okafor",
+      emergencyName: null,
+      emergencyPhone: null,
+    });
+
+    const page = await readLeaderPage(db, leader);
+    expect(page?.summary).toMatchObject({ total: 2, ready: 1 });
+    expect(page?.divers.map((diver) => [diver.fullName, diver.status, diver.gaps])).toEqual([
+      ["Ana Ruiz", "ready", []],
+      ["Ben Okafor", "halfway", ["emergency"]],
+    ]);
+  });
+
+  it("opens an address that already has answers only from that diver's inbox", async () => {
+    const { db } = ctx;
+    const { join } = await started("maya.inbox@example.com");
+    const first = await joinAsDiver(db, {
+      token: join,
+      fullName: "Ana Ruiz",
+      email: "ana@example.com",
+      locale: "en-US",
+    });
+    if (!first?.diverToken) throw new Error("join refused");
+    await recordDiverAnswers(db, first.diverToken, { ...ANSWERS, rents: [] });
+
+    const again = await joinAsDiver(db, {
+      token: join,
+      fullName: "Someone Else",
+      email: "ana@example.com",
+      locale: "en-US",
+    });
+    expect(again).toMatchObject({ outcome: "answered", diverToken: null });
+    const answers = await readDiverAnswers(db, first.diverToken);
+    expect(answers?.diver.fullName).toBe("Ana Ruiz");
+  });
+
+  it("nudges each diver who is not ready at most once a day", async () => {
+    const { db } = ctx;
+    const { leader } = await started("maya.nudge@example.com");
+    await addDiversAsLeader(db, leader, "Ana Ruiz, ana@example.com\nBen Okafor <ben@example.com>");
+    expect((await nudgeDivers(db, leader))?.nudged).toBe(2);
+    expect((await nudgeDivers(db, leader))?.nudged).toBe(0);
+    expect((await readLeaderPage(db, leader))?.nudgeable).toBe(0);
+  });
+
+  it("gives the boat every diver, and a deleted list opens nothing", async () => {
+    const { db } = ctx;
+    const { list, leader, join } = await started("maya.boat@example.com");
+    await addDiversAsLeader(db, leader, "Ana Ruiz, ana@example.com");
+    expect(await sendListToBoat(db, leader, "Trips@BlueHeron.example.com")).not.toBeNull();
+    const boat = await mintGroupLink(db, { purpose: "group_boat", list, subjectId: list.id });
+    const sheet = await readBoatList(db, boat);
+    expect(sheet?.divers.map((diver) => diver.fullName)).toEqual(["Ana Ruiz"]);
+    expect(sheet?.list.boatEmail).toBe("trips@blueheron.example.com");
+
+    await deleteListAsLeader(db, leader);
+    expect(await readLeaderPage(db, leader)).toBeNull();
+    expect(await readJoinPage(db, join)).toBeNull();
+    expect(await readBoatList(db, boat)).toBeNull();
+  });
+
+  it("takes a claimed address's earlier link back from whoever held it", async () => {
+    const { db } = ctx;
+    const { leader, join } = await started("maya.claim@example.com");
+    await addDiversAsLeader(db, leader, "Ana Ruiz, ana@example.com");
+    const early = await joinAsDiver(db, {
+      token: join,
+      fullName: "Not Ana",
+      email: "ana@example.com",
+      locale: "en-US",
+    });
+    const real = await joinAsDiver(db, {
+      token: join,
+      fullName: "Ana Ruiz",
+      email: "ana@example.com",
+      locale: "en-US",
+    });
+    if (!early?.diverToken || !real?.diverToken) throw new Error("join refused");
+    expect(await readDiverAnswers(db, early.diverToken)).toBeNull();
+    expect(await readDiverAnswers(db, real.diverToken)).not.toBeNull();
+  });
+
+  it("takes nobody new past a boat's worth of divers", async () => {
+    const { db } = ctx;
+    const { leader, join } = await started("maya.full@example.com");
+    const lines = Array.from(
+      { length: GROUP_LIST_MAX_DIVERS + 5 },
+      (_, n) => `Diver ${n}, diver${n}@example.com`,
+    ).join("\n");
+    expect((await addDiversAsLeader(db, leader, lines))?.added).toBe(GROUP_LIST_MAX_DIVERS);
+    const late = await joinAsDiver(db, {
+      token: join,
+      fullName: "Late Comer",
+      email: "late@example.com",
+      locale: "en-US",
+    });
+    expect(late?.outcome).toBe("full");
+  });
+
+  it("takes the list back from a boat address the leader corrected", async () => {
+    const { db } = ctx;
+    const { list, leader } = await started("maya.resend@example.com");
+    await sendListToBoat(db, leader, "wrong@example.com");
+    const first = await mintGroupLink(db, { purpose: "group_boat", list, subjectId: list.id });
+    await sendListToBoat(db, leader, "trips@example.com");
+    expect(await readBoatList(db, first)).toBeNull();
+  });
+});

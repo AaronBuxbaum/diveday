@@ -4026,6 +4026,7 @@
     "pricing": "Precios",
     "switch": "Cambiar",
     "about": "Quiénes somos",
+    "groups": "Para líderes de viaje",
     "status": "Estado",
     "privacy": "Privacidad",
     "terms": "Términos",
@@ -5045,6 +5046,31 @@
       "body": "Toca el botón para iniciar sesión en {shopName}. No necesitas contraseña.",
       "choose": "Iniciar sesión",
       "expiry": "Este enlace funciona hasta el {expiresAt}. Si no lo pediste, ignora este correo."
+    },
+    "groupList": {
+      "leader": {
+        "subject": "Tu lista de grupo para {groupName}",
+        "body": "Tu lista para {groupName} el {tripDate} está lista. Guarda este correo: su enlace es cómo vuelves a la lista.",
+        "choose": "Abrir tu lista",
+        "share": "Comparte este enlace con tus buceadores:",
+        "keep": "Quien tenga el enlace de tu lista puede gestionarla, así que guárdalo para ti."
+      },
+      "diver": {
+        "subject": "{leaderName} está preparando a {groupName}",
+        "body": "{leaderName} está reuniendo lo que el barco necesita para {groupName} el {tripDate}: tu tarjeta, nitrox, última inmersión, tallas y un contacto de emergencia. Son unos dos minutos.",
+        "choose": "Agregar tus respuestas"
+      },
+      "nudge": {
+        "subject": "Un recordatorio de {leaderName}",
+        "body": "{leaderName} casi está listo para enviar la lista de {groupName} el {tripDate}. Faltan algunas de tus respuestas."
+      },
+      "boat": {
+        "subject": "{groupName}: {divers, plural, one {# buceador} other {# buceadores}} para el {tripDate}",
+        "greeting": "Hola:",
+        "body": "{leaderName} lleva a {groupName} ({divers, plural, one {# buceador} other {# buceadores}}) a {place} el {tripDate}. Sus tarjetas, nitrox, últimas inmersiones, tallas y contactos de emergencia están en una lista, lista para imprimir o descargar.",
+        "choose": "Abrir la lista",
+        "foot": "El enlace funciona sin iniciar sesión hasta 14 días después del viaje."
+      }
     }
   },
   "brand": {
@@ -5264,5 +5290,167 @@
     "nextTitle": "Próximo barco con lugar",
     "nextSeats": "{count, plural, one {Queda # lugar} other {Quedan # lugares}}",
     "nextCta": "Reservar un lugar"
+  },
+  "groupList": {
+    "start": {
+      "title": "Prepara a tu grupo para el barco",
+      "description": "Un enlace para tus buceadores. Cada uno agrega su tarjeta, tallas y última inmersión, y tú envías al barco una lista ordenada.",
+      "footer": "Gratis para líderes de viaje. Nada que instalar, sin cuenta.",
+      "name": "Nombre del grupo",
+      "namePlaceholder": "Reef Rats, semana en Bonaire",
+      "leaderName": "Tu nombre",
+      "leaderEmail": "Tu correo",
+      "tripDate": "Fecha del viaje",
+      "timeZone": "Zona horaria",
+      "place": "Dónde vas a bucear",
+      "placePlaceholder": "Key Largo",
+      "boatName": "Barco o centro de buceo",
+      "submit": "Envíame mi lista"
+    },
+    "sent": {
+      "title": "Revisa tu correo",
+      "text": "El enlace de tu lista va de camino. Ábrelo para compartir el enlace con tus buceadores."
+    },
+    "errors": {
+      "required": "Rellena este campo.",
+      "invalid": "Eso no parece correcto.",
+      "email": "Escribe un correo, como nombre@ejemplo.com.",
+      "past": "Elige hoy o un día posterior."
+    },
+    "deadLinkNext": "Una lista se borra 30 días después de su viaje. Empieza otra cuando quieras.",
+    "status": {
+      "ready": "Listo",
+      "halfway": "A medias",
+      "needsCard": "Falta tarjeta",
+      "notStarted": "Sin empezar"
+    },
+    "gaps": {
+      "card": "tarjeta",
+      "nitrox": "nitrox",
+      "lastDive": "última inmersión",
+      "gear": "equipo",
+      "sizes": "tallas",
+      "emergency": "contacto de emergencia"
+    },
+    "leader": {
+      "readyCount": "Listos para el barco: {ready} de {total}",
+      "shareTitle": "Invita a tus buceadores",
+      "shareBody": "Envía este enlace al grupo. Cada buceador rellena sus propias respuestas y nadie ve las de los demás.",
+      "copyLink": "Copiar el enlace",
+      "copied": "Enlace copiado",
+      "copyFailed": "No se pudo copiar. El enlace también está en tu correo.",
+      "diversTitle": "Tus buceadores",
+      "empty": "Nadie todavía. Comparte el enlace y los nombres aparecerán aquí.",
+      "stillMissing": "Falta: {items}",
+      "remove": "Quitar",
+      "removeConfirm": "Quitar",
+      "removeLabel": "Quitar a {name}",
+      "addTitle": "Agrega buceadores tú mismo",
+      "addLabel": "Nombres y correos",
+      "addHint": "Un buceador por línea, como “Ana Ruiz, ana@ejemplo.com”. Cada uno recibe su propio enlace.",
+      "addSubmit": "Agregar y enviarles el enlace",
+      "nudge": "{count, plural, =0 {Todos recordados hoy} one {Recordar a # buceador} other {Recordar a # buceadores}}",
+      "nudgeHint": "Un recordatorio amable a quien no esté listo, como mucho una vez al día.",
+      "boatTitle": "Enviar la lista al barco",
+      "boatBody": "El barco recibe un enlace con la tarjeta, la tarjeta de nitrox, la última inmersión, las tallas y el contacto de emergencia de cada uno, lista para imprimir.",
+      "boatSent": "Enviada a {email} el {when}. Vuelve a enviarla cuando quieras para compartir lo último.",
+      "boatEmail": "Correo del barco",
+      "boatSubmit": "Enviar la lista",
+      "lifetime": "Esta lista y todas sus respuestas se borran 30 días después del viaje.",
+      "delete": "Borrar esta lista",
+      "deleteConfirm": "Borrar",
+      "deleteMessage": "¿Borrar la lista y las respuestas de todos? El enlace del barco también deja de funcionar.",
+      "deletedTitle": "Tu lista está borrada",
+      "deletedText": "Las respuestas de todos se fueron con ella.",
+      "done": {
+        "added": "Agregados. Cada buceador tiene su enlace.",
+        "addedNone": "Todos los de esa lista ya están aquí.",
+        "removed": "Quitado.",
+        "nudged": "Recordatorio enviado.",
+        "sent": "Enviada al barco."
+      }
+    },
+    "join": {
+      "eyebrow": "Grupo de {leader}",
+      "description": "{date} en {place}. {leader} está preparando al grupo para el barco.",
+      "footer": "Solo tu líder de viaje y el barco ven tus respuestas. Los demás buceadores no.",
+      "fullName": "Tu nombre",
+      "email": "Tu correo",
+      "submit": "Continuar",
+      "sentTitle": "Revisa tu correo",
+      "sentText": "Tus respuestas se abren desde el enlace que te acabamos de enviar.",
+      "deadLinkNext": "Pide un enlace nuevo a tu líder de viaje.",
+      "full": "Este grupo está completo. Pide a tu líder de viaje que haga sitio."
+    },
+    "answers": {
+      "eyebrow": "{group}",
+      "title": "Hola, {name}: unas cosas para el barco",
+      "description": "{date} en {place}. Rellena lo que puedas. Tu enlace guarda tus respuestas, así que puedes volver.",
+      "footer": "Tus respuestas llegan a {leader} como una palabra de estado y al barco completas. Se borran 30 días después del viaje.",
+      "fullName": "Tu nombre",
+      "cardTitle": "Tu tarjeta de buceo",
+      "cardAgency": "Agencia",
+      "cardLevel": "Nivel",
+      "cardNumber": "Número de tarjeta",
+      "choose": "Elegir",
+      "nitrox": "¿Tienes certificación de nitrox?",
+      "nitroxYes": "Sí",
+      "nitroxNo": "No",
+      "lastDive": "Tu última inmersión",
+      "lastDiveHint": "(mes y año)",
+      "lastDiveInvalid": "Elige un mes que ya haya pasado.",
+      "gearTitle": "Equipo",
+      "gearOwn": "Llevo el mío",
+      "gearRent": "Alquilo algo",
+      "rentsLegend": "Lo que vas a alquilar",
+      "emergencyTitle": "Contacto de emergencia",
+      "emergencyName": "Nombre",
+      "emergencyPhone": "Teléfono",
+      "submit": "Guardar mis respuestas",
+      "savedReady": "Guardado. Eso es todo lo que pidió el barco.",
+      "savedMissing": "Guardado. Falta: {items}."
+    },
+    "boat": {
+      "band": "Lista del grupo",
+      "title": "Buceadores para tu barco",
+      "titleWithBoat": "Buceadores para {boat}",
+      "count": "{divers, plural, one {# buceador} other {# buceadores}}",
+      "asOf": "A fecha de {when}",
+      "leader": "Líder del viaje: {name}, {email}",
+      "figures": {
+        "cards": "Tarjetas indicadas",
+        "nitrox": "Con certificación de nitrox",
+        "renting": "Necesitan equipo de alquiler",
+        "lastDive": "Última inmersión hace más de un año"
+      },
+      "column": {
+        "name": "Buceador",
+        "card": "Tarjeta",
+        "nitrox": "Tarjeta de nitrox",
+        "lastDive": "Última inmersión",
+        "gear": "Alquila",
+        "sizes": "Tallas",
+        "emergency": "Contacto de emergencia",
+        "email": "Correo"
+      },
+      "size": {
+        "bcd": "Chaleco {size}",
+        "wetsuit": "Neopreno {size}",
+        "boots": "Botines {size}",
+        "fins": "Aletas {size}",
+        "weights": "Lastre {weight}"
+      },
+      "yes": "Sí",
+      "no": "No",
+      "ownGear": "Equipo propio",
+      "empty": "Todavía no hay buceadores en la lista.",
+      "print": "Imprimir",
+      "download": "Descargar CSV",
+      "deadLinkNext": "Esta lista se cerró 14 días después de su viaje.",
+      "doorTitle": "Todos los grupos podrían llegar así",
+      "doorBody": "DiveDay reúne la tarjeta, la exención y las tallas de cada buceador antes del muelle, en cada salida que hagas.",
+      "doorLink": "Mira cómo funciona DiveDay",
+      "selfReported": "Tal como los dio cada buceador. Tarjetas sin verificar."
+    }
   }
 }

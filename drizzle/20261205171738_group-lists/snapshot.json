@@ -1,0 +1,1270 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7a824bae-1979-4275-8bae-377d78f2e108",
+  "prevIds": [
+    "b3d20b50-e6c2-4d4b-9f4a-57cb384205a7",
+    "60179339-88fe-4f1d-bcfa-3d40b53ae031",
+    "cc98c572-516c-4334-bad9-0c88467a45d5"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "capability_purpose"
+      ],
+      "writes": [
+        "s|enum|public.capability_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_list_divers"
+      ],
+      "writes": [
+        "s|tbl|public.group_list_divers",
+        "n|tbl|public.group_list_divers",
+        "e|tbl|public.group_list_divers",
+        "n|rel|public.group_list_divers",
+        "n|type|public.group_list_divers",
+        "n|rel|public.group_list_divers_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.certification_agency",
+        "n|enum|public.certification_level"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_lists"
+      ],
+      "writes": [
+        "s|tbl|public.group_lists",
+        "n|tbl|public.group_lists",
+        "e|tbl|public.group_lists",
+        "n|rel|public.group_lists",
+        "n|type|public.group_lists",
+        "n|rel|public.group_lists_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "capabilities",
+        "group_list_id"
+      ],
+      "writes": [
+        "s|col|public.capabilities.group_list_id",
+        "n|col|public.capabilities.group_list_id",
+        "e|col|public.capabilities.group_list_id"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "capabilities",
+        "group_list_diver_id"
+      ],
+      "writes": [
+        "s|col|public.capabilities.group_list_diver_id",
+        "n|col|public.capabilities.group_list_diver_id",
+        "e|col|public.capabilities.group_list_diver_id"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "capabilities",
+        "capabilities_group_list_idx"
+      ],
+      "writes": [
+        "s|idx|public.capabilities_group_list_idx",
+        "n|idx|public.capabilities_group_list_idx",
+        "e|idx|public.capabilities_group_list_idx",
+        "n|rel|public.capabilities_group_list_idx"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.group_list_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "capabilities",
+        "capabilities_group_list_diver_idx"
+      ],
+      "writes": [
+        "s|idx|public.capabilities_group_list_diver_idx",
+        "n|idx|public.capabilities_group_list_diver_idx",
+        "e|idx|public.capabilities_group_list_diver_idx",
+        "n|rel|public.capabilities_group_list_diver_idx"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.group_list_diver_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "group_list_divers",
+        "group_list_divers_one_per_email_idx"
+      ],
+      "writes": [
+        "s|idx|public.group_list_divers_one_per_email_idx",
+        "n|idx|public.group_list_divers_one_per_email_idx",
+        "e|idx|public.group_list_divers_one_per_email_idx",
+        "n|rel|public.group_list_divers_one_per_email_idx"
+      ],
+      "reads": [
+        "n|tbl|public.group_list_divers",
+        "n|sch|public",
+        "n|col|public.group_list_divers.group_list_id",
+        "n|col|public.group_list_divers.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "group_lists",
+        "group_lists_live_idx"
+      ],
+      "writes": [
+        "s|idx|public.group_lists_live_idx",
+        "n|idx|public.group_lists_live_idx",
+        "e|idx|public.group_lists_live_idx",
+        "n|rel|public.group_lists_live_idx"
+      ],
+      "reads": [
+        "n|tbl|public.group_lists",
+        "n|sch|public",
+        "n|col|public.group_lists.trip_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "group_lists",
+        "group_lists_leader_email_idx"
+      ],
+      "writes": [
+        "s|idx|public.group_lists_leader_email_idx",
+        "n|idx|public.group_lists_leader_email_idx",
+        "e|idx|public.group_lists_leader_email_idx",
+        "n|rel|public.group_lists_leader_email_idx"
+      ],
+      "reads": [
+        "n|tbl|public.group_lists",
+        "n|sch|public",
+        "n|col|public.group_lists.leader_email"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|fk|public.capabilities.capabilities_group_list_id_group_lists_id_fkey",
+        "n|fk|public.capabilities.capabilities_group_list_id_group_lists_id_fkey",
+        "e|fk|public.capabilities.capabilities_group_list_id_group_lists_id_fkey",
+        "n|con|public.capabilities.capabilities_group_list_id_group_lists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|tbl|public.group_lists",
+        "n|sch|public",
+        "n|col|public.capabilities.group_list_id",
+        "n|col|public.group_lists.id",
+        "e|uniqueness|public.group_lists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|fk|public.capabilities.capabilities_group_list_diver_id_group_list_divers_id_fkey",
+        "n|fk|public.capabilities.capabilities_group_list_diver_id_group_list_divers_id_fkey",
+        "e|fk|public.capabilities.capabilities_group_list_diver_id_group_list_divers_id_fkey",
+        "n|con|public.capabilities.capabilities_group_list_diver_id_group_list_divers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|tbl|public.group_list_divers",
+        "n|sch|public",
+        "n|col|public.capabilities.group_list_diver_id",
+        "n|col|public.group_list_divers.id",
+        "e|uniqueness|public.group_list_divers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_list_divers"
+      ],
+      "writes": [
+        "s|fk|public.group_list_divers.group_list_divers_group_list_id_group_lists_id_fkey",
+        "n|fk|public.group_list_divers.group_list_divers_group_list_id_group_lists_id_fkey",
+        "e|fk|public.group_list_divers.group_list_divers_group_list_id_group_lists_id_fkey",
+        "n|con|public.group_list_divers.group_list_divers_group_list_id_group_lists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.group_list_divers",
+        "n|sch|public",
+        "n|tbl|public.group_lists",
+        "n|sch|public",
+        "n|col|public.group_list_divers.group_list_id",
+        "n|col|public.group_lists.id",
+        "e|uniqueness|public.group_lists.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|ck|public.capabilities.capabilities_subject_by_purpose"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.purpose",
+        "n|col|public.capabilities.interest_id",
+        "n|col|public.capabilities.person_id",
+        "n|col|public.capabilities.sent_to",
+        "n|col|public.capabilities.user_account_id",
+        "n|col|public.capabilities.setup_request_id",
+        "n|col|public.capabilities.waiver_record_id",
+        "n|col|public.capabilities.group_list_id",
+        "n|col|public.capabilities.group_list_diver_id",
+        "e|col|public.capabilities.purpose",
+        "e|col|public.capabilities.interest_id",
+        "e|col|public.capabilities.person_id",
+        "e|col|public.capabilities.sent_to",
+        "e|col|public.capabilities.user_account_id",
+        "e|col|public.capabilities.setup_request_id",
+        "e|col|public.capabilities.waiver_record_id"
+      ],
+      "sqlHash": "47aebbba51d36da9"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|ck|public.capabilities.capabilities_scope_by_purpose"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.shop_id",
+        "n|col|public.capabilities.purpose",
+        "e|col|public.capabilities.shop_id",
+        "e|col|public.capabilities.purpose"
+      ],
+      "sqlHash": "9f0f5f685743f390"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|ck|public.capabilities.capabilities_expiry_by_purpose"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.expires_at",
+        "n|col|public.capabilities.purpose",
+        "e|col|public.capabilities.expires_at",
+        "e|col|public.capabilities.purpose"
+      ],
+      "sqlHash": "32a997e88543fe4d"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|ck|public.capabilities.capabilities_accessed_only_when_reusable"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.last_accessed_at",
+        "n|col|public.capabilities.purpose",
+        "e|col|public.capabilities.last_accessed_at",
+        "e|col|public.capabilities.purpose"
+      ],
+      "sqlHash": "6af16bb82f6ac0ca"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "group_list_divers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "group_lists",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "group_list_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "group_list_diver_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "group_list_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "full_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "added_by_leader",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "answered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "card_agency",
+        "type": "certification_agency",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "card_level",
+        "type": "certification_level",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "card_number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "nitrox",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "last_dive_month",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "rents",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "bcd_size",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "wetsuit_size",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "boot_size",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "fin_size",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "weight_preference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "emergency_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "emergency_phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "nudged_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "leader_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "leader_email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "locale",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "trip_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "place",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "boat_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "boat_email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "sent_to_boat_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "capabilities_group_list_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "group_list_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "capabilities_group_list_diver_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "group_list_diver_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "group_list_divers_one_per_email_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "group_list_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "group_lists_live_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "trip_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "group_lists_leader_email_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "leader_email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "capabilities_group_list_id_group_lists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_list_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group_lists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "capabilities_group_list_diver_id_group_list_divers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_list_diver_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group_list_divers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "group_list_divers_group_list_id_group_lists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_list_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group_lists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "group_list_divers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "group_lists_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "group_list_divers_email_lower",
+        "value": "\"email\" = lower(\"email\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"capability_purpose\"]",
+      "set": {
+        "values": [
+          "interest_unsubscribe",
+          "courtesy_email_unsubscribe",
+          "weekly_digest_unsubscribe",
+          "shore_alert_stop",
+          "bookkeeper_stop",
+          "shore_alert_confirm",
+          "email_verification",
+          "password_reset",
+          "magic_sign_in",
+          "demo_sign_in",
+          "invite",
+          "shop_setup",
+          "calendar_assignments",
+          "calendar_shop_trips",
+          "waiver_link",
+          "release_link",
+          "diver_sign_in",
+          "diver_session",
+          "dock_board",
+          "group_leader",
+          "group_join",
+          "group_diver",
+          "group_boat"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"capabilities\",\"capabilities_subject_by_purpose\"]",
+      "set": {
+        "value": "(\"purpose\"::text in ('interest_unsubscribe') and \"interest_id\" is not null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('courtesy_email_unsubscribe', 'weekly_digest_unsubscribe', 'calendar_assignments', 'calendar_shop_trips', 'diver_sign_in', 'diver_session', 'dock_board') and \"interest_id\" is null and \"person_id\" is not null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('shore_alert_stop', 'bookkeeper_stop', 'shore_alert_confirm') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is not null and \"sent_to\" = lower(\"sent_to\") and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('email_verification', 'password_reset', 'magic_sign_in', 'demo_sign_in', 'invite') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is not null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('shop_setup') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is not null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('waiver_link', 'release_link') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is not null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('group_leader', 'group_join', 'group_boat') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is not null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('group_diver') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is not null)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"capabilities\",\"capabilities_scope_by_purpose\"]",
+      "set": {
+        "value": "(\"shop_id\" is null) = (\"purpose\"::text in ('email_verification', 'password_reset', 'magic_sign_in', 'demo_sign_in', 'invite', 'shop_setup', 'group_leader', 'group_join', 'group_diver', 'group_boat'))"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"capabilities\",\"capabilities_expiry_by_purpose\"]",
+      "set": {
+        "value": "(\"expires_at\" is not null) = (\"purpose\"::text in ('shore_alert_confirm', 'email_verification', 'password_reset', 'magic_sign_in', 'demo_sign_in', 'invite', 'shop_setup', 'waiver_link', 'release_link', 'diver_sign_in', 'diver_session', 'group_leader', 'group_join', 'group_diver', 'group_boat'))"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"capabilities\",\"capabilities_accessed_only_when_reusable\"]",
+      "set": {
+        "value": "\"last_accessed_at\" is null or \"purpose\"::text in ('calendar_assignments', 'calendar_shop_trips', 'diver_session', 'dock_board', 'group_leader', 'group_join', 'group_diver', 'group_boat')"
+      }
+    }
+  ]
+}

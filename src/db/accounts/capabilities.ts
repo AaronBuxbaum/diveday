@@ -61,6 +61,8 @@ function subjectColumns(purpose: CapabilityPurpose, subjectId: string) {
     userAccountId: null,
     setupRequestId: null,
     waiverRecordId: null,
+    groupListId: null,
+    groupListDiverId: null,
   };
   switch (capabilitySubject(purpose)) {
     case "interest":
@@ -75,6 +77,10 @@ function subjectColumns(purpose: CapabilityPurpose, subjectId: string) {
       return { ...none, setupRequestId: subjectId };
     case "waiver_record":
       return { ...none, waiverRecordId: subjectId };
+    case "group_list":
+      return { ...none, groupListId: subjectId };
+    case "group_list_diver":
+      return { ...none, groupListDiverId: subjectId };
   }
 }
 
@@ -93,6 +99,10 @@ function subjectColumn(purpose: CapabilityPurpose) {
       return capabilities.setupRequestId;
     case "waiver_record":
       return capabilities.waiverRecordId;
+    case "group_list":
+      return capabilities.groupListId;
+    case "group_list_diver":
+      return capabilities.groupListDiverId;
   }
 }
 
@@ -105,6 +115,8 @@ type CapabilityRow = {
   userAccountId: string | null;
   setupRequestId: string | null;
   waiverRecordId: string | null;
+  groupListId: string | null;
+  groupListDiverId: string | null;
   usedAt: Date | null;
   expiresAt: Date | null;
   revokedAt: Date | null;
@@ -119,6 +131,8 @@ const ROW = {
   userAccountId: capabilities.userAccountId,
   setupRequestId: capabilities.setupRequestId,
   waiverRecordId: capabilities.waiverRecordId,
+  groupListId: capabilities.groupListId,
+  groupListDiverId: capabilities.groupListDiverId,
   usedAt: capabilities.usedAt,
   expiresAt: capabilities.expiresAt,
   revokedAt: capabilities.revokedAt,
@@ -135,6 +149,8 @@ function verified<P extends CapabilityPurpose>(
     user_account: row.userAccountId,
     setup_request: row.setupRequestId,
     waiver_record: row.waiverRecordId,
+    group_list: row.groupListId,
+    group_list_diver: row.groupListDiverId,
   }[capabilitySubject(purpose)];
   // The table's checks make both unreachable; a null subject must still never
   // be handed on as an id, nor a shop purpose's row as one with no shop.
@@ -192,6 +208,12 @@ export type IssueCapabilityInput<P extends CapabilityPurpose> = {
    * Never later: the policy's ceiling stays.
    */
   expiresAt?: Date;
+  /**
+   * A token the caller derived from its subject, for a link a page must show
+   * again (a group list's shared diver link): the row still keeps only its
+   * digest. Absent, the token is random.
+   */
+  token?: string;
 };
 
 /**
@@ -320,9 +342,11 @@ export async function mintCapability<P extends CapabilityPurpose>(
         ),
       );
   }
-  const token = runtimeMode().e2eHarness
-    ? await harnessToken(db, input.purpose, shopId)
-    : createBearerToken();
+  const token =
+    input.token ??
+    (runtimeMode().e2eHarness
+      ? await harnessToken(db, input.purpose, shopId)
+      : createBearerToken());
   const [row] = await db
     .insert(capabilities)
     .values({
@@ -543,6 +567,31 @@ export async function revokePersonCapabilities(
         eq(capabilities.shopId, input.shopId),
         isNull(capabilities.revokedAt),
         eq(capabilities.personId, input.personId),
+      ),
+    );
+}
+
+/**
+ * Turns off every live link of one platform purpose naming one subject, for
+ * a link that has passed to someone else (a diver claiming an address, a list
+ * resent to a corrected boat). The rows stay, revoked.
+ */
+export async function revokeSubjectCapabilities(
+  db: DbExecutor,
+  input: { purpose: CapabilityPurpose; subjectId: string; now?: Date },
+): Promise<void> {
+  if (CAPABILITY_POLICY[input.purpose].scope !== "platform") {
+    throw new Error(`${input.purpose} is a shop purpose`);
+  }
+  await db
+    .update(capabilities)
+    .set({ revokedAt: input.now ?? nowDate() })
+    .where(
+      and(
+        eq(capabilities.purpose, input.purpose),
+        isNull(capabilities.shopId),
+        isNull(capabilities.revokedAt),
+        eq(subjectColumn(input.purpose), input.subjectId),
       ),
     );
 }

@@ -2501,3 +2501,12 @@
 - **Group seat link** — one invitation an organizer shares for an existing booking party. The separate `group_claim` capability opens only a picker of unclaimed companion seats on the organizer’s departure. Each choice enters the existing single-seat claim transaction; it never exposes the organizer’s readiness link, private preparation, medical answers or payment details. An unnamed companion starts as a fresh Guest record, held for identity until claimed, never matched by an organizer-supplied email.
 
 - **Course preparation follow-up** — A staff member’s responsibility for helping one booked student finish preparation for one course session. Claiming the follow-up records ownership and shows work in progress; completing preparation is derived from the existing forms, card, payment, and materials records. The claim is private to authorized staff and does not certify training, verify an agency record, or authorize boarding.
+- **Group list** — a trip leader's free list for getting their group ready for someone else's boat,
+  with no shop behind it (`src/features/groups/`). The leader starts it at `/groups` and holds it by
+  the emailed link; divers join by one shared link and answer behind their own: card, nitrox card,
+  last dive, gear and sizes, weights, and an emergency contact, as the diver gave them and never
+  checked. Never a waiver, medical answers, a seat or a payment. The leader sees one status word
+  per diver (**Ready**, **Halfway**, **Needs a card**, **Not started**); Ready means every answer is
+  in, never cleared to dive. The leader sends **the boat's list**, a printable page and CSV of every
+  answer, whose link dies 14 days after the trip. The list is purged 30 days after the trip. Not the shop's
+  **party** (a booking's guests) and not the manifest.

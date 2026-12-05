@@ -25,6 +25,8 @@ import {
 } from "@/test/substrate-fixtures/db/retention-table-classification.test-support";
 import { insertShoreAlertStop } from "@/test/substrate-fixtures/db/shore-alert-test-fixtures";
 import { demoPreviewRetentionFixture } from "./demo-preview.test-support";
+import { departureNoteRetentionFixture } from "./departure-note.test-support";
+import { groupListRetentionFixture } from "./group-list.test-support";
 import {
   activityRetentionDays,
   RETENTION_DAYS,
@@ -869,13 +871,8 @@ const STALE_AND_FRESH = {
         })
         .returning({ id: schema.emailBounces.id }),
     ),
-  departure_notes: async ({ db, shop, reef }, at) =>
-    idOf(
-      await db
-        .insert(schema.departureNotes)
-        .values({ shopId: shop.id, tripId: reef.id, body: "Bring a jacket", sentAt: at })
-        .returning({ id: schema.departureNotes.id }),
-    ),
+  departure_notes: departureNoteRetentionFixture,
+  group_lists: groupListRetentionFixture,
 } satisfies Record<RetainedTable, (fixture: Fixture, at: Date, n: 0 | 1) => Promise<string>>;
 
 describe("every retention window deletes", () => {

@@ -178,6 +178,9 @@ const UNSCOPED_REASONS: Record<string, string> = {
     "what every minted demo together spent on Claude, one row a month; it must outlive a deleted demo or the shared allowance refills",
   setup_requests:
     "a shop asking DiveDay to be set up, before any shop exists — the platform's lead list, not a tenant's (ADR 20261007-setup-request-form)",
+  group_lists:
+    "a trip leader's group list for a trip on anyone's boat; it names no shop, and retention deletes it a month after the trip",
+  group_list_divers: "the divers on a group list, which name no shop and go with their list",
   demo_entries:
     "a count of demo entries by funnel tag, deliberately unkeyed from the minted shop so the reaper does not erase the count; pruned by retention",
   demo_previews:

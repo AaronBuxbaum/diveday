@@ -48,6 +48,9 @@ export function MarketingFooterView({
           <Link href="/about" className={`${footerLinkClass}`}>
             {t("nav.about")}
           </Link>
+          <Link href="/groups" className={`${footerLinkClass}`}>
+            {t("nav.groups")}
+          </Link>
           {/* The status page shipped on 2026-09-07 with nothing pointing at
               it, and it is `noindex` by design (src/app/(marketing)/status/page.tsx), so
               the only way in was already knowing the URL — which the shop whose

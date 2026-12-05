@@ -1274,7 +1274,7 @@
     "src/features/records/anonymize.ts": 3262,
     "src/features/records/import/store.test.ts": 1074,
     "src/features/records/import/store.ts": 1058,
-    "src/features/records/retention/store.test.ts": 1023,
+    "src/features/records/retention/store.test.ts": 1020,
     "src/features/reports/reporting/store.test.ts": 1379,
     "src/features/reports/reporting/store.ts": 1499,
     "src/features/training/courses/store.test.ts": 1676,
