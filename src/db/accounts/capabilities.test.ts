@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { askAnytime } from "@/db/bookings/interests";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
@@ -851,5 +851,43 @@ describe("withdrawUnspentCapabilities", () => {
       ).rejects.toThrow();
     }
     expect(await verifyCapability(db, { purpose: "bookkeeper_stop", token })).not.toBeNull();
+  });
+});
+
+describe("the e2e fleet's links", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("a dock board link is the same sequence every run, and each link differs from the last", async () => {
+    const { db, shop } = ctx;
+    const { person } = await findOrCreatePerson(db, {
+      shopId: shop.id,
+      fullName: "Dock Owner",
+      email: "dock-owner-capability@example.com",
+      origin: "counter",
+    });
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("DIVEDAY_E2E", "1");
+    const first = await mintCapability(db, {
+      purpose: "dock_board",
+      shopId: shop.id,
+      subjectId: person.id,
+    });
+    const second = await mintCapability(db, {
+      purpose: "dock_board",
+      shopId: shop.id,
+      subjectId: person.id,
+    });
+    expect(first.token).not.toBe(second.token);
+    expect(
+      await verifyCapability(db, { purpose: "dock_board", token: second.token }),
+    ).not.toBeNull();
+    vi.stubEnv("DIVEDAY_E2E", "");
+    const real = await mintCapability(db, {
+      purpose: "dock_board",
+      shopId: shop.id,
+      subjectId: person.id,
+    });
+    expect(real.token).toMatch(/^[\w-]{43}$/);
+    expect([first.token, second.token]).not.toContain(real.token);
   });
 });

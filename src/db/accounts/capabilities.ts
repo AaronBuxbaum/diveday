@@ -1,4 +1,17 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { capabilities, people, shops, userAccounts, waiverRecords } from "@/db/schema";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
@@ -12,6 +25,7 @@ import {
   purposesNaming,
   reusablePurposes,
 } from "@/lib/accounts/capabilities";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -240,6 +254,33 @@ async function lockReleaseInShop(
   if (!record) throw new Error(`${purpose} names a release outside its shop`);
 }
 
+/**
+ * The e2e fleet's link: the same each run, so a captured QR code or link text matches its
+ * baseline. It is the shop's slug, the purpose and how many links that shop has minted for the
+ * purpose, hashed. A real deployment never takes this path (`runtimeMode`).
+ */
+async function harnessToken(
+  db: DbExecutor,
+  purpose: CapabilityPurpose,
+  shopId: string | null,
+): Promise<string> {
+  const [shop] = shopId
+    ? await db.select({ slug: shops.slug }).from(shops).where(eq(shops.id, shopId))
+    : [];
+  const [minted] = await db
+    .select({ n: count() })
+    .from(capabilities)
+    .where(
+      and(
+        eq(capabilities.purpose, purpose),
+        shopId ? eq(capabilities.shopId, shopId) : isNull(capabilities.shopId),
+      ),
+    );
+  return createHash("sha256")
+    .update(`e2e|${shop?.slug ?? "platform"}|${purpose}|${minted?.n ?? 0}`)
+    .digest("base64url");
+}
+
 /** `issueCapability`, also returning the row's id (a delivery records which link it carried). */
 export async function mintCapability<P extends CapabilityPurpose>(
   db: DbExecutor,
@@ -279,7 +320,9 @@ export async function mintCapability<P extends CapabilityPurpose>(
         ),
       );
   }
-  const token = createBearerToken();
+  const token = runtimeMode().e2eHarness
+    ? await harnessToken(db, input.purpose, shopId)
+    : createBearerToken();
   const [row] = await db
     .insert(capabilities)
     .values({
