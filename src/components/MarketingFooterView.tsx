@@ -49,6 +49,9 @@ export function MarketingFooterView({
           <Link href="/about" className={`${footerLinkClass}`}>
             {t("nav.about")}
           </Link>
+          <Link href="/groups" className={`${footerLinkClass}`}>
+            {t("nav.groups")}
+          </Link>
           <Link href={WATER_INDEX_PATH} className={`${footerLinkClass}`}>
             {t("nav.water")}
           </Link>

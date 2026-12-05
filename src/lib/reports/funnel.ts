@@ -124,6 +124,9 @@ const FIXED_SOURCES = [
   // A prospect preview's link opened after its week: the ended page's door into the live demo and
   // its set-up link.
   "preview-ended",
+  // The foot of a trip leader's list for the boat: a boat that got one group
+  // ready this way, invited to have every group arrive like it.
+  "group-list",
 ] as const;
 
 /**

@@ -20,6 +20,7 @@ import {
   departureNotes,
   emailBounces,
   formDrafts,
+  groupLists,
   inboundMessages,
   incidentReports,
   integrationEvents,
@@ -586,6 +587,13 @@ export const PRUNE_ARMS = {
     from: walletPassRegistrations,
     id: walletPassRegistrations.id,
     clock: sql`(select (${walletPasses.contentJson}->>'expirationDate')::timestamptz from ${walletPasses} where ${walletPasses.id} = ${walletPassRegistrations.passId} and ${walletPasses.shopId} = ${walletPassRegistrations.shopId})`,
+  },
+  // A group list a month after its trip, or after the leader deleted it if
+  // that was sooner; its divers and links cascade.
+  group_lists: {
+    from: groupLists,
+    id: groupLists.id,
+    clock: sql`least(${groupLists.tripDate}::timestamptz, coalesce(${groupLists.deletedAt}, 'infinity'::timestamptz))`,
   },
 } satisfies Record<RetainedTable, PruneArm>;
 

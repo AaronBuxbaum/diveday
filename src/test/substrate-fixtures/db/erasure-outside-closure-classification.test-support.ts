@@ -94,6 +94,10 @@ export const OUTSIDE_CLOSURE_REASONS: Record<string, string> = {
   setup_requests:
     "a shop owner asking DiveDay to set them up: their name, address and phone, sent to DiveDay rather than to any shop. A diver is never on it. It leaves by `deleteSetupRequestsByEmail` / `deleteSetupRequestsByPhone` when that owner asks DiveDay to forget them",
   demo_entries: "someone opening the demo: a source, a role and a time, and no person",
+  group_lists:
+    "a trip leader's own list for someone else's boat, with no shop behind it, so no shop's erasure reaches it. It is purged 30 days after its trip, and the leader can delete it sooner",
+  group_list_divers:
+    "the divers on a trip leader's list: no shop holds them, so no shop's erasure reaches them. They go with their list, 30 days after its trip or when the leader deletes it",
   demo_previews:
     "a demo built for one prospect shop and whether its link was opened: a business name, a website and times, and no person",
   shop_milestones:

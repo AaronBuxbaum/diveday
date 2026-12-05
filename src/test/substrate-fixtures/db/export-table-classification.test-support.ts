@@ -157,6 +157,10 @@ export const EXCLUDED_TABLES = [
   // entry belongs to no shop, and a shop's milestones are DiveDay's reading of
   // its progress rather than anything the shop recorded. None is a shop record.
   "setup_requests",
+  // A trip leader's group list and its divers name no shop: the list is the
+  // leader's, and it is deleted a month after the trip.
+  "group_lists",
+  "group_list_divers",
   "demo_entries",
   "demo_previews",
   "shop_milestones",

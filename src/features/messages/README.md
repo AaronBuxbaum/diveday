@@ -97,6 +97,7 @@ One row per `notificationSchema` kind (`src/lib/messages/notifications/kinds.ts`
 | `package_gift` | gift recipient | | held | queue | gift | |
 | `interest_received_ack` | diver who asked | | | queue | date request | |
 | `setup_request_receipt` | shop asking to join | | | | setup request | |
+| `group_list` | trip leader, their divers, the boat | | | | list, event, diver and day | |
 | `bookkeeper_month_end` | bookkeeper | | | | shop and month | |
 | `bookkeeper_confirmation` | bookkeeper | | | | shop and link expiry | |
 | `bookkeeper_notice` | owners | | | | shop, owner, event and time | |

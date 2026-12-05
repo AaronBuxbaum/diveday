@@ -1,8 +1,16 @@
 {
   "//": "Only what scripts/check-route-coverage.mjs cannot derive from the tree. A route's specs and captures are read from the path literals in e2e/ (see that script); an entry here adds `e2e` specs and `visual` captures that reach the route by clicks a literal cannot show, or an `exempt` reason saying why the route warrants less than both. `node scripts/check-route-coverage.mjs --write` prunes it; it never adds an exemption.",
+  "/answers/[token]": {
+    "e2e": ["group-list.spec.ts"],
+    "visual": ["group-list-diver-answers"]
+  },
   "/b/[token]": {
     "exempt": "Redirects a signed-in crew member to the boat's roll call, which visual-staff-roll-call photographs, or a signed-out one to sign-in; its only still face, a boat with no departure today, is the shared entry shell. dock-surfaces.spec.ts taps a printed tag.",
     "e2e": ["dock-surfaces.spec.ts"]
+  },
+  "/boat-list/[token]": {
+    "e2e": ["group-list.spec.ts"],
+    "visual": ["group-list-boat"]
   },
   "/board/[token]": {
     "e2e": ["dock-surfaces.spec.ts"],
@@ -23,6 +31,21 @@
   },
   "/get-set-up/sent": {
     "e2e": ["setup-request.spec.ts"]
+  },
+  "/group/[token]": {
+    "e2e": ["group-list.spec.ts"],
+    "visual": ["group-list-leader"]
+  },
+  "/groups/sent": {
+    "exempt": "The shared entry shell's sent face, one heading and one sentence; group-list.spec.ts lands on it.",
+    "e2e": ["group-list.spec.ts"]
+  },
+  "/join/[token]": {
+    "exempt": "The shared entry shell with two boxes, the same face as every other entry door; group-list.spec.ts joins through it twice.",
+    "e2e": ["group-list.spec.ts"]
+  },
+  "/join/[token]/sent": {
+    "exempt": "Reached only when the address already has answers: the shared entry shell's sent face, the same as /groups/sent."
   },
   "/product/[feature]": {
     "visual": [

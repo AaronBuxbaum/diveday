@@ -44,6 +44,10 @@ export const ROBOTS_DISALLOW = [
   "/preview/",
   "/b/",
   "/board/",
+  "/group/",
+  "/join/",
+  "/answers/",
+  "/boat-list/",
 ] as const;
 
 /** The policy as data, for anything that wants to reason about it rather than serve it. */

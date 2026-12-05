@@ -1,13 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askAnytime } from "@/db/bookings/interests";
-import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { findOrCreatePerson } from "@/db/people/people";
 import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
-import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { recordSetupRequest } from "@/features/reports/funnel";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   CAPABILITY_POLICY,
@@ -16,6 +12,7 @@ import {
   capabilityExpiry,
   personPurposesThatMerge,
 } from "@/lib/accounts/capabilities";
+import { ADDRESS, capabilitySubjects, subjectFor } from "@/test/capability-subjects";
 import { fileScopedShopContext } from "@/test/db";
 import {
   issueCapability,
@@ -36,71 +33,11 @@ import {
  */
 const ctx = fileScopedShopContext();
 
-async function subjects() {
-  const { db, shop } = ctx;
-  const { person } = await findOrCreatePerson(db, {
-    shopId: shop.id,
-    fullName: "Nora Quinn",
-    email: "nora-capability@example.com",
-    origin: "counter",
-  });
-  const joined = await askAnytime(db, {
-    shopId: shop.id,
-    fullName: "Ines Mora",
-    email: "ines-capability@example.com",
-  } as never);
-  const [account] = await db
-    .select({ id: userAccounts.id })
-    .from(userAccounts)
-    .where(eq(userAccounts.email, DEV_STAFF_LOGINS.owner.email))
-    .limit(1);
-  if (!account) throw new Error("seeded owner account missing");
-  const request = await recordSetupRequest(db, {
-    shopName: "Capability Divers",
-    region: "Key Largo",
-    runsBoat: true,
-    currentSystem: "paper",
-    contactName: "Ana Ruiz",
-    email: `ana-capability-${crypto.randomUUID().slice(0, 8)}@example.com`,
-    phone: null,
-    source: "pricing",
-    locale: "en-US",
-  });
-  const release = await issueWaiverRequest(db, { shopId: shop.id, personId: person.id });
-  if (!release.ok) throw new Error("release missing");
-  return {
-    personId: person.id,
-    interestId: joined.interestId,
-    userAccountId: account.id,
-    setupRequestId: request.id,
-    waiverRecordId: release.recordId,
-  };
-}
-
-type Subjects = Awaited<ReturnType<typeof subjects>>;
+const subjects = () => capabilitySubjects(ctx);
 
 /** The shop a purpose's rows carry: this file's shop, or none for a platform purpose. */
 function shopFor(purpose: CapabilityPurpose): string | null {
   return CAPABILITY_POLICY[purpose].scope === "platform" ? null : ctx.shop.id;
-}
-
-const ADDRESS = "books@example.com";
-
-function subjectFor(purpose: CapabilityPurpose, ids: Subjects): string {
-  switch (CAPABILITY_POLICY[purpose].subject) {
-    case "interest":
-      return ids.interestId;
-    case "person":
-      return ids.personId;
-    case "shop_address":
-      return ADDRESS;
-    case "user_account":
-      return ids.userAccountId;
-    case "setup_request":
-      return ids.setupRequestId;
-    case "waiver_record":
-      return ids.waiverRecordId;
-  }
 }
 
 describe("issueCapability and verifyCapability", () => {
@@ -147,6 +84,8 @@ describe("issueCapability and verifyCapability", () => {
         userAccountId: null,
         setupRequestId: null,
         waiverRecordId: null,
+        groupListId: null,
+        groupListDiverId: null,
       };
       const expected = {
         interest: { ...none, interestId: ids.interestId },
@@ -155,6 +94,8 @@ describe("issueCapability and verifyCapability", () => {
         user_account: { ...none, userAccountId: ids.userAccountId },
         setup_request: { ...none, setupRequestId: ids.setupRequestId },
         waiver_record: { ...none, waiverRecordId: ids.waiverRecordId },
+        group_list: { ...none, groupListId: ids.groupListId },
+        group_list_diver: { ...none, groupListDiverId: ids.groupListDiverId },
       }[CAPABILITY_POLICY[purpose].subject];
       expect(row).toMatchObject({ ...expected, shopId: shopFor(purpose), usedAt: null });
     },

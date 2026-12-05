@@ -30,6 +30,7 @@ import { departureNoteEmail, lostItemEmail } from "./desk-notes";
 import { diverStateEmail } from "./diver-state-email";
 import { type EmailShopBrand, type NotificationEmail, wrapEmailHtml } from "./email";
 import { founderDigestEmail } from "./founder-digest-email";
+import { groupListEmail } from "./group-list-emails";
 import { howItWentEmail } from "./how-it-went-email";
 import { incidentMissingDiverEmail, incidentMissingDiverFoundEmail } from "./incident-emails";
 import { interestReceivedAckEmail } from "./interest-received-ack";
@@ -206,6 +207,7 @@ function addressConfirmationEmail(
 
 function rawMessageFor(notification: Notification): NotificationEmail {
   if (notification.kind === "setup_request_receipt") return setupRequestReceiptEmail(notification);
+  if (notification.kind === "group_list") return groupListEmail(notification);
   if (notification.kind === "booking_confirmation") return bookingConfirmationEmail(notification);
   // Service mail: a diver who joined the wait list hears "a seat opened"; the
   // reply to a date request is the invitation. Neither carries a way out.

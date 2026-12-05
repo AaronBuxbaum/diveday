@@ -665,6 +665,20 @@ export const RATE_LIMITS = {
    */
   agencyCheckReportByPerson: perHour(30),
   agencyCheckReportByShop: perHour(120),
+  /**
+   * A trip leader making a group list (`/groups`), per IP: each one sends an
+   * email to the address typed. A club officer makes one list a trip.
+   */
+  groupListStartByIp: perHour(5),
+  /**
+   * A diver adding themselves through a group list's shared link, per IP:
+   * each one sends the diver their own link. A family on one phone is a few.
+   */
+  groupListJoinByIp: perHour(30),
+  /** "Send the list to the boat", per list: each one emails the address the leader typed. */
+  groupListBoatSendByList: perHour(10),
+  /** "Nudge", per list: each one mails every diver on it who is not ready. */
+  groupListNudgeByList: perDay(3),
 } as const satisfies Record<string, RateLimitConfig>;
 
 /**

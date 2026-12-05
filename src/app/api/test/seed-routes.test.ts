@@ -363,6 +363,8 @@ const FACT_SAMPLES: Record<string, Record<string, unknown>> = {
   bookingHandoff: { email: EMAIL },
   accountToken: { email: EMAIL, purpose: "invite" },
   demoPreview: { shopName: "Reef Line Divers" },
+  groupListScene: { leaderEmail: EMAIL, daysOut: 10 },
+  groupListLinks: { leaderEmail: EMAIL },
   diverSignIn: { email: EMAIL },
   courtesyEmailUnsubscribe: { email: EMAIL },
   interestUnsubscribe: { email: EMAIL },

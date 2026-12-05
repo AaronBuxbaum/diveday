@@ -11,6 +11,9 @@ import {
 /** A diver's emailed sign-in link lasts as long as the staff one (ADR 20261125-diver-sign-in). */
 export const DIVER_SIGN_IN_TTL_MS = 15 * MINUTE_MS;
 
+/** The most a group list's link can live: a list is made for a trip up to a year out. */
+export const GROUP_LINK_CEILING_MS = 400 * DAY_MS;
+
 /** A signed-in diver stays signed in for half a year on that device. */
 export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
 
@@ -67,6 +70,10 @@ export const CAPABILITY_PURPOSES = [
   "diver_sign_in",
   "diver_session",
   "dock_board",
+  "group_leader",
+  "group_join",
+  "group_diver",
+  "group_boat",
 ] as const;
 
 export type CapabilityPurpose = (typeof CAPABILITY_PURPOSES)[number];
@@ -84,7 +91,10 @@ export type CapabilityPurpose = (typeof CAPABILITY_PURPOSES)[number];
  * the link opens that record and no other, so a seat that changes hands, or
  * terms that change under it, leaves the link opening nothing. The table's
  * `capabilities_subject_by_purpose` check holds every row to its purpose's
- * subject, and keeps the other subject columns null.
+ * subject, and keeps the other subject columns null. `group_list` is
+ * `capabilities.group_list_id`, a trip leader's group list, and
+ * `group_list_diver` is `capabilities.group_list_diver_id`, one diver on it:
+ * both name no shop, and go with their row.
  */
 export type CapabilitySubject =
   | "interest"
@@ -92,7 +102,9 @@ export type CapabilitySubject =
   | "shop_address"
   | "user_account"
   | "setup_request"
-  | "waiver_record";
+  | "waiver_record"
+  | "group_list"
+  | "group_list_diver";
 
 /**
  * What a diver merge does with a `person` purpose's rows (`mergeDiverRecords`).
@@ -433,6 +445,50 @@ export const CAPABILITY_POLICY = {
     lifetime: "never",
     reissue: "supersedes",
     per: "shop",
+    use: "reusable",
+  },
+  // The group list's four links (glossary, "Group list"). A trip leader has no
+  // shop and no account, so each names the list, or one diver on it, and no
+  // shop. Each is opened on every use and never spent, and each stops working
+  // when its list does: the minting caller names the deadline from the trip
+  // date (30 days after it; the boat's, 14), and the policy's year is only a
+  // ceiling. A resend adds a link and leaves the one before working.
+  //
+  // The leader's own link, emailed to the address they gave: their page.
+  group_leader: {
+    subject: "group_list",
+    scope: "platform",
+    lifetime: "expires",
+    ttlMs: GROUP_LINK_CEILING_MS,
+    reissue: "adds",
+    use: "reusable",
+  },
+  // The one link the leader shares with every diver: it adds a diver and opens
+  // nobody's answers.
+  group_join: {
+    subject: "group_list",
+    scope: "platform",
+    lifetime: "expires",
+    ttlMs: GROUP_LINK_CEILING_MS,
+    reissue: "adds",
+    use: "reusable",
+  },
+  // One diver's own answers, emailed to that diver's address.
+  group_diver: {
+    subject: "group_list_diver",
+    scope: "platform",
+    lifetime: "expires",
+    ttlMs: GROUP_LINK_CEILING_MS,
+    reissue: "adds",
+    use: "reusable",
+  },
+  // The finished list, emailed to the boat: read-only, no sign-in.
+  group_boat: {
+    subject: "group_list",
+    scope: "platform",
+    lifetime: "expires",
+    ttlMs: GROUP_LINK_CEILING_MS,
+    reissue: "adds",
     use: "reusable",
   },
 } as const satisfies Record<CapabilityPurpose, CapabilityPolicy>;

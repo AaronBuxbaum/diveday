@@ -195,7 +195,9 @@ export function sesNotificationProvider(
     });
   return {
     async send(notification, providerOptions) {
-      const receipt = notification.kind === "setup_request_receipt";
+      // DiveDay's own mail to people with no shop: a set-up receipt, a group list.
+      const receipt =
+        notification.kind === "setup_request_receipt" || notification.kind === "group_list";
       // **A demo shop sends nothing** (it has no divers; the visitors who mint
       // one type addresses nobody vouched for). Held before SES is asked, so a
       // demo's crons spend no quota and can bounce nothing.

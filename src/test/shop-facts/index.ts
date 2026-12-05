@@ -49,6 +49,12 @@ import {
   returnTheBenchedUnitWithAConcern,
 } from "./gear-states";
 import { seedGroupHoldLedger } from "./group-hold-ledger";
+import {
+  buildAGroupListScene,
+  groupListLinksArgs,
+  groupListSceneArgs,
+  mintGroupListLinks,
+} from "./group-list";
 import { hideEnoughReviewsToWithholdTheRating } from "./hide-enough-reviews-to-withhold-the-rating";
 import { leaveACourseFormUnworded } from "./leave-a-course-form-unworded";
 import { letTheReefBoatsKitLapse } from "./let-the-reef-boats-kit-lapse";
@@ -350,6 +356,10 @@ const FACTS = {
     mintAnInterestUnsubscribe(db, shop.id, args),
   ),
   setupLink: ({ db }) => mintASetupLink(db),
+  groupListScene: withArgs(groupListSceneArgs, ({ db, now }, args) =>
+    buildAGroupListScene(db, args, now),
+  ),
+  groupListLinks: withArgs(groupListLinksArgs, ({ db }, args) => mintGroupListLinks(db, args)),
   waiverRequestLink: withArgs(waiverRequestLinkArgs, ({ db, shop, now }, args) =>
     readTheWaiverRequest(db, shop.id, args, now),
   ),

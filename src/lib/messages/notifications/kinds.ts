@@ -56,6 +56,7 @@ import {
   stripePaymentsRestrictedSchema,
   workOrderReadySchema,
 } from "./kinds-desk";
+import { groupListMailSchema } from "./kinds-groups";
 import { staffReplySchema, weeklyDigestSchema } from "./kinds-messages";
 import {
   bookingCancelledSchema,
@@ -218,6 +219,7 @@ export const notificationSchema = z
     bookkeeperMonthEndSchema,
     bookkeeperConfirmationSchema,
     bookkeeperNoticeSchema,
+    groupListMailSchema,
   ])
   .and(z.object({ sender: notificationSenderSchema.optional() }))
   // The set-up request alert carries a single-use setup link, and its contact

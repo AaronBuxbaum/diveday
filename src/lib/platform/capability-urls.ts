@@ -71,6 +71,13 @@ export const CAPABILITY_ROUTE_PREFIXES = [
   // The Dock Board (`/board/[token]`): a standing link to a screen of today's
   // first names, kept until the shop makes a new one or turns it off.
   "board",
+  // A trip leader's group list (glossary, "Group list"): the leader's page,
+  // the shared join link, a diver's own answers and the boat's list. Each
+  // opens one group's names and answers to whoever holds it.
+  "group",
+  "join",
+  "answers",
+  "boat-list",
 ] as const;
 
 /**
