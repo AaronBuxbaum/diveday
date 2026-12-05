@@ -38,7 +38,7 @@ import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
-import { TEAM_GATE } from "../action-gates";
+import { TEAM_GATE } from "./team-gate";
 
 /**
  * An invite is an email to an address the staffer typed, so each kind of send
