@@ -1291,6 +1291,7 @@ async function signCourseFormInTransaction(
     if (!enrollment || enrollment.identityHeld) {
       return { ok: false, reason: "unavailable" };
     }
+    // mutation-ok: a lock for concurrent edits; any version it refuses, requiredVersion below refuses with the same reason
     if (!(await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId))) {
       return { ok: false, reason: "version_changed" };
     }
