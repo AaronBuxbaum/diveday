@@ -1,4 +1,8 @@
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
+import {
+  canPersonManagePaymentSettings,
+  canPersonManageShopSettings,
+  canPersonManageStaffAccounts,
+} from "@/db/accounts/authz";
 import type { ActionGate } from "@/features/platform/server-action";
 
 /* -------------------------------------------------------------------------- *
@@ -53,3 +57,13 @@ export const PAYMENT_SETTINGS_GATE: ActionGate = {
 
 /** Both gates, in the order the rental catalog and Stripe have always asked them. */
 export const SETTINGS_AND_PAYMENT_GATES = [SETTINGS_GATE, PAYMENT_SETTINGS_GATE] as const;
+
+/**
+ * The team page's mutations: inviting, roles, removal, emergency contacts and
+ * credentials. Owner/manager work, re-checked against live roles (a demoted
+ * staffer's old tab must not still work); a refusal lands on the team page.
+ */
+export const TEAM_GATE: ActionGate = {
+  allow: canPersonManageStaffAccounts,
+  refusal: { notice: "not-authorized", landing: ["settings", "team"] },
+};
