@@ -1,7 +1,7 @@
 import { marineLifeCatalogCards } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 import { MAX_SITE_LANDMARKS } from "@/lib/sites/dive-site-landmarks";
 import { capturePhoto } from "@/lib/sites/marine-life-tiles";

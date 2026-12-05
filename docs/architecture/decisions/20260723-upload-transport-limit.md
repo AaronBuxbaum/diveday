@@ -47,7 +47,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION` new gallery photos (5 MB each) in one submission, plus
   multipart overhead (Next's docs recommend 10–20 KB headroom per upload; 16 MB leaves over 1 MB of
   margin above the 15 MB raw worst case).
-- **`MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION = 2`** (`src/lib/platform/storage/limits.ts`) caps how many *new*
+- **`MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION = 2`** (`src/lib/platform/image-limits.ts`) caps how many *new*
   gallery files one course-editor save accepts, enforced both client-side (immediate rejection, no
   round trip) and server-side in `saveCourseContentAction` (authoritative — a tampered client can't
   bypass it). This is what keeps the global body limit from having to absorb an unbounded multi-file
@@ -63,7 +63,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   need (one 5 MB file, ~6 MB would suffice) — capping the gallery batch at 2 rather than 3+ was
   chosen specifically to keep that shared ceiling as low as the multi-file UX can reasonably bear,
   minimizing (not eliminating) the exposure CR-013 is the ticket actually responsible for closing.
-- **`src/lib/platform/storage/limits.ts` is new** and holds the constraints (`ALLOWED_IMAGE_CONTENT_TYPES`,
+- **`src/lib/platform/image-limits.ts`** holds the constraints (`ALLOWED_IMAGE_CONTENT_TYPES`,
   `MAX_IMAGE_BYTES`, `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION`) that both server validation
   (`src/lib/platform/storage/index.ts`) and client-side pre-checks need, with no server-only imports — so a
   "use client" component can import it without pulling in code that reads `process.env` for the Blob
@@ -104,7 +104,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
 - `pnpm check:clock`-style enforcement doesn't apply here, but the same "shared constant, not a
   hand-typed number" discipline does: `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION` and
   `MAX_IMAGE_BYTES`/`ALLOWED_IMAGE_CONTENT_TYPES` are each defined once in
-  `src/lib/platform/storage/limits.ts` and read by both the client pre-check and the server's authoritative
+  `src/lib/platform/image-limits.ts` and read by both the client pre-check and the server's authoritative
   validation, so they cannot drift apart.
 
 ## Security review (2026-07-23)

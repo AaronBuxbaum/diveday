@@ -11,11 +11,11 @@ import {
 import { allValues, checkbox, formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { type ShopPick, setShopPick } from "@/features/public-site/shop-pick";
-import { storeShopHeroImage, storeShopLogoImage } from "@/lib/platform/storage";
 import {
   MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE,
   MAX_SHOPFRONT_PHOTOS,
-} from "@/lib/platform/storage/limits";
+} from "@/lib/platform/image-limits";
+import { storeShopHeroImage, storeShopLogoImage } from "@/lib/platform/storage";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import {
   isBrandDisplayFontCode,

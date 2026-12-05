@@ -6,7 +6,7 @@ import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
-import { MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
+import { MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,

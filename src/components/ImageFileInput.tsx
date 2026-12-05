@@ -3,7 +3,7 @@
 import { type ChangeEvent, useEffect, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ErrorToast } from "@/components/Toast";
-import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
+import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
 
 export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
 

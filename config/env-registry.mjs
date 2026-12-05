@@ -1126,7 +1126,7 @@ export const ENV_GROUPS = [
         // allowlists derive from this single value (the CSP img-src in
         // src/features/platform/content-security-policy.ts, the image-optimizer patterns in
         // next.config.ts, and isManagedStorageUrl in
-        // src/lib/platform/storage/blob-host.ts), and media URLs are stored absolute, so
+        // src/lib/platform/blob-host.ts), and media URLs are stored absolute, so
         // changing it strands every row written before the change.
       },
     ],

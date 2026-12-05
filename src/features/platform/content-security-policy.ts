@@ -75,7 +75,7 @@ const AWS_REGION = /^[a-z]{2}(-gov)?-[a-z]+-\d$/;
  * distribution that fronts it. Wildcarded over the *bucket name* because this
  * header is built in the edge layer -- so it is a backstop, not the allowlist.
  * The allowlist that decides whether a URL may be *stored* is
- * `isManagedStorageUrl` (src/lib/platform/storage/blob-host.ts), which compares against
+ * `isManagedStorageUrl` (src/lib/platform/blob-host.ts), which compares against
  * the configured bucket and nothing else.
  *
  * The regional form is a **function of the region**, for the same reason

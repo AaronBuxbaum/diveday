@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { managedStorageOrigins } from "./blob-host";
+import { managedStorageOrigins } from "../blob-host";
+import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "../image-limits";
+import { sha256S3Payload } from "../s3-signing";
 import { mediaStorageConfigFromEnvironment } from "./index";
-import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "./limits";
 import { processImage } from "./process-image";
 import { type S3StorageConfig, signS3Request } from "./s3";
-import { sha256S3Payload } from "./s3-signing";
 
 const PREFIX = "private-person-photos";
 const KEY_PATH = /^\/private-person-photos\/[A-Za-z0-9_-]{22}\.jpg$/;

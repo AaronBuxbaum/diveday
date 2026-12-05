@@ -1,6 +1,6 @@
-import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES, PDF_CONTENT_TYPE } from "./limits";
+import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES, PDF_CONTENT_TYPE } from "../image-limits";
 
-export { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "./limits";
+export { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "../image-limits";
 export { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "./private-person-photo";
 
 import { processImage } from "./process-image";
@@ -86,7 +86,7 @@ export {
   isManagedStorageUrl,
   managedImageRemotePatterns,
   managedStorageOrigins,
-} from "./blob-host";
+} from "../blob-host";
 export {
   deleteS3Image,
   readS3Object,

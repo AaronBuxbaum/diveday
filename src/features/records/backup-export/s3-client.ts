@@ -4,9 +4,9 @@ import {
   encodeS3KeySegment,
   sha256S3Payload,
   signS3RequestHeaders,
-} from "@/lib/platform/storage/s3-signing";
+} from "@/lib/platform/s3-signing";
 
-export { encodeS3KeyPath } from "@/lib/platform/storage/s3-signing";
+export { encodeS3KeyPath } from "@/lib/platform/s3-signing";
 
 /**
  * A minimal S3-compatible client: AWS Signature Version 4 over `fetch`, PUT

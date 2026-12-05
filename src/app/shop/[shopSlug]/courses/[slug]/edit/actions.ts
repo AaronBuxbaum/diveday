@@ -20,9 +20,9 @@ import {
 } from "@/features/training/courses";
 import { toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
+import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/image-limits";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { storeCourseImage } from "@/lib/platform/storage";
-import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/storage/limits";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { parseElearningCodes } from "@/lib/training/course-codes";
 import { toCoursePersonalGear } from "@/lib/training/course-personal-gear";

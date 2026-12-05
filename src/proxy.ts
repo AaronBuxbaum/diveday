@@ -594,7 +594,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // itself is guarded.
   const cspOptions: CspOptions = {
     denyFraming: !isEmbedRequest,
-    // `?.trim() || null`, not `?? null`: src/lib/platform/storage/blob-host.ts trims the
+    // `?.trim() || null`, not `?? null`: src/lib/platform/blob-host.ts trims the
     // same variables, and a policy that rejects " us-east-1" while the storage
     // adapter accepts it writes regional URLs the policy admits nothing for. `||` rather than
     // `??` so an all-whitespace value collapses to null instead of "".

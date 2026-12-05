@@ -4,7 +4,7 @@ import { type ReactNode, useActionState, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/form";
-import { MAX_IMAGE_BYTES } from "@/lib/platform/storage/limits";
+import { MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
 import type { DoctorFormState } from "./doctor-core";
 
 const IDLE: DoctorFormState = { status: "idle" };

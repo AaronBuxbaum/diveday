@@ -3,7 +3,7 @@ import { RemovablePhoto, removablePhotoGridClass } from "@/components/RemovableP
 import { Field } from "@/components/ui/form";
 import { MAX_SITE_IMAGES } from "@/features/sites/dive-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**

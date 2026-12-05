@@ -10,7 +10,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { ledgerKindColumnClass } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import { RecapSendControl } from "./RecapSendControl";
 
 /** Thumbnails, not panels: a recap's photos are checked at a glance, not studied. */

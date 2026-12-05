@@ -1,6 +1,6 @@
 import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
+import { isManagedStorageUrl } from "@/lib/platform/blob-host";
 import { unguardFormula } from "@/lib/platform/csv-formula";
-import { isManagedStorageUrl } from "@/lib/platform/storage/blob-host";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,

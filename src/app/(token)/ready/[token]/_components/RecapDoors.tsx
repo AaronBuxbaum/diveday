@@ -10,7 +10,7 @@ import type { AfterStateProps } from "@/features/after-the-dive/recap-after-stat
 import type { fieldGuideCards } from "@/i18n/marine-life-labels";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { currencySymbol, minorToMajor, type ShopCurrency } from "@/lib/money/money";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { ShareWithBoatTick } from "./ShareWithBoatTick";
