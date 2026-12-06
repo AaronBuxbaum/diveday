@@ -18,10 +18,10 @@ export type SeatConfirmationTextInput = {
 };
 
 /**
- * **The text a staff-seated diver gets** ("Try it Saturday", item 3): the
+ * **The text a staff-seated diver gets** ("Try it Saturday"): the
  * shop, the day and the one link. The email carries everything else.
  *
- * **Two SMS segments, not one** (measured 2026-11-24): the ready link is
+ * **Two SMS segments, not one**: the ready link is
  * ~100 characters and the STOP line `sendCourtesyMessage` adds is 24, which
  * leaves ~35 of a single segment's 160 for the shop's name and the day. So the
  * text stays GSM-7 and inside two concatenated segments (306 characters): it

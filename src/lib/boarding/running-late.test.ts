@@ -53,7 +53,7 @@ describe("canSayRunningLate", () => {
   });
 
   /**
-   * Issue #2702: arrival is the trail's word, so both axes close the door on
+   * Arrival is the trail's word, so both axes close the door on
    * their own. A released seat whose `arrived` row still stands is closed too,
    * and so is a released seat the trail never saw.
    */
@@ -87,7 +87,7 @@ describe("runningLateShown", () => {
   });
 
   /**
-   * Issue #2702: a released seat keeps its `arrived` row standing. It is not a
+   * A released seat keeps its `arrived` row standing. It is not a
    * seat still to arrive, so the flag stays off it whatever the trail says.
    */
   it("stays cleared on a released seat whose sighting still stands", () => {

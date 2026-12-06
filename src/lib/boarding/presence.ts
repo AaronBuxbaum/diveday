@@ -3,7 +3,7 @@
  * and never written.
  *
  * Dependency-free like `roll-call.ts`, so the offline service worker can share
- * it. A seat has two lifecycles, and since issue #2702 they are two records
+ * it. A seat has two lifecycles, and they are two records
  * rather than one column: `bookings.status` says what the shop decided about
  * the seat (held, released, cancelled), and where the person has got to is a
  * trail, `booking_arrival_events` for the desk and `roll_call_events` for the

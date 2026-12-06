@@ -147,7 +147,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       source: "pricing",
       requestLocale: "en-US",
     } as Notification,
-    // The bookkeeper's address, in a notice to an owner (item 35). Never
+    // The bookkeeper's address, in a notice to an owner. Never
     // queued, but reachable all the same.
     bookkeeper_notice: {
       kind: "bookkeeper_notice",
@@ -286,7 +286,7 @@ describe("operator_alert setup_request", () => {
     }
   });
 
-  // Issue 2834, security review 2: the mail carries a setup link and the
+  // The mail carries a setup link and the
   // address was typed into a public form, so no caller can put a Reply-To back.
   it("refuses a Reply-To, whoever the caller", () => {
     expect(
@@ -728,7 +728,7 @@ describe("no queueable kind puts an address or a phone number in its key", () =>
     },
   );
 
-  // Issue #3603: a queued retry is stored as JSON, so every date is a string
+  // A queued retry is stored as JSON, so every date is a string
   // until the drain revives it. Each queueable kind must survive the round trip.
   it.each(samples.map((sample) => [sample.name, sample] as const))(
     "%s gets every date back after a JSON round trip",

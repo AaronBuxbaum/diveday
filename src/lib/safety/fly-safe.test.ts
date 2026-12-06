@@ -60,7 +60,7 @@ describe("flySafeFrom", () => {
   });
 
   it("reads today's single tank as repetitive for a diver who already dived here yesterday", () => {
-    // The case issue #1439 is about. DAN's 18 hours covers "repetitive dives
+    // The case that matters. DAN's 18 hours covers "repetitive dives
     // *or* multiple days of diving", and this is the second half: one tank
     // today, but not this diver's first day in the water.
     const exit = new Date("2026-07-25T20:10:00.000Z");
@@ -404,8 +404,8 @@ describe("flySafeMessageKey", () => {
   /**
    * The two routes a diver cannot check state their reason, and the two they
    * can do not. Neither surface that renders this sentence shows the day's
-   * dive count — the recap card dropped "{n} dives logged" on 2026-08-28
-   * because it counted the trip row rather than the diver, and the recap email
+   * dive count — the recap card has no "{n} dives logged", which would count
+   * the trip row rather than the diver, and the recap email
    * is a greeting, the sites, this sentence and a link — so "it is a few lines
    * above" was never an answer for either of them.
    */

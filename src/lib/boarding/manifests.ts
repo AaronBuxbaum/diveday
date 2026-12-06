@@ -294,8 +294,7 @@ export type ManifestDiverInput = {
    * boat roll call are two different questions — arrived vs. aboard — and
    * arrival used to have exactly one reader in the app
    * (the check-in page itself). Carrying it onto the manifest lets crew see
-   * who already showed up even before boarding them (task 149, UX persona
-   * lens 17).
+   * who already showed up even before boarding them.
    */
   checkedIn: boolean;
   /**
@@ -364,7 +363,7 @@ export type ManifestCrewMember = {
    * with their emergency contacts, and the printed sheet is what a coastguard
    * reads. Before these two fields the paper answered "who do we call?" for
    * nine paying divers and for neither of the two staff most reliably in the
-   * water (dive-domain review 20260810).
+   * water.
    *
    * Null is the ordinary state, not an error: nobody is asked for these at
    * hire. The row says so in words on paper rather than leaving a blank, so a

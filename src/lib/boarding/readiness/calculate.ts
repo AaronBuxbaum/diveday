@@ -359,8 +359,8 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
 
   // A site-level training exception cannot erase a requirement the trip set
   // (`trainingDiveSiteRequirement`, the same fold the sale makes);
-  // a default level nobody chose counts as the site's (`tripAndSiteSides`,
-  // issue #3872). A supplied training context must already have passed its own
+  // a default level nobody chose counts as the site's (`tripAndSiteSides`).
+  // A supplied training context must already have passed its own
   // safety gates.
   // On a charter of two or more dives, only the default is lowered
   // (`trainingDiveReach`).

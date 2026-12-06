@@ -58,8 +58,8 @@ export const NEVER_FORGIVING_FIELD_NAMES = [
   // The number the crew dials from the manifest when something has gone wrong.
   // `src/db/people/person-phone.ts` says it plainly -- "a number rewritten on a safety
   // document is the failure that rule exists to prevent" -- and the writer
-  // honours that, storing it trimmed and unnormalized. Until a security review
-  // on 2026-09-12 the policy held only by accident: every one of the six call
+  // honours that, storing it trimmed and unnormalized. Without this the policy
+  // would hold only by accident: every one of the six call
   // sites happens to use a plain `<input type="tel">`, and nothing would have
   // refused a `kind="phone"` here. Its sibling name was on this list and it was
   // not.
@@ -243,7 +243,7 @@ function groupNorthAmerican(national: string): string {
  * historic mobile `1` as four groups and a stray pair.
  *
  * A wrong reading was correctable while this only rendered inside the
- * forgiving edit field, beside the box a staffer was typing in. Since #1712 it
+ * forgiving edit field, beside the box a staffer was typing in. It
  * also groups `people.phone` on every staff surface that prints the column —
  * read aloud, down a phone line, with the diver at the counter — and there the
  * mistake has nowhere to be caught. **Unbroken is never wrong; grouped by a
@@ -302,7 +302,7 @@ export function readTypedPhone(
 /**
  * The stored number, grouped for a person to read off a screen.
  *
- * Since #1547 every writer of `people.phone` normalises through
+ * Every writer of `people.phone` normalises through
  * `phoneForStorage`, so the column holds E.164 — one unbroken run of digits,
  * right, and no longer shaped for the staffer reading it aloud down a phone
  * line while the diver stands at the counter. The grouping already exists one

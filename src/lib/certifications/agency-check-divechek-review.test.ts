@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type AgencyListedKind, agencyListedCards, judgeAgencyPage } from "./agency-check";
 
 /**
- * DiveChek cases from the domain reviews of 2026-10-15: PADI's short "Jr.",
+ * DiveChek edge cases: PADI's short "Jr.",
  * a name over "No record was found.", and a same-name record under another
  * PADI number. `agency-check.test.ts` holds the rest of the judge.
  */

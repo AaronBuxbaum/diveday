@@ -119,8 +119,8 @@ export const waiverRequestSchema = z.object({
  *   guardian is the recipient; the minor is the person the message is *about*,
  *   by name, at a named shop, on a named day. A first cut carried `diverEmail`
  *   so `notificationSubjectEmail` could lift it into a column and legal erasure
- *   could sweep a queued copy — the hole issue #1298 closed for
- *   `interest_received`. It only ever half-worked: a twelve-year-old signing on a
+ *   could sweep a queued copy, as for `interest_received`. It only ever
+ *   half-worked: a twelve-year-old signing on a
  *   shop tablet has no address to lift, and the row stayed unreachable. So this
  *   kind is not queued at all (`notificationIsQueueable`), and with no row to
  *   sweep there is no handle to carry. What is left is a minor's *name*, in a
@@ -277,7 +277,7 @@ export const seatOfferCommercialSchema = seatOfferBase.extend({
   unsubscribeUrl: z.url().max(2_000),
   /** The waiting party's size. */
   partySize: z.number().int().min(1).max(MAX_PUBLIC_PARTY_SIZE).optional(),
-  /** The run's date that filled, for an offer the nightly roll sent (item 31). */
+  /** The run's date that filled, for an offer the nightly roll sent. */
   sailedStartsAt: z.date().optional(),
   /**
    * On a course session, the course's own prerequisite note in the shop's

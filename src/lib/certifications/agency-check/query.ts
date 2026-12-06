@@ -14,7 +14,7 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  * Nothing in the extension decides anything: it carries words. This module is
  * where those words become a verdict, on the server, under tests.
  *
- * A **match** certifies the card without a second tap (H-20261008-cert-check-extension: Aaron chose
+ * A **match** certifies the card without a second tap (H-20261008-cert-check-extension:
  * "auto"). That makes this the gate, so it is narrow on purpose:
  *
  * - The diver's first and last names sit on one line, in that order or as

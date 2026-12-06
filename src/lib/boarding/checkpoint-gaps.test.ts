@@ -10,9 +10,9 @@ import {
 import type { RollCallCheckpoint } from "./manifests";
 
 /**
- * Batch 6, items 3 and 4: the two roll-call warnings. Divers are the ones the
+ * The two roll-call warnings. Divers are the ones the
  * checkpoint's completeness verdict closes on; crew follow Today's population
- * rule, and the two halves are reported apart (dive-domain review 20261014).
+ * rule, and the two halves are reported apart.
  */
 type Crew = { id: string; state?: "boarded" | "not_boarded"; implied?: boolean };
 

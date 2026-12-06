@@ -36,7 +36,7 @@ export type OrderHit = { id: string; personName: string; detail: string };
  *
  * The **status code**, not its words: this module returns codes and the palette
  * picks the language (`src/i18n/gear-labels.ts`). Carried at all because
- * finding "BCD #14" and learning it is out for service in the same glance is
+ * finding "BCD 14" and learning it is out for service in the same glance is
  * the whole value of the row.
  */
 export type GearHit = {

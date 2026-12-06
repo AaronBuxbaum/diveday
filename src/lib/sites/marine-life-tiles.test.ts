@@ -6,8 +6,7 @@ import { capturePhoto, MARINE_LIFE_TILE_WIDTHS, tileWidthFor } from "./marine-li
  *
  * What is being pinned is not "returns 171" but the reason 171 is allowed: the
  * served file's width has to sit strictly inside `(box/2, 2*box)` or Chromium
- * has a legal half-scale decode and can choose between two of them, which is
- * the flip #1597 measured and #1585 kept arriving with.
+ * has a legal half-scale decode and can choose between two of them: the flip.
  */
 describe("marine-life capture tiles", () => {
   describe("tileWidthFor", () => {

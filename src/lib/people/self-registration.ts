@@ -5,7 +5,7 @@ import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-optio
  * **The shop's QR door: a diver puts themselves on file before any booking
  * exists**.
  *
- * Twelve of the 32 products surveyed on 2026-09-01 offer QR or tablet self
+ * Twelve of the 32 products surveyed offer QR or tablet self
  * check-in, and the two strongest 2026 newcomers make it the centre of their
  * pitch — ScubaHub's Drop Dive case study reports pre-arrival onboarding going
  * from 0% to 90–95% and check-in from five or six minutes to under one.

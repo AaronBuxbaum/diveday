@@ -101,7 +101,7 @@ describe("buildTripManifest", () => {
       // Rows with no type read as divers, and none is dropped.
       byType: { diver: 2, snorkeler: 0, rider: 0 },
     });
-    // Counter check-in and boat roll call are different questions (task 149):
+    // Counter check-in and boat roll call are different questions:
     // a diver can be checked in at the counter without being boarded, or
     // vice versa on a walk-in who skipped the counter — the manifest carries
     // both independently rather than conflating them.
@@ -296,7 +296,7 @@ describe("buildTripManifest", () => {
     // departure log's roster and crew tables are three columns plus one per
     // checkpoint, and they pick their checkpoint width from a two-branch map
     // over that count (`rollCallCheckpointClass`, trips/[id]/log/_components/
-    // roll-call-columns.ts, issue #1052), and print more than five as
+    // roll-call-columns.ts), and print more than five as
     // segments of two (`DepartureRoster`). Two to six checkpoints is five to
     // nine columns, so neither has a missing case. Widening this clamp without
     // widening them would put a seventh checkpoint on a sheet sized for six.
@@ -538,7 +538,7 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
   });
 
   /**
-   * Review 20260803, D2, restated for the per-person rule. Three crew rostered,
+   * Three crew rostered,
    * Ana calls in sick. The crew mark her `not_boarded` at departure — the
    * correct thing, and it carries forward — and the checkpoint closes on the
    * two who sailed. Under the old typed count this trip read "crew short" at
@@ -581,7 +581,7 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
    * an empty crew list, and the empty list already holds the checkpoint open on
    * exactly that reasoning. Under the retired attestation this state still cost
    * a human saying "0 aboard" out loud; dropping the count must not make it
-   * free (dive-domain review 20260804).
+   * free.
    */
   it("does NOT close when the whole crew is recorded ashore — nobody is on the boat", () => {
     expect(
@@ -882,7 +882,7 @@ describe("rollCallRecordedTone", () => {
 
 /**
  * **A seat the counter released is still a row, and must not read like a diver
- * who is merely late** (`dive-domain-expert` review 20260911).
+ * who is merely late**.
  */
 describe("a seat the counter released", () => {
   const seat = (

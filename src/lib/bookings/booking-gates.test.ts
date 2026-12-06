@@ -11,7 +11,7 @@ const course = { ...charter, courseId: "course-1" };
 
 describe("participantTypeRefusal", () => {
   it("takes a non-diver on a course session only at a price the shop named, from either door", () => {
-    // Issue #2226: the snorkeling spouse on the Open Water boat is a priced
+    // The snorkeling spouse on the Open Water boat is a priced
     // seat like any other; an unpriced one is refused even to staff, because
     // on a course session an unpriced seat is how a student would be written
     // aboard as a rider.

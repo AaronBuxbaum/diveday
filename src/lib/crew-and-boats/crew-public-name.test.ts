@@ -42,7 +42,7 @@ describe("defaultCrewPublicName", () => {
   /**
    * **A space-separated name stays a guess, and the guess stays the first
    * token.** "Marcus Webb" and "Tanaka Keiko" are the same string to a parser,
-   * and issue #1351's own proposal chose the first token so the ordinary case
+   * and the first token is chosen so the ordinary case
    * is one tap. What makes that safe is not the guess getting better — it is
    * that it is now shown to the person under "Name divers see", in a box they
    * can correct, instead of being computed behind them at render time.

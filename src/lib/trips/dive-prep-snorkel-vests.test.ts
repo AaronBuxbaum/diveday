@@ -16,7 +16,7 @@ function diver(
 }
 
 /**
- * Issue #2213. One snorkel vest per snorkeler seat, free and always on: it
+ * One snorkel vest per snorkeler seat, free and always on: it
  * does not wait on a fit, the catalog, or the shop's own kit. Divers wear a
  * BCD and riders stay aboard, so neither is counted.
  */

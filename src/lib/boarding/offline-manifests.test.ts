@@ -70,8 +70,7 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "missing", "not_boarded", "departure")).toBe(false);
   });
 
-  // Dive-domain-expert review (docs/product/archive/ux-personas-20260730-findings.md,
-  // persona 10 Sal, task 72, invariant 2): the UI shows a live "Board" button
+  // The UI shows a live "Board" button
   // after any numbered dive regardless of readiness (`ready || !isDeparture`
   // in OfflineManifestView) because post-departure roll call is a pure head
   // count. `canRecordOfflineStatus` is the real fail-closed authority and
@@ -99,7 +98,7 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "missing", "not_boarded", "after_dive_1")).toBe(false);
   });
 
-  // DOM-L4 (review 20260802): the roster came from `manifests[0]` no matter
+  // DOM-L4: the roster came from `manifests[0]` no matter
   // which checkpoint was asked about, while `latestOfflineRollCall` right
   // beside it already looked the checkpoint up. Identical per-checkpoint diver
   // lists hid it. Here they diverge — a booking on the departure manifest only,
@@ -1137,7 +1136,7 @@ describe("offline manifest policy", () => {
   });
 
   it("carries the counter's write-off to the dock, so a released seat is not a late diver", () => {
-    // #1209. The dock copy is the only copy at the rail, and without this
+    // The dock copy is the only copy at the rail, and without this
     // field a name the counter settled at 07:20 reads on it exactly like a
     // diver still walking down the pier. It is the desk's statement, not the
     // boat's: the page wears it with the same "when saved" qualifier every
@@ -1174,7 +1173,7 @@ describe("offline manifest policy", () => {
   });
 
   it("carries a diver's own running-late word to the dock as an instant, and nothing when silent", () => {
-    // #2319. The captain at the rail with no signal is exactly who needs to
+    // The captain at the rail with no signal is exactly who needs to
     // know a missing name said they are on the way. One instant, no channel,
     // no message text: the viewer words it and hides it once they board.
     const shop = {

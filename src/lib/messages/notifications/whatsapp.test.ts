@@ -196,7 +196,7 @@ describe("whatsAppProvider", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  // Issue #2334: Meta's `message` is free text and can quote the recipient or
+  // Meta's `message` is free text and can quote the recipient or
   // the template's words. Its code and subcode already say what failed.
   it("keeps Meta's free-text message out of the failure", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(

@@ -19,7 +19,7 @@ import {
  * labor become an order's lines.
  */
 
-/** How far ahead of a due date a customer hears about it (owner decision 2026-10-08: about a month). */
+/** How far ahead of a due date a customer hears about it (about a month). */
 export const SERVICE_REMINDER_LEAD_DAYS = 30;
 
 /**

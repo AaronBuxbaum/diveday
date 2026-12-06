@@ -169,9 +169,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   // aboard row whose headline is a medical hold reaches the divemaster and the
   // captain, because the departure card's line it replaced named the diver and
   // "a medical hold" to every Today viewer, and the roster already shows any
-  // staff member which prompts flagged (`authz.ts`). Signed off by
-  // `dive-domain-expert` and `security-reviewer` on 2026-10-05; pinned in
-  // `today.test.ts`.
+  // staff member which prompts flagged (`authz.ts`). Pinned in `today.test.ts`.
   blocked_aboard: [
     "owner",
     "manager",
@@ -253,8 +251,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   payment_dispute: ["owner", "manager"],
   payments_restricted: ["owner", "manager"],
   reviews_pending: ["owner", "manager"],
-  // Every staff role, since the inbox stopped carrying a gate of its own on
-  // 2026-09-10. A row pointing at a page its reader
+  // Every staff role: the inbox carries no gate of its own. A row pointing at a page its reader
   // cannot open is a dead end — and the other way round, a role that may
   // answer a waiting diver is a role that has to be told one is waiting.
   unanswered_messages: [
@@ -389,8 +386,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // aboard" against a named divemaster, captain or deckhand. It sits beside
   // the diver row rather than below the clerical ones because the crew are the
   // people most reliably in the water — the DM who goes back down for a lost
-  // weight belt is the scenario, and before this it reached no surface at all
-  // (review 20260803, D1).
+  // weight belt is the scenario, and before this it reached no surface at all.
   roll_call_missing_crew: 1,
   // An after-dive head count that never closed: nobody said the diver is
   // missing, but nobody said they are aboard either. Every other kind below
@@ -402,8 +398,8 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // **A blocked diver who is already on the boat**. The gate is
   // behind them, not in front: whatever the blocker is, it is now a question
   // about somebody aboard, so it outranks every boarding-time blocker below.
-  // It was a sentence on the departure card until 2026-10-05, beside a Needs
-  // you row that told the same diver's blocker as if they were still ashore.
+  // A sentence on the departure card would sit beside a Needs you row that
+  // told the same diver's blocker as if they were still ashore.
   // Its own step under the crew count, never a tie a sort could reverse.
   blocked_aboard: 3.5,
   // **A boat that left with somebody also rostered on another departure at
@@ -445,8 +441,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // else here is two gates.
   uncrewed_course: 10,
   // Divers booked, nobody in the water, fun dive. Above
-  // `instructor_missing` as of #1338, which reversed the order the two had
-  // carried since #732 — that ordering was written when a zero-crew course
+  // `instructor_missing`. The reverse order assumed a zero-crew course
   // session took `instructor_missing`, so the row above it *was* this
   // situation and the rank was reading the right severity off the wrong code.
   // With `uncrewed_course` carrying that case, what is left at
@@ -463,8 +458,8 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // person at least can be swapped.
   boat_clash: 11.25,
   crew_clash: 11.5,
-  // **Rostered on a departure and away on a day it meets** (fourth review,
-  // item 12). The person told the shop; the roster did not hear. Just under a
+  // **Rostered on a departure and away on a day it meets**. The person told
+  // the shop; the roster did not hear. Just under a
   // clash: a clash is the roster contradicting itself, this is the roster
   // contradicting somebody's note, and both are one call to fix.
   crew_away: 11.6,
@@ -476,7 +471,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   instructor_missing: 12,
   nitrox_gate: 13,
   // **The boat's own emergency kit, on a departure sailing today** (roadmap
-  // N-08, dive-domain review 2026-10-09): no O2 kit or AED aboard, or oxygen,
+  // N-08): no O2 kit or AED aboard, or oxygen,
   // AED or flares run out or about to. Beside the weather row, above every
   // dock count and desk chore: it is about the minutes after somebody is hurt
   // in the water, and it is fixed before the lines come off, not after.
@@ -497,8 +492,8 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // two into one row is what turns the red row into wallpaper (DOM-H3).
   roll_call_departure_open: 15,
   roll_call_not_started: 16,
-  // **An incident report started and never filed** (safety sheet 2026-10-15,
-  // item 3): somebody was hurt or nearly was, and the record sits as a private
+  // **An incident report started and never filed**: somebody was hurt or
+  // nearly was, and the record sits as a private
   // draft while the insurer's notice window runs. Nobody is in the water, so it
   // ranks under every roll-call and boarding row; a written account of the
   // worst day outranks the desk's chores and every money row below.
@@ -523,7 +518,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // departure with nobody in the water at all. Ranked with the other purely
   // advisory, non-blocking rows so it reads as a nudge, not a problem.
   crew_below_target: 23,
-  // Platform-health chores (task 157) — never a departure blocker, so they
+  // Platform-health chores — never a departure blocker, so they
   // sink below every per-diver row when severity is what breaks a tie.
   stuck_payment_operation: 24,
   failed_photo_deletion: 25,
@@ -535,7 +530,7 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // answer it (ADR 20261009-stripe-reversals-reach-diveday). Level with the
   // owed refund: both are money with somebody waiting on the shop.
   payment_dispute: 26,
-  // Stripe turned the shop's card payments off (batch 6 item 8). Level with
+  // Stripe turned the shop's card payments off. Level with
   // the other money rows: nobody is in danger, but every booking from now on
   // is a seat paid for at the shop until the owner answers Stripe.
   payments_restricted: 26,
@@ -560,8 +555,8 @@ export const KIND_SEVERITY: Record<TodayActionKind, number> = {
   // because a dead AED pad is the boat's, not a rental's.
   boat_safety_expired: 31,
   boat_papers_due: 31.5,
-  // **A snag the crew wrote against a boat's checklist** (fifth-loop ideas,
-  // item 1): the radio that crackles, the ladder bolt. The owner's errand
+  // **A snag the crew wrote against a boat's checklist**: the radio that
+  // crackles, the ladder bolt. The owner's errand
   // beside the boat's papers; the crew read it on the boat check itself.
   boat_snag: 31.6,
   // The bench's two rows (ADR 20261008-work-order-follow-up). Below the

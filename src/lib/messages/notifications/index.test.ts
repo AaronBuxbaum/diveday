@@ -366,7 +366,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
     const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
     expect(command.input).toMatchObject({
       // Sent as the shop, on DiveDay's own verified address (ux review
-      // 2026-10-11, item 3): only the display name moves, so DMARC still
+      // 2026-10-11): only the display name moves, so DMARC still
       // aligns on the DiveDay domain.
       FromEmailAddress: '"Blue Mantis via DiveDay" <notifications@ses.dive.day>',
       Destination: { ToAddresses: ["delivered+booking@dive.day"] },

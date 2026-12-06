@@ -162,7 +162,7 @@ const EURO_COUNTRIES: ReadonlySet<string> = new Set([
 
 /**
  * **Every other zone whose country sets a shop's units, for a shop that has
- * given only its timezone** (widened in #2571) — which is every shop at
+ * given only its timezone** — which is every shop at
  * sign-up. Not curated shortcuts: the picker still lists every IANA zone; this
  * only says which country each of these is in, so a shop in Zurich, Tokyo or
  * Phoenix does not start in dollars or metres by default.

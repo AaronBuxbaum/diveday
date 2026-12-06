@@ -154,7 +154,7 @@ export const HEADER_ALIASES: Record<ImportField, string[]> = {
     "ice_phone",
     "next_of_kin_phone",
   ],
-  // Free text as the diver carries it ("DAN #12345"). Never a gate — a safety
+  // Free text as the diver carries it ("DAN 12345"). Never a gate — a safety
   // detail the crew wants on hand in an incident (docs/product/glossary.md).
   dive_insurance: [
     "dive_insurance",

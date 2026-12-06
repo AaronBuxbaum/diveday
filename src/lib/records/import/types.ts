@@ -208,7 +208,7 @@ export type PreparedRow = {
   dateOfBirth: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
-  /** Free text as the diver carries it ("DAN #12345"); never a gate. */
+  /** Free text as the diver carries it ("DAN 12345"); never a gate. */
   diveInsurance: string | null;
   cert: PreparedCert | null;
   /**

@@ -306,8 +306,8 @@ export function bookingConfirmationEmail(input: BookingConfirmationEmailInput): 
   const materials = materialsSection(t, input.learningMaterials, input.elearningCode);
   const waiver = waiverStep(t, input);
   const where = meetingPointSection(t, input.meetingPoint);
-  // The terms the diver agreed to, under the time (ux review 2026-10-11, item
-  // 5): what they pay and where, and until when they can walk away for free.
+  // The terms the diver agreed to, under the time: what they pay and where,
+  // and until when they can walk away for free.
   const terms = [
     input.money ? confirmationMoneyLine(t, input.money, input) : null,
     input.partyPaid

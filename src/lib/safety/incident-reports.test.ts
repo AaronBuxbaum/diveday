@@ -160,7 +160,7 @@ describe("incidentFilingGaps", () => {
   });
 
   it("asks what kind of incident it was and how serious, each on its own", () => {
-    // Batch 6, item 7. Neither is assumed: a report with no kind is not a
+    // Batch 6. Neither is assumed: a report with no kind is not a
     // report of "other".
     expect(incidentFilingGaps({ ...blank, kind: "missing_diver" })).not.toContain("kind");
     expect(incidentFilingGaps({ ...blank, kind: "missing_diver" })).toContain("severity");

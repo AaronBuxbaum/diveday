@@ -38,7 +38,7 @@ describe("messageFor", () => {
     expect(email.html.endsWith("</html>")).toBe(true);
   });
 
-  // ux review 2026-10-11, item 3: the shop's mail wears the shop.
+  // The shop's mail wears the shop.
   it("dresses a diver's mail in the shop's logo and colour, DiveDay at the foot, in their language", () => {
     const email = messageFor({
       kind: "booking_confirmation",
@@ -51,7 +51,7 @@ describe("messageFor", () => {
     expect(email.html).not.toContain("background-color: #0b6e8a; border-radius: 12px");
   });
 
-  // Visual review 2026-10-24, B31: one sign-off on every shop email.
+  // One sign-off on every shop email.
   it("signs every shop email off the same way: name, then phone, then address", () => {
     const sender = { contactPhone: "+1 305 555 0142", contactEmail: "desk@bluemantis.dive" };
     const confirmation = messageFor({ kind: "booking_confirmation", ...trip, sender });

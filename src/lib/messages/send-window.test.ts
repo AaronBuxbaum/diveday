@@ -42,7 +42,7 @@ describe("the send window", () => {
 });
 
 /**
- * **The table from issue #697, as an assertion.**
+ * **The send-window table, as an assertion.**
  *
  * A fixed 14:00 UTC batch reached Singapore at 22:00, Sydney at midnight and
  * Fiji at 03:00. This is what stops that returning: whatever the cron cadence,

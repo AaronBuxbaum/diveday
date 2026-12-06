@@ -88,7 +88,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
   });
 
   /**
-   * Issue #3776: a level the trip itself sets is the shop's statement about
+   * A level the trip itself sets is the shop's statement about
    * that charter, and readiness never lowers it for a marked training dive.
    * Admission did, so an Open Water diver with an Advanced course seat paid in
    * full for an Advanced-only charter and was refused at the rail.
@@ -302,7 +302,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     ).toEqual({ admitted: true });
   });
 
-  // Dock review of #3910 (after Aaron's option B): where the one site states
+  // Where the one site states
   // no level, the mark lowers only the default, as on a two-tank day.
   it("lowers only the default where the one site states no level", () => {
     for (const siteRow of [null, site()]) {
@@ -355,7 +355,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     ).toMatchObject({ admitted: false, refusal: [{ code: "certification_missing" }] });
   });
 
-  // Attacker review of #3909: a reader that dropped the flag would make the
+  // A reader that dropped the flag would make the
   // sale refuse a seat readiness clears, so the flag is required and a
   // requirement without it does not compile.
   it("will not take a trip requirement that does not say whether its level is the default", () => {

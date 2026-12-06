@@ -203,7 +203,7 @@ describe("boatPaperNotices", () => {
     expect(boatPaperNotices(papers(), TODAY)).toEqual([]);
   });
 
-  // #2302: the certificate's own expiry is a paper apart from the annual
+  // The certificate's own expiry is a paper apart from the annual
   // inspection, and either lapsing grounds the boat.
   it("names the certificate's own expiry apart from the inspection", () => {
     expect(

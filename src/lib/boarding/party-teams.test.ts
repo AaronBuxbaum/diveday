@@ -206,7 +206,7 @@ describe("partyAgesUnconfirmed", () => {
 });
 
 /**
- * Issue 2808: a tap that teamed nobody while a party waited on its tick says
+ * A tap that teamed nobody while a party waited on its tick says
  * so, so the staffer is never left guessing why nothing happened.
  */
 describe("teamUpRefusal", () => {

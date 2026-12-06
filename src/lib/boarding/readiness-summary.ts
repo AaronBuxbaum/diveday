@@ -72,7 +72,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // Gentle and non-accusatory: this often just means a family sharing one
   // inbox. The shop clears it; there is nothing for the diver to do.
   identity_unconfirmed: "waiting",
-  // Names the real reason (H-20260724-minimum-age-gate-fail, product-owner decision 2026-07-25). This
+  // Names the real reason (H-20260724-minimum-age-gate-fail). This
   // was word-for-word the `identity_unconfirmed` line until then, on the
   // reasoning that a `course_min_age` disclosure lets anyone who can guess
   // an email learn whether that email belongs to a child under a course's

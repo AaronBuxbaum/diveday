@@ -41,7 +41,7 @@ export const CHECK_TIMEOUT_MS = 45_000;
 
 /**
  * The extension's Chrome Web Store listing, once it has one. Publishing it
- * needs DiveDay's own developer account, so it is Aaron's step (H-20261008-cert-check-extension); until
+ * needs DiveDay's own developer account, so it is the owner's step (H-20261008-cert-check-extension); until
  * then Settings says whether this browser has the extension and offers no
  * install link.
  */

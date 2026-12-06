@@ -29,8 +29,8 @@ export function heldSeatBlockers<T extends ReadinessBlocker>(blockers: readonly 
 }
 
 /**
- * **The held seat's reason, naming both people** (2026-10-05: the old sentence did not say what the
- * issue was). "Booked as Hana Park, matched to
+ * **The held seat's reason, naming both people**, so it says what the issue
+ * is. "Booked as Hana Park, matched to
  * June Park" is the whole question in one line, so the two answers under it
  * need no explanation of their own.
  *

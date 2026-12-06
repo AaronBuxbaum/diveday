@@ -8,8 +8,8 @@ import { isMinorOnDate } from "./age";
  *
  * H-20260730-minimum-age-gate-data shipped the *fact* of a minor — age on the roster, a badge on the
  * manifest — and deliberately left the waiver as one signature, flagged for
- * the H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion, H-20260724-current-typed-name-explicit legal review rather than forgotten. The owner decided on
- * 2026-09-07 to build the co-signature: when the diver a release is for is
+ * the H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion, H-20260724-current-typed-name-explicit legal review rather than forgotten.
+ * The co-signature: when the diver a release is for is
  * under the age of majority on the day they sign, a parent or legal guardian
  * signs the same release, on the same page, with the same typed-consent
  * evidence (`src/lib/waivers/signatures.ts`).

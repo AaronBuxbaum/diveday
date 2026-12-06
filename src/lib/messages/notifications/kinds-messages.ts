@@ -81,7 +81,7 @@ export const staffReplySchema = z.object({
 });
 
 /**
- * **The Monday email** (market audit item 51): one shop's week, sent to its
+ * **The Monday email**: one shop's week, sent to its
  * owner — and to any other staffer who asked for it — as service mail. H-20260724-channel-sends-booking-waiver's
  * transactional basis covers it: the recipient is the shop's own staff, the
  * content is the shop's own operation, and nothing in it sells anything.

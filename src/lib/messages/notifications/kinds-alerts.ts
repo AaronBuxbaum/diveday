@@ -3,7 +3,7 @@ import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
 import { emailAddressSchema, localeSchema, tripTitleSchema } from "./kind-fields";
 
 /**
- * **A roll call still open after the boat should be home** (batch 6, item 6;
+ * **A roll call still open after the boat should be home** (batch 6;
  * `sendStaleRollCallAlerts`, src/features/boarding/roll-call-alerts/store.ts). Staff safety mail
  * to the shop's owners, once per departure.
  *

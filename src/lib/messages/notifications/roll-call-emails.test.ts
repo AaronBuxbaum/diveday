@@ -24,7 +24,7 @@ const base = {
   alertedAt: new Date("2026-10-14T21:06:00Z"),
 };
 
-/** Batch 6, item 6: the owner's alert for a roll call still open after the boat is due home. */
+/** The owner's alert for a roll call still open after the boat is due home. */
 describe("rollCallStaleEmail", () => {
   it("names the departure, the dive and the count, and links the roll call", () => {
     const email = rollCallStaleEmail(base);
@@ -66,7 +66,7 @@ describe("rollCallStaleEmail", () => {
   });
 
   it("names the time the boat was due back, never a wait the hourly pass cannot keep", () => {
-    // Dive-domain review 20261014: the pass is hourly and an unstarted count
+    // The pass is hourly and an unstarted count
     // opens an hour past the end, so "half an hour after" was not true.
     const email = rollCallStaleEmail({ ...base, locale: "es-ES" });
     expect(email.text).toContain("pasada la hora de regreso del barco (16:00");

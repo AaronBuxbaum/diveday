@@ -29,7 +29,7 @@ const reset = {
 } as unknown as Notification;
 
 /**
- * ux review 2026-10-11, item 3, and Aaron's sender decision: "{Shop} via
+ * "{Shop} via
  * DiveDay" on DiveDay's own verified address, so DMARC keeps aligning on the
  * DiveDay domain while the diver reads the name of the shop they booked with.
  */

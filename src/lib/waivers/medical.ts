@@ -82,13 +82,13 @@ const box = (
 });
 
 /**
- * Version 3 is the 2026-01-01 Diver Medical Participant Questionnaire
+ * Version 3 is the January 2026 Diver Medical Participant Questionnaire
  * published by UHMS/DMSC. A primary yes is not itself a referral unless the
  * form marks it with an asterisk (questions 3, 5 and 10); it opens the
  * corresponding Box, whose yes answers are referrals.
  *
- * **Transcribed from the published PDF on 2026-08-20**, product 10346 EN,
- * version date 2026-01-01, sha256
+ * **Transcribed from the published PDF**, product 10346 EN,
+ * version date 1 January 2026, sha256
  * `a02cbc5e415a2882cfa2df47b081e2e123ef208c55c3e3bf1b9e26e6a417e960`. Checked
  * question by question against pages 1-2; boxes A, B, D, E, F and G matched
  * what v2 already held, and the dental item did not — see
@@ -304,7 +304,7 @@ export const RSTC_QUESTIONNAIRE: MedicalQuestionnaire = {
  * from a recent dental/oral procedure" as a standalone question asked of
  * every diver. On the published form that sentence is the *fifth item of Box
  * C*, reached only by answering yes to question 4 (eyes/ears/sinuses/teeth) —
- * confirmed against the 2026-01-01 PDF on 2026-08-20.
+ * confirmed against the January 2026 PDF.
  *
  * Retaining it is the whole point of stamping a version onto
  * `waiver_records.medical_answers` (ADR 20260805-rstc-medical-questionnaire).
@@ -484,8 +484,8 @@ export function readMedicalAnswers(
  * all 10 means no medical evaluation; a YES to 3, 5 or 10, or to any Box
  * question or the dental one, requires physician evaluation". That is a rule a
  * diver has to hold in their head across forty questions and then apply to
- * themselves, and the 2026-08-06 review found it did the opposite of
- * reassuring. This derives the same conclusion from the answers as they are
+ * themselves, which does the opposite of reassuring. This derives the same
+ * conclusion from the answers as they are
  * given, so the page can state the outcome at the moment it becomes true
  * instead of asking the reader to compute it.
  *

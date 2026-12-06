@@ -70,8 +70,8 @@ export const SHOP_FEATURES = [
 export type ShopFeature = (typeof SHOP_FEATURES)[number];
 
 /**
- * The features that start **off** for a new shop, against Aaron's 2026-10-23
- * "every feature starts on". Seat-sold alerts add mail to a personal inbox, so
+ * The features that start **off** for a new shop, against the rule that every
+ * feature starts on. Seat-sold alerts add mail to a personal inbox, so
  * the shop asks for them ("off by default"). The public
  * safety record is a claim about the shop's own practice, so the owner
  * publishes it by choosing to. The Morning Report publishes the

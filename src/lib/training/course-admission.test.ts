@@ -120,7 +120,7 @@ describe("decideCourseAdmission", () => {
     );
   });
 
-  // Issue #4633: a pool session is confined water, the Manual's 4:1 DSD figure.
+  // A pool session is confined water, the Manual's 4:1 DSD figure.
   it("caps a DSD in the pool at four per instructor, whatever assistants are rostered", () => {
     const poolDsd = { ...dsd, poolSession: true };
     const crew = { instructorCount: 1, assistantCount: 3 };
@@ -154,7 +154,7 @@ describe("decideCourseAdmission", () => {
   });
 
   /**
-   * Issue #3769: an undo once asked the ratio alone, so a course with no ratio
+   * An undo once asked the ratio alone, so a course with no ratio
    * (any non-PADI course, or PADI continuing education) took a student back
    * onto a session nobody was teaching. A ratio-gated session refused, but as
    * "ratio full", which sent the desk looking for a second instructor.
@@ -175,7 +175,7 @@ describe("decideCourseAdmission", () => {
   });
 
   /**
-   * Issue #3686: a card revoked since the sale, or a date of birth recorded
+   * A card revoked since the sale, or a date of birth recorded
    * since, refuses the seat coming back as it refuses a new one.
    */
   it("asks a seat coming back the student's card and age again", () => {

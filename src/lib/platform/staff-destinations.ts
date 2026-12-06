@@ -323,8 +323,8 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   { id: "lostFound", suffix: "/lost-found", section: "schedule" },
   // Everything a diver says to the shop is one section: messages, days asked
   // for, and reviews. Each is ungated — the
-  // person best placed to answer is whoever is at the counter (issues #1505,
-  // #1679). Reviews' private "asked us to fix" panel keeps its own gate inside
+  // person best placed to answer is whoever is at the counter. Reviews'
+  // private "asked us to fix" panel keeps its own gate inside
   // the page.
   { id: "inbox", suffix: "/inbox", section: "inbox" },
   { id: "requests", suffix: "/requests", section: "inbox" },
@@ -354,12 +354,12 @@ export const STAFF_DESTINATIONS: readonly StaffDestination[] = [
   // destination may be declared — the same call `addBooking` makes.
   { id: "newWorkOrder", suffix: "/gear/work-orders", query: "add=1", section: "gear" },
   // The counter-rental door: an act, like "Add a booking" (ADR
-  // 20260815-minimal-gear-register, amended 2026-10-08). Any staff, as gear is.
+  // 20260815-minimal-gear-register). Any staff, as gear is.
   { id: "rentOut", suffix: "/gear", query: "add=rental", section: "gear" },
   // What a shop sets up rather than works.
   { id: "diveSites", suffix: "/dive-sites", section: "diveSites" },
-  // The shop's other registers sit beside the dive sites (issue #2659, glossary
-  // "Register and setting"): a table of the shop's things that a departure
+  // The shop's other registers sit beside the dive sites (glossary "Register
+  // and setting"): a table of the shop's things that a departure
   // points at, each at `/shop/<slug>/<noun>` with a gate of its own. The boats
   // gate is also false for a shop that does not dive from a boat, because the
   // fleet page does not exist for it (`staffDestinationGates`).

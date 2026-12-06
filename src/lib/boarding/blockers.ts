@@ -57,7 +57,7 @@ export const BLOCKER_ACTIONS: Record<
   waiver_lapsed: { kind: "waiver", target: "trip" },
   waiver_runs_out: { kind: "waiver", target: "trip" },
   waiver_pending: { kind: "waiver", target: "trip" },
-  // **The diver, not the departure**, since #1252 gave the hold a door: the
+  // **The diver, not the departure**: the
   // physician clearance that ends it is recorded on the diver's own record, and
   // it is a fact about the person rather than about Saturday's boat. It pointed
   // at the trip roster, where `medical_review` has no action at all — so the

@@ -68,8 +68,8 @@ import { isDiver, type ParticipantType } from "./participant-types";
  * state, not a claim by the person taking the seat. Readiness is what waits for
  * the lookup.
  *
- * **A stated card is taken at its word here, and only here** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip,
- * product owner 2026-08-20). Every certification row is evidence at booking
+ * **A stated card is taken at its word here, and only here** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip).
+ * Every certification row is evidence at booking
  * time, whatever its status and whoever wrote it: staff-typed, imported, or the
  * diver's own declaration from a public form. The rung a diver stands on is a
  * thing they can tell you, and telling you is how the number reaches the verify
@@ -301,8 +301,8 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // mutation-ok: with nothing demanded the ladder below raises no blocker, so skipping this early admit changes no answer
   if (requirementDemandsNothing(effective)) return ADMITTED;
 
-  // Deliberate, and not the inversion it looks like (security review
-  // 2026-09-11 read this as "the weaker door skips the stricter gate"). The
+  // Deliberate, and not the inversion it looks like ("the weaker door skips
+  // the stricter gate"). The
   // flag means this seat attached itself to an existing person on a guess
   // (H-20260724-one-person-per-email), so that person's cards are evidence about *somebody* and not
   // provably about the booker — `tripAdmissionFor` does not even read them,
@@ -318,8 +318,8 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // that person's details until the same confirmation (`RosterSection.tsx`).
   if (input.identityUnconfirmed) return ADMITTED;
 
-  // **Before the boat, a stated card is taken at its word** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip, product
-  // owner 2026-08-20). Everything on the record is evidence here — staff-typed,
+  // **Before the boat, a stated card is taken at its word** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip).
+  // Everything on the record is evidence here — staff-typed,
   // imported, or the diver's own declaration — because the question this gate
   // asks is "could this diver ever be cleared?", and a diver who says they hold
   // Advanced and gives a number to check has answered it. Readiness is where the

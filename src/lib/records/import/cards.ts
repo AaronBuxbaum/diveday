@@ -20,7 +20,7 @@ import { IMPORT_AGENCIES, type ImportAgency, type ImportLevel } from "./fields";
  * label is worse than an honest `other`.
  *
  * Splitting on non-alphanumerics rather than whitespace keeps the real shapes
- * working ("PADI/SSI", "CMAS***", "SDI #4471"); the Unicode classes keep an
+ * working ("PADI/SSI", "CMAS***", "SDI no. 4471"); the Unicode classes keep an
  * accented word whole so it cannot be diced into a token it never contained.
  */
 export function normalizeAgency(raw: string | undefined): {
@@ -114,7 +114,7 @@ export function specialtiesNamed(raw: string | null | undefined): DiveSpecialty[
   // GUE Cave 1) is never read as one: which cave card covers a cavern gate is
   // an agency-equivalence call for the staffer holding the card, and leaving
   // it unrecorded refuses at the dock rather than clearing by guess (ADR
-  // 20260718-specialty-site-cert-requirements, 2026-10-05 amendment).
+  // 20260718-specialty-site-cert-requirements).
   if (/\bcavern\b/.test(value)) found.push("cavern");
   // **Known over-match, deliberately left alone.** PADI's **Deep Adventure
   // Dive** is one of the three adventure dives inside Advanced Open Water — not
@@ -159,8 +159,8 @@ export function specialtiesNamed(raw: string | null | undefined): DiveSpecialty[
  * which this list still catches.
  *
  * `cave` stays, and that judgement is the one that review upheld rather than
- * reversed — see ADR 20260718-specialty-site-cert-requirements' 2026-08-22
- * amendment. `cavern` left this list when it became a gateable specialty:
+ * reversed — see ADR 20260718-specialty-site-cert-requirements' amendment.
+ * `cavern` is not on this list because it is a gateable specialty:
  * a Cavern card imports as one (`specialtiesNamed`).
  */
 const TECHNICAL_CERT =

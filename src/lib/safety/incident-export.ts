@@ -434,7 +434,7 @@ export type IncidentRosterChangeAction =
   | "crew_removed"
   /**
    * A late line about a person since erased at their request: the trail kept
-   * that something happened then, and nothing about whom (auditor review 2026-10-16). Its names are
+   * that something happened then, and nothing about whom. Its names are
    * empty.
    */
   | "erased";
@@ -817,7 +817,7 @@ function waiverStatus(
   //
   // A superseded referral no physician cleared is not that: superseding moved
   // the hold off a seat and answered nothing, so it still governs (a retired
-  // refusal, issue #3774) and prints as the hold, with its evidence.
+  // refusal) and prints as the hold, with its evidence.
   const state =
     record?.supersededAt && !isUnclearedReferral(record)
       ? "not_sent"
@@ -908,7 +908,7 @@ function timelineOrder(
 /**
  * Whether the timeline holds a roll-call mark, diver or crew. "No roll-call
  * entries" is said whenever it does not, though seat, crew or buddy lines are
- * listed (auditor review 2026-10-16): those are not a head count.
+ * listed: those are not a head count.
  */
 export function hasRollCallEntries(timeline: readonly IncidentTimelineEntry[]): boolean {
   return timeline.some((entry) => entry.kind === "diver" || entry.kind === "crew");
@@ -1002,8 +1002,8 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
   //
   // A held seat is on it too, as the seat: named as booked, its roll call and
   // its team, and nothing of the matched person's, whose contact, cards and
-  // release are facts about somebody else (issue #2128, the manifest's rule
-  // from #1690). `identityWithheld` says so, so the page states it rather
+  // release are facts about somebody else (the manifest's rule).
+  // `identityWithheld` says so, so the page states it rather
   // than printing "no cards on file" or "not sent", which would be wrong facts.
   // A seat the desk turned away is off the boat at a checkpoint where nobody
   // recorded a result for it (`isTurnedAwayOffBoat`). Only one

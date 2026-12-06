@@ -30,7 +30,7 @@ import { hasSailed } from "@/lib/trips/trips";
  * `booked` does.
  *
  * This is the ticket's boundary written as data. `cancelled` never held one,
- * and since #1209 `no_show` no longer does either: a staffer has said the
+ * and `no_show` does not either: a staffer has said the
  * diver is not coming, so the seat is the shop's to sell. Arrival is not a
  * seat word: a diver the desk has seen still holds the same
  * `booked` seat, and the sighting is the arrival trail's. Every capacity count

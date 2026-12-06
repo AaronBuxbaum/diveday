@@ -183,8 +183,8 @@ describe("permission gating", () => {
       (destination) => destination.id,
     );
     // Neither the inbox nor Requests is on this list, and that pairing is the
-    // point. The inbox's gate went on 2026-09-10 and
-    // Requests' on 2026-09-16, both as H-20260724-staff-role-reach amendments and both
+    // point. The inbox's gate and
+    // Requests' were both H-20260724-staff-role-reach amendments, and both
     // *deleted* rather than relaxed. The reason Requests carried one — a pile
     // of contact details for people who have not booked — stopped
     // distinguishing it the day the inbox began showing a stranger's address
@@ -337,7 +337,7 @@ describe("what each consumer derives", () => {
   });
 
   /**
-   * The widening of 2026-09-10 read from the nav: Inbox
+   * The widening read from the nav: Inbox
    * is a destination for the captain and the deckhand too, not only for the
    * desk. Asserted on its own rather than left to the gated-ids list
    * above, because that list would still pass if Inbox were dropped from the
@@ -349,7 +349,7 @@ describe("what each consumer derives", () => {
   });
 
   /**
-   * And Requests beside it, since 2026-09-16 (the same H-20260724-staff-role-reach row).
+   * And Requests beside it (the same H-20260724-staff-role-reach row).
    * Asserted on its own for the same reason Inbox is: the gated-ids list above
    * would still pass if Requests were dropped from the registry outright.
    *

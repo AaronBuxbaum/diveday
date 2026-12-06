@@ -9,7 +9,7 @@ import {
 import { calculateReadiness } from "./readiness/calculate";
 
 /**
- * **A release current today that lapses before the departure** (A§4 item 9). The release's two
+ * **A release current today that lapses before the departure**. The release's two
  * clocks are measured at the later
  * of now and the departure (`waiverClockInstant`), so the roster read today
  * already says what the dock will say on the morning of the dive: a diver whose

@@ -128,7 +128,7 @@ function fileBooking(
  * medical clearance, at the prior shop. A signed date is kept only when it is
  * a real calendar date; an unparseable one is dropped with a note rather than
  * silently misdating legal evidence. A date after the shop's today refuses the
- * claim outright: a dd/mm system's `2026-12-03` for 12 March
+ * claim outright: a dd/mm system's 3 December for 12 March
  * would otherwise stand until next December and outrank a referral the diver
  * gives meanwhile, and dating it today instead would invent a signature nobody
  * gave.

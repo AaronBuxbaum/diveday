@@ -7,7 +7,7 @@ import {
 import { inAfterDivePopulation, type RollCallState } from "./roll-call-population";
 
 /**
- * **Who a checkpoint still owes a statement about** — batch 6, items 3 and 4.
+ * **Who a checkpoint still owes a statement about** — batch 6.
  *
  * Two warnings read this, and both only warn: opening the next after-dive
  * roll call while the one before it is still open, and the crew saying the
@@ -161,7 +161,7 @@ export function previousCheckpointGaps(
  * at the last checkpoint too, so nothing earlier is lost by asking only it.
  *
  * **A last dive nobody counted, after a closed one, is worded as a plan
- * question** (dive-domain review 20261014): with no result for anybody there
+ * question**: with no result for anybody there
  * and the dive before it closed, the likeliest story is a dive called off and
  * the plan left at the old count, and "8 people not marked" would send the
  * crew counting a boat that never went in. It stays a warning (`not_counted`)

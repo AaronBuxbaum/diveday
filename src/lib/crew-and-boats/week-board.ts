@@ -57,8 +57,8 @@ export function shiftWeek(weekStart: CalendarDate, weeks: number): CalendarDate 
  * resolves to this week rather than refusing the page, because the parameter
  * is a *reading* of the board and not a lookup — there is no wrong week to
  * land on, only a surprising one. A value that names some other day of a week
- * is normalised to that week's Monday, so `?week=2026-08-27` and
- * `?week=2026-08-24` are the same board and produce the same links.
+ * is normalised to that week's Monday, so a Thursday and its Monday are the
+ * same board and produce the same links.
  */
 export function resolveWeekStart(param: string | undefined, today: CalendarDate): CalendarDate {
   return weekStartOf(param && isValidCalendarDate(param) ? param : today);
@@ -122,11 +122,9 @@ export function weekIsWhollyUnpriced(board: {
  *
  * **A full boat is a count, not a word.** "Full · 12 of 12" spends the
  * currency the grid's real warnings use on a fact the two numbers beside it
- * already carry (issue 758 — the same call the stream made when it retired
- * its own success pill).
+ * already carry.
  *
- * **The hull follows the site**, since #1923: the day stream that used to
- * carry it is gone, and "which boat is this on" is a scheduling fact a
+ * **The hull follows the site**: "which boat is this on" is a scheduling fact a
  * scheduling surface may not drop. A shore or pool session says so in its
  * place rather than leaving a gap — it has no hull to name, and that absence
  * is itself the fact (`vessel` is whichever of the two the caller resolved).

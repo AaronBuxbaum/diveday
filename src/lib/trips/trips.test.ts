@@ -149,7 +149,7 @@ describe("the late-arrival buffer", () => {
 
 /**
  * **The buffer is an hour of real time, on the two days the wall clock skips
- * or repeats one** (A§4 item 11). `America/New_York`: on 2026-11-01 01:30
+ * or repeats one**. `America/New_York`: on 2026-11-01 01:30
  * happens twice, and on 2026-03-08 02:00 never happens. A departure is gone a
  * measured hour after it left, whatever the clock on the dock wall says.
  */

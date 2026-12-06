@@ -64,7 +64,7 @@ describe("an activity line's names read back from jsonb", () => {
 
 /**
  * **Desk lines are activity codes with a flag**: the catch-up
- * strip reads a line by its code, and the #1202 boundary holds by audience.
+ * strip reads a line by its code.
  */
 describe("a desk line read back from the table", () => {
   it("names the catch-up line for a seat's new type", () => {

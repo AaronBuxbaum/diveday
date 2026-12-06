@@ -282,8 +282,7 @@ export const setupRequestAlertSchema = z.object({
 });
 
 // The shop's own inbox learns about an interest the moment the diver submits the
-// public course-page composer (docs/product/archive/ux-personas-20260730-findings.md
-// task 7) — carries the interest id so a retried send can't double
+// public course-page composer — carries the interest id so a retried send can't double
 // up, exactly like waiver_request keys off its own row.
 export const interestReceivedSchema = z.object({
   kind: z.literal("interest_received"),

@@ -1,6 +1,5 @@
 /**
- * **The keepsake, as a picture** — issue #1081, slice 16i of ADR
- * 20260904-reef-all-the-way-down.
+ * **The keepsake, as a picture** — ADR 20260904-reef-all-the-way-down.
  *
  * The recap has no share control and cannot have one: `/ready/[token]` renders
  * the same surface from a bearer URL that can cancel a booking and move its

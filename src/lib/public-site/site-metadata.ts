@@ -44,7 +44,7 @@ export const LINK_CARD_SIZE = { width: 1200, height: 630 } as const;
  * **DiveDay's own link-preview card, named rather than attached by file
  * convention.** `src/app/link-card/route.tsx` draws it.
  *
- * It was `src/app/opengraph-image.tsx` until issue #1709. Next attaches a
+ * It is not `src/app/opengraph-image.tsx`: Next attaches a
  * metadata module to **every page entry**, so that file's
  * `import { ImageResponse } from "next/og"` put 3.07 MiB of satori, its
  * bundled font, `resvg.wasm` and `yoga.wasm` into the traced closure of every

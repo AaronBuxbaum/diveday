@@ -104,8 +104,8 @@ const CAPABILITY_QUERY_PARAMS = [
    * id sitting next to the certification level that person actually holds.
    * Forwarding that pair to Analytics and Sentry breadcrumbs is a data-
    * minimisation failure whatever the signature does, and the redaction costs
-   * nothing (found by the security review of the 2026-08-15 `noticeUrl` change,
-   * which routed this param through a shared builder and so made it worth
+   * nothing (the `noticeUrl` builder
+   * routes this param through a shared builder and so makes it worth
    * asking where it ends up).
    */
   "gate",

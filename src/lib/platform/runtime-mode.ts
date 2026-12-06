@@ -45,7 +45,7 @@ export type RuntimeMode = Readonly<{
   syntheticFixtures: boolean;
   /**
    * The e2e harness may sign a `*.demo.invalid` account in with the demo password even when its
-   * shop is not a demo (`privateShop({ demo: false })`, issue #2783). `is_demo` stays a visitor's
+   * shop is not a demo (`privateShop({ demo: false })`). `is_demo` stays a visitor's
    * playground; fixture-ness is a property of the process.
    */
   fixtureSignIn: boolean;

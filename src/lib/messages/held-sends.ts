@@ -121,7 +121,7 @@ const departureNotePayload = z.object({
 });
 
 /**
- * **Cash or the card machine at the counter** (decided 2026-10-25: one tap with an eight-second
+ * **Cash or the card machine at the counter** (one tap with an eight-second
  * Undo hold, H-20260906-diveday-fill-already-knows). Not a message:
  * the same hold, so a mis-tap on the wrong order is taken back before any
  * money is recorded. Ids only; the amount is the order's own balance, read by

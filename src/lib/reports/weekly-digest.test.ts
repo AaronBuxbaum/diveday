@@ -309,9 +309,8 @@ describe("weeklyDigestSections", () => {
 });
 
 /**
- * **What the week made, for whoever may read the money** (third UX review,
- * item 33). The Monday email carried bookings and seats and never a dollar;
- * the money section is built from the Reports grade's facts only, and the
+ * **What the week made, for whoever may read the money**. The money section
+ * is built from the Reports grade's facts only, and the
  * staff grade's are zero, so a crew member's email never has it.
  */
 describe("the money section", () => {

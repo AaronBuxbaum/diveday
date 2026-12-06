@@ -18,9 +18,9 @@
  * side of the change — `addCalendarDays` moves the calendar date, not a fixed
  * 24 hours), and a day that genuinely differs is edited on its own afterwards.
  *
- * **A date per day, when the days are not consecutive** (third UX review,
- * item 10). An Open Water course for working adults meets Sat/Sun, Sat/Sun,
- * Sat, and as consecutive days it had to go on the board as three unrelated
+ * **A date per day, when the days are not consecutive**. An Open Water
+ * course for working adults meets Sat/Sun, Sat/Sun,
+ * Sat, and as consecutive days it would go on the board as three unrelated
  * trips: three rosters, three prep links per student, three recaps, and a
  * certify on whichever roster was last. Named dates keep it one trip, one
  * roster, one certify. Each later date must come after the one before it and

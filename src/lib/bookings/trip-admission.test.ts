@@ -161,7 +161,7 @@ describe("decideTripAdmission — absence of evidence is never a refusal (H-2026
   });
 
   it("judges a diver on a card still awaiting verification, rather than reading them as a stranger", () => {
-    // H-20260820-shophasadjudicated-src-lib-trip, reversed 2026-08-20: this used to admit. A staffer typed this card
+    // H-20260820-shophasadjudicated-src-lib-trip. A staffer typed this card
     // in — the shop is not "undecided about this diver", it holds their Open
     // Water and the boat wants Advanced. Absence of evidence is the fail-open
     // rule; a card in the verify queue is not absence.
@@ -650,7 +650,7 @@ describe("admission is monotone with respect to readiness", () => {
    * opposite directions — a rung *below* what the record holds, and a nitrox
    * tick from somebody with no card at all.
    *
-   * Added 2026-08-20 with the H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip reversal. The invariant survives it by
+   * Under H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip the invariant holds by
    * construction — readiness clears only on a verified card, which
    * `highestLevelOnFile` already sees, so believing a claim can only make
    * admission *more* permissive — but "by construction" is exactly the argument

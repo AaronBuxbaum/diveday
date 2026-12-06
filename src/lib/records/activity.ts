@@ -266,7 +266,7 @@ type ActivityParamShapes = {
    */
   seat_holder_cancelled: { actor: string };
   seat_holder_refunded: { actor: string };
-  /** A party lead's own cancel took an unclaimed seat they booked with it (batch 6 item 10). */
+  /** A party lead's own cancel took an unclaimed seat they booked with it. */
   party_seat_self_cancelled: { actor: string; diver: string };
   /** …and the shop's cancellation window refunded that seat by card. */
   party_seat_self_refunded: { actor: string; diver: string };
@@ -305,7 +305,7 @@ type ActivityParamShapes = {
   medical_answers_read: { actor: string; diver: string };
   /**
    * A scheduled backup to the shop's own storage carried divers' medical
-   * answers (Aaron's option b): one shop line per run, with how many
+   * answers: one shop line per run, with how many
    * divers' answers it held. No actor; the system reason is `scheduled_backup`.
    */
   scheduled_backup_medical_answers: { count: string; delivery: string };
@@ -520,8 +520,8 @@ type ActivityParamShapes = {
    */
   shore_alert_contact_stopped: Record<string, never>;
   /**
-   * **Who set the bookkeeper's month-end address** (item 35, security review
-   * F1): the address a month of diver names and money leaves the shop for,
+   * **Who set the bookkeeper's month-end address**: the address a month of
+   * diver names and money leaves the shop for,
    * added, replaced or removed. Shop-level lines with no address in them.
    */
   bookkeeper_email_set: { actor: string };
@@ -765,7 +765,7 @@ export function activityParams(raw: unknown): Record<string, string> {
 }
 
 /**
- * **Who may read a line** (the #1202 disclosure boundary), stored
+ * **Who may read a line**, stored
  * in `activity_events.audience`. `staff` lines are read by staff surfaces only;
  * a diver-facing surface reads `diver` lines and nothing else.
  */
@@ -775,7 +775,7 @@ export type ActivityAudience = "staff" | "diver";
  * The codes a diver may read. **Empty on purpose**: every line this table
  * holds today is the shop's own account or the desk's handoff. A code joins
  * this list only with the diver-facing reader that prints it and a security
- * review, which is the boundary #1202 drew.
+ * review.
  */
 export const DIVER_AUDIENCE_CODES: readonly ActivityCode[] = [];
 

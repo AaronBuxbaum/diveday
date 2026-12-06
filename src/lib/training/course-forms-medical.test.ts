@@ -127,7 +127,7 @@ describe("medical-screening course forms (#2337)", () => {
 });
 
 /**
- * **A medical statement is asked of everyone** (agency review G3 of #2265): an
+ * **A medical statement is asked of everyone**: an
  * age bound on a medical-screening form is never honoured, whoever wrote it.
  */
 describe("a medical-screening form with an age bound", () => {

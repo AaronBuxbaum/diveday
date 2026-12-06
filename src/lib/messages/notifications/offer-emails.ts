@@ -181,8 +181,8 @@ export function tripInvitationEmail(input: TripInvitationEmailInput): Notificati
   const prerequisiteHtml = input.prerequisiteNote
     ? `<p>${t("notifications.tripInvitation.prerequisite", { note: escapeHtml(input.prerequisiteNote) })}</p>`
     : "";
-  // Only the commercial offer carries a way out (`seat_offer_commercial`,
-  // issue #1953): the reply to a diver's own date request is service mail.
+  // Only the commercial offer carries a way out (`seat_offer_commercial`):
+  // the reply to a diver's own date request is service mail.
   // The schema decides which, by requiring the field on one kind and not
   // having it on the other; this only draws what it was given.
   const unsubscribe = input.unsubscribeUrl

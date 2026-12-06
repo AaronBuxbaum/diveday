@@ -18,9 +18,9 @@ import { MEETING_POINT_LIMITS } from "@/lib/trips/meeting-point";
 export const emailAddressSchema = z.email().max(DIVER_EMAIL_MAX);
 
 /**
- * A date with no instant in it — "2026-08-06". Refused unless it is a date that
+ * A date with no instant in it — "1999-08-06". Refused unless it is a date that
  * actually exists, so a renderer downstream never has to decide what to print
- * for "2026-02-31". Formatted through UTC at the point of display
+ * for "1999-02-31". Formatted through UTC at the point of display
  * (`formatCalendarDate`), never through a shop's zone, which would shift the day.
  */
 export const calendarDateSchema = z.string().refine(isValidCalendarDate);
@@ -124,7 +124,7 @@ export const seatMoneySchema = z.discriminatedUnion("due", [
  * The longest trip title a notification carries. `trips.title` is unbounded, so
  * a long stored title is clipped to this with {@link notificationTripTitle}
  * before it is measured: a long title must shorten the subject, never fail the
- * send (security review 20261014).
+ * send.
  */
 export const NOTIFICATION_TRIP_TITLE_MAX = 200;
 

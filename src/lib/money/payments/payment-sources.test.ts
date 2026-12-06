@@ -91,7 +91,7 @@ describe("stripePaymentSourceLookup", () => {
     expect(fetchImpl).toHaveBeenCalled();
   });
 
-  // Issue #2296: the demo's account is asked with its own test-mode key, on a
+  // The demo's account is asked with its own test-mode key, on a
   // deployment whose platform key is live, so a refund made in the demo's test
   // dashboard still finds its checkout.
   it("asks with the key chosen for the event's account", async () => {

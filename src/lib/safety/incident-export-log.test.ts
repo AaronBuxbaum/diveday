@@ -19,7 +19,7 @@ import {
  * carries its recipe's version.
  */
 describe("roster changes and incident reports on the departure log", () => {
-  /** The version-1 code of `baseInput()`, as every log before 2026-10-16 printed it. */
+  /** The version-1 code of `baseInput()`. */
   const BASE_V1_HASH = "bdbb04ff72e275ed0898643f1a983a08c2eaea43cd41c2c5176908b300452ad4";
 
   const AFTER_START = new Date("2026-08-04T13:20:00.000Z");
@@ -49,7 +49,7 @@ describe("roster changes and incident reports on the departure log", () => {
   });
 
   it("gives a version-1 code to a log with nothing version 2 added, whenever it was made", () => {
-    // Domain re-review 2026-10-16, item 4: main still prints version 1 until
+    // Main still prints version 1 until
     // this ships, so a fixed cutover date refused genuine printouts. A log
     // made today of a departure with no late seat change and no report is
     // exactly what version 1 sealed.
@@ -90,7 +90,7 @@ describe("roster changes and incident reports on the departure log", () => {
   });
 
   it("states a waiver as it stood when the boat was due out, so the code does not move with the print date", () => {
-    // Domain re-review 2026-10-16, item 3: a link that lapsed between two
+    // A link that lapsed between two
     // printings changed the version-2 code under unchanged records.
     const pending = completedWaiver({
       status: "pending",
@@ -166,7 +166,7 @@ describe("roster changes and incident reports on the departure log", () => {
   it("lists a seat taken off after departure roll call began, though before the start", () => {
     // Start 13:00; boarded at the departure roll call 12:45; taken off 12:52.
     // A boat that leaves early has left: without
-    // this line the log shows a boarding and no seat (auditor item 4).
+    // this line the log shows a boarding and no seat.
     const early = { ...removal, occurredAt: new Date("2026-08-04T12:52:00.000Z") };
     const doc = buildIncidentExport(baseInput({ rosterChanges: [early] }));
     expect(doc.timeline).toContainEqual(
@@ -176,7 +176,7 @@ describe("roster changes and incident reports on the departure log", () => {
 
   it("says a late line was erased at a person's request, and names nobody", () => {
     // A late removal whose diver was since erased is still a seat change the
-    // head count has to account for (auditor item 12).
+    // head count has to account for.
     const doc = buildIncidentExport(
       baseInput({
         rosterChanges: [

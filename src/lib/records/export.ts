@@ -245,7 +245,7 @@ export const EXPORT_FILE_NOTES = {
 
 export type ExportFileName = keyof typeof EXPORT_FILE_NOTES;
 
-/** "2026-07-22" in the shop's own timezone — the date a human would say it is. */
+/** "1999-07-22" in the shop's own timezone — the date a human would say it is. */
 export function exportDateStamp(now: Date, timezone: string): string {
   return cachedFormatter("dt", Intl.DateTimeFormat, "en-CA", {
     year: "numeric",

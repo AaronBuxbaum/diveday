@@ -136,7 +136,7 @@ describe("mergeRescheduleHolds", () => {
     ).toBeNull();
   });
 
-  // #2443: a save that moved only the meeting point holds a notice whose
+  // A save that moved only the meeting point holds a notice whose
   // "before" is the time it still has; there is still something to say.
   it("keeps a meeting-point move even when the time is where the divers were told", () => {
     expect(

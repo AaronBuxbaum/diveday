@@ -82,7 +82,7 @@ describe("inWaterCrewRole", () => {
   });
 
   /**
-   * Issue #1680, ruled 2026-09-16. A shop with an Assistant Instructor on staff
+   * A shop with an Assistant Instructor on staff
    * had nowhere to file them but `instructor`, so this function returned a full
    * `"instructor"`: eight students' worth of allowance under the entry-level
    * cap, and enough on its own to clear a course's "needs an instructor" gap.
@@ -191,7 +191,7 @@ describe("countInWaterCrew", () => {
   });
 
   it("counts an assistant instructor beside the instructor, not as one", () => {
-    // The shape #1680 is about: one instructor and one AI on a course session.
+    // The shape that matters: one instructor and one AI on a course session.
     // Before the rung existed the shop filed the AI as `instructor` and this
     // read `{ instructorCount: 2 }` — which clears an intro session's 2:1 cap
     // for four participants and clears the "needs an instructor" gap twice.
@@ -209,7 +209,7 @@ describe("countInWaterCrew", () => {
 });
 
 /**
- * Issue #1853. An expired rating counted toward the supervision ratio, so the
+ * An expired rating counted toward the supervision ratio, so the
  * staffing line could say a course was supervised when the only instructor on
  * it was out of teaching status. The ruling reads the credential
  * where the ratio is computed; H-20260825-staff-credentials-renewal-clock keeps selling and seating on the roster's
@@ -535,7 +535,7 @@ describe("effectiveCrewRoles", () => {
 });
 
 /**
- * Issue #1852. The documents read after something went wrong ask what rating
+ * The documents read after something went wrong ask what rating
  * each professional held, not only what job they did, and an Assistant
  * Instructor rostered as the day's divemaster lost the rating from all of them.
  */
@@ -600,7 +600,7 @@ describe("divesOnTrip", () => {
   });
 });
 
-/** Issue #2548: the credential kinds that answer a role, one map for the report and the card. */
+/** The credential kinds that answer a role, one map for the report and the card. */
 describe("rolesMissingCredential", () => {
   it("answers a captain only with a captain's license", () => {
     expect(rolesMissingCredential(["captain"], ["instructor_rating", "first_aid_cpr"])).toEqual([

@@ -32,7 +32,7 @@ export function reviewManifestChange(input: {
    * (ADR 20260803-per-trip-crew-role), never by scanning `person_roles` here:
    * a shop-wide instructor rostered as this session's captain is driving the
    * boat, and a course session whose only instructor is on the helm has no
-   * instructor (review 20260803, D8).
+   * instructor.
    *
    * Lapsed ratings are the caller's to pass (`lapsedRungs` on each member),
    * and this review reads them through that same rule. Its only callers today

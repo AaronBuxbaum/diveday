@@ -55,7 +55,7 @@ describe("dockCallAt on the fall-back day", () => {
 });
 
 /**
- * "At the dock 6:15 AM · leaves 7:00" on a crew member's week (item 47), and
+ * "At the dock 6:15 AM · leaves 7:00" on a crew member's week, and
  * whose time it is (dive-domain review of layer r5-4, fix 4): the crew's own
  * when their shift or the shop's crew time says so; otherwise it is the divers'
  * call, and the line says that rather than send crew to load tanks at the
@@ -104,7 +104,7 @@ describe("crewCallAt", () => {
   });
 
   /**
-   * Ux-delight sheet 2026-10-22, item 2 (H-20261022-crew-arrive-before-divers): "Crew arrive N minutes
+   * H-20261022-crew-arrive-before-divers: "Crew arrive N minutes
    * before divers", shop-wide, default 30. An entered shift wins only when it
    * is earlier (dive-domain review of layer 1).
    */

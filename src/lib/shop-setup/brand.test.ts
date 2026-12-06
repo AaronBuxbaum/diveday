@@ -99,7 +99,7 @@ describe("deriveBrandTheme", () => {
   });
 
   /**
-   * The failure axe found on 2026-09-02: the demo shop's green read on a white
+   * The failure axe finds: the demo shop's green reads on a white
    * button (5.28:1) but not as a link on the sand ground (4.36:1), and every
    * storefront link failed. The rule now checks the colour as text first.
    */
@@ -156,7 +156,7 @@ describe("deriveBrandTheme", () => {
 
 /**
  * The dark scheme's half of "one colour, two derivations" (ADR 20260901-diveday-reimagined decision
- * 2 as amended 2026-09-02).
+ * 2 as amended).
  *
  * The bug these pin was invisible for a structural reason: `BrandStyle` emitted
  * one `:root` block that won in both schemes, so every branded storefront wore
@@ -175,7 +175,7 @@ describe("deriveDarkBrandTheme", () => {
   }
 
   it("lightens the seeded shop's green until it reads at depth", () => {
-    // #158462 is blue-mantis's stored colour; the light derivation makes
+    // Hex 158462 is blue-mantis's stored colour; the light derivation makes
     // #13795a of it, which measures 3.39 on the dark ground and 3.05 on the
     // dark shell — the exact numbers in the issue.
     const light = deriveBrandTheme("#158462");

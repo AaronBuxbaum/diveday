@@ -85,8 +85,7 @@ export const fullShopExport = {
 
 /**
  * The continuity promise: what a shop gets if DiveDay itself shuts down. An
- * authorized service commitment, not a product feature (H-20261007-continuity-promise, Aaron Buxbaum,
- * 2026-10-07: "We can publish that exact promise"), so its words are not
+ * authorized service commitment, not a product feature (H-20261007-continuity-promise), so its words are not
  * edited without the product owner. It rests on mechanisms that ship: the
  * one-ZIP export above and the weekly scheduled backup to the shop's own
  * bucket (`src/features/records/backup-export/`). Rendered on `/pricing` (the

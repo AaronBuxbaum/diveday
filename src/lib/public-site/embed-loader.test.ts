@@ -99,7 +99,7 @@ describe("the loader", () => {
   });
 
   it("pins a course by slug, and never narrows the grid", () => {
-    // The loader's half of issue #1284. `data-show` is one attribute doing two
+    // The loader's half. `data-show` is one attribute doing two
     // jobs, and which job it does is decided by `data-diveday` — so a grid
     // that somehow carries one is still the whole board.
     host(`

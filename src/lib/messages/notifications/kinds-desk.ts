@@ -115,8 +115,8 @@ export const lostItemFoundSchema = z.object({
 });
 
 /**
- * **A date request, acknowledged to the diver who sent it** (third UX review,
- * item 13). Addressed to the address the public form took, so it carries
+ * **A date request, acknowledged to the diver who sent it**. Addressed to
+ * the address the public form took, so it carries
  * nothing the diver typed: the course title is the shop's, the dates are
  * parsed calendar days, and the phone and hours are the shop's own
  * (`interestReceivedAckEmail`).
@@ -290,7 +290,7 @@ export const seatAlreadyHeldSchema = z.object({
 
 /**
  * **A public booking party did not book, because one member already holds a
- * seat on the departure** (Aaron's 2026-10-24 decision). The data layer
+ * seat on the departure**. The data layer
  * rolls back the whole party, and the form lands on a neutral page that names
  * nobody, so the lead hears the outcome here, by email. The words say neither
  * which member nor that anyone holds a seat (security review): the lead's
@@ -453,7 +453,7 @@ export const seatSoldDigestSchema = z.object({
 });
 
 /**
- * **Stripe has turned the shop's card payments off** (batch 6 item 8): one
+ * **Stripe has turned the shop's card payments off**: one
  * email to each owner per change of state, claimed by
  * `shop_stripe_accounts.payments_restricted_at` (`applyStripeAccountStatus`),
  * so a redelivered `account.updated` sends nothing. Bookings already fall back

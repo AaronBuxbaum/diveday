@@ -234,7 +234,7 @@ describe("counterRentalWaiverFlag", () => {
 });
 
 /**
- * Issue #2540: the Rentals list carries the standing's two warning dates
+ * The Rentals list carries the standing's two warning dates
  * beside its state, so it can say what the ticket says.
  */
 describe("counterRentalWaiverStanding", () => {

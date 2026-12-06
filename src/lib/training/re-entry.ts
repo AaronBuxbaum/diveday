@@ -50,8 +50,7 @@ export const RE_ENTRY_ASKS = [
  * with no refresher, while the action re-derived only the saved intent and the
  * 24-hour window and took the third ask from anyone who posted it — a crafted
  * submission, or an ordinary one from a page rendered before the shop
- * deactivated its refresher course, recording an offer the shop cannot make
- * (caught in review of PR #1416).
+ * deactivated its refresher course, recording an offer the shop cannot make.
  */
 export function reEntryOffersFor(hasRefresherCourse: boolean): readonly ReEntryAsk[] {
   return hasRefresherCourse

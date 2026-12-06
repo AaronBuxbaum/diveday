@@ -119,7 +119,7 @@ describe("similarDepartures", () => {
   });
 
   /**
-   * Fourth UX review, item 31: the weekly Saturday boat fills while next
+   * The weekly Saturday boat fills while next
    * Saturday has room, and the matcher ignored the run, so the full page
    * offered nothing. The run's next date with a seat is the first answer.
    */

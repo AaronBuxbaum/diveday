@@ -100,8 +100,7 @@ export function lastMinuteEntryMatchesTripDate(
  * Puts a trip's own wait-listers first in a last-minute-deal recipient list,
  * longest wait first, ahead of everyone else who is merely around that week.
  * They asked about this exact trip and the deal can otherwise sell the seat
- * out from under them — see backlog item 147 (reconcile the wait list and the
- * last-minute list). Anyone not on the wait list keeps their original relative
+ * out from under them. Anyone not on the wait list keeps their original relative
  * order (a stable sort).
  *
  * This is the order one automated mail goes out in, and nothing more: a wait

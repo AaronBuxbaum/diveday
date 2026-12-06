@@ -12,7 +12,7 @@ import { DAY_MS } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
 
 /**
- * Issue #2263: every staff server action used to re-set the session cookie
+ * Every staff server action used to re-set the session cookie
  * cache, because the session read asked better-auth for the live row and
  * better-auth then always wrote `session_data`. Next takes a cookie written in
  * an action for a mutation, so a read-only action refreshed the whole route

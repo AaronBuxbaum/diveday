@@ -458,7 +458,7 @@ export function readLearningMaterials(value: unknown): CourseLearningMaterial[] 
  * pair this replaced: two arrays whose correspondence was positional and
  * unenforced, so a single drifted row silently captioned every photo after it
  * with the previous photo's words — plausible on screen, wrong for exactly the
- * reader alt text exists for (DATA-L4, review 20260802). A caption cannot
+ * reader alt text exists for. A caption cannot
  * outlive or slide past its photo when it is a field of it.
  *
  * `alt` is "" when the shop has not written one; the renderer falls back to the

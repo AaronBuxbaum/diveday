@@ -43,7 +43,7 @@ export const OFFLINE_MANIFEST_RECORD_VERSION = 4 as const;
  * constant for both its cache key and reported shell version; the two remain
  * compared at runtime by `getActiveOfflineShellVersion` in
  * the offline store (`src/features/boarding/offline/`) to warn a crew member holding a copy of the
- * shell from an older deploy (task 124 / persona 15, Leo) rather than
+ * shell from an older deploy (Leo) rather than
  * silently serving it with no signal anything's stale.
  *
  * v2 precaches the chunks the bundler's runtime loads lazily, which the shell
@@ -132,9 +132,9 @@ export type OfflineManifestPayload = {
   rollCallDayBoundaries?: string[];
   /**
    * `emergencyReference` rides here, and that is the point of carrying it at
-   * all: this snapshot is the document a crew has with no signal, and until
-   * issue #688 it held who is aboard and who to phone *afterwards* and nothing
-   * for the minute in between. A chamber number on a laminated card in the shop
+   * all: this snapshot is the document a crew has with no signal, and who is
+   * aboard and who to phone *afterwards* leaves nothing for the minute in
+   * between. A chamber number on a laminated card in the shop
    * is worth nothing on the boat.
    */
   shop: {
@@ -287,7 +287,7 @@ export type OfflineManifestPayload = {
            */
           | "bookedAs"
           /**
-           * The lunch note (item 56, dive-domain review B1): the crew who
+           * The lunch note: the crew who
            * hand out lunch read the dock copy, not Prep. A meal preference,
            * already staff-only like the rest of this record.
            */
@@ -495,9 +495,8 @@ export type OfflineRollCallEvent = {
   crewPersonId?: string;
   checkpoint: TripManifest["checkpoint"];
   /**
-   * **`cleared` is the retraction**, and it joined this vocabulary on
-   * 2026-08-15 (ADR 20260815-offline-can-unsay-a-missing-diver). Before it,
-   * the only way to take back a mis-tapped "not back aboard" offline was to
+   * **`cleared` is the retraction** (ADR 20260815-offline-can-unsay-a-missing-diver).
+   * Without it, the only way to take back a mis-tapped "not back aboard" offline was to
    * tap "Mark aboard" — a positive claim that this person is back on the boat,
    * from a full-width button directly beneath the one that raised the alarm.
    * "I didn't mean to say she's missing" and "I have eyes on her, she's
@@ -911,7 +910,7 @@ export type OfflineManifestUpcomingResponse = {
 /**
  * What `GET /api/offline-manifests/identity` answers: which shop this browser
  * is signed in as, and deliberately nothing else — no roster, no names, not
- * even a count of them (review 20260802, action item 12). The offline shell
+ * even a count of them. The offline shell
  * reads it to decide which of this device's saved rosters belong to somebody
  * else and must be purged.
  *
@@ -1047,7 +1046,7 @@ function safetyAdvisory(
  * client-supplied value, never a slug read off a snapshot this device already
  * holds. Asks `GET /api/offline-manifests/identity`, which answers
  * `{ shop: { slug } }` and nothing else (no roster, no names, not even a count
- * of them — review 20260802, action item 12).
+ * of them).
  *
  * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "fetchOfflineManifestIdentity".
  */
@@ -1283,8 +1282,8 @@ export function serializeManifests(
       // birthdays (H-20260730-minimum-age-gate-data) are deliberately absent — they are staff-screen facts,
       // not something to persist on a deckhand's phone for a fortnight.
       //
-      // A held seat goes through `withholdHeldSeatParticulars` first (issue
-      // #1690, H-20260916-unconfirmed-identity-withhold-cost): the copy that lives longest on a crew phone is the last
+      // A held seat goes through `withholdHeldSeatParticulars` first
+      // (H-20260916-unconfirmed-identity-withhold-cost): the copy that lives longest on a crew phone is the last
       // one that should carry the matched person's next of kin, sizes or
       // medical hold under a name nobody has confirmed. The row is named as
       // booked, and carries `identityWithheld` so the saved copy says why its

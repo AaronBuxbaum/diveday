@@ -4,7 +4,7 @@ import type { NoticeTone } from "@/components/ui/tone";
  * back to itself with a notice code, and the next render looks that code up
  * in its own map to decide a tone and some copy (docs ADR
  * 20260730-staff-copy-localization). ~11 pages hand-rolled the lookup half of
- * this (task 152, UX-persona Lens 17) — some safely (`Object.hasOwn`), some
+ * this — some safely (`Object.hasOwn`), some
  * with a bare `map[code]` a `?notice=constructor` query string can walk off
  * of. `noticeFromParam` is the one lookup, used everywhere a page keeps its
  * own `Record<code, ...>` of notices — the map's *shape* stays local to each

@@ -7,7 +7,7 @@ import {
 } from "./postcard-image";
 
 /**
- * **What the shared picture may contain** — issue #1081.
+ * **What the shared picture may contain**.
  *
  * The whole reason the recap exports an image rather than offering a link is
  * that one of the two URLs rendering this surface is a bearer capability that

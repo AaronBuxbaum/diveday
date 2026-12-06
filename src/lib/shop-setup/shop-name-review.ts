@@ -1,7 +1,6 @@
 /**
  * **Whether a shop name could pass for someone else in a mail client's From
- * column** (Aaron's decision of 2026-10-16: a denylist of brand and trust words, checked at sign-up
- * and rename).
+ * column**: a denylist of brand and trust words, checked at sign-up and rename.
  *
  * Shop mail leads with the shop's name, "{Shop} via DiveDay", from DiveDay's own
  * verified domain. `encodeDisplayName` already stops a name injecting a header or

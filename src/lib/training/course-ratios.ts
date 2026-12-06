@@ -39,12 +39,12 @@ export const ENTRY_LEVEL_COURSE_RATIO: CourseRatioRule = {
 
 /**
  * PADI's published Discover Scuba Diving ratio, from the Instructor Manual
- * (HD-6, sourced 2026-08-02): 4 students per instructor in confined/pool
+ *4 students per instructor in confined/pool
  * water, tightening to 2 students per instructor for the open-water dive.
  * A departure marked `trips.dive_mode = 'pool'` is confined water, so an
  * intro session there takes the confined figure ({@link POOL_INTRO_COURSE_RATIO})
  * and every other intro session the open-water one ({@link INTRO_COURSE_RATIO})
- * — Aaron's call on issue #4633 (option A).
+ * by the owner's call.
  * No published assistant bonus for DSD, so none is credited here.
  */
 export const DSD_RATIO = {
@@ -318,7 +318,7 @@ export type CourseCrewRemedy = "assistant" | "instructor";
 /**
  * The one computation of "does this course session have enough crew",
  * consumed by the trip page, the staffing coverage list, and the Today queue
- * (docs/product/archive/ux-personas-20260730-findings.md, Lens 17 task 151) so the
+ * (docs/product/archive/ux-personas-20260730-findings.md) so the
  * three surfaces can no longer disagree about the same trip.
  */
 export function courseCrewGap(input: {

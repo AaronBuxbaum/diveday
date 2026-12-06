@@ -105,13 +105,13 @@ interface ConnectingPool {
 }
 
 /**
- * Try a failed connection once more before anyone sees the error (pre-mortem 2026-10-23).
+ * Try a failed connection once more before anyone sees the error.
  *
  * Neon suspends the compute after five idle minutes (ADR 20260919-health-check-does-not-wake-the-database),
  * and the hourly crons keep it awake only about eleven minutes in sixty, so the first desk request
  * after a lull usually lands on a cold database. Waking usually takes well under a second and can
  * outlast the five-second `connectionTimeoutMillis` above; a second attempt then finds the compute
- * awake. Aaron chose this over paying to keep the compute always on (H-20261023-no-always-on-database).
+ * awake. Chosen over paying to keep the compute always on (H-20261023-no-always-on-database).
  *
  * **Only the connection is retried, never a statement.** This replaces the pool's own `connect`,
  * which both `pool.query` (it calls `this.connect` with a callback) and a transaction's checkout

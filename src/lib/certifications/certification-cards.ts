@@ -22,8 +22,8 @@ import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 export type CardStatus = "pending" | "verified";
 
 /**
- * What the badge shows. **The same two values the column stores**, since
- * 2026-08-21: a certification does not expire, so there is no third display
+ * What the badge shows. **The same two values the column stores**: a
+ * certification does not expire, so there is no third display
  * state overlaid on top of the stored one
  * (ADR 20260821-a-card-does-not-expire).
  */

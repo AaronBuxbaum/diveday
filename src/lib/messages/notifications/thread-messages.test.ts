@@ -5,10 +5,10 @@ import { interestReceivedAckEmail } from "./interest-received-ack";
 
 /**
  * The two messages the third UX review's "thread between departures" adds:
- * the certification (item 14) and a date request's acknowledgment (item 13).
+ * the certification and a date request's acknowledgment.
  */
 describe("courseCertifiedEmail", () => {
-  // Fourth review, item 40: the news said once, in the subject, and the body
+  // The news said once, in the subject, and the body
   // answers where the card comes from rather than repeating it.
   it("names the course the shop ran, then who recorded it, where the card comes from, and what is next", () => {
     const email = courseCertifiedEmail({
@@ -135,7 +135,7 @@ describe("interestReceivedAckEmail", () => {
     expect(email.subject).toBe("Blue Mantis Divers has your request");
     expect(email.text).toContain("Thanks for asking about Advanced Open Water Diver.");
     // The body adds what the subject does not: nothing is held yet (fourth
-    // review, item 49). Never a second "we have your request".
+    // review). Never a second "we have your request".
     expect(email.text).toContain("Nothing is booked or held yet.");
     expect(email.text).not.toMatch(/have your request/i);
     expect(email.text).toMatch(/You asked for Oct\s25, 2026, or Nov\s1, 2026\./);

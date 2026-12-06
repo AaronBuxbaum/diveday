@@ -76,7 +76,7 @@ function certificationBlocker(
   // The exclusion is about the **number**, not the stamp, which is why it asks
   // for both. When a diver types their card in on `/ready`, the row is stamped
   // `selfDeclaredAt` (so a staffer's one-tap promote still demands a sighting —
-  // `security-reviewer`, 2026-08-20) *and* carries an identifier. That is a
+  // `security-reviewer`) *and* carries an identifier. That is a
   // number with the shop awaiting review, so it belongs here: reading it as a
   // bare claim re-offered the entry form to a diver who had just filled it in,
   // and re-typing the same number is refused by the unique index anyway.
