@@ -175,7 +175,7 @@ function StaffRow({
       {/* What this person can say to a diver, shown to divers before they
           book (a shop's "we speak …" line and each trip's crew section) and
           nowhere gated — a shop that never fills this in loses nothing
-          (issue #708). Its own immediate form, like the emergency contact
+          . Its own immediate form, like the emergency contact
           below. */}
       <div className={member.spokenLanguages.length ? "mt-4" : EMPTY_PRINT_ROW_CLASS}>
         <CompactDisclosureRow
@@ -220,7 +220,7 @@ function StaffRow({
           It prints on the boat manifest, which is the whole reason it exists:
           the sheet a coastguard reads answered "who do we call?" for every
           paying diver and for neither of the two staff most reliably in the
-          water (dive-domain review 20260810). */}
+          water. */}
       <div className={hasContact ? "mt-4" : EMPTY_PRINT_ROW_CLASS}>
         <CompactDisclosureRow
           id={`emergency-contact-${member.personId}`}

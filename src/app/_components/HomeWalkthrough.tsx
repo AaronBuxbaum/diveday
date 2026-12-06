@@ -73,7 +73,7 @@ const HOLD_AFTER_MS = 4200;
  * the beat's share of the walk and the beat moves on when it is full, so what
  * the reader sees is what the player waits for. Holding a finger or the mouse
  * down anywhere on the walk freezes it, and letting go carries on from the
- * same place (Instagram's stories, which Aaron named).
+ * same place, as stories do.
  */
 export function HomeWalkthrough({
   beats,

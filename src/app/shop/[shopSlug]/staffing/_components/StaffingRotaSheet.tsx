@@ -22,7 +22,7 @@ import { windowOnThisDay } from "./window-on-this-day";
  *
  * What a shift, a crewed departure and a gap say is the screen's own words.
  * Two things the screen shows are left off on purpose: why somebody is away
- * (#2673: the reason is theirs, and a noticeboard is read by everybody), and
+ * (the reason is theirs, and a noticeboard is read by everybody), and
  * the advisories addressed to whoever is reading the screen ("your being
  * aboard would not close this"), which on a shared sheet address nobody.
  *

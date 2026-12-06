@@ -479,7 +479,7 @@ export async function TripDetailPage({
         </div>
         {/* Full keeps the same sticky CTA rather than hiding it — a diver who
             scrolls to a full boat still has one obvious next step (the wait
-            list), not a dead-ended thumb (task 12). Both destinations share
+            list), not a dead-ended thumb. Both destinations share
             the `#book` anchor: `BookSpotSection` and `TripFullSection`'s
             wait-list form each carry it. */}
         {offersAnotherBoat ? (

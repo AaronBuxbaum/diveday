@@ -124,8 +124,8 @@ export function isOptionalFeature(id: FeatureRowId): id is ShopFeature {
 }
 
 /**
- * Why the AI suggestions stay hidden with their switch on (2026-10-23: the switch read on while
- * every page said they were off). `shop_off` needs no
+ * Why the AI suggestions stay hidden with their switch on, so the switch never reads on while
+ * every page says they are off. `shop_off` needs no
  * line, the switch itself says it.
  */
 const DARK_WHILE_ON: Record<Exclude<AssistDarkReason, "shop_off">, StaffMessageKey> = {

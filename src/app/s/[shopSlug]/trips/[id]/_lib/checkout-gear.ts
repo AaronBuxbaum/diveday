@@ -77,8 +77,8 @@ export async function persistCheckoutGear(
  * at the shop" exactly as the post-booking form describes it.
  *
  * Nitrox alone is a gas fill, not rental gear, so `describe` is told which
- * and the card statement says so (domain review of #2795: a student on a
- * gear-included course who ticks only nitrox).
+ * and the card statement says so: a student on a gear-included course who
+ * ticks only nitrox buys a fill, not gear.
  */
 export function checkoutGearLines(input: {
   pricing: RentalPricing;

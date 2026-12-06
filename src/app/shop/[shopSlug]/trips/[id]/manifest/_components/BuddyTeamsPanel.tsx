@@ -186,7 +186,7 @@ export function BuddyTeamsPanel({
             {(partyLines.teamable > 0 || partyLines.confirmAdults.length > 0) &&
             teamUpPartiesAction ? (
               <form action={teamUpPartiesAction} className="mt-2">
-                {/* Issue 2808: nobody has said these divers are adults (no date
+                {/* Nobody has said these divers are adults (no date
                     of birth, no "Under 18" box), and two thirteen-year-olds
                     look the same. Unticked, the tap leaves the party alone. */}
                 {partyLines.confirmAdults.length > 0 ? (
@@ -264,7 +264,7 @@ export function BuddyTeamsPanel({
                       action — and with two or three teams open, a red-boxed
                       `danger` button per row framed the panel's calm content
                       in warnings, so it is the quieter `danger-ghost`: the hue
-                      stays, the box waits for hover (design review 20260810). */}
+                      stays, the box waits for hover. */}
                   <ul className="mt-1.5 flex flex-wrap items-center gap-2">
                     {team.members.map((member) => {
                       const token =

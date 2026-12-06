@@ -77,7 +77,7 @@ export function rowNotices(seat: RowNoticesInput) {
           a diver getting comfortable again is a diver the shop is ready for.
           What this seat *came for* is deliberately not here; the crew reads
           that as the departure's count on the team builder, never as a row
-          per person (#1183's boundary). */}
+          per person. */}
       {booking.reEntryAsk && !arrival ? (
         <p className={`mt-3 ${INSET_NOTE_CLASS}`}>{t(STAFF_RE_ENTRY_KEYS[booking.reEntryAsk])}</p>
       ) : null}

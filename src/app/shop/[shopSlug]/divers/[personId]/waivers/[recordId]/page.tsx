@@ -19,11 +19,8 @@ import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./acti
 export const instant = true;
 
 /**
- * **The signed release itself** — what "View signed record" opens (2026-10-06: "you actually can't
- * even view the signed record!"). The trip
- * roster's link used to land on the shop-wide signature log, a row of which
- * says a release exists and links back to the diver; nowhere in the product
- * could a staffer read what the diver had actually signed and answered.
+ * **The signed release itself**, what "View signed record" opens: the one place a staffer
+ * reads what the diver actually signed and answered.
  *
  * A child of the diver's record, because a release is a fact about the
  * person. The release, its signature and its seal are open to every staff

@@ -248,7 +248,7 @@ export function DateRequestForm({
               reader; what it was missing is the half a sighted reader gets,
               because the legend was set at exactly a `Field` label's size and
               weight and read as a fourth field name in a flat list of nine
-              (issue #1314). It leads at the section size now, so the answers
+              . It leads at the section size, so the answers
               below it are visibly *its* answers.
 
               The hint under it is gone rather than reworded: "Choose a

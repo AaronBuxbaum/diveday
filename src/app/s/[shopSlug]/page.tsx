@@ -429,7 +429,7 @@ export default async function SchedulePage({
       {/* Reviews are a full-page, diver-facing signal: the embed stays a compact booking widget
           (docs ADR 20260726-schedule-embed), and staff moderate from /shop/[shopSlug]/reviews
           rather than reading them here. The published-review list streams in behind the shell and
-          trip list instead of gating them (docs task 119 follow-up: streaming the schedule); the
+          trip list instead of gating them; the
           section also carries the page's structured-data script tag, since its `review` items
           come from the same fetch. The aggregate is already in hand — it belongs to the hero now,
           and is handed down here rather than read a second time. */}

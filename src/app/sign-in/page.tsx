@@ -133,8 +133,7 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
           <input type="hidden" name="callbackUrl" value={callbackUrl} />
         ) : null}
         <FieldGrid columns={1} className="gap-y-4">
-          {/* Every field here is required, so no field carries the marker
-              (visual review 2026-10-24, B46). */}
+          {/* Every field here is required, so no field carries the marker. */}
           {!secondFactorRequired ? (
             <>
               <Field label={t("account.common.email")} markRequired={false}>

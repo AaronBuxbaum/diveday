@@ -252,7 +252,7 @@ export function rowOutstanding(
       ({ blocker }) => blocker.code === "medical_review" || blocker.code === "medical_not_cleared",
     );
   // A solo seat with no email and no text that can reach it can be sent
-  // nothing, so it signs on the counter QR (issues #3984 and #4039, ADR
+  // nothing, so it signs on the counter QR (ADR
   // 20261105-waiver-folds-into-the-thread): its own one-seat queue. Kept once
   // the release waits on a physician, where the desk prints the form.
   const counterSeat =

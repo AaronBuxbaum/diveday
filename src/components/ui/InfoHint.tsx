@@ -114,8 +114,8 @@ export function InfoHint({
         onFocus={show}
         onBlur={hide}
         // Keep the 20px glyph inside a 44px target without adding line height;
-        // the focus ring surrounds the glyph's box (pixel-craft class 7,
-        // issue #786; `focus-ring.test.ts` protects the shared ring).
+        // the focus ring surrounds the glyph's box (`focus-ring.test.ts` protects the shared
+        // ring).
         className="relative inline-flex size-5 items-center justify-center rounded-full text-muted transition-colors after:absolute after:-inset-3 after:rounded-full after:content-[''] hover:text-primary focus-visible:text-primary"
       >
         {/* An icon rather than a "?" glyph: a text marker is copy, and copy

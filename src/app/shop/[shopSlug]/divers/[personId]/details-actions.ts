@@ -98,10 +98,8 @@ const replyForm = z.object({ messageId: text(), body: text(), assistDraft: text(
  * **Answer the diver, in the channel they wrote on** (ADR
  * 20260907-two-way-inbox).
  *
- * **Every live staff role may send as the shop.** Decided by the product owner
- * on 2026-09-10 as an amendment to H-20260724-staff-role-reach; the argument is
- * decision 9 of that ADR, and the owner's call is H-20260724-staff-role-reach in
- * `docs/product/human-decisions/README.md`. What it means here is that the argument
+ * **Every live staff role may send as the shop** (H-20260724-staff-role-reach,
+ * `docs/product/human-decisions/README.md`): the argument
  * which opened the inbox to reading extends to writing — there is no narrower
  * gate on sending than there is on looking.
  *

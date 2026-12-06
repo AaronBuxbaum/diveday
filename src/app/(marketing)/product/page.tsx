@@ -115,7 +115,7 @@ async function ProductBody({ locale, offer }: { locale: DiverLocale; offer: Plan
       </section>
 
       {/* The directory: every feature page, under the part of a shop's year it
-          serves, and since review on 2026-10-05 the full list as well. It is
+          serves, and the full list as well. It is
           the page's one idea (docs/design/surfaces.md, "/product"): a shop
           owner arrives asking whether DiveDay does their job, finds the job by
           its name, and reaches its page in one tap, or opens the row to read
@@ -126,7 +126,7 @@ async function ProductBody({ locale, offer }: { locale: DiverLocale; offer: Plan
 
           **The reference index lives in the rows now.** It was a band of its
           own, one closed disclosure per group set like a spec sheet
-          (2026-09-17), and once each group became a feature page's checklist
+          and once each group became a feature page's checklist
           its first twelve rows repeated the directory's twelve names one band
           down. Each row's disclosure is that page's "What's in it" list, word
           for word, and the three groups no page owns close the directory.

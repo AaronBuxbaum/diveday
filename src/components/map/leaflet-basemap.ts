@@ -83,8 +83,7 @@ export function createBasemapMap(
  * labels back, once, rather than leave a map with no place names.
  *
  * The style is read here before MapLibre sees it. Esri answers a key it
- * will not take with an error document, not a style (2026-10-23: the maps showed
- * `{"error":{"code":498, "message":"Token Invalid."}}`), and that
+ * will not take with an error document, not a style (an `"error"` body with code 498), and that
  * answer is the raster labels, quietly, with one console line for whoever
  * looks: never Esri's error.
  */

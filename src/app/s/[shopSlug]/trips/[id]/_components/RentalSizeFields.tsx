@@ -18,8 +18,7 @@ const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
 /**
  * Drysuits keep a separate grid: standard girths plus short (`S`) and tall
- * (`T`) cuts for M, L and XL. The owner approved these short cuts on 2026-11-10
- * (H-20260912-drysuit-sizes-diver-own), without body measurements.
+ * (`T`) cuts for M, L and XL (H-20260912-drysuit-sizes-diver-own), without body measurements.
  * A manufacturer's size code is a preference for the counter to check, never
  * a fit guarantee; staff can still record other codes and fit details as text.
  */

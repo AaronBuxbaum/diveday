@@ -59,8 +59,7 @@ export type ConfirmProposalsResult =
  * by the write, or throws is counted as refused, and the page is revalidated
  * whatever happened, so the rows show what is really held.
  *
- * A cancelled departure reserves nothing, here as on the page (dive-domain
- * review 20260920).
+ * A cancelled departure reserves nothing, here as on the page.
  */
 export async function confirmProposedGearUnits(input: {
   tripId: string;

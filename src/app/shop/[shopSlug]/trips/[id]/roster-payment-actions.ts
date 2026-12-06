@@ -76,8 +76,7 @@ export async function markPaymentAction(shopSlug: string, tripId: string, formDa
   // problem — it raises reported revenue on money that was returned, wipes the
   // row's pointer at the real Stripe refund, and puts the seat back into
   // the owed-refund read (`src/db/platform/unfinished.ts`), whose own docstring calls a `paid` row on
-  // a cancelled trip "the obvious way to get this wrong". Found by
-  // `security-reviewer` after #714 shipped.
+  // a cancelled trip "the obvious way to get this wrong".
   const db = await getDb();
   const s = (await requireShopSurface(shopSlug)).session;
   await requireRosterBooking(db, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));

@@ -36,7 +36,7 @@ export function PaperSheet({
   children,
 }: {
   paper: PrintSheetPaper;
-  /** The sheet's own language when it is not the page's: the paper pass prints in the diver's (item 49). */
+  /** The sheet's own language when it is not the page's: the paper pass prints in the diver's. */
   lang?: string;
   /** What sits in the ruled band across the head of the sheet. */
   band: ReactNode;

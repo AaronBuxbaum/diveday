@@ -23,7 +23,7 @@ import { sheetPrinted } from "../../../../print/_components/ShopSheet";
  * date, then the shared foot (`RentalTicketReceipt`, which owns the terms,
  * signature and gear-receipt-not-waiver contract). Billing lives on orders, so
  * a counter ticket shows money and this one never does. Ungated beyond staff
- * like the rest of the register (H-20260724-initial-gear-policy-sizing, amended on H-20260724-staff-role-reach's row 2026-08-20):
+ * like the rest of the register (H-20260724-initial-gear-policy-sizing, H-20260724-staff-role-reach):
  * handing gear over is day work.
  */
 export async function RentalTicketSheet({

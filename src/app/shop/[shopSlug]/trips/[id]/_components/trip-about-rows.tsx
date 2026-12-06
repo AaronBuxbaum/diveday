@@ -154,8 +154,8 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
         startWall,
         endWall,
         dayCount: Math.max(1, scheduleDays.length),
-        // The later days' own dates when the run has gaps (third UX
-        // review, item 10), so a save keeps a course's weekends apart.
+        // The later days' own dates when the run has gaps, so a save keeps a course's weekends
+        // apart.
         laterHours: laterMeetingHours(scheduleDays, shop.timezone),
         laterDates: laterMeetingDates(
           scheduleDays.map((day) => calendarDateInTimezone(day.startsAt, shop.timezone)),
@@ -363,7 +363,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       /* Who's aboard is manifest accuracy (glossary): open to all staff.
    Per-person assign/unassign (updateTripCrewAction), the same mutation
    the schedule board uses, so two staff editing crew at once cannot
-   clobber each other (Lens 17 task 139). */
+   clobber each other. */
       editor: (
         <>
           <CrewSection

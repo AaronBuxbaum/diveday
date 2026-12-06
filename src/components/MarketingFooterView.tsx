@@ -55,9 +55,9 @@ export function MarketingFooterView({
           <Link href={WATER_INDEX_PATH} className={`${footerLinkClass}`}>
             {t("nav.water")}
           </Link>
-          {/* The status page shipped on 2026-09-07 with nothing pointing at
-              it, and it is `noindex` by design (src/app/(marketing)/status/page.tsx), so
-              the only way in was already knowing the URL — which the shop whose
+          {/* The status page is `noindex` by design (src/app/(marketing)/status/page.tsx),
+              so without this link the only way in is already knowing the URL, which the
+              shop whose bookings just broke does not. Beside About, and not
               bookings just broke does not. Beside About, and not
               in the staff chrome: `staff-destinations.ts` is places inside a
               shop. */}
@@ -65,8 +65,7 @@ export function MarketingFooterView({
             {t("nav.status")}
           </Link>
           {/* The only route to either legal page from anywhere on the site.
-              Both have existed since 2026-08-14 and nothing linked them, so
-              they were reachable by typed URL alone -- and the SES
+              Without it they are reachable by typed URL alone, and the SES
               production-access case names both by URL, which is a claim a
               reviewer checks by looking for the link. */}
           <Link href="/privacy" className={`${footerLinkClass}`}>

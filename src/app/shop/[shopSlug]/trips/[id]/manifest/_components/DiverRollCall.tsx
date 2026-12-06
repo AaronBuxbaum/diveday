@@ -25,8 +25,8 @@ export function DiverRollCall({
   selectedBookingId?: string;
 }) {
   const { idPrefix, divers: rosterDivers, checkpoint, isDeparture, locale, t } = context;
-  // **A held seat shows the seat, not the matched person** (issue #1690,
-  // H-20260916-unconfirmed-identity-withhold-cost): everything below, on screen and on paper, reads the withheld row,
+  // **A held seat shows the seat, not the matched person** (H-20260916-unconfirmed-identity-withhold-cost):
+  // everything below, on screen and on paper, reads the withheld row,
   // so no capsule, fact block or shared advisory can reach past it.
   const roster = rosterDivers.map(withholdHeldSeatParticulars);
   const divers = selectedBookingId
@@ -129,7 +129,7 @@ export function DiverRollCall({
           printed pages. `order-first` is paint order only — it moves
           nothing in the DOM, tab or screen-reader order, which is why the
           count panel names the missing people in links rather than leaving
-          this to carry the alarm on its own (dive-domain review 20260828). */}
+          this to carry the alarm on its own. */}
       <ul
         className={sectionCardClass({
           padding: "none",

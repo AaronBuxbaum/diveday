@@ -14,8 +14,8 @@ export type RoleOrientationCardCopy = {
 };
 
 /**
- * A day-one hire's first-visit orientation on Today (UX-persona task 79 — Kai,
- * the seasonal hire handed a login and never told where anything lives).
+ * A day-one hire's first-visit orientation on Today, for the seasonal hire
+ * handed a login and never told where anything lives.
  * Reuses the demo role tour's shape (title/desc/"Try:" prompt, `DemoBanner`)
  * but with real-shop content pointed at the role's actual daily surface —
  * the manifest for a captain, check-in for crew. Dismissal is a plain form

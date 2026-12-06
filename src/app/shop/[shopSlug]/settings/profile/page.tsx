@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Shop profile & branding — DiveDay"
  * The storefront's tagline, about prose, logo, colour, display face, cover
  * photo and badges, with the brand preview between them.
  *
- * A row on the settings hub until #1854: a form this long is a page wearing a
+ * Its own page: a form this long is a page wearing a
  * disclosure, so the hub lists it as a door and this is what the door opens.
  * The editor is the row's own, unchanged, and its action answers here with a
  * plain `?notice=` (`sub-page-notices.ts`).

@@ -30,7 +30,7 @@ export async function readMonthDays(
  * year's strip at the month's zoom, one row of 28 to 31 squares on the same
  * fills, read through the same `getShopYear` and `summarizeShopYear` over the
  * month's window. Only the strip: the figures and the ledger below it keep
- * their own shape (2026-10-17: one visual change, no further folding).
+ * their own shape.
  *
  * Empty months still show their whole calendar; blank context changes no figures.
  */

@@ -83,7 +83,7 @@ const TILE_SIZE: Record<ImageTileShape, string> = {
  * drawn as cells of their own before the tile. So the caller places this
  * inside the same grid as the stored photos, as the last cell.
  *
- * The anatomy is the one issue #807 settled: the input `sr-only` inside the
+ * The anatomy: the input `sr-only` inside the
  * `<label>` that is the visible control, so it is one tab stop, the app's own
  * words in the reader's language rather than the device's, and the label draws
  * the ring from `has-[:focus-visible]`.

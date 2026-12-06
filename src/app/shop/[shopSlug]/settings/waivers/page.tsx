@@ -188,8 +188,8 @@ export default async function WaiversPage({
         }
       />
 
-      {/* **Setup lives here; the signed records live with the divers**
-          (Aaron, 2026-11-13): writing the release and the course forms
+      {/* **Setup lives here; the signed records live with the divers**:
+          writing the release and the course forms
           happens a handful of times in a shop's life, so it is a Settings
           page, and who has signed is read in Divers. `saveWaiverAction`
           writes the same decision from the same `material` field, and
@@ -229,8 +229,7 @@ export default async function WaiversPage({
                       {banner}
                       {/* The shop now owes those divers a link, and every one of
                           them is a waiver row on their boat's station on the
-                          home. A door, rather than leaving them to hunt for it
-                          (issue #790). */}
+                          home. A door, rather than leaving them to hunt for it. */}
                       {notice === "waiver-resigning" &&
                       Number.isFinite(resigning) &&
                       resigning > 0 ? (

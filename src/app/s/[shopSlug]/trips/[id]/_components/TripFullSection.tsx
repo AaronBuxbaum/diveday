@@ -146,7 +146,7 @@ export function TripFullSection({
             {/* The open form states the age with its attestation checkbox; the
               wait list has no such checkbox, so a course's minimum age is said
               here in plain words — a parent deciding whether to queue their
-              kid needs the answer before a seat opens, not after (task 23). */}
+              kid needs the answer before a seat opens, not after. */}
             {trip.course?.minimumAge ? (
               <p className="mt-1 text-sm text-muted">
                 {tTrip("minimumAge", { age: trip.course.minimumAge })}

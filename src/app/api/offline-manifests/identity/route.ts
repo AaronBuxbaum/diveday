@@ -49,7 +49,7 @@ function readerLocale(request: Request | undefined) {
  * The offline shell used to learn this by calling
  * `GET /api/offline-manifests/upcoming`, which answers a one-word question with
  * the shop's entire 48-hour board: every diver's name, emergency contact, and
- * readiness blocker (review 20260802, action item 12). This route is the honest
+ * readiness blocker. This route is the honest
  * shape for that question. It is deliberately a separate path rather than an
  * `?identityOnly=1` flag on the roster route, because the two are different
  * questions with different consequences: a dropped or mistyped query parameter

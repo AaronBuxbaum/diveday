@@ -4,8 +4,7 @@ import type { TodayRefusalNotice } from "@/lib/platform/staff-notices";
 
 // The words for every `TodayRefusalNotice` (`src/lib/platform/staff-notices.ts`), in
 // `shared.refusal.*`: a code with no entry here is a compile error. These are the explanatory landings for authorization refusals elsewhere in
-// the app that redirect a non-owner/manager back to Today (task 82, UX
-// persona 11 "Kai") rather than teleporting silently.
+// the app that redirect a non-owner/manager back to Today, rather than a silent redirect.
 export const AUTH_NOTICES: Record<TodayRefusalNotice, StaffMessageKey | StaffWords> = {
   "waivers-not-authorized": "shared.refusal.waiversNotAuthorized",
   "export-not-authorized": "shared.refusal.exportNotAuthorized",

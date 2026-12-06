@@ -74,8 +74,8 @@ export async function PaperPassSheet({
   // The shop's own dock call, which is when a diver should *be there* — not
   // when a counter opens. The same figure the confirmation email states.
   const dockCallAt = new Date(booking.startsAt.getTime() - shop.dockCallMinutes * 60_000);
-  // Where to go, as the trip page and the confirmation say it (ux review
-  // 2026-10-11, item 27): the departure's meeting point, or the shop itself,
+  // Where to go, as the trip page and the confirmation say it: the departure's meeting point,
+  // or the shop itself,
   // with the landmark and the parking note a diver without a phone needs most.
   const where = meetingPointOfRows(shop, booking);
   // The shop's list, then the logbook when it suggests one (`packsLogbook`;

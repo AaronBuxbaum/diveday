@@ -57,8 +57,8 @@ export const showSeatMedicalAlertAction = defineAnswer({
 });
 
 /**
- * **"Emergency: show the alert"**, confirmed (H-20261023-medical-alert-for-the amendment of
- * 2026-10-24). Offered in the reveal sheet to a staffer the crew rule refuses,
+ * **"Emergency: show the alert"**, confirmed (H-20261023-medical-alert-for-the). Offered in the
+ * reveal sheet to a staffer the crew rule refuses,
  * while the trip's days have not ended; this re-checks everything on the
  * server (`emergencyReadMedicalAlert`): an active staffer of this shop, the
  * days of the trip in the shop's zone, the seat on this departure. The read

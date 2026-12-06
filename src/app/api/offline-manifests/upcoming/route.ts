@@ -19,8 +19,7 @@ const AUTO_SAVE_WINDOW_MS = 48 * 60 * 60 * 1000;
  * readiness blockers — and it must never sit in any cache but the encrypted
  * IndexedDB store it is fetched to fill. `private` keeps it out of a shared
  * proxy; `no-store` keeps it out of the browser's own disk cache and out of a
- * back/forward replay on the shared boat tablet this whole feature runs on
- * (review 20260802, action item 12).
+ * back/forward replay on the shared boat tablet this whole feature runs on.
  */
 /**
  * Every scheduled trip in the rolling window — including one already

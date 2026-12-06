@@ -151,8 +151,7 @@ export async function RentOutPanel({
     : undefined;
   const whoNotice = notice?.step === "who" || !person ? noticeText : undefined;
   const rentNotice = person && notice?.step === "rent" ? noticeText : undefined;
-  // A refusal of the rent step brings the bill back as it was sent (fifth
-  // loop, item 14); any other answer forgets it.
+  // A refusal of the rent step brings the bill back as it was sent; any other answer forgets it.
   const rentRefused =
     notice?.tone !== "success" &&
     (rentNotice !== undefined ||

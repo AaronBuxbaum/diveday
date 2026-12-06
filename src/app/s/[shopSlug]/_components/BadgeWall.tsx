@@ -98,8 +98,7 @@ function Pill({
     <li
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm${figures ? " tabular-nums" : ""} ${className}`.trim()}
     >
-      {/* A badge wears its logo; the year, which has none, wears the shield
-          (visual review 2026-10-24, B41). */}
+      {/* A badge wears its logo; the year, which has none, wears the shield. */}
       {logo ? <BadgeLogoMark logo={logo} /> : <BadgeShield />}
       {label}
     </li>

@@ -81,7 +81,7 @@ export function CourseHero({
             eyebrow={t("course.agencyCourse", {
               // The bare code, deliberately: this eyebrow spent a while expanding
               // the acronym ("PADI (Professional Association of Diving
-              // Instructors) course", task 5), and a forty-character legal name
+              // Instructors) course"), and a forty-character legal name
               // in tracking-wide caps was the loudest line on the card while
               // changing no reader's decision — a newcomer learns what PADI is
               // from the shop, not from a certification body's full name

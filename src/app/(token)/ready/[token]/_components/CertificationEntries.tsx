@@ -118,7 +118,7 @@ function CertificationDisclosure({
         </summary>
         <div className="rounded-inset border border-border bg-surface-sunken/50 p-4">
           {/* Open, the summary is out of sight, so its words head the form
-              (visual review 2026-10-24, layer 7): the step keeps its heading
+              : the step keeps its heading
               above the fields. Hidden from a screen reader, which still has
               the summary itself. */}
           <p aria-hidden="true" className="mb-3 text-base font-semibold">

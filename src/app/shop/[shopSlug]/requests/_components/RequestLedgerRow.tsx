@@ -245,7 +245,7 @@ export function RequestLedgerRow({
                 // colour alone is the only thing marking it as a link, and
                 // `--primary` against the surrounding ink is 2.8:1, under
                 // WCAG's 3:1 floor for exactly that (axe `link-in-text-block`,
-                // found by the scan added in issue #1056). The booking link in
+                // found by the axe scan). The booking link in
                 // the row's trailing slot stands alone, so the rule does not
                 // reach it and it keeps the hover underline.
                 <a

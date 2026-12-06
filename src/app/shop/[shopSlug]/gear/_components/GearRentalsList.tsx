@@ -147,8 +147,7 @@ function RentalRow({
       align="first-line"
       pad="lg"
       // On a phone the ticket door drops under the units, end-aligned, so the
-      // trip and its dates keep the width (Aaron, 2026-10-09: the rental
-      // screens read cramped).
+      // trip and its dates keep the width.
       stacked
       trailing={
         ticketHref ? (

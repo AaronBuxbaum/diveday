@@ -102,8 +102,7 @@ export async function readSchedulePage(
     : Promise.resolve(null);
 
   // The published-review *list* still streams in separately (below, via <ScheduleReviewsSection>) —
-  // it is the slower, independent read the shell and trip list never needed to wait behind (docs
-  // task 119 follow-up: streaming the schedule).
+  // it is the slower, independent read the shell and trip list never needed to wait behind.
   //
   // The **aggregate** joined this batch when the shopfront landed: it is one row, and it is now
   // part of the identity band at the very top of the page (ADR

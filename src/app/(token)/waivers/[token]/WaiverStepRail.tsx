@@ -25,8 +25,7 @@
  *   Declining to settle a step is not a judgment about it: the rail is told a
  *   step is still open and draws an open ring, and the page above it is what
  *   says why.
- * - **Weight and words, never colour alone.** Since the visual review of
- *   2026-10-24 (B56) the rail is one progress line, "Release · Medical ·
+ * - **Weight and words, never colour alone.** The rail is one progress line, "Release · Medical ·
  *   Questions · Sign", with no marks: the step the diver is on is bold and
  *   `aria-current="step"`, and the rail's own "N of 3 done" states the
  *   aggregate in words beside it. The radio-style rings read as controls on

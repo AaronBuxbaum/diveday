@@ -265,7 +265,7 @@ export function AfterState({
         ) : null}
 
         {/* The one line the diver's body still needs after the record is closed
-          (issue #1425): when they may fly, in the shop's zone, with the hours
+          : when they may fly, in the shop's zone, with the hours
           and who set them in the same sentence. A sentence and no panel — it
           informs, and a boxed warning would read as a gate. A section's `mt-10` like every one around it:
           at `mt-6` it broke the page's 40px rhythm under the record (K-532). */}

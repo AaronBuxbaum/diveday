@@ -37,7 +37,7 @@ import type { DiverTranslator } from "@/i18n/messages";
  *   the page's *subject* instead, so the answer is to keep the week honest
  *   rather than to withhold the shopfront's lead.
  *
- * **The card follows the reader's filters on purpose** (the owner's 2026-09-10 call). A reader of
+ * **The card follows the reader's filters on purpose.** A reader of
  * the `explicitMonth`/`after` suppression
  * in `page.tsx` might read that as an oversight — if a bounded month kills the
  * card, why does a lens not? Because they are different acts. A month or a

@@ -59,7 +59,7 @@ const eventSchema = z
     checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-6]$/)]),
     /**
      * `cleared` is the retraction — "take that mark off, nobody said it" —
-     * and it joined the offline vocabulary on 2026-08-15 (ADR
+     * and the offline vocabulary carries it (ADR
      * 20260815-offline-can-unsay-a-missing-diver). It grants a device no new
      * authority: `recordRollCall`/`recordCrewRollCall` have accepted it from
      * the live manifest since roll call had an undo. Offline retractions retain

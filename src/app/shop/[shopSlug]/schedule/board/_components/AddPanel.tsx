@@ -335,7 +335,7 @@ export function AddPanel({
       {/* A departure minted here is on the public schedule the moment it is on
           the board, so this is where the price belongs — the board used to
           have no price box at all and then flag its own work with a "No price
-          set" badge (task 150, UX persona lens 17). Still optional: the badge
+          set" badge. Still optional: the badge
           stays for the departure someone puts up before the season's rate is
           settled. The box is narrow, its helper line is not, so only the input
           is capped, by `max-w-28`: a `w-28` beside `controlClass`'s `w-full`

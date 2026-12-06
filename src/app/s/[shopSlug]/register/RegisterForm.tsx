@@ -213,7 +213,7 @@ export function RegisterForm({
         {/* The same cap the action parses with and every later fit form reads
             (`RENTAL_FIT_TEXT_LIMITS.size`), never a literal: a box wider than
             the schema's own bound accepts a size the diver's gear form could
-            not save back, which is issue #1754 from this door. */}
+            not save back. */}
         <FieldGrid columns={3}>
           <Field
             hint={t("common.optional")}

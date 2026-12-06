@@ -117,8 +117,8 @@ export function ClosingStation({
   const checkpoint = close.diveNumber >= 1 ? `after_dive_${close.diveNumber}` : "departure";
   // A quiet reading the day already contains, rendering nothing when there is
   // no factual answer (ADR 20260904-reef-all-the-way-down, slice 16h). The
-  // unsold-seats debrief beside it moved to the departure's Details tab (UX
-  // review 2026-10-10, item 31): a post-mortem about selling is not work the
+  // unsold-seats debrief beside it lives on the departure's Details tab: a post-mortem about
+  // selling is not work the
   // day spine is asking the desk to do.
   const planChanged = planChangeText(t, locale, close.planChanges);
 

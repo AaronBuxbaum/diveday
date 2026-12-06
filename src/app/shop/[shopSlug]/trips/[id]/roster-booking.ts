@@ -64,8 +64,7 @@ export async function removeSeat(
   actorPersonId: string,
 ) {
   // The trail's "who took this diver off the manifest?" line is written in
-  // the removal's own transaction, named by record (security review
-  // 2026-10-16, F1).
+  // the removal's own transaction, named by record.
   const cancelled = await cancelBooking(db, shopId, bookingId, { trail: { actorPersonId } });
   if (!cancelled.ok && cancelled.reason === "aboard_at_sea") {
     const notice =

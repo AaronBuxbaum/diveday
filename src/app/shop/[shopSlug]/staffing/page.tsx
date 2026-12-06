@@ -74,8 +74,8 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
     tone: "warning",
     key: "staffing.notice.requestApprovedNotAssigned",
   },
-  // Approved, assigned, and the session is *still* over an intro ratio (issue
-  // #1339). Warning, not success: the plain success line read as a gap closed
+  // Approved, assigned, and the session is *still* over an intro ratio. Warning, not success:
+  // the plain success line read as a gap closed
   // to the one person who could close it, and the boat has not changed.
   "request-approved-ratio-open": {
     tone: "warning",

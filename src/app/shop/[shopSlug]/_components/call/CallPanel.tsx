@@ -101,8 +101,8 @@ export async function CallPanel({
   // A `?request=` this shop does not have is a 404, as on the departure's
   // band: never a picker that quietly drops what the caller asked for.
   if (request && !requestId) notFound();
-  // Today and tomorrow unless the staffer asked for another day (UX audit
-  // 2026-10-07, item 19): the departures in that window, paged only if a
+  // Today and tomorrow unless the staffer asked for another day: the departures in that window,
+  // paged only if a
   // window ever holds more than a page.
   const pickerWindow = departurePickerWindow({ now: nowDate(), timeZone: shop.timezone, from });
 

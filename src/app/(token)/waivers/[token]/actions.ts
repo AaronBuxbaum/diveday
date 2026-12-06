@@ -102,7 +102,7 @@ async function tokenDoor(token: unknown, act: "save" | "sign" = "save"): Promise
  * The door a token opens on this device, behind its throttle.
  * Every request first passes a coarse per-IP guard, before any read. A live
  * counter code then spends that code's own budget, so every phone on the
- * shop's Wi-Fi does not share one (issue #4064: any phone opens it). Anything
+ * shop's Wi-Fi does not share one (any phone opens it). Anything
  * else (a release link, a dead code) spends the per-IP bucket. The first
  * phone to act through a counter code claims it, so only that phone is shown
  * the medical answers it saved.

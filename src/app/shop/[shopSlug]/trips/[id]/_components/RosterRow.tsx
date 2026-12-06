@@ -286,12 +286,8 @@ export function RosterRow({
         className="group"
       >
         {markSummary}
-        {/* **One panel per seat** (2026-10-05: "confusing and ugly").
-            It used to be a loose stack — fixes, then facts, each fact with
-            its own fold, a note fold, a rule and a lone Remove — read
-            straight off the row's white. Now it is one sunken card: what
-            the seat still needs, then what is true about it, then notes,
-            then the seat's own actions, each a band of its own. */}
+        {/* **One panel per seat**: one sunken card, what the seat still needs, then what is
+            true about it, then notes, then the seat's own actions, each a band of its own. */}
         <div className="mb-3 rounded-lg border border-border bg-surface-sunken/50 p-4 sm:p-5">
           {(hasWork ||
             (!waiverPlaced && s6.waiverControl.action !== null) ||

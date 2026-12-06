@@ -261,7 +261,7 @@ export function SummaryPanel({
               **The water counts divers aboard over who went out.** Not
               "recorded": a diver marked not back aboard has a result too, and
               a glass that filled on results stood at the brim with a diver in
-              the water (dive-domain review 20260902). After a dive the glass
+              the water. After a dive the glass
               is everyone who left the dock — `totalDivers − ashore` — so a
               diver who never boarded does not hold the figure short all day.
               At the dock the same expression leaves out whoever the crew has

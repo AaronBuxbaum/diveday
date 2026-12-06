@@ -255,8 +255,7 @@ const SPLIT_REFUSAL_NOTICE = {
 /**
  * Staff record (or correct) a diver's emergency contact straight from the
  * roster — the fallback for a diver who never filled it in themselves, and
- * the field Today's "ask at the counter" nudge used to have nowhere to land
- * (UX persona Lens 17, task 144). Writes through the same
+ * the field Today's "ask at the counter" nudge lands on. Writes through the same
  * `recordBookingEmergencyContact` the diver-facing /ready and /waivers capture
  * uses, so there is exactly one write path regardless of who fills it in.
  * Prints on the manifest — safety-adjacent, hence the shop-scoped booking

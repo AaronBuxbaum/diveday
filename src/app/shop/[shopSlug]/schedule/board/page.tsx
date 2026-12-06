@@ -214,7 +214,7 @@ export default async function ScheduleBoardPage({
     weekConflicts,
     ...weekAround,
     boatMap,
-    // Loop 5, row 5: the board warns about a departure on a hull in the yard.
+    // The board warns about a departure on a hull in the yard.
     yardWindows: new Map(
       shopBoats.flatMap((boat) => {
         const window = serviceWindowFrom(
@@ -253,7 +253,7 @@ export default async function ScheduleBoardPage({
       {/* The four-tile overview row is gone on purpose: "Departures 46 /
           Booked 196" aggregated a horizon nobody acts on as a number, and on
           a phone it pushed the first departure two screens down. The board
-          rows carry the operational facts (design/principles.md #10:
+          rows carry the operational facts (design/principles.md, principle 10:
           remove until it breaks). */}
       <ScheduleBoardNoticeView
         notice={builderNotice}

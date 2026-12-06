@@ -206,7 +206,7 @@ export function PaperWaiverControl({
             medical assertion on the record and it named the wrong person: it
             says the *staffer* reviewed the questionnaire, and nothing anywhere
             said whether the parent standing at the counter answered the ten
-            health questions or the child did. Online, since #1452, the
+            health questions or the child did. Online, the
             guardian ticks a box that names them. This is that same assertion
             on the paper path, in the staffer's voice because the paper form is
             the shop's own sheet and the staffer is the only person here whose

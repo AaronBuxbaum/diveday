@@ -144,8 +144,7 @@ export function RecordFacts({
           onto a page a divemaster signs. The sites line above has the same
           trip scope and stays, because an itinerary is a property of the
           day; a sighting is a property of one dive by one group. On screen
-          it is the keepsake's line and belongs there
-          (dive-domain review, 2026-09-04). */}
+          it is the keepsake's line and belongs there. */}
       {!paper && seenNames.length > 0 ? (
         <Fact label={t("recap.seenOnTheDay")} testId={AFTER_STATE_TEST_IDS.seen}>
           <ul className="flex flex-col gap-1">

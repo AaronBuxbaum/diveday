@@ -75,8 +75,8 @@ const CloudWatchRum = dynamic(() => import("./rum-client").then((mod) => mod.Clo
  * the tree and none planned; the rule, and what to do if one is ever wanted,
  * are in docs/engineering/capability-telemetry-runbook.md.
  *
- * Nothing mounts until the browser is idle after hydration (task 123 /
- * persona 15, Leo): a diver on a slow hotel-wifi or 3G connection gets the
+ * Nothing mounts until the browser is idle after hydration: a diver on a
+ * slow hotel-wifi or 3G connection gets the
  * booking form's own scripts and data first, with telemetry arriving a beat
  * later rather than racing it for bandwidth on first load.
  *

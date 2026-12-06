@@ -271,8 +271,8 @@ async function seat(
   // `showsPersonDetail`) — the link the waiver notice sends a staffer to fetch
   // is one of the things the confirm releases.
   //
-  // Last, a seat whose confirmation went out says so (fourth
-  // UX review, item 3): "Diver added. Their confirmation is on its way."
+  // Last, a seat whose confirmation went out says so:
+  // "Diver added. Their confirmation is on its way."
   const notice =
     owesWork ??
     (result.confirmation === "sent" ? door.seatedConfirmationSentNotice : door.seatedNotice);

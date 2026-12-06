@@ -496,8 +496,7 @@ export async function pullCourseTemplateUpdatesAction(
  *
  * **Both arguments are claims.** The page binds the slug and the course id it
  * rendered; bound arguments travel through the client unencrypted (a closure's
- * captures did not, which is what this was until the 2026-10-11 review moved it
- * here to be testable). So the tenant is the session's own `shopId`, the course
+ * captures did not, which is why this lives here). So the tenant is the session's own `shopId`, the course
  * is re-read by slug inside that shop, and a slug that no longer names the
  * bound id is refused rather than toggled. `setCourseVisibility` matches on the
  * session's `shopId` as well, which is the layer that must never be the only one

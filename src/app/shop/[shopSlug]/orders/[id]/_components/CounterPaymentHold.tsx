@@ -46,7 +46,7 @@ function sendLeave(url: string, heldId: string): void {
  * shows the outcome; Undo leaves the order untouched. While the hold drains,
  * the room charge steps aside, so the order cannot be settled twice.
  *
- * Review of #3061 (dde-a F1, F2):
+ * The hold's rules:
  * - **Leaving commits.** Closing the tab, hiding it, or navigating inside the
  *   app while the hold drains sends `leaveUrl`, and the server records the
  *   payment then, at the tap's time; the hourly sweep is only the fallback.

@@ -432,7 +432,7 @@ function Row({
           </div>
         </div>
         {/* The seat count is one neutral fact in muted text, full or not
-            (visual review 2026-10-24, B19): no chip, no scarcity colour. The
+            : no chip, no scarcity colour. The
             chevron is the row's one at-rest tap cue: with no border, a phone row
             (where hover does not exist) read as a text listing rather than as a
             pressable thing. Below `lg` the row is a column and this group is

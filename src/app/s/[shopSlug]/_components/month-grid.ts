@@ -64,7 +64,7 @@ export function monthGridWeekdays(locale: string, weekStartsOn: 0 | 1): string[]
     weekday: "short",
     timeZone: "UTC",
   });
-  // 2026-11-01 is a Sunday.
+  // The first of a month that starts on a Sunday.
   return Array.from({ length: 7 }, (_, i) =>
     format.format(new Date(Date.UTC(2026, 10, 1 + ((i + weekStartsOn) % 7)))),
   );

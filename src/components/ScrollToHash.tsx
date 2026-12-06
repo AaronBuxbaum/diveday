@@ -33,7 +33,7 @@ import { SCROLL_SETTLED_ATTRIBUTE } from "@/components/PreserveFormScroll";
 const HASH_LANDED_ATTRIBUTE = "data-hash-landed";
 
 /**
- * **The reader wins** (CI on PR #4674, three specs in three runs): a page body
+ * **The reader wins**: a page body
  * hydrates after its header, so a tap can land between the page painting and
  * these effects running. Scrolling then moves the page under that tap and it
  * lands on whatever slid beneath the finger. So the page is moved at most once

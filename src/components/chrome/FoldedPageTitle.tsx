@@ -47,8 +47,8 @@ export function FoldedPageTitle({ title }: { title: string }) {
   //
   // **Present is not enough: the slot has to have hydrated.** Text portalled
   // into the server's markup before React has claimed it is a node hydration
-  // did not expect, and the shell is thrown away and client rendered (issue
-  // #2036). `ChromeTitleSlot` marks itself ready from its own effect, so the
+  // did not expect, and the shell is thrown away and client rendered. `ChromeTitleSlot` marks
+  // itself ready from its own effect, so the
   // lookup asks for that mark and the observer watches for the attribute too.
   //
   // Found as a one-in-six flake in `e2e/staff-nav.spec.ts`, where the slot

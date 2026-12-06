@@ -90,7 +90,7 @@ export function TripAlternatives({
           >
             <span className="block text-sm font-medium">{alternative.title}</span>
             {/* The reason, printed. An unexplained list of other boats is the
-                schedule page with extra steps, and #1161's boundary is that a
+                schedule page with extra steps, so a
                 suggestion shows the visible facts behind it. */}
             <span className="block text-sm text-muted">
               {t(

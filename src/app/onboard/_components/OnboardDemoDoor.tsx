@@ -8,8 +8,8 @@ import type { DiverTranslator } from "@/i18n/messages";
  * `/onboard`'s footer line offering the demo, on both faces of the page (the
  * closed door and the keyed form). It submits `enterDemoAction`, because the
  * site-wide "Try the live demo" names exactly one action everywhere it
- * appears (docs/product/marketing.md); until issue #1956 it was a link to `/`,
- * which sent a visitor back to the homepage to find the demo again.
+ * appears (docs/product/marketing.md), never a link back to the homepage to
+ * find the demo again.
  *
  * Link weight, never the primary variant: the page's one primary is its own
  * mail or "Create your shop", and this is the aside the nav's hidden

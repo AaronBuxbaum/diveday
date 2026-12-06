@@ -97,7 +97,7 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
           captain's roll call by name, one tap on each circle.
 
           The eyebrow is the page's `h1`. The display heading over the story
-          ("Why did you build this") left on 2026-10-07 at the owner's call, so
+          is gone, so
           the story is the first thing read and nothing stands over it; the
           page's name stays on the one heading a screen reader lands on first,
           and the story itself is set a step up from body text so the hero
@@ -225,8 +225,8 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
                   The first door is the set-up form, the same one the shared
                   pair offers, because this band's first paragraph is the
                   set-up offer ("Write to us, and someone here builds your shop
-                  with you"); a support mailto stood here until 2026-10-07 and
-                  sent a reader who had just decided to the wrong inbox. The
+                  with you"); a support mailto here would send a reader who has
+                  just decided to the wrong inbox. The
                   support address keeps its one home in the list beside.
 
                   The switching door is tagged like the homepage's doors onto

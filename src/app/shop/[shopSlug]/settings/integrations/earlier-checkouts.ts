@@ -6,7 +6,7 @@ export const BACKFILL_PROVIDERS = ["quickbooks", "zapier"] as const;
 /**
  * A day typed into the date box, read as the start of that day in the shop's
  * own zone (a date names its zone). Null for anything that is not a real
- * calendar day: `2026-02-31` would otherwise roll into March without a word.
+ * calendar day: the 31st of February would otherwise roll into March without a word.
  */
 export function backfillSince(day: unknown, timeZone: string): Date | null {
   if (typeof day !== "string") return null;

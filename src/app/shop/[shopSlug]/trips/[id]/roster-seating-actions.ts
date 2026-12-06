@@ -620,7 +620,7 @@ export async function undoRemoveBookingAction(
   if (outcome === "not_found") redirect(back);
   // Each refusal needs a different thing done about it: the boat's capacity,
   // a course session's own gates (its ratio, its instructor, the student's
-  // card or age; issues #3769, #3686), or the trip having been cancelled out
+  // card or age), or the trip having been cancelled out
   // from under the roster, where the fix is reinstating the trip.
   const restoreNotice = RESTORE_NOTICES[outcome];
   revalidateAndRedirect(back, noticeUrl(back, restoreNotice));

@@ -2,7 +2,7 @@ import { EntryDone } from "@/components/account/EntryShell";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * **Where a booking for an already-held seat lands** (Aaron's 2026-10-24 decision): a repeat
+ * **Where a booking for an already-held seat lands** (H-20260724-minimum-age-gate-fail): a repeat
  * address, or a party rolled back because one
  * member holds a seat (`bookSpot` redirects both to `?sent=1`). The page
  * renders it before the departure is read, and it says nothing about anybody,

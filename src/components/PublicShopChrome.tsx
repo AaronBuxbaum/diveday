@@ -15,10 +15,8 @@ import { openMapsUrl } from "@/lib/sites/maps";
 
 /**
  * The public shop's own identity and the map of its public pages, shown on
- * every `/s/[shopSlug]` page (task 9,
- * docs/product/archive/ux-personas-20260730-findings.md). Before this, the
- * schedule's `<h1>` read "Schedule" with no shop name, logo, or contact
- * anywhere — nothing told a diver comparing two shops in another tab which one
+ * every `/s/[shopSlug]` page, so a diver comparing two shops in another tab
+ * knows which one they are looking at. Staff get `ShopNav` on their own namespace instead
  * they were looking at. Staff get `ShopNav` on their own namespace instead
  * (src/app/shop/[shopSlug]/layout.tsx); this is the diver-side counterpart, and
  * never renders in a frame (`/s/<slug>/embed/**`), which already carries its own framing on

@@ -232,9 +232,8 @@ export function RentalFitForm({
     // recorded" light at the same volume as a medical referral one row up.
     <div className="text-left">
       {/* The gear status. Lit once the sizes are in; until then it is the
-          live region alone, read to a screen reader and drawn as nothing
-          (visual review 2026-10-24, B25): the gray banner with two gray icons
-          stood over the form saying what the form itself asks. */}
+          live region alone, read to a screen reader and drawn as nothing:
+          a banner over the form would say what the form itself asks. */}
       <GearStatus rented={rentedKinds.size} confirmed={isConfirmed} />
 
       {saved ? (
@@ -439,16 +438,15 @@ export function RentalFitForm({
             else setFinSize(value);
           }}
         />
-        {/* "Anything else the crew should know?" was the last field of this
-            form until issue 627; it is its own question on `/ready` now, with
+        {/* "Anything else the crew should know?" is its own question
+            on `/ready`, with
             its own save. A free-text note is not a rental fit — it outlives the
             sizes, and burying it under them meant a diver had to open the gear
             form to say "titanium hip, I run heavy". */}
         <div>
           <SubmitButton
             pendingLabel={t("rental.savingFit")}
-            // The gear step's one action, as every step's is (visual review
-            // 2026-10-24, B26).
+            // The gear step's one action, as every step's is.
             className={buttonClass({ variant: "primary" })}
           >
             {t("rental.saveFit")}

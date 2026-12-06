@@ -55,11 +55,8 @@ export type FieldGuideEditorCopy = {
  * **A selection, not a text form.** The shop chooses species and orders them;
  * the name, the category, the sentence and the "how to actually see one" tip
  * are DiveDay's, written once in every language and resolved for whoever is
- * reading (ADR 20260813-marine-life-is-diveday-copy). Until 2026-08-13 each row
- * here was four editable text boxes pre-filled from the catalog, which made the
- * words the shop's — and meant a Spanish-speaking shop that saved DiveDay's
- * starting text, as most would, published an English field guide inside a
- * Spanish briefing with no way to have both.
+ * reading (ADR 20260813-marine-life-is-diveday-copy), so a Spanish-speaking shop
+ * never publishes an English field guide inside a Spanish briefing.
  *
  * So the card below is a **preview**, deliberately: it shows the staffer the
  * words a diver will read, in the staffer's own language, and there is nothing

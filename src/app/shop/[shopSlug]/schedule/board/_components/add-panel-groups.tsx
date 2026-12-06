@@ -374,8 +374,7 @@ export function RequestPlanBrief({
         {/* Two independent counts in one line, so two pairs and a template
               that holds only their order — a single `{n} divers … {n} seats`
               string cannot inflect both, and at one of each it read "About 1
-              divers are represented. Suggested starting capacity: 1 seats."
-              (issue #778). */}
+              divers are represented. Suggested starting capacity: 1 seats." */}
         {fill(copy.requestPlanRecommendation ?? "", {
           diversPart: fill(
             pluralForm(requestPlan.estimatedDivers, {

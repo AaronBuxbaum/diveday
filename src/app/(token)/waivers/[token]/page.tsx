@@ -184,8 +184,8 @@ export default async function WaiverPage({
     // The counter QR can be read by any camera, so it never shows the medical
     // answers the diver saved in their own thread (security review S2); it
     // shows only what this code saved, and only on the phone that saved it
-    // (issue #4064: any phone opens it), so a refused Sign or a Save never
-    // blanks the questionnaire on the phone that typed it (dock B1).
+    // (any phone opens it), so a refused Sign or a Save never
+    // blanks the questionnaire on the phone that typed it.
     // A release link likewise prefills only what was saved through itself:
     // never a counter phone's answers, and never an old link's;
     // `state.draft` is this link's own and no other door's.

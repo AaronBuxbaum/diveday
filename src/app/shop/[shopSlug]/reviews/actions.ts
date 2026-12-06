@@ -101,9 +101,8 @@ export type BulkPublishResult = { ok: true; published: number } | { ok: false } 
  * exists to prevent, one scale down: one action, one state, one status region
  * that outlives every button in the row.
  *
- * The same reasoning went one scale further on 2026-08-28, because the page
- * renders three independent `<ul>`s and every one of these acts moves a review
- * between them — which unmounts the whole row, status region included. The
+ * The page renders three independent `<ul>`s and every one of these acts moves a review
+ * between them, which unmounts the whole row, status region included. The
  * state lives above the lists in `ReviewRowProvider` now, and every result
  * names its `reviewId` so a row can tell its own outcome from its neighbour's.
  */

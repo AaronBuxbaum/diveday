@@ -42,7 +42,7 @@ export function PacketDives({
 }: {
   dives: readonly PacketDive[];
   description: string | null;
-  /** Where this departure meets, when it isn't the shop's own front door (issue #704 slice 2). */
+  /** Where this departure meets, when it isn't the shop's own front door. */
   meetingPointLabel: string | null;
   meetingPointAddress: string | null;
   conditions: string | null;

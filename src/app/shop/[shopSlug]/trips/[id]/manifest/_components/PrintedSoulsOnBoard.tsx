@@ -19,7 +19,7 @@ export function PrintedSoulsOnBoard({
   /**
    * At the dock. After a dive the overlap is never offered as a reason: a crew
    * member then is back aboard or not, never "confirm who sails" (the same
-   * rule as `CrewRollCall`'s, #2745 adversarial review).
+   * rule as `CrewRollCall`'s).
    */
   isDeparture?: boolean;
   /**
@@ -52,8 +52,8 @@ export function PrintedSoulsOnBoard({
           ),
         )}
         {/* Keep the overlap qualification beside the radio-read count; a
-          crew member claimed by another boat makes that count unsettled
-          (issue #1779). This is a static roster fact, not a live boarded
+          crew member claimed by another boat makes that count unsettled.
+          This is a static roster fact, not a live boarded
           count. */}
         {crewToConfirm > 0 ? (
           <span className="font-normal">

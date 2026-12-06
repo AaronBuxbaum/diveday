@@ -76,8 +76,8 @@ export function DayStation({
   t: StaffTranslator;
 }) {
   const stage = station.stage ?? null;
-  // The pill is the word the crew tapped, the manifest strip's own word (UX
-  // review 2026-10-10, item 1); where and since when ride beside it.
+  // The pill is the word the crew tapped, the manifest strip's own word; where and since when
+  // ride beside it.
   const stageSince = stage
     ? stage.siteName && (stage.stage === "underway" || stage.stage === "surface")
       ? t("shopHome.spine.stage.sinceAtSite", {
@@ -126,8 +126,7 @@ export function DayStation({
         <span className="text-sm text-muted tabular-nums">
           {/* One range form across the app, the en-dash one the trip header
               and the public card print; "until" is kept for a boat that comes
-              home the next day, where the dash would read as the same evening
-              (third review, item 9). */}
+              home the next day, where the dash would read as the same evening. */}
           {t(
             calendarDateInTimezone(station.startsAt, timeZone) ===
               calendarDateInTimezone(station.endsAt, timeZone)

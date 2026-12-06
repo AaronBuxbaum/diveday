@@ -130,7 +130,7 @@ export async function submitSetupRequestAction(
   after(() => sendSetupRequestReceipt(row.id));
 
   // What they use today, and which system, and nothing else, ride to the next
-  // page (the system since 2026-10-22).
+  // page.
   redirect(
     setupSentPath(SET_UP_SENT_PATH, parsed.data.currentSystem, parsed.data.currentSystemGuide),
   );

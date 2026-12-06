@@ -286,8 +286,8 @@ function GearUnitRow({
   // insurer, never to a staffer at the rack.
   // A size on its own names itself: a bare "7" on a row of boots read as a
   // count or a tag, not a size.
-  // A unit with neither says which kind of nothing it is (UX audit
-  // 2026-10-07, item 32): a mask or a torch takes no size, and a blank beside
+  // A unit with neither says which kind of nothing it is: a mask or a torch takes no size, and a
+  // blank beside
   // its tag read as missing data; a BCD or a wetsuit does take one, and its
   // blank *was* missing data, the one gap that keeps a unit out of a fit.
   const descriptor = item.brandModel
