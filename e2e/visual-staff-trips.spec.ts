@@ -421,7 +421,7 @@ for (const scheme of ["light", "dark"] as const) {
        *
        * The reef departure is raised to Rescue first — the highest rung a trip
        * may demand since #630 capped requirements at the recreational ladder
-       * (`REQUIRABLE_CERTIFICATION_LEVELS`, src/lib/boarding/readiness.ts). The newly
+       * (`REQUIRABLE_CERTIFICATION_LEVELS`, src/lib/boarding/readiness/). The newly
        * added no-certification and Open Water joiners are then filtered out of
        * the send list instead of being shown with a warning that could be
        * overlooked.

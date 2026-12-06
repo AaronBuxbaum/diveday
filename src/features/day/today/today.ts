@@ -406,7 +406,7 @@ export type TodayAction = {
  * a crew told only "Not certified" plans a shallower dive for somebody who has
  * never answered a medical question. The
  * same order the departure card's aboard line used (`aboardBlockerKind`,
- * `src/lib/boarding/readiness.ts`), with payment last.
+ * `src/lib/boarding/readiness/`), with payment last.
  */
 const ABOARD_HEADLINE_RANK: Partial<Record<TodayActionKind, number>> = {
   medical_review: 0,

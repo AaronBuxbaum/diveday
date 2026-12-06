@@ -305,7 +305,7 @@ export const paymentStatus = pgEnum("payment_status", [
    * collected right now" basis a full refund already used when it wrote zero.
    *
    * **This clears the boarding gate.** It is in `PAYMENT_CLEARED`
-   * (`src/lib/boarding/readiness.ts`) beside `deposit_paid` for the same reason: part
+   * (`src/lib/boarding/readiness/`) beside `deposit_paid` for the same reason: part
    * of the fare is real money, and a shop that hands back half after weather
    * cuts a boat short must not thereby make that diver unable to board.
    */

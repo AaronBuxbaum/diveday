@@ -31,7 +31,10 @@ const BOOKING_PATH = [
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts") && name !== "index.ts")
     .map((name) => `src/db/boarding/readiness/${name}`),
   "src/lib/bookings/trip-admission.ts",
-  "src/lib/boarding/readiness.ts",
+  ...fs
+    .readdirSync(path.join(ROOT, "src/lib/boarding/readiness"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts") && name !== "index.ts")
+    .map((name) => `src/lib/boarding/readiness/${name}`),
 ];
 
 /** `src/db/bookings/interests.ts`, `src/db/interest-*.ts`, `src/lib/bookings/interests.ts`, `src/db/schema/interests.ts`. */

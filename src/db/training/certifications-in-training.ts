@@ -17,7 +17,7 @@ import type { CourseSeatInTraining } from "@/lib/training/in-training";
  *
  * Read by both gates, and by neither as evidence. Admission sells the seat on
  * it (`src/lib/bookings/trip-admission.ts`); readiness words the blocker more softly
- * and still waits for the card (`src/lib/boarding/readiness.ts`).
+ * and still waits for the card (`src/lib/boarding/readiness/`).
  */
 export async function listCourseSeatsInTraining(
   db: DbExecutor,

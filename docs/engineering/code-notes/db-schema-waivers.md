@@ -7,7 +7,7 @@ Each section is the reasoning that sat in the comment above the named declaratio
 **A physician cleared this diver to dive, and a staff member recorded it.**
 
 The questionnaire refers a diver for physician evaluation and the record
-parks in `medical_review`, which fails closed (`src/lib/boarding/readiness.ts`).
+parks in `medical_review`, which fails closed (`src/lib/boarding/readiness/`).
 What happens next in a real shop is that the diver comes back holding a
 signed physician evaluation — and until this existed there was nowhere to
 put that. The only path that lifted the block was a paper attestation

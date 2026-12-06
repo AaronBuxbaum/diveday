@@ -1,6 +1,6 @@
 /**
  * Properties of `decideTripAdmission` (src/lib/bookings/trip-admission.ts) against
- * `calculateReadiness` (src/lib/boarding/readiness.ts): the booking-time gate is weaker
+ * `calculateReadiness` (src/lib/boarding/readiness/): the booking-time gate is weaker
  * than the boarding-time one. Example tests: trip-admission.test.ts.
  */
 import fc from "fast-check";

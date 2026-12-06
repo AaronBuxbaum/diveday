@@ -1389,7 +1389,7 @@ export const certificationAgency = pgEnum("certification_agency", CERTIFICATION_
  */
 export type CertificationAgency = (typeof certificationAgency.enumValues)[number];
 
-/** Ordered in src/lib/boarding/readiness.ts — extend deliberately with the rank map. */
+/** Ordered in src/lib/boarding/readiness/ — extend deliberately with the rank map. */
 export const certificationLevel = pgEnum("certification_level", [
   "open_water",
   "advanced_open_water",

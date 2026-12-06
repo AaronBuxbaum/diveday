@@ -7,7 +7,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
 - **Domain logic**: `src/lib/` — capacity in `trips.ts`, dates in `format.ts`.
 - **Whether a diver may *buy* a seat vs. *board***: two different gates, deliberately. **Trip
   admission** (`src/lib/bookings/trip-admission.ts`, booking-time — "could this diver ever be cleared?") is
-  weaker than **readiness** (`src/lib/boarding/readiness.ts`, boarding-time — "are they cleared now?"), and
+  weaker than **readiness** (`src/lib/boarding/readiness/`, boarding-time — "are they cleared now?"), and
   admission may never refuse someone readiness would clear. Both compose the same effective
   requirement via `getTripSiteRequirement`.
 - **Payments and orders** (Stripe Connect): `src/lib/money/payments/` (checkout, connect, invoicing,

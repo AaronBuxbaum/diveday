@@ -165,7 +165,7 @@ export async function reviewCertification(
  * for the one-tap path, driving the land-then-undo toast that replaced the
  * "Certification marked verified" banner.
  *
- * `unreviewedCardState` (src/lib/boarding/readiness.ts) owns the decision — including
+ * `unreviewedCardState` (src/lib/boarding/readiness/) owns the decision — including
  * the refusal on a card that needed a sighting, whose review rewrote the row
  * from the card in the staffer's hand and cannot be put back. Shop-scoped and
  * live-rows-only like every other write in this file, so a replayed submit can

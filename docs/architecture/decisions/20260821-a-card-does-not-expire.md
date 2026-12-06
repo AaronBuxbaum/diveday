@@ -47,7 +47,7 @@ card, and no agency asks for one (`dive-domain-expert`, 2026-08-21).
   forms' expiry input, the departure log's refresher line, and the CSV import's
   `certification_expires_at` column mapping with its two issue codes.
 - **A shop may no longer require a professional rating.** `REQUIRABLE_CERTIFICATION_LEVELS`
-  (`src/lib/boarding/readiness.ts`) is Open Water, Advanced Open Water, Rescue — a different set from
+  (`src/lib/boarding/readiness/`) is Open Water, Advanced Open Water, Rescue — a different set from
   `CertificationLevel`, which is what a person can *hold*. Divemaster and Instructor stay in the
   enum and on the record: crew hold them, `course-ratios.ts` counts them, and an instructor-led
   session is gated on one being assigned. The site and trip requirement `<select>`s and both zod

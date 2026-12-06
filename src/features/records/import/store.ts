@@ -842,7 +842,7 @@ async function writeEvidence(
     // Verified and flagged imported, like a level card — but the specialty gate
     // itself stays shut until a staffer taps confirm and stamps `reviewedAt`
     // (ADR 20260725-import-specialty-cards). That hold lives in
-    // `specialtyBlocker` (src/lib/boarding/readiness.ts), which is where every specialty
+    // `specialtyBlocker` (src/lib/boarding/readiness/), which is where every specialty
     // requirement is evaluated; nothing here needs to weaken the status to
     // express it, and weakening it would lose the fact that the prior system did
     // check this card.

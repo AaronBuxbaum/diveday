@@ -1280,7 +1280,7 @@ describe("the medical block on a departure that does not require the waiver", ()
 describe("the identity-unconfirmed docblock", () => {
   it("names the one door that raises the flag, and the address that no longer does", async () => {
     const source = await readFile(
-      path.join(process.cwd(), "src/lib/boarding/readiness.ts"),
+      path.join(process.cwd(), "src/lib/boarding/readiness/calculate.ts"),
       "utf8",
     );
     const start = source.indexOf("identityUnconfirmed?: boolean;");

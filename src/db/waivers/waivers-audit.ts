@@ -101,7 +101,7 @@ export type SignedWaiverEntry = ReturnType<typeof toSignedWaiverEntry>;
  * cleared, which keeps its status and stays in the diver's medical history.
  * Each row carries which of the three it is, and the log says so. The hold
  * is the status, not the answers: a paper or status-only hold stores none and
- * still refuses boarding (`src/lib/boarding/readiness.ts`), so the view must not need
+ * still refuses boarding (`src/lib/boarding/readiness/`), so the view must not need
  * them.
  */
 export const SIGNED_RECORD_VIEWS = ["unchecked", "medical"] as const;

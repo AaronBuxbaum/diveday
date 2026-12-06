@@ -9,7 +9,7 @@ A trip states what it demands of a diver in two places: its own `trip_requiremen
 certification level, required specialties, nitrox) and the inherent gate of every dive site the
 itinerary visits (`dive_sites.minimum_certification_level` / `required_specialties` /
 `requires_nitrox`, folded by `combineSiteRequirements`). Until now **nothing read either of them
-until boarding.** `calculateReadiness` (src/lib/boarding/readiness.ts) composed them and blocked the
+until boarding.** `calculateReadiness` (src/lib/boarding/readiness/) composed them and blocked the
 manifest; `createBookingRecord` (src/db/bookings/bookings/) never looked.
 
 The consequence is the finding recorded as DOM-M6 in
@@ -57,7 +57,7 @@ It refuses when **both** of these hold:
 
 The refusal is a code with structured detail, never a sentence: `trip_prerequisite`, carrying
 the evidence ladder's own blockers at the sale threshold (`standing(…, "sale")` in
-`src/lib/boarding/readiness.ts`; issue #2706): `certification_insufficient` with the required and held
+`src/lib/boarding/readiness/`; issue #2706): `certification_insufficient` with the required and held
 level, `certification_missing` with the required level, one `specialty_missing` per absent card,
 and `nitrox_missing`. A staffer sees *which* requirement failed and *what the diver holds*, and
 on the same evidence readiness holds the diver on the same demand item, because a `verified`

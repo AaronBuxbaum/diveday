@@ -267,7 +267,7 @@ export async function applyOrderUpdate(
       // refund already wrote (zero) and the basis the revenue query sums. A
       // partial leaves the remainder there and marks the seat
       // `partly_refunded` — a state that still clears the boarding gate
-      // (`PAYMENT_CLEARED`, src/lib/boarding/readiness.ts), because a diver who got
+      // (`PAYMENT_CLEARED`, src/lib/boarding/readiness/), because a diver who got
       // half their money back has still paid.
       const currentSeat = await getBookingPayment(tx, updated.shopId, updated.bookingId);
       const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;

@@ -66,6 +66,13 @@
           "src/db/boarding/readiness/card-review.ts": "0 -> 2",
           "src/db/boarding/readiness/load.ts": "0 -> 1"
         }
+      },
+      {
+        "why": "split of src/lib/boarding/readiness.ts into src/lib/boarding/readiness/: its two citations moved with the code, none added; the comments sweep owns the wording",
+        "files": {
+          "src/lib/boarding/readiness/calculate.ts": "0 -> 1",
+          "src/lib/boarding/readiness/standing.ts": "0 -> 1"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -535,7 +542,8 @@
     "src/lib/boarding/offline-manifests.ts": 5,
     "src/lib/boarding/presence.ts": 1,
     "src/lib/boarding/readiness-summary.ts": 1,
-    "src/lib/boarding/readiness.ts": 2,
+    "src/lib/boarding/readiness/calculate.ts": 1,
+    "src/lib/boarding/readiness/standing.ts": 1,
     "src/lib/boarding/roll-call.ts": 3,
     "src/lib/bookings/trip-admission.ts": 3,
     "src/lib/certifications/certification-cards.ts": 1,
@@ -1226,7 +1234,6 @@
     "src/lib/boarding/offline-manifests.test.ts": 2050,
     "src/lib/boarding/offline-manifests.ts": 1846,
     "src/lib/boarding/readiness.test.ts": 1557,
-    "src/lib/boarding/readiness.ts": 1244,
     "src/lib/certifications/agency-check.test.ts": 925,
     "src/lib/messages/notifications/email.test.ts": 1095,
     "src/lib/records/import.test.ts": 1386,

@@ -265,7 +265,7 @@ describe("buildDiverChecklist", () => {
 
   it("still shows the generic identity line, not the age reason, when both blockers apply", () => {
     // calculateReadiness always pushes identity_unconfirmed before
-    // under_minimum_age (src/lib/boarding/readiness.ts), and buildDiverChecklist takes
+    // under_minimum_age (src/lib/boarding/readiness/), and buildDiverChecklist takes
     // the setup bucket's first blocker — this is what keeps the age reason
     // from leaking to a booking whose submitted name doesn't match the one on
     // file, which is the one case H-20260724-one-person-per-email's safeguard can actually catch.

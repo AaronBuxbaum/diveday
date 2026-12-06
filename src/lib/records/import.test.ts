@@ -1180,7 +1180,7 @@ describe("IMPORT_HONESTY_TABLE", () => {
    *  - "plain air" — `authorizesNitroxFill` is `verified AND (importedAt is
    *    null OR reviewedAt is not null)`, so an imported, unconfirmed card is
    *    outside it and `setBookingNitrox` answers `certified: false`.
-   *  - "boarding never waits on it" — `nitroxBlocker` (src/lib/boarding/readiness.ts)
+   *  - "boarding never waits on it" — `nitroxBlocker` (src/lib/boarding/readiness/)
    *    reads `status` and nothing else: it has no `importedAt`/`reviewedAt`
    *    term at all, which is exactly why the confirm can gate the fill without
    *    ever holding a diver off the boat.

@@ -84,7 +84,7 @@ read, the specialty read, and the nitrox read. This is the amendment that ADR
 leak it was written near: a diver refused an Advanced-only charter could type "Instructor" into a
 marketing opt-in and be admitted on the next attempt, having asserted nothing. "Still a claim" is
 `self_declared_at IS NOT NULL AND status = 'pending'`, defined once as
-`isUnsightedSelfDeclaration` (`src/lib/boarding/readiness.ts`).
+`isUnsightedSelfDeclaration` (`src/lib/boarding/readiness/`).
 
 **4. Nothing filters.** Neither `sendLastMinuteDealBlast` nor `inviteWaitlistDiver` reads any of
 this. What changed is that the staff last-minute-deal panel now lists **who the blast would reach**,

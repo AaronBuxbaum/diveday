@@ -34,7 +34,7 @@ Constraints a lower-context agent must not miss:
 
 - "Charter" in the glossary and code already means an ordinary scheduled trip; the new concept is
   a **buyout** — do not rename the old one.
-- Admission (`src/lib/bookings/trip-admission.ts`), readiness (`src/lib/boarding/readiness.ts`), manifests, and roll
+- Admission (`src/lib/bookings/trip-admission.ts`), readiness (`src/lib/boarding/readiness/`), manifests, and roll
   call are the safety spine; no boat or buyout concept may weaken or even touch them.
 - Capacity already has two sources — stated `trips.capacity` and the crew-derived course ratio
   (`src/lib/training/course-ratios.ts`, effective = min of both). Precedent, not a blank slate.

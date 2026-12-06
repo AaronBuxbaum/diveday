@@ -492,7 +492,7 @@ function SpecialtyEntry({
 /**
  * A nitrox card, typed in. No level and no expiry — a nitrox card is a yes/no
  * qualification and a nitrox card has no expiry state at all
- * (`src/lib/boarding/readiness.ts` raises no `nitrox_expired`).
+ * (`src/lib/boarding/readiness/` raises no `nitrox_expired`).
  *
  * `optional` is when the trip does not require nitrox but the shop fills it.
  * The card can make the gear-row request box available; it is not fill

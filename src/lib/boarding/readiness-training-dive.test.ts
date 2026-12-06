@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
-import { calculateReadiness } from "./readiness";
+import { calculateReadiness } from "./readiness/calculate";
 
 /** A marked training dive's level; the rest of readiness is in `readiness.test.ts`. */
 const now = new Date("2026-07-18T12:00:00.000Z");

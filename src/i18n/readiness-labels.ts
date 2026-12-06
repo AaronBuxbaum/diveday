@@ -79,7 +79,7 @@ export const CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, StaffMessageKe
  *
  * Built from `REQUIRABLE_CERTIFICATION_LEVELS` rather than by filtering
  * `CERTIFICATION_LEVEL_KEYS` at the two `<select>`s, so "what a shop may demand"
- * has one answer and it is the domain layer's (`src/lib/boarding/readiness.ts`). The map
+ * has one answer and it is the domain layer's (`src/lib/boarding/readiness/`). The map
  * above stays whole because a *held* Divemaster card still has to render.
  */
 export const REQUIRABLE_CERTIFICATION_LEVEL_KEYS: readonly (readonly [

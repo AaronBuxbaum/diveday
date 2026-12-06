@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
-import { cardUndoRefusal, levelStanding, paymentGateIsUnclearable } from "./readiness";
+import { paymentGateIsUnclearable } from "./readiness/calculate";
+import { cardUndoRefusal } from "./readiness/cards";
+import { levelStanding } from "./readiness/standing";
 
 /**
  * Edges of the boarding gate that the main suites reach only by accident:

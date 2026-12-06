@@ -14,7 +14,7 @@ const ctx = fileScopedShopContext();
 /**
  * The roster row's four facts (ADR 20260827-people-not-lists, decision 2).
  * The blocker half is deliberately not re-derived here — it comes out of
- * `inHorizonReadiness`, whose reduction is pinned in `src/lib/boarding/readiness.ts`
+ * `inHorizonReadiness`, whose reduction is pinned in `src/lib/boarding/readiness/`
  * and whose window is pinned in `blockers`' own tests; what this file owns is
  * the departure/visit/money reading and the buffer that splits behind from
  * ahead.

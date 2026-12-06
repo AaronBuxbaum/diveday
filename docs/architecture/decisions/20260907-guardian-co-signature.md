@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-09-07
 - **Scope:** `src/lib/people/guardian.ts`, `waiver_records`' six guardian columns and its
-  `draft_guardian` draft, `/waivers/[token]`, `src/lib/boarding/readiness.ts`'s
+  `draft_guardian` draft, `/waivers/[token]`, `src/lib/boarding/readiness/`'s
   `guardian_signature_missing`, `src/lib/waivers/waiver-integrity.ts` (both versions), the paper-release
   form on the three staff surfaces that carry it, `src/db/export/index.ts` and `src/features/records/anonymize.ts`
 

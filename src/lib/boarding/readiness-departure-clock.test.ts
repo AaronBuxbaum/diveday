@@ -6,7 +6,7 @@ import {
   WAIVER_SIGNATURE_VALIDITY_MS,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
-import { calculateReadiness } from "./readiness";
+import { calculateReadiness } from "./readiness/calculate";
 
 /**
  * **A release current today that lapses before the departure** (A§4 item 9). The release's two

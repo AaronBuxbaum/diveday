@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
  * catch a gate only if it fires on the fixture's text; this catches any read.
  */
 const GATES = [
-  "src/lib/boarding/readiness.ts",
+  ...readdirSync(path.join(process.cwd(), "src/lib/boarding/readiness"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .map((name) => `src/lib/boarding/readiness/${name}`),
   "src/lib/boarding/readiness-summary.ts",
   "src/lib/boarding/roll-call-readiness.ts",
   "src/lib/bookings/trip-admission.ts",

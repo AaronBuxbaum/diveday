@@ -18,7 +18,7 @@ evidence produces `ready`, and no new source may become an implicit pass.
   (`deep`, `wreck`, `night`, `drysuit`) and a `specialty_certifications` table that mirrors the
   `certifications` capture→verify contract (evidence starts `pending`; only a verified, unexpired
   card of the exact specialty clears its gate). A specialty is checked by kind, never by rank, so
-  it is modeled apart from the level rank map in `src/lib/boarding/readiness.ts`.
+  it is modeled apart from the level rank map in `src/lib/boarding/readiness/`.
 - **Nitrox is kept out of the specialty enum/table, but can gate boarding.** Its evidence stays in
   `nitrox_certifications` (which also gates fills, M7) — never folded into `specialty_certifications`
   — so a site or trip requires it via its own `requires_nitrox` boolean, not a member of

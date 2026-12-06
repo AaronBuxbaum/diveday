@@ -90,7 +90,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // is behind a staff session and reachable by nobody probing from outside.
   // `buildDiverChecklist` picks the setup bucket's *first* blocker, and
   // `calculateReadiness` always pushes `identity_unconfirmed` before
-  // `under_minimum_age` (src/lib/boarding/readiness.ts) — so this copy is only ever
+  // `under_minimum_age` (src/lib/boarding/readiness/) — so this copy is only ever
   // shown when no identity mismatch is present, and the mismatched-name case
   // still gets the generic line above. The known-name case does not. The
   // product owner chose this trade for the common case's clarity, with the

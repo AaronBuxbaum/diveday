@@ -11,7 +11,7 @@ verification.
 
 ## Does not own
 
-The cert gate itself (`src/lib/boarding/readiness.ts`, `src/lib/waivers/requirement.ts`), course certification
+The cert gate itself (`src/lib/boarding/readiness/`, `src/lib/waivers/requirement.ts`), course certification
 (`src/features/training/course-certified.ts`) and the cards table (`src/db/schema/`).
 
 ## Invariants

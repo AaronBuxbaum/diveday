@@ -6,7 +6,7 @@ import type {
   TripRequirement,
   WaiverRecord,
 } from "@/db/schema";
-import { calculateReadiness } from "./readiness";
+import { calculateReadiness } from "./readiness/calculate";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
 const requirement = {

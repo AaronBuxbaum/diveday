@@ -8,7 +8,11 @@
   "src/lib/money/pass-through-fee.ts": 100,
   "src/lib/money/payment-transition.ts": 100,
   "src/lib/money/promo-codes.ts": 100,
-  "src/lib/boarding/readiness.ts": 100,
+  "src/lib/boarding/readiness/blockers.ts": 100,
+  "src/lib/boarding/readiness/calculate.ts": 100,
+  "src/lib/boarding/readiness/cards.ts": 100,
+  "src/lib/boarding/readiness/requirements.ts": 100,
+  "src/lib/boarding/readiness/standing.ts": 100,
   "src/lib/boarding/roll-call-days.ts": 100,
   "src/lib/bookings/trip-admission.ts": 100
 }

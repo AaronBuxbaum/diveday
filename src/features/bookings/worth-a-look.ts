@@ -22,7 +22,7 @@ import { requirementWithin } from "@/lib/waivers/requirement";
  * also say "this one is more your level" is one triage note away from becoming
  * the gate the issue forbids, and admission stays where it is
  * (`src/lib/bookings/trip-admission.ts`) and readiness stays where it is
- * (`src/lib/boarding/readiness.ts`).
+ * (`src/lib/boarding/readiness/`).
  *
  * **Every reason is a visible fact.** The course, the site, the shop's own
  * difficulty rating, the hour on the clock and the seat count are all printed
