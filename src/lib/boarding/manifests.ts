@@ -457,7 +457,7 @@ export function isRecordedAshore(
  * what a roll-call record means does not.
  *
  * This lives in `src/lib` rather than beside the manifest components because
- * the fourth reader is `src/components/OfflineManifestView.tsx`, and
+ * the fourth reader is `src/features/boarding/offline-manifest/OfflineManifestView.tsx`, and
  * `src/components` may not import from `src/app` (`pnpm check:architecture`).
  * That import boundary is the whole reason the offline surface had its own
  * copy, and the copy had drifted: it painted an *awaiting* diver amber with a

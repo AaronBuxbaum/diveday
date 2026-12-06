@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
+
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -7,7 +7,8 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   fetchOfflineManifestIdentity,
   OFFLINE_FALLBACK_PARAM,
@@ -41,7 +42,7 @@ import {
  * `public/manifest-sw.js`). It used to be hand-written static JavaScript that
  * could import nothing, and that one limitation is what forced every
  * background capability to stop at "wake a page and let it do the work". It
- * now imports the real `offline-manifest-store`, so a snapshot written here is
+ * now imports the real offline store (`@/features/boarding/offline`), so a snapshot written here is
  * written by the *same* implementation the page uses — one encrypted format,
  * one AAD, one lock — rather than a hand-kept copy of it.
  *

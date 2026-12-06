@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OfflineManifestView } from "@/components/OfflineManifestView";
+import { OfflineManifestView } from "@/features/boarding/offline-manifest";
 import OfflineManifestLoading from "./loading";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped

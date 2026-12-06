@@ -4,7 +4,7 @@ import { READY_CACHE_NAME } from "@/lib/boarding/ready-offline";
 import { advanceClock } from "@/test/clock";
 import { snapshotOf } from "./ready-test-support";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
   saveOfflineManifest: vi.fn(),

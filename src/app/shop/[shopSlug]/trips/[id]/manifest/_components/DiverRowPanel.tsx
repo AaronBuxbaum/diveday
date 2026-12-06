@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { MedicalAlertReveal } from "@/components/MedicalAlertReveal";
 import { PrivateNoteForm } from "@/components/PrivateNoteForm";
 import { Badge } from "@/components/ui/badge";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { MedicalAlertReveal } from "@/features/boarding/medical-alert-reveal";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { presenceText } from "@/i18n/presence-labels";
 import { depthAdvisoryIn } from "@/lib/boarding/findings";

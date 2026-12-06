@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
-import { DeckFlow, type DeckPerson } from "@/components/offline-manifest/DeckFlow";
-import { deckCopy } from "@/components/offline-manifest/deck-copy";
-import { OnThisPhoneChip } from "@/components/offline-manifest/OnThisPhoneChip";
 import { buttonClass } from "@/components/ui/button";
+import {
+  DeckFlow,
+  type DeckPerson,
+  deckCopy,
+  OnThisPhoneChip,
+} from "@/features/boarding/offline-manifest";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";

@@ -2,8 +2,6 @@
 
 import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { vibrate } from "@/components/haptics";
-import { useDeckMutation } from "@/components/offline-manifest/DeckFlow";
-import { queueRollCallOnPhone } from "@/components/offline-manifest/queue-roll-call";
 import {
   refusePress,
   wasMultiTouch,
@@ -11,6 +9,7 @@ import {
 } from "@/components/roll-call-touch-guard";
 import { ErrorToast, SAFETY_TOAST_MS, Toast } from "@/components/Toast";
 import { textareaClassFor } from "@/components/ui/form";
+import { queueRollCallOnPhone, useDeckMutation } from "@/features/boarding/offline-manifest";
 import { rollCallNoteAllowed } from "@/lib/boarding/manifests";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { useLiveRollCallTrip, useRollCallCausalContext } from "./roll-call-causal-context";

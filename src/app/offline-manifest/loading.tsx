@@ -1,4 +1,4 @@
-import { OfflineManifestSkeleton } from "@/components/offline-manifest/ShellScreens";
+import { OfflineManifestSkeleton } from "@/features/boarding/offline-manifest";
 
 /**
  * Body-shaped skeleton for `/offline-manifest`. The view is client-only — it reads an encrypted

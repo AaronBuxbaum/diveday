@@ -161,7 +161,10 @@ describe("the offline manifest", () => {
     expect(document.querySelector(OFFLINE_SETTLED_SELECTOR)).not.toBeNull();
     expect(OFFLINE_COPY_SAVED.test("Fresh copy")).toBe(true);
     expect(OFFLINE_COPY_SAVED.test("Stale copy")).toBe(true);
-    const source = readFileSync(path.join(REPO, "src/components/OfflineManifestView.tsx"), "utf8");
+    const source = readFileSync(
+      path.join(REPO, "src/features/boarding/offline-manifest/OfflineManifestView.tsx"),
+      "utf8",
+    );
     expect(source).toContain("document.documentElement.dataset.offlineSettled");
   });
 });

@@ -1,7 +1,7 @@
-import { wipeOfflineMedicalAlerts } from "@/lib/boarding/offline-manifest-store";
+import { forgetRevealedMedicalAlerts } from "@/features/boarding/medical-alert-reveal";
+import { wipeOfflineMedicalAlerts } from "@/features/boarding/offline";
 import { forgetReadyPageCopy } from "@/lib/boarding/ready-offline";
 import { forgetAllKeptTyped } from "./KeepTypedOnRefusal";
-import { forgetRevealedMedicalAlerts } from "./MedicalAlertReveal";
 import { forgetAllRecents } from "./search/palette-recents";
 import { announceSessionInvalidation } from "./session-invalidation";
 

@@ -9,13 +9,13 @@ import type { AppDb } from "@/db/client";
 import { people, personRoles, rollCallEvents, shops, userAccounts } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";

@@ -361,7 +361,7 @@ survive a green run:
 - **Backups and log aggregation** are outside the database and outside this ADR
   ([20260802-backup-and-restore-posture](20260802-backup-and-restore-posture.md) owns retention
   there). A restore from a pre-erasure backup reinstates the erased data.
-- **Offline manifests** already cached on a crew device (`src/lib/boarding/offline-manifest-store.ts`) are
+- **Offline manifests** already cached on a crew device (`src/features/boarding/offline/`) are
   encrypted client-side copies with their own lifetime; erasure does not remotely purge them.
   A pending roll-call note about the erased person tied to an older signed epoch is discarded at
   sync while its mark and tap time are retained, and the local note is cleared after that

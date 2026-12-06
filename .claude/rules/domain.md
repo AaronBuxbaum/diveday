@@ -25,7 +25,8 @@ Today, notifications, offline manifests, auth). What they do not say:
   `today-kinds.ts`, `today-urgency.ts`, `today-job.ts`, `roll-call-gaps.ts`, `closeout-kinds.ts`,
   `blockers.ts`, `seat-sailed.ts`, `shop-day.ts`; import those, not the queue.
 - **Offline manifests**: two `no-store` routes read through the response types in
-  `src/lib/boarding/offline-manifests.ts` (ADR 20260726-shopwide-offline-manifest-priming).
+  `src/lib/boarding/offline-manifests.ts` (ADR 20260726-shopwide-offline-manifest-priming); the
+  device store is `src/features/boarding/offline/`, its screens `src/features/boarding/offline-manifest/`.
 - **Dive-site difficulty** is one of three codes in `src/lib/sites/dive-site-difficulty.ts`, never free
   text (ADR 20260813-dive-site-difficulty-is-a-code).
 - **Course depth** is a marker (`{depth18}`) resolved by the shop's unit; a broken marker is

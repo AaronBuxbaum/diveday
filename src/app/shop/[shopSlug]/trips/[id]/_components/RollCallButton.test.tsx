@@ -4,12 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDeckMutation } from "@/components/offline-manifest/DeckFlow";
 import {
   TOUCH_REFUSED_ATTRIBUTE,
   TOUCH_REFUSED_CUE_MS,
   TOUCH_REFUSED_EVENT,
 } from "@/components/roll-call-touch-guard";
+import { useDeckMutation } from "@/features/boarding/offline-manifest/DeckFlow";
 import {
   clientRollCallEvidenceId,
   type RollCallCausalContext,
@@ -18,7 +18,7 @@ import type { RollCallAction, RollCallButtonCopy, RollCallResult } from "./RollC
 import { RollCallButton } from "./RollCallButton";
 import { RollCallCausalProvider } from "./roll-call-causal-context";
 
-vi.mock("@/components/offline-manifest/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
+vi.mock("@/features/boarding/offline-manifest/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
 beforeEach(() => vi.mocked(useDeckMutation).mockReturnValue(null));
 
 afterEach(() => {

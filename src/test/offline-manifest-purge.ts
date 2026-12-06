@@ -1,7 +1,7 @@
 import {
   beginOfflineTenantVerificationRound,
   purgeOfflineManifestsExceptShop,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
 
 export async function purgeAsVerifiedShop(shopSlug: string) {
   return purgeOfflineManifestsExceptShop(shopSlug, await beginOfflineTenantVerificationRound());

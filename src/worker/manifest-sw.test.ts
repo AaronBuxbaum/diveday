@@ -5,7 +5,6 @@
 // The scope below is built by hand instead, and the worker is driven through
 // the only surface it actually exposes: its own events.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -13,7 +12,8 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestEnvelope,
@@ -23,7 +23,7 @@ import {
 import { nowMs } from "@/lib/time/clock";
 import { saveReadyPage } from "./ready-page-cache";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),

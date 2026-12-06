@@ -8,15 +8,15 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import { bookings, rollCallEvents } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
-import { anonymizeDiver } from "@/features/records/anonymize";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import type { DiveDaySession } from "@/lib/accounts/auth";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";

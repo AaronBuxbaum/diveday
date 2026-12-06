@@ -78,7 +78,7 @@ const MARK_BUTTON_CLASS = ROLL_CALL_MARK_BUTTON_CLASS;
  * result wears — both re-exported from the domain layer, where they moved so
  * the offline boat-mode manifest could stop keeping its own copy.
  *
- * `src/components/OfflineManifestView.tsx` is the fourth reader, and it may
+ * `src/features/boarding/offline-manifest/OfflineManifestView.tsx` is the fourth reader, and it may
  * not import from `src/app` (`pnpm check:architecture`) — which is why it had
  * a copy at all, and why that copy had drifted into painting an *awaiting*
  * diver amber with a ring, the two marks reserved for "left ashore" and "did

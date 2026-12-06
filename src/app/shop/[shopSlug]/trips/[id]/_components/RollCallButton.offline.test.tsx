@@ -2,14 +2,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDeckMutation } from "@/components/offline-manifest/DeckFlow";
-import { queueRollCallOnPhone } from "@/components/offline-manifest/queue-roll-call";
+import { useDeckMutation } from "@/features/boarding/offline-manifest/DeckFlow";
+import { queueRollCallOnPhone } from "@/features/boarding/offline-manifest/queue-roll-call";
 import type { RollCallAction, RollCallButtonCopy } from "./RollCallButton";
 import { RollCallButton } from "./RollCallButton";
 import { RollCallCausalProvider } from "./roll-call-causal-context";
 
-vi.mock("@/components/offline-manifest/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
-vi.mock("@/components/offline-manifest/queue-roll-call", () => ({
+vi.mock("@/features/boarding/offline-manifest/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
+vi.mock("@/features/boarding/offline-manifest/queue-roll-call", () => ({
   queueRollCallOnPhone: vi.fn(),
 }));
 

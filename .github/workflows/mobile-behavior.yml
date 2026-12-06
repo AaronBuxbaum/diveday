@@ -8,10 +8,9 @@ on:
   pull_request:
     paths:
       - "src/worker/**"
-      - "src/components/offline-manifest/**"
-      - "src/components/OfflineManifest*"
-      - "src/components/use-offline-manifest-sync*"
-      - "src/lib/offline*"
+      - "src/features/boarding/offline-manifest/**"
+      - "src/features/boarding/offline/**"
+      - "src/lib/boarding/offline*"
       - "src/components/ShopSectionNav.tsx"
       - "src/app/manifest.ts"
       - "src/app/offline-manifest/**"

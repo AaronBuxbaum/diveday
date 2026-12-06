@@ -22,7 +22,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
 - **Notifications**: `src/lib/messages/notifications/` (SES email, SNS SMS, Meta Cloud API WhatsApp);
   `courtesy.ts` picks WhatsApp-or-SMS; delivery/retry state in `src/db/messages/notifications/`. A shop's
   own WhatsApp sender: `whatsapp-signup.ts`, tokens sealed by `src/lib/platform/secret-box.ts`.
-- **Offline manifests**: `src/lib/boarding/offline-manifests.ts` + `offline-manifest-store.ts` (encrypted
+- **Offline manifests**: `src/lib/boarding/offline-manifests.ts` + the device store `src/features/boarding/offline/` (encrypted
   IndexedDB); worker `src/worker/manifest-sw.ts`. Two API routes, deliberately not one:
   `api/offline-manifests/upcoming` answers with the whole 48-hour board, `identity` answers
   `{ shop: { slug } }` and nothing else. Both `no-store`; both read through the response types in

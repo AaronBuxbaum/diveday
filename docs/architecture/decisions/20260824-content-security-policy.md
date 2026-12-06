@@ -129,7 +129,7 @@ booking path.** `src/lib/waivers/waivers.ts` imported `node:crypto` for its two 
 is reachable from three client components with no server boundary in between:
 
 ```
-src/components/OfflineManifestView.tsx      "use client"
+src/features/boarding/offline-manifest/OfflineManifestView.tsx      "use client"
   -> src/i18n/readiness-labels.ts           REQUIRABLE_CERTIFICATION_LEVELS
     -> src/lib/boarding/readiness/                 waiverStanding
       -> src/lib/waivers/waivers.ts                 node:crypto

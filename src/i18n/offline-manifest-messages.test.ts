@@ -28,9 +28,9 @@ import { staffSoulsOnBoardLine } from "./staff-participant-labels";
  */
 
 const ROOT = process.cwd();
-const VIEW = "src/components/OfflineManifestView.tsx";
+const VIEW = "src/features/boarding/offline-manifest/OfflineManifestView.tsx";
 /** The view's sections, split out of it, and every bit as much in the client graph. */
-const VIEW_SECTIONS = "src/components/offline-manifest";
+const VIEW_SECTIONS = "src/features/boarding/offline-manifest";
 
 /** The view and each of its section modules — the files that render words. */
 function viewFiles(): string[] {

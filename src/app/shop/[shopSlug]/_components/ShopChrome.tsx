@@ -5,7 +5,6 @@ import { dismissDemoStartsAction, switchDemoRoleAction } from "@/app/actions/dem
 import { createDiverFromSearchAction } from "@/app/actions/divers";
 import { setLocaleAction } from "@/app/actions/set-locale";
 import { LazyDemoBanner } from "@/components/LazyDemoBanner";
-import { OfflineManifestAutoSave } from "@/components/OfflineManifestAutoSave";
 import { ShopNav, ShopNavSidebar } from "@/components/ShopNav";
 import { SkipLink } from "@/components/SkipLink";
 import { StaffActivity } from "@/components/StaffActivity";
@@ -13,6 +12,7 @@ import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";
+import { OfflineManifestAutoSave } from "@/features/boarding/offline-manifest";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   countBlockedDiversNextBoatDay,

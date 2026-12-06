@@ -40,6 +40,12 @@ const EXPLICIT = [
   "src/features/bookings/seat-diver.ts",
   "src/features/boarding/roll-call-gaps.ts",
   "src/features/boarding/standing-sailed-roll-call.ts",
+  // The device's offline manifest store: its path names no manifest, but it seals, queues and
+  // settles the roll call a boat carries with no signal.
+  "src/features/boarding/offline/changes.ts",
+  "src/features/boarding/offline/storage.ts",
+  "src/features/boarding/offline/queue.ts",
+  "src/features/boarding/offline/review.ts",
   "src/test/shop-facts/manifest-overcapacity-state.ts",
   "src/test/shop-facts/mark-mixed-waiver-delivery.ts",
   "src/test/shop-facts/party-waiver-capacity-state.ts",

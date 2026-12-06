@@ -18,9 +18,9 @@ import { visualSpecs } from "../scripts/visual-specs.mjs";
 import { REVEAL_MARKER_ATTRIBUTE, REVEAL_READY_ATTRIBUTE } from "../src/components/MarketingReveal";
 import { DIVE_SITE_TEMPLATES } from "../src/content/dive-site-templates";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
+import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/features/boarding/offline";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/lib/boarding/offline-manifest-store";
 import {
   OFFLINE_MANIFEST_AGING_MS,
   OFFLINE_MANIFEST_RECORD_VERSION,
@@ -1829,7 +1829,7 @@ export const SPANISH = "es-ES" as const;
  * - **The offline manifest negotiates from the device.** It renders entirely
  *   client-side from an encrypted IndexedDB snapshot with the radio off, so
  *   there is no request to carry a cookie or a header: `translatorForThisDevice`
- *   (`src/components/OfflineManifestView.tsx`) reads `navigator.language`. A
+ *   (`src/features/boarding/offline-manifest/OfflineManifestView.tsx`) reads `navigator.language`. A
  *   cookie reaches it never.
  *
  * `test.use({ locale })` sets both, which is why one describe block covers all
@@ -2460,7 +2460,7 @@ export async function bookAVisualRegressionSeat(page: Page, scheme: "light" | "d
   await expect(page).toHaveURL(/\/ready\//);
 }
 
-/** The IndexedDB names `src/lib/boarding/offline-manifest-store.ts` writes under. */
+/** The IndexedDB names `src/features/boarding/offline/` writes under. */
 const OFFLINE_DB = "diveday-offline-manifests";
 const OFFLINE_KEY_STORE = "keys";
 const OFFLINE_MANIFEST_STORE = "manifests";

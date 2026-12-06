@@ -5,7 +5,7 @@ import type { RollCallRecordedTone } from "@/lib/boarding/manifests";
  * "a person's line wearing its state" as a `border-l-4` left rule plus a
  * tinted fill. Two surfaces speak it, and they are the *boat's*: the
  * manifest's roll call (`trips/[id]/manifest/_components/`) and the offline
- * boat-mode manifest (`src/components/OfflineManifestView.tsx`). They are read
+ * boat-mode manifest (`src/features/boarding/offline-manifest/OfflineManifestView.tsx`). They are read
  * minutes apart by the same crew, often on two devices at once, so a colour
  * must mean the same thing on both, and this module is what keeps a retune on
  * one from silently leaving the other behind

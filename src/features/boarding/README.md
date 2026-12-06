@@ -12,7 +12,10 @@ manifest and roll call, offline copies of it, and the reasons someone cannot boa
   `arrival-card-document.ts`, `print-pass.ts`, `wallet-pass/`.
 - The roster and roll call: `roster-facts.ts`, `roster-filters.ts`, `roll-call-gaps.ts` (the one
   detector of open head counts), `roll-call-alerts/`, `standing-sailed-roll-call.ts`.
-- Offline manifests: `offline-manifest-snapshots/`.
+- Offline manifests: `offline-manifest-snapshots/` (the server's saved copies), `offline/` (the
+  device's encrypted store: storage, queue, review, the service worker's shell) and
+  `offline-manifest/` (the offline viewer and the deck roll call the live manifest shares).
+- The medical alert reveal: `medical-alert-reveal.tsx` (the live words, or the saved copy's offline).
 - The Dock Board: `dock-board/` (the shop's read-only wall screen of today's departures; names are first name and last initial, never a reason).
 - The public safety record's four counts: `safety-record.ts` (shown only when the owner turns it on).
 

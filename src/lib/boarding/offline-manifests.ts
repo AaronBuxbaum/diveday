@@ -42,7 +42,7 @@ export const OFFLINE_MANIFEST_RECORD_VERSION = 4 as const;
  * whenever a deploy changes that shell. The bundled worker imports this
  * constant for both its cache key and reported shell version; the two remain
  * compared at runtime by `getActiveOfflineShellVersion` in
- * `offline-manifest-store.ts` to warn a crew member holding a copy of the
+ * the offline store (`src/features/boarding/offline/`) to warn a crew member holding a copy of the
  * shell from an older deploy (task 124 / persona 15, Leo) rather than
  * silently serving it with no signal anything's stale.
  *
@@ -121,8 +121,6 @@ export type OfflineManifestPayload = {
    * carries it, so a saved copy never does.
    */
   readAt?: OfflineManifestSnapshotRequest;
-  /** Absent on copies made before site-only training readiness; queued events remain intact. */
-  readinessPolicyVersion?: 1;
   /**
    * **Where each later meeting day's roll call begins** (ADR 20261104-roll-call-by-meeting-day), as
    * ISO instants, one per day after the
@@ -1213,7 +1211,6 @@ export function serializeManifests(
   const { buddyTeamsEnabled, ...savedShop } = shop;
   const includeBuddyTeams = buddyTeamsEnabled !== false;
   return {
-    readinessPolicyVersion: 1,
     rollCallMeetingDay:
       manifests[0]?.divers[0]?.rollCallContext?.meetingDay ??
       manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
@@ -1453,16 +1450,8 @@ export function isOfflineManifestExpired(
  * boarding is a pure head count — a diver already aboard is recorded present
  * regardless of a paperwork state that changed after the boat left.
  *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "offlineTrainingReadinessStale".
+ * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "canRecordOfflineStatus".
  */
-/** A saved training verdict predating the site-only rule cannot authorize boarding. */
-export function offlineTrainingReadinessStale(
-  snapshot: OfflineManifestSnapshot,
-  diver: OfflineManifestSnapshot["manifests"][number]["divers"][number],
-): boolean {
-  return snapshot.readinessPolicyVersion !== 1 && !!diver.trainingDive;
-}
-
 export function canRecordOfflineStatus(
   snapshot: OfflineManifestSnapshot,
   bookingId: string,
@@ -1509,7 +1498,7 @@ export function canRecordOfflineStatus(
   if (!diver) return false;
   if (physicalPresenceOnly) return !diver.notHere && !diver.turnedAway;
   if (checkpoint !== "departure") return true;
-  return diver.readiness.status === "ready" && !offlineTrainingReadinessStale(snapshot, diver);
+  return diver.readiness.status === "ready";
 }
 
 /**

@@ -25,11 +25,11 @@ export const ALLOWED = new Map([
   ["src/components/ui/form.tsx", "`Field`'s own validation hint, beside the control it describes"],
   ["src/components/ui/InlineConfirm.tsx", "a confirmation the person answers, not an error"],
   [
-    "src/components/offline-manifest/shared.tsx",
+    "src/features/boarding/offline-manifest/shared.tsx",
     "lost offline work the crew must acknowledge, not dismiss",
   ],
   [
-    "src/components/offline-manifest/CheckpointNav.tsx",
+    "src/features/boarding/offline-manifest/CheckpointNav.tsx",
     "a blocking roll-call prompt that takes focus",
   ],
   [
@@ -40,7 +40,10 @@ export const ALLOWED = new Map([
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/StageStrip.tsx",
     "the send-everyone-home confirmation the crew must answer",
   ],
-  ["src/components/OfflineManifestManager.tsx", "already a fixed, auto-leaving notice"],
+  [
+    "src/features/boarding/offline-manifest/OfflineManifestManager.tsx",
+    "already a fixed, auto-leaving notice",
+  ],
   [
     "src/app/shop/[shopSlug]/courses/[slug]/edit/_components/ConflictGuardedForm.tsx",
     "an edit conflict carrying its Reload action",
