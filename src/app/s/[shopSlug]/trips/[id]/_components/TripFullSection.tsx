@@ -76,8 +76,8 @@ export function TripFullSection({
   const tTrip = useTranslations("trip");
   return (
     // Same `#book` anchor as `BookSpotSection` below — the sticky mobile CTA
-    // (trips/[id]/page.tsx) targets it whether or not the trip is full
-    // (task 12), so a full boat still lands the diver on a real next step
+    // (trips/[id]/page.tsx) targets it whether or not the trip is full,
+    // so a full boat still lands the diver on a real next step
     // (the wait list) instead of nowhere.
     //
     // Sunken material, no border, on purpose: the open state is the page's one

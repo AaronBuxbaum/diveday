@@ -56,7 +56,7 @@ function LineBars({ lines, type, width }: { lines: HeroLines; type: string; widt
  * (FU-20260812-marketing-suspense-swap-discards-interaction).
  *
  * Shaped like the hero above the fold, at the hero's own grid and margins,
- * and sized from the twelve pages as they render (re-measured 2026-10-05,
+ * and sized from the twelve pages as they render (with the feature hero and demo note):
  * with the feature hero and demo note):
  * the title is five lines on a phone and three from `sm`, five again from
  * `lg` where the claim takes half the width, and four from `xl`; the lede

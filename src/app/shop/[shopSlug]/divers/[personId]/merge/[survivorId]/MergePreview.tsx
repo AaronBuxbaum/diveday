@@ -359,8 +359,8 @@ export function MergePreview({
     );
     // Two live seats are resolved on the departure. A cancelled seat on the
     // kept record cannot be resolved any further, so that departure never asks
-    // for it: keeping the other record leaves the cancelled seat behind
-    //, and the swap link below does exactly that.
+    // for it: keeping the other record leaves the cancelled seat behind,
+    // and the swap link below does exactly that.
     const bothLive = preview.sharedDepartures.filter((departure) => !departure.keptSeatOver);
     const keptOver = preview.sharedDepartures.filter((departure) => departure.keptSeatOver);
     refusal = (

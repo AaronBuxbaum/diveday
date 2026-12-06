@@ -18,7 +18,7 @@ export type JuniorFacts = {
 /** Per-input error keyed by the field's form name, e.g. `email-0` or `phone`. */
 export type BookingFieldErrors = Record<string, string>;
 
-/** "Use the main contact's email" (task 21), under the email it stands in for. */
+/** "Use the main contact's email", under the email it stands in for. */
 export function LeadEmailChoice({
   checked,
   onChange,

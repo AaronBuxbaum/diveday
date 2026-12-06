@@ -38,7 +38,7 @@ const waiverPath = (token: string) => `${base(token)}/waiver`;
  * (the key still comes from the capability), but a signature lands only on
  * the words the diver read. If the seat's release has changed since (a staff
  * resend on new terms, the Sign step tapped in another tab), the page draws
- * the current one again instead (records review of #2743).
+ * the current one again instead.
  */
 async function threadDoor(token: string, drawnRecordId: unknown): Promise<SigningDoor> {
   const ctx = await contextFor(token);

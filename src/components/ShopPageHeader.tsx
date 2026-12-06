@@ -388,7 +388,7 @@ function PendingShopPageHeader({
    * Reviews and a dive site's page without). From `sm` they sit beside the
    * title, so the bars are phone-only — but a 48px door beside a 44px title
    * line is what the header's height is there, so the skeleton holds that
-   * 48px floor from `sm` (#1993: the course roster landed 4px low at 1280).
+   * 48px floor from `sm`.
    */
   actions?: boolean | number;
 }) {
@@ -705,7 +705,6 @@ function statDetail({
  * list below them moved when it arrived (K-188). A fixed height is a guess at
  * the padding, the border and two line boxes; this reads all of them from the
  * tile. Like the tile, it subgrids onto the rows of the grid it stands in.
- * It was a second component, `ShopStatSkeleton`, until #2769 folded it in.
  */
 export function ShopStat(
   props: ({ pending?: false } & ComponentProps<typeof ResolvedShopStat>) | { pending: true },

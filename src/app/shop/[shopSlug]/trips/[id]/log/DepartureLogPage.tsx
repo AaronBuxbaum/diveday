@@ -55,7 +55,7 @@ export async function DepartureLogPage({
   // immediately. A settled station hides the door for everyone else, but this
   // is the gate — the page refuses however it was reached. The landing is the
   // shop home with a reason on it: a refusal that teleports you somewhere
-  // silently reads as a broken button (task 82).
+  // silently reads as a broken button.
   //
   // Tenancy is the session's shop, never the URL: another shop's trip id — or
   // a stale slug — resolves to null and 404s.

@@ -50,7 +50,7 @@ export function GuardianCard({
         <Field
           hint={t("common.optional")}
           label={t("waiver.guardianEmail")}
-          // Optional since issue #1453, and the description says what
+          // Optional, and the description says what
           // giving one buys — an address collected under no stated
           // purpose is the wrong end of the promise.
           description={t("waiver.guardianEmailDescription")}

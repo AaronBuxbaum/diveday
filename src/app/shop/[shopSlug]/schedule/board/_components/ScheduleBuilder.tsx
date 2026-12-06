@@ -736,8 +736,8 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
     // board finished streaming?" with — true whether or not the week has
     // anything on it, which `data-week-board` is not. The `aria-label` beside
     // it is localised, so a Spanish run cannot name the region; that is the
-    // same finding `data-day-stream` and `data-week-board` already carry
-    //, and the Spanish visual captures are where it bites.
+    // same gap `data-day-stream` and `data-week-board` already carry, and the
+    // Spanish visual captures are where it bites.
     <section data-schedule-builder="" aria-label={copy.ariaLabel} className="mb-8">
       {/* No top "Add a departure" band: that control lives in the page
           header's action cluster (a Link to `?add=1` in page.tsx) rather than

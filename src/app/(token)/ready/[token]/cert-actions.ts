@@ -55,7 +55,7 @@ export async function saveCertificationFromReady(token: string, formData: FormDa
     // held, and `reviewCertification`'s one-tap promote — which asks for a
     // sighting only from an unsighted self-declaration — would launder a
     // number typed on a phone into `verified`, the state readiness and the
-    // fill gate both read. `security-reviewer`, 2026-08-20.
+    // fill gate both read.
     selfDeclaredAt: nowDate(),
   });
   // `createCertification` returns null when a live card already holds this

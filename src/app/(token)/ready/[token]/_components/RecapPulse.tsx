@@ -23,11 +23,9 @@ import { noticeFromParam } from "@/lib/platform/staff-notices";
  *
  * **It is the first quiet door, and it renders the door's body only.** The
  * heading, the disclosure and the closed-at-rest default belong to `Door` in
- * `AfterState.tsx`. This was a standing section at the review's own weight
- * until 2026-09-17 — five chips, a textarea and a send button all open beside
- * the review's five stars, a textarea and a send button, so one page asked one
- * question twice at equal weight. A complaint is a minority act at a minority
- * moment, which is what disclosure is for (principle 8).
+ * `AfterState.tsx`. Closed at rest, so one page never asks one question twice
+ * at equal weight. A complaint is a minority act at a minority moment, which
+ * is what disclosure is for (principle 8).
  *
  * Words come from the bundle and codes from `src/features/after-the-dive/recap/recap-pulses.store.ts`; the five
  * chips are `RECAP_PULSE_CATEGORIES` in the enum's own order, so a sixth

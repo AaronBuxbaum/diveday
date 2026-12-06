@@ -48,7 +48,7 @@ import type { RollCallRecordedTone } from "@/lib/boarding/manifests";
  * everything: a ringed amber sitting beside a ringed red reads as the same
  * class of emergency at arm's length in glare, and it would make the most
  * closed row on the page louder than `awaiting`, which is the state that
- * still needs a human (dive-domain review 20260804).
+ * still needs a human.
  *
  * **Every roll-call row on both surfaces wears it, crew included.** The
  * offline crew list used to be a stack of cards with a map of its own, whose

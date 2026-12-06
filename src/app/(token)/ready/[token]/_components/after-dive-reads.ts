@@ -14,7 +14,7 @@ import { theBoatIsHome } from "@/lib/boarding/thread-steps";
  *
  * The crew's departure roll call decides whose day is over wherever a shop
  * kept one (a diver it never counted, on a departure it did count, does not
- * get the afterglow from the clock alone: issue #3822), and the four-hour
+ * get the afterglow from the clock alone), and the four-hour
  * recap floor where none exists
  * (`isAfterTheDive`, the seat ladder's question for the diver's page,
  * src/features/bookings/seat-ladder.ts). Neither is read until the boat is scheduled home, so a

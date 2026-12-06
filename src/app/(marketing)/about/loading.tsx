@@ -19,7 +19,7 @@ import { Bone, Pending } from "@/components/ui/pending";
  * Shaped like the body above the fold (the eyebrow, the story a step up from
  * body size, its second paragraph, the captain's phone beside them, then the
  * band on who is behind DiveDay) so the streamed page lands where the bars
- * stood. The display heading over the story left on 2026-10-07, so the hero
+ * stood. The story has no display heading, so the hero
  * has no title bars; the four standards and their demo door are below the
  * fold.
  */

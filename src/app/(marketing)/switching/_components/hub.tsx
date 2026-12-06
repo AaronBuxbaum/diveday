@@ -18,7 +18,7 @@ export const HUB_PREVIEW_BOX_CLASS = "mx-auto max-w-4xl px-6 py-16 lg:py-20";
 /**
  * How far each guide's summary wraps in its hub row, keyed by the guide's slug
  * (`spreadsheet` for the spreadsheet guide): counted in en-US on the hub's
- * capture of 2026-09-25, 28px lines at 390 and 1280. How far a page's words
+ * capture, 28px lines at 390 and 1280. How far a page's words
  * wrap is the page's business, not the row skeleton's. Copy edits move these;
  * `hub.test.tsx` holds every row the hub lists to an entry.
  */

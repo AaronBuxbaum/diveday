@@ -197,7 +197,7 @@ export async function TripDetailPage({
     now,
   });
   if (!trip || trip.isRehearsal) notFound();
-  // A cancelled trip gets its own soft landing (task 13) rather than the same
+  // A cancelled trip gets its own soft landing rather than the same
   // bare `notFound()` as a typo'd URL — a diver who followed a saved or
   // shared link into a since-cancelled departure gets told what happened and
   // a way back, not a dead end. Nothing past this point (booking, forecast,

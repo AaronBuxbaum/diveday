@@ -75,7 +75,7 @@ export function DiverRollCallRow({
   // (`DiverRollCall`), so on paper the DOM order *is* the manifest order
   // by construction. `break-inside-avoid` (in `ROLL_CALL_ROW_CLASS`) keeps
   // a diver's row off a page boundary — a name split in half on the sheet
-  // a coastguard reads is a defect (dive-domain review 20260828).
+  // a coastguard reads is a defect.
   const rowClass = `${ROLL_CALL_ROW_CLASS} ${alarmed ? "order-first" : ""} ${rollCallScrollMargin(isDeparture)} ${
     // Aboard over a block wears the blocked tone (`rollCallRowTone`).
     rollCallRowTone(recordedTone, blockedAtDock)

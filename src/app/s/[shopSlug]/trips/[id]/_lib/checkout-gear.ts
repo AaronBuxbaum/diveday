@@ -40,8 +40,8 @@ export async function persistCheckoutGear(
         if (input.rentsAtCheckout) {
           // The paid gear stands on the booking itself (`paid_rental_kinds`),
           // where prep racks it, and on the diver's fit. A public seat is
-          // never held: a different name on a known address is its own record
-          //, so the fit written is the booker's.
+          // never held: a different name on a known address is its own record,
+          // so the fit written is the booker's.
           await recordPaidRentalKinds(dbi, {
             shopId: input.shopId,
             bookingId,

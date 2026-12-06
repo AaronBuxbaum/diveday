@@ -93,10 +93,8 @@ export function TripHeader({
   // currency (docs ADR 20260731-shop-currency) — never a hardcoded "usd".
   const currency = toShopCurrency(shop.currency);
   const t = diverTranslator(locale);
-  // The same total the booking section actually charges — course fee and
-  // e-learning included — not the bare trip row (task 15). Before this fix a
-  // course session could show one price in the hero and a higher one once
-  // the diver reached the form.
+  // The same total the booking section charges, course fee and e-learning
+  // included, so the hero never shows a lower price than the form.
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const multiDay = meetingDays.length > 1;
   const otherSeatPrices = otherSeatPriceLines(trip, currency, locale, t);

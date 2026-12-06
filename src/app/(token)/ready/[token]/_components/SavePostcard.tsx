@@ -13,8 +13,7 @@ import {
 
 /**
  * **The line a diver writes for themselves, and the picture it goes on** —
- * D33 and issue #1081, slice 16i of ADR
- * 20260904-reef-all-the-way-down.
+ * slice 16i of ADR 20260904-reef-all-the-way-down.
  *
  * These are one component because they are one piece of state. The line is
  * typed here, held here in `useState`, and read here when the canvas is drawn:

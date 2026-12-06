@@ -367,7 +367,7 @@ export default async function TeamSettingsPage({
   // Settings, not Today: Team is a Settings sub-page, and the nearest parent
   // surface is where a refusal explains itself best (the same landing the
   // promos and WhatsApp gates already use). A code the destination handles,
-  // never a silent teleport (task 82).
+  // never a silent teleport.
   const { db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManageStaffAccounts,
     refusal: { notice: "team-not-authorized" },

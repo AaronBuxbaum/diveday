@@ -55,11 +55,9 @@ import { WhatsNextRow } from "./WhatsNextRow";
  * 5. **The other thing worth saying, privately** — the pulse. Outside the review's `<form>`,
  * because a private field inside a
  *    public one is a trap and a diver who has already left a review must still
- *    be able to reach it. It is the **first quiet door** and shut at rest: it
- *    stood open at the review's own weight until 2026-09-17, so one page asked
- *    one question twice — five stars, a box and a send button, then five chips,
- *    a box and a send button. A complaint is a minority act at a minority
- *    moment, which is what disclosure is for.
+ *    be able to reach it. It is the **first quiet door** and shut at rest, so
+ *    one page never asks one question twice at equal weight. A complaint is a
+ *    minority act at a minority moment, which is what disclosure is for.
  * 6. **The rest of the quiet doors** — photos and the tip, each a hairline row
  *    that opens its existing form in place, in the same grammar the prep
  *    state's spine uses one screen earlier. A door shows only the controls

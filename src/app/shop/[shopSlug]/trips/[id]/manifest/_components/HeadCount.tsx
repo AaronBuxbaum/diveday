@@ -15,7 +15,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  * says "Roll call complete" in words — colour and water level never carry a
  * state alone, which is the safety floor every roll-call surface keeps.
  *
- * **Aboard, never "recorded"** (dive-domain review 20260902). The first cut
+ * **Aboard, never "recorded"**. The first cut
  * raised the water on *has a result*, which a diver marked **not back aboard**
  * also has — so eight out, seven back and one missing drew a full glass at the
  * exact moment the page holds its loudest fact. The water counts `boarded`,

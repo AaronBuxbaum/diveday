@@ -27,12 +27,9 @@ import {
  * first, and the check-in counter — where a diver is standing in front of you
  * holding the paper — had no way to record it at all.
  *
- * It was a `<details>` until 2026-08-20, which is why it is a Client Component
- * now. A disclosure triangle is a *reading* affordance — "there is more text
- * here" — and this is a two-field form with a real refusal, so the native
- * summary gave it a caret nobody asked for, no way to back out once open, and a
- * trigger that could never sit level with the sibling actions it belongs beside
- * on the diver record. An explicit open/cancel pair says what it is.
+ * A disclosure triangle is a *reading* affordance, and this is a two-field form
+ * with a real refusal, so it is an explicit open/cancel pair that can sit level
+ * with the sibling actions it belongs beside on the diver record.
  *
  * **A refusal answers here rather than navigating**. It used to
  * `redirect()` back with a `?notice=`, which re-rendered the route, remounted
@@ -122,8 +119,8 @@ export function PaperWaiverControl({
   /**
    * Genuinely different jobs, not skins. Under a primary "send the link"
    * action this is the fallback — `ghost` keeps it in quiet ink (the trip
-   * roster; `link`'s teal read louder than the bordered send pill above it —
-   * design review 2026-08-29). On the diver record it is one of four peer
+   * roster; `link`'s teal read louder than the bordered send pill above it).
+   * On the diver record it is one of four peer
    * ways to get a release signed, so `secondary` lets it stand level with
    * the other three.
    */
