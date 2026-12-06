@@ -181,7 +181,7 @@ describe("coverage-floors", () => {
     const floors = JSON.parse(readFileSync(path.join(root, FLOORS_PATH), "utf8"));
     expect(SAFETY_FILES).toEqual(safetyFilesOnDisk(root));
     for (const file of [
-      "src/db/boarding/readiness.ts",
+      "src/db/boarding/readiness/load.ts",
       "src/db/boarding/manifests/build.ts",
       "src/db/gear/nitrox.ts",
     ]) {

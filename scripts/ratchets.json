@@ -59,6 +59,13 @@
         "files": {
           "src/app/(marketing)/switching/_components/guide-skeleton.tsx": "0 -> 1"
         }
+      },
+      {
+        "why": "split of src/db/boarding/readiness.ts into src/db/boarding/readiness/: its three citations moved with the code, none added; the comments sweep owns the wording",
+        "files": {
+          "src/db/boarding/readiness/card-review.ts": "0 -> 2",
+          "src/db/boarding/readiness/load.ts": "0 -> 1"
+        }
       }
     ],
     "src/app/_brand/colors.ts": 1,
@@ -330,7 +337,8 @@
     "src/db/boarding/buddy-teams.ts": 1,
     "src/db/boarding/missing-diver-alerts.ts": 1,
     "src/db/boarding/pre-departure-check.ts": 2,
-    "src/db/boarding/readiness.ts": 3,
+    "src/db/boarding/readiness/card-review.ts": 2,
+    "src/db/boarding/readiness/load.ts": 1,
     "src/db/bookings/interest-offers.ts": 3,
     "src/db/bookings/interests.ts": 1,
     "src/db/certifications/self-declared-cards.ts": 3,
@@ -1130,7 +1138,6 @@
     "src/db/boarding/manifests.test.ts": 3559,
     "src/db/boarding/participant-types.test.ts": 1192,
     "src/db/boarding/readiness.test.ts": 1323,
-    "src/db/boarding/readiness.ts": 2132,
     "src/db/boarding/roll-call-causal-store.ts": 954,
     "src/db/bookings/booking-capabilities.ts": 1453,
     "src/db/bookings/bookings.test.ts": 3514,

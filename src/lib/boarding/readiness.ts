@@ -456,7 +456,7 @@ export type ReadinessInput = {
    * (`src/lib/people/guardian.ts`). Required: a guessed zone moves that day near
    * midnight, and the guess decides whether a diver signing on the eve of
    * their 18th birthday needs a guardian. The one production caller
-   * (`src/db/boarding/readiness.ts`) passes the shop's own.
+   * (`src/db/boarding/readiness/`) passes the shop's own.
    */
   timezone: string;
   /**
@@ -476,7 +476,7 @@ export type ReadinessInput = {
   /**
    * The departure states this seat's kind as free (a rider at no charge,
    * `trips.rider_price_cents = 0`). Only ever set for a seat that is not a
-   * diver's, by the one production caller (`src/db/boarding/readiness.ts`).
+   * diver's, by the one production caller (`src/db/boarding/readiness/`).
    *
    * A payment gate then has nothing to ask of this seat. Deliberately narrower
    * than "unpriced": `paymentGateIsUnclearable` explains why a price the shop

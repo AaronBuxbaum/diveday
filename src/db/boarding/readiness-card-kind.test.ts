@@ -8,13 +8,12 @@ import { restoreCard } from "@/features/certifications/card-restore";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
-  deleteCertification,
-  deleteSpecialtyCertification,
   reverseCertificationReview,
   reverseSpecialtyReview,
   reviewCertification,
   reviewSpecialtyCertification,
-} from "./readiness";
+} from "./readiness/card-review";
+import { deleteCertification, deleteSpecialtyCertification } from "./readiness/certifications";
 
 const ctx = fileScopedShopContext();
 

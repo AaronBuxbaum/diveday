@@ -186,7 +186,7 @@ export async function reviewNitroxCertification(
 }
 
 /**
- * The nitrox twin of `unreviewCertification` (src/db/boarding/readiness.ts) — the
+ * The nitrox twin of `unreviewCertification` (src/db/boarding/readiness/) — the
  * inverse of the one-tap confirm, for the toast's Undo. A card that needed a
  * sighting is refused there and here: this tap authorizes a gas fill, and a
  * revert that left a sighted number on a row nobody had sighted is exactly
@@ -206,7 +206,7 @@ export async function unreviewNitroxCertification(
  * The write behind {@link unreviewNitroxCertification}, with no manifest event,
  * for a caller inside a transaction (`undoAgencyCheck`): the event goes out
  * after the commit. The twin of `reverseCertificationReview`
- * (src/db/boarding/readiness.ts), with the same two guards: the review this Undo was
+ * (src/db/boarding/readiness/), with the same two guards: the review this Undo was
  * offered for is still the one standing, and only the agency
  * check's own Undo reverses an agency-checked review.
  */

@@ -64,7 +64,7 @@ other write to this table does (`certifications_shop_agency_identifier_unique` i
 `identifier`, and a null identifier is invisible to it — CR-009). Two genuinely concurrent taps could
 otherwise both pass an "already certified at this level" check before either insert commits. The
 write locks the target person's own row `for("update")` inside a transaction first, so the check and
-the insert act as one atomic unit (`issueShopCertification`, `src/db/boarding/readiness.ts`).
+the insert act as one atomic unit (`issueShopCertification`, `src/db/boarding/readiness/`).
 
 **Scoped to `certifications` (the level ladder) only.** `specialty_certifications` and
 `nitrox_certifications` are deliberately not extended by this decision — see the follow-up filed as
