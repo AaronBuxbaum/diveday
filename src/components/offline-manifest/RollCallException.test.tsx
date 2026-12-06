@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflineManifestView } from "@/components/OfflineManifestView";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/boarding/offline-manifest-store";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
 function renderedTapFields(
@@ -449,6 +451,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
         occurredAt: new Date(FROZEN_MS).toISOString(),
         recordedByName: "Dana Divemaster",
       };
+      withSavedMark(priya);
       vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
       vi.mocked(syncOfflineManifest).mockResolvedValue(null);
       vi.mocked(appendOfflineRollCall).mockResolvedValue(saved);
@@ -464,7 +467,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Not back aboard" }));
       await waitFor(() => expect(appendOfflineRollCall).toHaveBeenCalled());
       expect(appendOfflineRollCall).toHaveBeenCalledWith("trip-1", {
-        ...renderedTapFields(saved, [], undefined),
+        ...renderedTapFields(saved, priya.rollCallContext?.observedEvidenceIds ?? [], 0),
         bookingId: "diver-priya",
         checkpoint: "after_dive_1",
         status: "not_boarded",

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflineManifestView } from "@/components/OfflineManifestView";
@@ -8,6 +9,7 @@ import {
   loadOfflineManifest,
   syncOfflineManifest,
 } from "@/lib/boarding/offline-manifest-store";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import { controls as sectionControls, view as sectionView } from "./section-fixtures";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
@@ -171,6 +173,7 @@ describe("OfflineManifestView — crew are part of the head count offline too", 
       occurredAt: saved.snapshot.savedAt,
       recordedByName: "Dana Divemaster",
     };
+    withSavedMark(dockMarcus);
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
     vi.mocked(appendOfflineRollCall).mockResolvedValue({

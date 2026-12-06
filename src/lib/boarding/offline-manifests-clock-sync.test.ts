@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
   latestOfflineChecklistCheck,
@@ -33,6 +34,7 @@ describe("server time and device queue order", () => {
       occurredAt: "2026-07-20T14:05:00.000Z",
       recordedByName: "Sal",
     };
+    withSavedMark(row);
     const event = tap({ storedOccurredAt: "2026-07-20T14:00:00.000Z" });
     expect(latestOfflineRollCall(copy, [event], "ready", "after_dive_1")).toMatchObject({
       state: "not_boarded",
@@ -61,6 +63,7 @@ describe("server time and device queue order", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Sal",
     };
+    withSavedMark(row);
     const events = [
       tap({
         occurredAt: "2026-07-20T13:57:00.000Z",
@@ -86,6 +89,7 @@ describe("server time and device queue order", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Sal",
     };
+    withSavedMark(row);
     const events = [
       tap({
         status: "not_boarded",
@@ -112,6 +116,7 @@ describe("server time and device queue order", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Sal",
     };
+    withSavedMark(row);
     const event = tap({
       storedOccurredAt: "2026-07-20T14:00:00.000Z",
       syncedAtRevision: 7,

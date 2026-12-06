@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { controls, savedCopy } from "./section-fixtures";
 import { OfflineTripScreen } from "./TripScreen";
 import { offlineTripView } from "./trip-view";
@@ -19,7 +21,8 @@ it.each(["unassigned", "ashore"] as const)(
         occurredAt: copy.snapshot.savedAt,
         recordedByName: "Dana",
       };
-    const view = offlineTripView(copy, "departure");
+    withSavedMark(manifest.crew[0]);
+    const view = offlineTripView(withSavedEnvelope(copy), "departure");
     if (!view) throw new Error("expected saved departure");
     const ctx = controls();
     render(
@@ -50,12 +53,14 @@ it.each(["capacity", "prior missing"] as const)(
   (cause) => {
     const copy = savedCopy();
     const departure = copy.snapshot.manifests[0];
-    for (const row of [...departure.divers, ...departure.crew])
+    for (const row of [...departure.divers, ...departure.crew]) {
       row.rollCall = {
         state: "boarded",
         occurredAt: copy.snapshot.savedAt,
         recordedByName: "Dana",
       };
+      withSavedMark(row);
+    }
     if (cause === "capacity") departure.trip.certifiedTotalPersons = 2;
     if (cause === "prior missing") {
       departure.trip.plannedDives = 2;
@@ -66,11 +71,15 @@ it.each(["capacity", "prior missing"] as const)(
         occurredAt: copy.snapshot.savedAt,
         recordedByName: "Dana",
       };
+      withSavedMark(previous.divers[0]);
       const current = structuredClone(departure);
       current.checkpoint = "after_dive_2";
       copy.snapshot.manifests = [departure, previous, current];
     }
-    const view = offlineTripView(copy, cause === "capacity" ? "departure" : "after_dive_2");
+    const view = offlineTripView(
+      withSavedEnvelope(copy),
+      cause === "capacity" ? "departure" : "after_dive_2",
+    );
     if (!view) throw new Error("expected saved count");
     expect(view.rollCallComplete).toBe(true);
     const gap = view.previousGaps.get(view.checkpoint);

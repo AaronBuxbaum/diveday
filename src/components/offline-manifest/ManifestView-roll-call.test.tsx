@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflineManifestView } from "@/components/OfflineManifestView";
@@ -13,6 +14,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import {
   borderUtilities,
   FROZEN_MS,
@@ -702,7 +704,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
             ? {
                 ...manifest,
                 divers: manifest.divers.map((diver) =>
-                  diver.bookingId === "diver-priya" ? { ...diver, rollCall } : diver,
+                  diver.bookingId === "diver-priya" ? withSavedMark({ ...diver, rollCall }) : diver,
                 ),
               }
             : manifest,

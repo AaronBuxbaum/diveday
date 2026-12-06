@@ -33,7 +33,6 @@ export function OfflineCausalConflicts({
       view.checkpoint,
     );
     if (!context.conflict) return null;
-    const anonymous = context.observedEvidenceIds.some((id) => id.startsWith("legacy:"));
     return (
       <RollCallEvidencePanel
         key={row.id}
@@ -52,46 +51,42 @@ export function OfflineCausalConflicts({
           },
         }}
       >
-        {anonymous ? (
-          <p>{t("manifest.conflicts.legacyReconnect")}</p>
-        ) : (
-          (["boarded", "not_boarded", "cleared"] as const).map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={buttonClass({ variant: "secondary" })}
-              disabled={view.expired || controls.busyBooking === row.id}
-              onClick={async () => {
-                deck?.setBusy(true);
-                try {
-                  const result = await controls.record(row.subject, {
+        {(["boarded", "not_boarded", "cleared"] as const).map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={buttonClass({ variant: "secondary" })}
+            disabled={view.expired || controls.busyBooking === row.id}
+            onClick={async () => {
+              deck?.setBusy(true);
+              try {
+                const result = await controls.record(row.subject, {
+                  status,
+                  reconcilesEvidence: true,
+                });
+                if (result === true || (typeof result === "object" && result.ok)) {
+                  deck?.saved(
+                    row.id,
                     status,
-                    reconcilesEvidence: true,
-                  });
-                  if (result === true || (typeof result === "object" && result.ok)) {
-                    deck?.saved(
-                      row.id,
-                      status,
-                      typeof result === "object" ? result : { pending: true },
-                    );
-                  }
-                } finally {
-                  deck?.setBusy(false);
+                    typeof result === "object" ? result : { pending: true },
+                  );
                 }
-              }}
-            >
-              {t(
-                status === "boarded"
-                  ? "manifest.conflicts.confirmAboard"
-                  : status === "cleared"
-                    ? "manifest.conflicts.takeBack"
-                    : departure
-                      ? "manifest.conflicts.confirmAshore"
-                      : "manifest.conflicts.confirmMissing",
-              )}
-            </button>
-          ))
-        )}
+              } finally {
+                deck?.setBusy(false);
+              }
+            }}
+          >
+            {t(
+              status === "boarded"
+                ? "manifest.conflicts.confirmAboard"
+                : status === "cleared"
+                  ? "manifest.conflicts.takeBack"
+                  : departure
+                    ? "manifest.conflicts.confirmAshore"
+                    : "manifest.conflicts.confirmMissing",
+            )}
+          </button>
+        ))}
       </RollCallEvidencePanel>
     );
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
   latestOfflineCrewRollCall,
@@ -8,9 +9,10 @@ import {
 } from "./offline-manifests";
 
 /**
- * A two-device boat with retained copies that predate causal context. Capture
- * clocks cannot prove either crew member observed the other statement. Opposed
- * evidence remains visible until named reconciliation, in either clock order.
+ * A two-device boat: the copy carries another device's statement this tablet
+ * never observed. Capture clocks cannot prove either crew member observed the
+ * other statement, so opposed evidence remains visible until named
+ * reconciliation, in either clock order.
  */
 function tap(
   saved: OfflineManifestSnapshot,
@@ -38,10 +40,11 @@ function refreshed(state: "boarded" | "not_boarded"): OfflineManifestSnapshot {
     ?.divers.find((entry) => entry.bookingId === "ready");
   if (!diver) throw new Error("fixture lost its diver");
   diver.rollCall = { state, occurredAt: "2026-07-20T14:05:00.000Z", recordedByName: "Sal Ortiz" };
+  withSavedMark(diver);
   return saved;
 }
 
-describe("opaque saved evidence and this tablet's own evidence", () => {
+describe("the server's saved evidence and this tablet's own", () => {
   // story: ROLL-03
   it("shows the other device's 'did not come back' over this tablet's synced 'back aboard'", () => {
     const saved = refreshed("not_boarded");
@@ -124,6 +127,7 @@ describe("opaque saved evidence and this tablet's own evidence", () => {
       occurredAt: "2026-07-20T12:05:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(dock);
     const mine = tap(saved, {
       checkpoint: "departure",
       status: "not_boarded",
@@ -165,6 +169,7 @@ describe("opaque saved evidence and this tablet's own evidence", () => {
       occurredAt: "2026-07-20T14:05:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(member);
     const mine = tap(saved, {
       bookingId: undefined,
       crewPersonId: "crew-dana",
@@ -176,6 +181,37 @@ describe("opaque saved evidence and this tablet's own evidence", () => {
       state: "not_boarded",
       local: false,
       evidenceConflict: true,
+    });
+  });
+});
+
+describe("a mark carried forward from the dock", () => {
+  it("surfaces a carried-forward not-boarded from the snapshot as implied", () => {
+    const saved = snapshot();
+    saved.manifests[0]?.divers.push({
+      bookingId: "carried",
+      fullName: "Carried Diver",
+      email: null,
+      emergencyContactName: null,
+      emergencyContactPhone: null,
+      readiness: { status: "ready", blockers: [] },
+      rentalFit: { state: "not_recorded" },
+      nitroxRequested: false,
+      rollCall: {
+        state: "not_boarded",
+        occurredAt: "2026-07-20T11:02:00.000Z",
+        recordedByName: "Dana Divemaster",
+        implied: false,
+      },
+    });
+    withSavedMark(saved.manifests[0]?.divers.at(-1));
+
+    const carried = latestOfflineRollCall(saved, [], "carried", "after_dive_1");
+    expect(carried).toMatchObject({
+      state: "not_boarded",
+      occurredAt: "2026-07-20T11:02:00.000Z",
+      implied: true,
+      recordedByName: "Dana Divemaster",
     });
   });
 });

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineDeckSafety } from "./DeckNotices";
 import { controls, diver, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
@@ -21,7 +23,7 @@ function draw(
   if (!manifest) throw new Error("the fixture carries a manifest");
   manifest.checkpoint = checkpoint;
   edit(manifest, copy.snapshot.savedAt);
-  const view = offlineTripView(copy, checkpoint);
+  const view = offlineTripView(withSavedEnvelope(copy), checkpoint);
   if (!view) throw new Error("the fixture carries a manifest");
   return render(<OfflineDeckSafety view={view} controls={ctx} />);
 }

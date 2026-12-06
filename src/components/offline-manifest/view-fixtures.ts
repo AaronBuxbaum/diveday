@@ -3,6 +3,7 @@ import type {
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
+import { withSavedEvidence } from "@/test/saved-roll-call-evidence";
 
 /**
  * **Saved copies for the offline manifest's tests** — the payloads and
@@ -226,7 +227,7 @@ export function richPayload(
   };
   const divers = opts.withCarriedNotBoarded ? [priya, carried] : [priya];
   const diversAfterDive = opts.withCarriedNotBoarded ? [priya, carriedAfterDive] : [priya];
-  return {
+  return withSavedEvidence({
     shop: {
       slug: "blue-mantis",
       name: "Blue Mantis Divers",
@@ -275,7 +276,7 @@ export function richPayload(
         },
       },
     ],
-  };
+  });
 }
 
 export function richEnvelope(

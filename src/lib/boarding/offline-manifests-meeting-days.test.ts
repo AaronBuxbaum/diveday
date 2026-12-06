@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import { latestOfflineCrewRollCall, latestOfflineRollCall } from "./offline-manifests";
 
@@ -77,35 +78,6 @@ describe("an offline copy of a course that meets on two days", () => {
     });
     // The dock is not a missing-person statement: it starts empty.
     expect(latestOfflineRollCall(copy, [], "blocked", "departure", DAY_TWO)).toBeUndefined();
-  });
-
-  it("keeps unidentified legacy missing evidence despite later capture clocks", () => {
-    const copy = snapshot();
-    copy.rollCallDayBoundaries = [BOUNDARY];
-    copy.selectedRollCallMeetingDay = 1;
-    const first = copy.manifests
-      .find((item) => item.checkpoint === "after_dive_1")
-      ?.divers.find((item) => item.bookingId === "blocked");
-    const later = copy.manifests
-      .find((item) => item.checkpoint === "after_dive_2")
-      ?.divers.find((item) => item.bookingId === "blocked");
-    if (!first || !later) throw new Error("fixture lost its saved rows");
-    first.rollCall = {
-      state: "not_boarded",
-      occurredAt: "2026-07-20T13:01:00.000Z",
-      recordedByName: "Sal",
-      implied: false,
-    };
-    later.rollCall = {
-      state: "boarded",
-      occurredAt: "2026-07-20T14:30:00.000Z",
-      recordedByName: "Sal",
-      implied: false,
-    };
-    expect(latestOfflineRollCall(copy, [], "blocked", "after_dive_1", DAY_TWO)).toMatchObject({
-      state: "not_boarded",
-      causalContext: { unknownMeetingDay: true },
-    });
   });
 
   it("does not carry a missing diver that was back aboard after a later dive that day", () => {
@@ -210,6 +182,7 @@ describe("an offline copy of a course that meets on two days", () => {
           recordedByName: "Sal",
           implied: false,
         };
+        withSavedMark(diver);
       }
     }
     expect(latestOfflineRollCall(copy, [], "ready", "departure", DAY_TWO)?.state).toBe("boarded");

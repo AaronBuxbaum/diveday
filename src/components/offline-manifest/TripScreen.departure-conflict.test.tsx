@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
+import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { controls, savedCopy } from "./section-fixtures";
 import { OfflineTripScreen } from "./TripScreen";
 import { offlineTripView } from "./trip-view";
@@ -44,7 +46,8 @@ it("offers reconciliation on the full offline screen for an aboard/ashore depart
     occurredAt: "2026-08-01T12:00:00.000Z",
     recordedByName: "Dana",
   };
-  const view = offlineTripView(envelope, "departure");
+  withSavedMark(crew);
+  const view = offlineTripView(withSavedEnvelope(envelope), "departure");
   if (!view) throw new Error("expected departure view");
   expect(view.localStates[0]).toMatchObject({ state: "boarded", evidenceConflict: true });
   expect(view.notBackAboard).toBe(0);

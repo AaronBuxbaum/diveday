@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestSheet, SHEET_EXPIRY_CHECK_MS } from "./ManifestSheet";
 import { controls, diver, savedCopy } from "./section-fixtures";
 import { OfflineTripScreen } from "./TripScreen";
@@ -53,7 +55,7 @@ function rosterOf(copy: OfflineManifestEnvelope) {
 }
 
 function renderSheet(copy: OfflineManifestEnvelope = savedCopy()) {
-  const view = offlineTripView(copy, "departure");
+  const view = offlineTripView(withSavedEnvelope(copy), "departure");
   if (!view) throw new Error("the fixture carries a manifest");
   const onBack = vi.fn();
   render(
@@ -209,7 +211,7 @@ describe("OfflineManifestSheet", () => {
       } as typeof marcus.rollCall;
       c.snapshot.manifests.push({ ...manifest, checkpoint: "after_dive_1" });
     });
-    const view = offlineTripView(copy, "after_dive_1");
+    const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
     if (!view) throw new Error("fixture");
     render(
       <OfflineManifestSheet
@@ -337,7 +339,7 @@ describe("OfflineManifestSheet", () => {
 
 describe("OfflineTripScreen's paper door", () => {
   function renderScreen(copy: OfflineManifestEnvelope) {
-    const view = offlineTripView(copy, "departure");
+    const view = offlineTripView(withSavedEnvelope(copy), "departure");
     if (!view) throw new Error("the fixture carries a manifest");
     render(
       <OfflineTripScreen
@@ -427,7 +429,7 @@ describe("OfflineTripScreen's paper door", () => {
       } as typeof afterDana.rollCall;
       c.snapshot.manifests.push(afterDive);
     });
-    const view = offlineTripView(copy, "after_dive_1");
+    const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
     if (!view) throw new Error("fixture");
     render(
       <OfflineManifestSheet

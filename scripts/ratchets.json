@@ -1282,7 +1282,7 @@
     "src/lib/boarding/manifests.ts": 1268,
     "src/lib/boarding/offline-manifest-store.test.ts": 997,
     "src/lib/boarding/offline-manifest-store.ts": 1607,
-    "src/lib/boarding/offline-manifests.test.ts": 2075,
+    "src/lib/boarding/offline-manifests.test.ts": 2055,
     "src/lib/boarding/offline-manifests.ts": 1923,
     "src/lib/boarding/readiness.test.ts": 1557,
     "src/lib/boarding/readiness.ts": 1244,

@@ -46,9 +46,7 @@ export function offlineRollCallInput(
     snapshotId: envelope.snapshot.snapshotId,
     snapshotSavedAt: envelope.snapshot.savedAt,
     erasureEpochToken: envelope.snapshot.erasureEpochToken,
-    // A synthetic old-copy label cannot name server evidence, and must not
-    // discard the real queued predecessors the crew have just observed.
-    observedEvidenceIds: causal.observedEvidenceIds.filter((id) => !id.startsWith("legacy:")),
+    observedEvidenceIds: causal.observedEvidenceIds,
     // The sentence rides the same queued event as the mark: no second write to lose offshore.
     note,
   };

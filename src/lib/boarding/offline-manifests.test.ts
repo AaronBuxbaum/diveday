@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import type { TripManifest } from "./manifests";
 import {
@@ -473,6 +474,7 @@ describe("offline manifest policy", () => {
       occurredAt: "2026-07-20T14:20:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(diver);
     const refused = {
       clientEventId: "event-undo",
       snapshotId: saved.snapshotId,
@@ -538,6 +540,7 @@ describe("offline manifest policy", () => {
       occurredAt: "2026-07-20T14:03:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(diver);
     const latest = latestOfflineRollCall(
       saved,
       [
@@ -686,6 +689,7 @@ describe("offline manifest policy", () => {
         recordedByName: "Dana Divemaster",
         implied: manifest.checkpoint !== "departure",
       };
+      withSavedMark(diver);
     }
     const events = [
       {
@@ -717,6 +721,7 @@ describe("offline manifest policy", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Dana Divemaster",
     };
+    withSavedMark(diver);
     const events = [
       {
         clientEventId: "event-mistap",
@@ -760,34 +765,6 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "ready", "cleared", "after_dive_3")).toBe(true);
     // Still nobody, though — an id this copy has never heard of names no one.
     expect(canRecordOfflineStatus(saved, "missing", "cleared", "departure")).toBe(false);
-  });
-
-  it("surfaces a carried-forward not-boarded from the snapshot as implied", () => {
-    const saved = snapshot();
-    saved.manifests[0]?.divers.push({
-      bookingId: "carried",
-      fullName: "Carried Diver",
-      email: null,
-      emergencyContactName: null,
-      emergencyContactPhone: null,
-      readiness: { status: "ready", blockers: [] },
-      rentalFit: { state: "not_recorded" },
-      nitroxRequested: false,
-      rollCall: {
-        state: "not_boarded",
-        occurredAt: "2026-07-20T11:02:00.000Z",
-        recordedByName: "Dana Divemaster",
-        implied: false,
-      },
-    });
-
-    const carried = latestOfflineRollCall(saved, [], "carried", "after_dive_1");
-    expect(carried).toMatchObject({
-      state: "not_boarded",
-      occurredAt: "2026-07-20T11:02:00.000Z",
-      implied: true,
-      recordedByName: "Dana Divemaster",
-    });
   });
 
   it("treats a device-recorded not-boarded as explicit, never carried", () => {
@@ -1462,6 +1439,7 @@ describe("the dock copy carries what the crew observed", () => {
       recordedByName: "Captain Sol",
       note: "Left early, signed out with Marisol at the dock.",
     };
+    withSavedMark(diver);
     const result = latestOfflineRollCall(saved, [], "ready", "after_dive_1");
     expect(result?.note).toBe("Left early, signed out with Marisol at the dock.");
   });
@@ -1478,6 +1456,7 @@ describe("the dock copy carries what the crew observed", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Captain Sol",
     };
+    withSavedMark(diver);
     expect(latestOfflineRollCall(saved, [], "ready", "after_dive_1")?.note).toBeNull();
   });
 });
@@ -1576,6 +1555,7 @@ describe("offline crew roll call", () => {
       occurredAt: "2026-07-20T14:30:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(dana);
     const event = {
       clientEventId: "event-crew",
       snapshotId: saved.snapshotId,

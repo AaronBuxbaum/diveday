@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineDeckRollCall } from "./DeckRollCall";
 import { controls, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
@@ -12,7 +14,7 @@ afterEach(cleanup);
 function derived(change: (copy: OfflineManifestEnvelope) => void) {
   const copy = savedCopy();
   change(copy);
-  const view = offlineTripView(copy, "departure");
+  const view = offlineTripView(withSavedEnvelope(copy), "departure");
   if (!view) throw new Error("expected saved departure");
   return view;
 }
@@ -21,12 +23,14 @@ it("keeps the current capacity warning visible outside Details and removes it wh
   const view = derived((copy) => {
     const manifest = copy.snapshot.manifests[0];
     manifest.trip.certifiedTotalPersons = 2;
-    for (const row of [...manifest.divers, ...manifest.crew])
+    for (const row of [...manifest.divers, ...manifest.crew]) {
       row.rollCall = {
         state: "boarded",
         occurredAt: copy.snapshot.savedAt,
         recordedByName: "Dana",
       };
+      withSavedMark(row);
+    }
   });
   if (!view.overTotalPersons) throw new Error("expected overloaded fixture");
   const ctx = controls();
@@ -119,7 +123,7 @@ it.each([true, false])(
     const current = structuredClone(departure);
     current.checkpoint = "after_dive_2";
     copy.snapshot.manifests = [departure, previous, current];
-    const view = offlineTripView(copy, "after_dive_2");
+    const view = offlineTripView(withSavedEnvelope(copy), "after_dive_2");
     if (!view) throw new Error("expected later checkpoint");
     const gap = view.previousGaps.get("after_dive_2");
     if (gap?.kind !== "unmarked") throw new Error("expected earlier gap");

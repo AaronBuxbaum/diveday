@@ -50,20 +50,7 @@ function contextAt(
     savedContext?.meetingDay ??
     snapshot.rollCallMeetingDay ??
     0;
-  const saved: RollCallCausalContext["evidence"] =
-    savedContext?.evidence ??
-    (row?.rollCall && !row.rollCall.implied
-      ? [
-          {
-            id: `legacy:${snapshot.snapshotId}:${"bookingId" in subject ? subject.bookingId : subject.crewPersonId}:${checkpoint}`,
-            status: row.rollCall.state,
-            recordedByName: row.rollCall.recordedByName,
-            occurredAt: row.rollCall.occurredAt,
-            note: row.rollCall.note ?? null,
-            meetingDay: multiDay ? -1 : 0,
-          },
-        ]
-      : []);
+  const saved: RollCallCausalContext["evidence"] = savedContext?.evidence ?? [];
   const sameSubject = (event: OfflineRollCallEvent) =>
     "bookingId" in subject
       ? event.bookingId === subject.bookingId && !event.crewPersonId

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { diver, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 
@@ -25,7 +26,7 @@ function copySavedMinutesAgo(minutes: number) {
     { ...diver("b-ben", "Ben Cho"), rollCall: boarded },
     { ...diver("b-priya", "Priya Shah"), notHere: true, turnedAway: true },
   ];
-  return copy;
+  return withSavedEnvelope(copy);
 }
 
 describe("a turned-away row on the offline copy (issue 2907)", () => {

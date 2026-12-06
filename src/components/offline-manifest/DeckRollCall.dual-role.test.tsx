@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineDeckRollCall } from "./DeckRollCall";
 import { controls, diver, savedCopy } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
@@ -34,7 +36,7 @@ function dualRole(state: "boarded" | "missing" | "awaiting" = "boarded") {
     manifest.divers[0].rollCall = undefined;
     manifest.crew[0].rollCall = undefined;
   }
-  const view = offlineTripView(copy, "after_dive_1");
+  const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
   if (!view) throw new Error("expected saved checkpoint");
   const ctx = controls();
   ctx.record = vi.fn(

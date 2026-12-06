@@ -4,6 +4,7 @@ import {
   type OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
+import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { diver, savedCopy, view } from "./section-fixtures";
 import { offlineTripView } from "./trip-view";
 import { richEnvelope } from "./view-fixtures";
@@ -58,7 +59,7 @@ describe("offlineTripView — certified total persons", () => {
 
   it("warns for ten passengers of all kinds plus three crew against twelve persons", () => {
     const copy = fullBoat();
-    const counted = offlineTripView(copy, "departure");
+    const counted = offlineTripView(withSavedEnvelope(copy), "departure");
     expect(counted?.overTotalPersons).toEqual({ aboard: 13, limit: 12 });
     expect(counted?.boarded).toBe(10);
     expect(canRecordOfflineCrewStatus(copy.snapshot, "crew-0", "boarded", "departure")).toBe(true);
@@ -78,7 +79,7 @@ describe("offlineTripView — certified total persons", () => {
     if (!passenger || !crew) throw new Error("subjects missing");
     passenger.recountRequired = true;
     crew.historicalReviewRequired = true;
-    const counted = offlineTripView(copy, "departure");
+    const counted = offlineTripView(withSavedEnvelope(copy), "departure");
     expect(counted?.rollCallComplete).toBe(false);
     expect(counted?.allBoarded).toBe(false);
     copy.events.push({
@@ -93,7 +94,7 @@ describe("offlineTripView — certified total persons", () => {
       syncStatus: "pending",
       meetingDay: 0,
     });
-    expect(offlineTripView(copy, "departure")?.rollCallComplete).toBe(false);
+    expect(offlineTripView(withSavedEnvelope(copy), "departure")?.rollCallComplete).toBe(false);
   });
 
   it("keeps an opaque opposing ashore tap in the aboard risk count", () => {
@@ -111,7 +112,7 @@ describe("offlineTripView — certified total persons", () => {
         syncStatus: "pending",
       },
     ];
-    const counted = offlineTripView(copy, "departure");
+    const counted = offlineTripView(withSavedEnvelope(copy), "departure");
     expect(counted?.overTotalPersons).toEqual({ aboard: 13, limit: 12 });
     expect(counted?.rollCallComplete).toBe(false);
   });
@@ -134,11 +135,14 @@ describe("offlineTripView — certified total persons", () => {
       syncStatus: "pending",
     });
     copy.events = [ashore({ crewPersonId: "crew-0" })];
-    expect(offlineTripView(copy, "departure")?.overTotalPersons).toBeNull();
+    expect(offlineTripView(withSavedEnvelope(copy), "departure")?.overTotalPersons).toBeNull();
     copy.events = [ashore({ bookingId: "passenger-0" })];
-    expect(offlineTripView(copy, "departure")?.overTotalPersons).toBeNull();
+    expect(offlineTripView(withSavedEnvelope(copy), "departure")?.overTotalPersons).toBeNull();
     copy.events = [];
-    expect(offlineTripView(copy, "departure")?.overTotalPersons).toEqual({ aboard: 13, limit: 12 });
+    expect(offlineTripView(withSavedEnvelope(copy), "departure")?.overTotalPersons).toEqual({
+      aboard: 13,
+      limit: 12,
+    });
   });
 });
 
@@ -181,7 +185,9 @@ describe("offlineTripView — blocked at the rail after a dive", () => {
       ...envelope,
       snapshot: { ...envelope.snapshot, manifests: [...envelope.snapshot.manifests].reverse() },
     };
-    expect(offlineTripView(reversed, "after_dive_1")?.blockedAtRail).toEqual([false]);
+    expect(offlineTripView(withSavedEnvelope(reversed), "after_dive_1")?.blockedAtRail).toEqual([
+      false,
+    ]);
   });
 
   it("does not mark a ready diver, and marks a blocked one at the dock", () => {
