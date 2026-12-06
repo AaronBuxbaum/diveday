@@ -745,20 +745,20 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **A blocked diver the crew marked aboard** (issue #2217, PR #2202):
-       * the head count's "1 blocked person aboard" line at the dock. Through
-       * `?blockedAboard=1`, which boards a diver the app was happy to board
-       * and then supersedes their release — the order it happens in a shop,
-       * since the boarding gate refuses the other.
+       * **A blocked diver the crew marked aboard**: the dock head count's "1 blocked
+       * person aboard". The fact boards a diver, then supersedes their release,
+       * the order it happens in a shop, since the boarding gate refuses the other.
        */
       test(`a manifest counts a blocked diver aboard (${scheme})`, async ({ page, request }) => {
         const seeded = await seedFacts(request, ["troublePanels", "blockedAboard"]);
         const { blockedAboard } = seeded as { blockedAboard?: { tripId: string } };
         if (!blockedAboard) throw new Error("the fact boarded nobody to block");
+        const confirmed = liveRosterConfirmation(page);
         await page.goto(`/shop/blue-mantis/trips/${blockedAboard.tripId}/manifest`);
         await page.getByRole("button", { name: "Review reports", exact: true }).click();
         await page.getByText("1 blocked person aboard").first().waitFor();
         await offlineCopySaved(page);
+        await confirmed;
         await capture(page, "manifest-blocked-aboard", scheme);
       });
 
