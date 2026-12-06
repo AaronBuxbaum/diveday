@@ -357,8 +357,7 @@ async function readTodayWave(
     // owing seat, read only when the shop's own Stripe account can take a
     // charge. Every payment row is an owing seat in this window, so those
     // seats are the whole set to ask about, known before the wave —
-    // this used to be two reads one after another after it (code review
-    // 2026-10-11, item 26). The account is the page's own read, shared per
+    // not two reads one after another after it. The account is the page's own read, shared per
     // render (`shopStripeAccountForRender`).
     owingBookingIds.length === 0
       ? noOpenOrders
@@ -367,8 +366,8 @@ async function readTodayWave(
             ? openOrdersForBookings(db, shopId, owingBookingIds)
             : noOpenOrders,
         ),
-    // Incident reports started and never filed (safety sheet 2026-10-15, item
-    // 3): read for a named reader only, and answered for owners and managers
+    // Incident reports started and never filed: read for a named reader only,
+    // and answered for owners and managers
     // only (`listUnfiledIncidentDrafts` re-reads their roles). A caller reading
     // the shop's whole day with nobody behind it (the digest) gets none.
     viewerPersonId ? listUnfiledIncidentDrafts(db, shopId, viewerPersonId) : [],
@@ -381,7 +380,7 @@ async function readTodayWave(
       timeZone,
     ),
     // Problems a crew wrote against a boat's checklist, still open (fifth-loop
-    // ideas, item 1): the `boat_snag` rows.
+    // ideas): the `boat_snag` rows.
     openSnagsForShop(db, shopId, now),
   ]);
   return {
@@ -442,7 +441,7 @@ export async function getTodayWork(
   /** Formats every departure time (`at()`). */
   locale = "en-US",
   /**
-   * Stuck Stripe operations and failed photo-deletion retries (task 157) are
+   * Stuck Stripe operations and failed photo-deletion retries are
    * owner/manager chores — the same accountable gate Reports' monthly view
    * already uses (ADR 20260723-owner-reporting) — so they only join the queue
    * when a caller that has already checked `canViewShopReports` passes true.
@@ -649,14 +648,14 @@ export async function getTodayWork(
   // column stayed null for life, while the shop traded on a currency derived
   // from its timezone at sign-up. Currency is what a diver's card is charged
   // in, so a Cozumel shop could be selling in dollars having never been asked
-  // (issue #835; Aaron chose this over a quieter badge in Settings, which only
-  // the population least likely to need it would ever see).
+  // (a quieter badge in Settings would reach only the population least likely
+  // to need it).
   //
   // **Only once the checklist has gone**, which is the whole point: a shop
   // still being walked through setup is already being asked this, on the same
   // screen, as step 3. Asking twice at once would be noise, and the queue's
-  // empty state is deliberately suppressed while the checklist is up (issue
-  // #711), so a row here would drag it back onto a shop with no board.
+  // empty state is deliberately suppressed while the checklist is up, so a
+  // row here would drag it back onto a shop with no board.
   //
   // A shop with no departure is in its first morning, where the checklist asks;
   // a shop with departures whose checklist still stands has this row dropped by

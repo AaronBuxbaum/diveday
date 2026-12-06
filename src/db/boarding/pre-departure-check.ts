@@ -382,7 +382,7 @@ export async function recordPreDepartureCheck(
         }
         // A checklist note is about a checklist item, never a person's own
         // data, so an erasure since the snapshot does not discard it (ADR
-        // 20260802-diver-data-erasure, amendment 2026-11-01; issue #3569). A
+        // 20260802-diver-data-erasure). A
         // note from a snapshot the server cannot authenticate still goes.
         const unverified =
           source === "offline" &&

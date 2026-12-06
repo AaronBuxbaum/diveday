@@ -15,8 +15,8 @@
  * on one response are *intersected* rather than overridden, so splitting it
  * across both layers would produce a policy neither file states (ADR
  * 20260824-content-security-policy). This docblock used to end "A full
- * script/style-src CSP is a follow-up, not this pass" — that follow-up was
- * issue #718.
+ * script/style-src CSP is a follow-up, not this pass" — that follow-up is
+ * `content-security-policy.ts`.
  */
 
 export type ConfigHeader = { key: string; value: string };
@@ -63,8 +63,8 @@ export const TOKEN_ROUTE_PREFIXES = [
   "invite",
   "unsubscribe",
   "calendar",
-  // Added 2026-08-14: this list said it was in parity with
-  // CAPABILITY_ROUTE_PREFIXES and had been missing `claim` since that route was
+  // This list must stay in parity with
+  // CAPABILITY_ROUTE_PREFIXES; missing `claim` once went unnoticed after that route was
   // built, so `/claim/<token>` fell back to `strict-origin-when-cross-origin`
   // and handed the **full URL, token included**, to the next page as
   // `document.referrer`. A seat-claim token is identity takeover for that seat,

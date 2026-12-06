@@ -5,7 +5,7 @@ import {
   paymentGateIsUnclearable,
   type ReadinessInput,
   unavailableReadiness,
-} from "./readiness";
+} from "./readiness/calculate";
 
 /**
  * Failure paths of the boarding gate that no sibling file pins: the edges where

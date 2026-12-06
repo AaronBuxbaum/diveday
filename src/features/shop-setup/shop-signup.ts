@@ -165,8 +165,8 @@ export async function createSignedUpShop(
         body: DEFAULT_WAIVER_BODY,
       });
 
-      // **Oxygen is asked about from the first departure** (#2301, Aaron
-      // 2026-10-13): the one pre-departure line DiveDay writes, in the shop's
+      // **Oxygen is asked about from the first departure**: the one
+      // pre-departure line DiveDay writes, in the shop's
       // own language. Kit moves between hulls and the register assigns it to
       // one boat, so the crew confirm it per departure instead. It is an
       // ordinary line from here: the shop may reword or delete it, and it

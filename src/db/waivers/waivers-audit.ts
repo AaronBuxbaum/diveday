@@ -101,7 +101,7 @@ export type SignedWaiverEntry = ReturnType<typeof toSignedWaiverEntry>;
  * cleared, which keeps its status and stays in the diver's medical history.
  * Each row carries which of the three it is, and the log says so. The hold
  * is the status, not the answers: a paper or status-only hold stores none and
- * still refuses boarding (`src/lib/boarding/readiness.ts`), so the view must not need
+ * still refuses boarding (`src/lib/boarding/readiness/`), so the view must not need
  * them.
  */
 export const SIGNED_RECORD_VIEWS = ["unchecked", "medical"] as const;
@@ -204,7 +204,7 @@ export async function listWaiverIntegrityAudit(
         .where(scope)
         .orderBy(
           // In the "Unsealed or changed" view a failed seal leads: it is the
-          // one to stop for, and legacy unsealed records would bury it.
+          // one to stop for, and imported records, unsealed by design, would bury it.
           ...(options.view === "unchecked"
             ? [sql`coalesce(${waiverRecords.integrityValid} = false, false) desc`]
             : []),
@@ -273,8 +273,7 @@ export async function getSignedWaiverRecordForShop(
 }
 
 /**
- * **One signed release, whole** — what "View signed record" opens (2026-10-06: "you actually can't
- * even view the signed record!").
+ * **One signed release, whole** — what "View signed record" opens.
  *
  * The signature log's row says a release exists; this is the release: what
  * the diver signed, how, when, the questionnaire they answered, and what a

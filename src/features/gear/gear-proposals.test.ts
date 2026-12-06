@@ -129,7 +129,7 @@ describe("proposeRentalUnits", () => {
   });
 
   /**
-   * Issue #2207. A nitrox diver is proposed only a
+   * A nitrox diver is proposed only a
    * regulator the shop keeps for enriched air, and an air diver only one it
    * does not. Every case below is one way a proposal could quietly undo the
    * shop's own designated set.
@@ -231,7 +231,7 @@ describe("proposeRentalUnits", () => {
   });
 
   /**
-   * Issue #2206: a wetsuit is proposed only when its size
+   * A wetsuit is proposed only when its size
    * and its thickness both match, and nothing when either side does not say.
    */
   describe("wetsuits and the day's thickness", () => {

@@ -282,8 +282,8 @@ export function SiteFields({
       body: <SiteDiveFields {...{ t, depthUnit, values }} />,
     },
 
-    // **What the shop wants to remember about running this site** (issue
-    // #1204) — the one box on this form no diver ever reads. The line above it
+    // **What the shop wants to remember about running this site**, the one box on this form no
+    // diver ever reads. The line above it
     // exists only once there is a note: it says when it was written, and
     // whether it has dropped off the site list, which is the only thing about
     // the note the editor cannot show on its own.

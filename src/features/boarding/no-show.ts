@@ -131,8 +131,8 @@ export async function activeStaffRecorderId(
  * why the diver reads as checked in again once `undoBookingNoShow` below puts
  * the seat back, with nothing written about arrival.
  *
- * It does **not** survive as a dive day. Until a `dive-domain-expert` review on
- * 2026-09-11 the two dive-day readers let that row outrank the status this
+ * It does **not** survive as a dive day: the two dive-day readers do not let
+ * that row outrank the status this
  * writes; the mark is later than the sighting and made by a person looking at
  * the empty space, so it is the newer statement and it wins
  * (`peopleWhoDivedBefore`, src/db/after-the-dive/executed-dives.ts).
@@ -344,8 +344,8 @@ export async function noShowSalvage(
   //: the desk used to run this whole chain
   // once per diver who missed, one after another. The wait list and the trip
   // go out together; the board only when nobody is waiting.
-  // **A wait list switched off counts nobody** (the Features page; review
-  // 2026-10-23, item 5): its offer could not be sent, so the desk is shown the
+  // **A wait list switched off counts nobody** (the Features page): its offer
+  // could not be sent, so the desk is shown the
   // rebooking instead of a list it cannot use.
   const [waitlist, [trip]] = await Promise.all([
     shopHasFeatureOn(db, input.shopId, "waitlist").then((on) =>

@@ -22,7 +22,7 @@ import { escapeRegExp } from "@/lib/platform/escape-regexp";
  *
  * Written against what PADI's eLearning list is expected to look like (a row
  * per product: student, email, product, status), not against the live page,
- * which nobody could open from here; see issue #2259.
+ * which nobody could open from here.
  */
 
 /** Agencies whose eLearning the extension can read. PADI first; the rest later. */

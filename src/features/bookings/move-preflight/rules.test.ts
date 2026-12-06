@@ -240,8 +240,8 @@ describe("composeMovePreflight", () => {
 });
 
 /**
- * **A tight turnaround is information, never a clash** (issue #2141, Aaron's
- * decision (b)). H-20260916-may-one-hull-carry's half-open overlap stands: nose to tail is the plan and
+ * **A tight turnaround is information, never a clash**.
+ * H-20260916-may-one-hull-carry's half-open overlap stands: nose to tail is the plan and
  * says nothing as a clash. This is the near miss beside it — one line, under
  * any clash, never a refusal.
  */

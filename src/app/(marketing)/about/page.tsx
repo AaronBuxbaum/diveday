@@ -50,22 +50,12 @@ export const metadata: Metadata = {
 /**
  * The body renders **once**, in the reader's own language.
  *
- * Until 2026-08-14 the `<Suspense>` below took `<AboutBody
- * locale={DEFAULT_DIVER_LOCALE} />` — this whole page, a second time, in
- * English — as the fallback for the negotiated-locale one. It bought the
- * instant paint and cost the visitor everything they had done to that subtree
- * first: React carries no DOM state across a replaced subtree, so an `es-ES`
- * reader who reached the support-email or pricing doors mid-page lost the
- * interaction, and for an en-US reader the two renders were the same words, so
- * no screenshot and no English-pinned assertion could see it
- * (FU-20260812-marketing-suspense-swap-discards-interaction; the rule is ADR
- * 20260804-instant-navigation's 2026-08-14 amendment — a fallback holds shape,
- * never interaction).
- *
- * The paint is still instant, and it is this segment's `loading.tsx` that makes
- * it so; nothing in that skeleton is interactive, so there is nothing to lose
- * when the real body lands. The nav keeps its own boundary because it reads the
- * *session* as well as the locale; the body must not wait on that.
+ * The `<Suspense>` fallback is this segment's `loading.tsx` skeleton, never the
+ * English body: React carries no DOM state across a replaced subtree, so a
+ * second render swapped in would discard what a reader had done to it (ADR
+ * 20260804-instant-navigation: a fallback holds shape, never interaction). The
+ * nav keeps its own boundary because it reads the *session* as well as the
+ * locale; the body must not wait on that.
  */
 export default async function AboutPage() {
   const locale = await requestLocale();
@@ -107,7 +97,7 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
           captain's roll call by name, one tap on each circle.
 
           The eyebrow is the page's `h1`. The display heading over the story
-          ("Why did you build this") left on 2026-10-07 at the owner's call, so
+          is gone, so
           the story is the first thing read and nothing stands over it; the
           page's name stays on the one heading a screen reader lands on first,
           and the story itself is set a step up from body text so the hero
@@ -235,8 +225,8 @@ async function AboutBody({ locale }: { locale: DiverLocale }) {
                   The first door is the set-up form, the same one the shared
                   pair offers, because this band's first paragraph is the
                   set-up offer ("Write to us, and someone here builds your shop
-                  with you"); a support mailto stood here until 2026-10-07 and
-                  sent a reader who had just decided to the wrong inbox. The
+                  with you"); a support mailto here would send a reader who has
+                  just decided to the wrong inbox. The
                   support address keeps its one home in the list beside.
 
                   The switching door is tagged like the homepage's doors onto

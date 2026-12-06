@@ -246,7 +246,7 @@ describe("buildAfterStateProps", () => {
   });
 
   it("stamps the level a certifying session issued on the saved postcard", async () => {
-    // Fourth review, item 55: the peak of a course, on the image the diver keeps.
+    // The peak of a course, on the image the diver keeps.
     const { data, bookingId } = await recapData();
     const certified = {
       ...data,
@@ -467,7 +467,7 @@ describe("the recap with sightings switched off", () => {
   });
 });
 
-// Issue #4328: one quiet row, a course before a package, nothing when neither.
+// One quiet row, a course before a package, nothing when neither.
 describe("the what's-next row", () => {
   async function whatsNext(data: RecapPageData, bookingId: string) {
     const props = await buildAfterStateProps({

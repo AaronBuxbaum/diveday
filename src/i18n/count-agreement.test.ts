@@ -27,8 +27,7 @@ import { daySpineSummaryText } from "./today-labels";
  * **The station's head count, read at one, in every language we ship.**
  *
  * This block used to compose the departure card's four-fragment boarding line
- * ("1 aboard · 1 clear to board · 1 blocked · 1 seat open"), which was the
- * sentence issue #778 was reported against: Spanish inflects the adjective as
+ * ("1 aboard · 1 clear to board · 1 blocked · 1 seat open"): Spanish inflects the adjective as
  * well as the noun, so a boat with one diver in each state produced three
  * ungrammatical fragments at once. That card retired with the shop home's
  * recomposition into the day spine (ADR 20260827-clearwater-surface-language,

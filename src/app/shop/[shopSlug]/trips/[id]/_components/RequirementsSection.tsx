@@ -115,7 +115,7 @@ export function RequirementsSection({
         <>
           {/* Fail-closed words for a fail-closed state: with no requirements
               row, readiness blocks every diver (`requirements_not_configured`,
-              src/lib/boarding/readiness.ts) — so the summary must never read as
+              src/lib/boarding/readiness/) — so the summary must never read as
               "nothing required" (dive-domain review). */}
           {requirement === null ? (
             <p className="text-sm font-medium text-warning-strong">

@@ -68,7 +68,7 @@ describe("the boat at the departure checkpoint on the departure log", () => {
     const doc = buildIncidentExport(baseInput());
     expect(doc.boatSafety).toBeNull();
     const { contentHash, boatSafety: _boatSafety, ...rest } = doc;
-    // A log printed before #2300 carried no boatSafety at all; its code holds.
+    // A log with no boatSafety at all still holds its code.
     expect(
       incidentExportContentHash({ ...rest, boatSafety: null } as Parameters<
         typeof incidentExportContentHash

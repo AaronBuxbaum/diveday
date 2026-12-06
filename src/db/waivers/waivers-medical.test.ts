@@ -106,7 +106,7 @@ describe("physician medical clearance", () => {
   });
 
   it("marks a hold the diver re-signed their way past, with no physician in it", async () => {
-    // The hole #1282 is about, through the product's own doors: a referred
+    // The hole, through the product's own doors: a referred
     // diver is sent a fresh link, answers "no" to everything, and their standing
     // with the shop reads *current* — no doctor anywhere in it.
     //
@@ -137,8 +137,8 @@ describe("physician medical clearance", () => {
       currentTemplateVersion: template?.materialGeneration ?? null,
       now: later,
     });
-    // Cleared — the reproduction, kept by decision (Aaron, 2026-10-09, issue
-    // #2195, amending H-20261007-after-physician-says-no). Refusing it would strand a diver who mis-tapped
+    // Cleared — the reproduction, kept by decision (amending
+    // H-20261007-after-physician-says-no). Refusing it would strand a diver who mis-tapped
     // question 3 until a doctor writes a letter.
     expect(status.state).toBe("signed");
     // And the standing says what it stood over, so the diver's record and the
@@ -200,8 +200,8 @@ describe("physician medical clearance", () => {
   });
 
   /**
-   * **The read path's own query**. #1252 shipped the write
-   * before the read: the document went in and nothing ever came out, so a shop
+   * **The read path's own query**. A write with no read means the document
+   * goes in and nothing ever comes out, so a shop
    * bought retention liability with no retrieval value. What this pins is that
    * the reader is shop-scoped in its *own* SQL rather than trusting the route
    * to have checked, and that it refuses the two states where reaching for the
@@ -412,7 +412,7 @@ describe("physician medical clearance", () => {
 
   it("refuses an evaluation that predates the answers it would clear", async () => {
     // A letter written in March cannot clear a stent placed in June. The
-    // referral here was signed on 2026-07-18.
+    // referral here was signed in July.
     const { db, shop, booking, staff } = await heldContext();
     const outcome = await recordMedicalEvaluation(db, {
       outcome: "cleared",
@@ -485,8 +485,8 @@ describe("physician medical clearance", () => {
   });
 
   it("records a refusal without lifting the block, and says the answer arrived", async () => {
-    // The whole point of issue #1283: before this, a diver whose physician said
-    // no was indistinguishable from one nobody had heard from, so the shop kept
+    // The whole point: without this, a diver whose physician said
+    // no is indistinguishable from one nobody has heard from, so the shop keeps
     // chasing and the crew never learned the answer.
     const { db, shop, booking, staff } = await heldContext();
     const declinedAt = new Date(now.getTime() + 60_000);
@@ -635,7 +635,7 @@ describe("physician medical clearance", () => {
   it("hands back the refused evaluation itself, which a claims reader asks for first", async () => {
     // The document read was narrowed to clearances when it shipped. A refusal's
     // own letter is the one an insurer wants, and storing it with no way back
-    // to it is the shape issue #1283 exists to close.
+    // to it is retention with no retrieval value.
     const { db, shop, booking, staff } = await heldContext();
     await recordMedicalEvaluation(db, {
       outcome: "not_cleared",
@@ -800,8 +800,8 @@ describe("physician medical clearance", () => {
       medicalAnswers: clearAnswers,
       now: later,
     });
-    // A clean new release clears the diver without a second physician (Aaron,
-    // 2026-10-07, issue #2158); the roster warns instead.
+    // A clean new release clears the diver without a second physician; the
+    // roster warns instead.
     const boarded = await getBookingReadiness(db, shop.id, nextBooking.id);
     expect(boarded?.status).toBe("ready");
     expect(boarded?.blockers).toEqual([]);

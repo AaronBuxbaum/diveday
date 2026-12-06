@@ -126,7 +126,7 @@ describe("publicRouteShape", () => {
     // Next would answer these with a real 404 of its own, but from the root
     // boundary, which knows no shop: `/s/blue-mantis/anything-wrong` showed
     // DiveDay's refusal and a button to DiveDay's sales page (UX review
-    // 2026-10-10, item 11). The one shop read buys the shop's own frame.
+    // 2026-10-10). The one shop read buys the shop's own frame.
     const unrouted = { kind: "malformed", shopSlug: SHOP };
     for (const path of [
       "anything-wrong",

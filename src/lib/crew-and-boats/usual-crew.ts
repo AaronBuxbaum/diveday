@@ -6,8 +6,7 @@
  * crew line is printed only where it is the *exception* — and that needs a
  * rule, not an eyeball, which is what this module is.
  *
- * It lived inside `ScheduleBuilder.tsx` until 2026-09-20, when the week became
- * the board's one reading (finishing slice 23f of ADR 20260919-one-idea). Two compositions asking
+ * The week is the board's one reading (ADR 20260919-one-idea). Two compositions asking
  * the same question of two copies
  * of the predicate is how they drift, and this one is load-bearing: a row that
  * printed a crew at 1279px and went quiet at 1280 would make the exception

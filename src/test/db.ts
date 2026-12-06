@@ -174,9 +174,8 @@ export async function seededShopContext(options: { history?: boolean } = {}) {
  * afterwards.
  *
  * `seededShopContext()` hydrates a fresh database per test at ~0.6-0.9s each,
- * and that hydration is most of the unit suite's wall-clock: measured on
- * 2026-09-01, the 38 database-backed files under `src/db` accounted for 849 of
- * 988 test-seconds. The template already made this ten times cheaper than
+ * and that hydration is most of the unit suite's wall-clock (once measured at
+ * 849 of 988 test-seconds). The template already made this ten times cheaper than
  * migrating per test; what is left is structural, and the only way past it is
  * to stop hydrating per test.
  *

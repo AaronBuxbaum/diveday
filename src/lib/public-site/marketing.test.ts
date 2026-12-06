@@ -127,7 +127,7 @@ describe("the mid-season answer is one shared key", () => {
  * (docs/product/marketing-review-20260827.md, "the terms never stand at the
  * doors" — roadmap slice 12c). Every assertion here is a claims-policy
  * obligation: the price note says what a shop trying DiveDay on one trip is
- * asking (2026-11-24: keep your booking tool, free, no card, a percent only of payments taken in
+ * asking (keep your booking tool, free, no card, a percent only of payments taken in
  * DiveDay, and nothing more), and it says nothing
  * beyond that, because billing cadence, taxes and the contract flow are still
  * undecided (H-20260724-public-founding-shop-price). There is no trial (ADR
@@ -163,8 +163,8 @@ describe("the price note's terms stand at the pricing doors", () => {
   } as const;
 
   /**
-   * Billing vocabulary the page may not grow on its own. The old trial FAQ row
-   * left `/pricing` on 2026-10-24 (visual review B11: the notes beside the
+   * Billing vocabulary the page may not grow on its own. `/pricing` has no
+   * trial FAQ row (the notes beside the
    * invoice already say it), so the note is the price’s one statement, and it
    * may name the card it does not take and no other billing term: publishing
    * billing terms needs the decision H-20260724-public-founding-shop-price leaves open.
@@ -221,9 +221,8 @@ describe("the price note's terms stand at the pricing doors", () => {
      * it — the silence is the point. `item5` carried "locked for one year"
      * while `lockNote` and `faq.whyFounding` said it too; three renderings of
      * one binding commercial commitment is three places to drift. The stub
-     * `item5` was left behind ("no surprise increases…") went entirely on
-     * 2026-08-28, so this now sweeps the whole rendered list rather than the
-     * one key that used to carry the claim.
+     * `item5` ("no surprise increases…") is gone, so this sweeps the whole
+     * rendered list rather than one key.
      */
     it(`states the one-year lock under the figure and not in the included list in ${locale}`, () => {
       const messages = marketingMessages(locale);
@@ -358,11 +357,11 @@ describe("the builder's notes say we", () => {
 });
 
 /**
- * `/pricing` says each thing once (the market sheet's item 8). It
+ * `/pricing` says each thing once. It
  * stated the trial five times (the invoice row, the hero's note, the closing
  * band's copy of it, a margin note and the FAQ) and card fees three times (the
  * invoice row, a margin note and a footnote under the included list). The
- * price note keeps one line in the notes beside the invoice (its FAQ row went on 2026-10-24); card
+ * price note keeps one line in the notes beside the invoice; card
  * fees keep the invoice's row. The deleted keys are absence checks, because the failure they guard
  * is
  * an editor filling one back in.
@@ -387,12 +386,11 @@ describe("the pricing page says the price note and card fees once", () => {
 });
 
 /**
- * The offline row left `/pricing` on 2026-08-28 — a product question wearing
+ * `/pricing` has no offline row — a product question wearing
  * pricing clothes. A cut copy is only honest if the claim still has a home, so
  * this pins both halves: the pricing key is gone, and the boat manifest page
- * still carries the sentence the row was made of. It moved there from
- * `/product`'s dock chapter on 2026-10-05, when the hub became the directory
- * of the feature pages (H-20261005-public-pages-sell).
+ * still carries the sentence the row was made of, now that the hub is the
+ * directory of the feature pages (H-20261005-public-pages-sell).
  */
 describe("the manifest's offline answer lives on the boat manifest page alone", () => {
   for (const locale of DIVER_LOCALES) {
@@ -437,8 +435,8 @@ describe("the fee comparison labels its figures as sourced estimates", () => {
 });
 
 /**
- * The credentials claim, and the reason it is scoped. The 2026-08-27 review
- * proposed "the only things held back are credentials" for the pricing page —
+ * The credentials claim, and the reason it is scoped. "The only things held
+ * back are credentials" is tempting for the pricing page —
  * true of what a shop would *carry somewhere else*, and not true of the export
  * bundle, which also withholds retry queues, provider linkage, DiveDay's own
  * reconciliation ledgers and the buddy-team trail (the
@@ -466,8 +464,7 @@ describe("the export's credentials claim never overstates what is held back", ()
 });
 
 /**
- * The continuity promise is the product owner's own sentence (H-20261007-continuity-promise, Aaron
- * Buxbaum, 2026-10-07: "We can publish that exact promise"). These pin its
+ * The continuity promise is the product owner's own sentence (H-20261007-continuity-promise). These pin its
  * three commitments in every locale and its two homes, so a later rewrite of
  * either page cannot quietly drop it or soften it. Changing its words is a
  * product-owner decision, not a copy edit.

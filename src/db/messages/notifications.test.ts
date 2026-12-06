@@ -394,7 +394,7 @@ describe("notification delivery status", () => {
  * that catches a field lifted out of the blob later — exactly what
  * `recipient_email` and `booking_id` are.
  */
-// Issue #2132: the courtesy opt-out is checked before a courtesy message's
+// The courtesy opt-out is checked before a courtesy message's
 // first send, so the drain must ask again before it retries one.
 describe("a courtesy message waiting in the retry queue", () => {
   const SCHEDULE = {
@@ -599,7 +599,7 @@ describe("what the retry queue is allowed to hold", () => {
     // minor with none of the three handles `anonymizeDiver` sweeps on, and the
     // drain would mail the copy *after* the erasure. Nothing downstream reads
     // this message, so it is dropped instead (`dive-domain-expert` and
-    // `security-reviewer`, issue #1453).
+    // `security-reviewer`).
     const { db, shop } = ctx;
     const delivery = await sendNotification(
       db,
@@ -638,8 +638,7 @@ describe("what the retry queue is allowed to hold", () => {
     // the shop's front desk and is *about* a diver, so `recipient_email` is
     // the desk and the two subject handles are the diver's. Without this,
     // deleting either `notificationSubjectEmail`/`notificationSubjectPhone`
-    // call from the insert broke nothing in the suite (`security-reviewer`,
-    // issue #1298).
+    // call from the insert broke nothing in the suite.
     const { db, shop } = ctx;
     await sendNotification(
       db,
@@ -769,7 +768,7 @@ describe("what the retry queue is allowed to hold", () => {
 
     // The deployment puts the right key back. Restoring the sealed value is
     // the same event from this row's point of view: what it holds opens again.
-    // Before #1340 nothing moved a parked row back onto the drain, so this
+    // Without the recovery arm nothing moves a parked row back onto the drain, so this
     // staff invite — and the recipient, subject and booking handles beside it
     // — sat here for good no matter what anyone fixed.
     await db
@@ -804,7 +803,7 @@ describe("what the retry queue is allowed to hold", () => {
       subjectPhone: null,
       bookingId: null,
       // Including the code that parked it. A row that recovered exactly as
-      // #1340 intended used to end its life as `sent` still carrying
+      // intended must not end its life as `sent` still carrying
       // `sealed_payload_unreadable`, which is indistinguishable from one that
       // never recovered at all. Nothing reads this off a sent row today, so it
       // was a trap for the first reader who does rather than a live defect
@@ -828,8 +827,8 @@ describe("what the retry queue is allowed to hold", () => {
       .where(eq(notificationSendQueue.shopId, shop.id));
 
     // Four days of a key nobody has put back yet — deliberately one more than
-    // `RETRY_QUEUE_MAX_ATTEMPTS`, because that is the whole of issue #1719:
-    // both bounds read `attempts`, so by here the row's three provider retries
+    // `RETRY_QUEUE_MAX_ATTEMPTS`, because that is the whole point: if
+    // both bounds read `attempts`, by here the row's three provider retries
     // were spent by passes that never reached a provider at all, and the first
     // real failure below retired it on the spot.
     const A_DAY = 25 * 60 * 60_000;
@@ -1154,7 +1153,7 @@ describe("what the retry queue is allowed to hold", () => {
    * and the failure this guards against is silence, which no assertion on a
    * row would ever notice.
    */
-  // Issue #2334. A thrown error's message can quote the recipient or the bound
+  // A thrown error's message can quote the recipient or the bound
   // parameters, and `detail` becomes the queue row's `last_error`. The row keeps
   // the error's class, never its message.
   const throwsQuotingTheRecipient: NotificationProvider = {
@@ -1384,7 +1383,7 @@ describe("what the retry queue is allowed to hold", () => {
       await sendNotification(db, linkBearing(shop.id, "staff_invite"), failsRetryably);
       // A well-formed but wrong key looks like this from the drain: a key is
       // set, so `queue_seal_unavailable` never fires, and the value will not
-      // open. Before #1826 nothing at all was logged on this path.
+      // open. This path must log.
       await db
         .update(notificationSendQueue)
         .set({ nextAttemptAt: new Date(0), payloadSealed: "v1.not.a.real.seal" })
@@ -1588,7 +1587,7 @@ describe("provider-reported delivery events", () => {
     expect(issues[0]?.delivery.providerStatus).toBe("bounced");
   });
 
-  // Production, 2026-09-02: a complaint recorded against the mailbox simulator
+  // Seen in production: a complaint recorded against the mailbox simulator
   // read `delivered` on the row minutes later, so it never reached the shop's
   // email-issue list. SES publishes *both* events for the same message — a
   // complaint is by definition delivered first — and the delivery notification

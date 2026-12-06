@@ -185,7 +185,7 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
       in: "shop",
       value: (row) => row.agencyCheckVerdictByPersonId,
     },
-    // The shop's own record that it told the agency (item 46).
+    // The shop's own record that it told the agency.
     {
       header: "processed_with_agency_at",
       in: "shop",
@@ -453,7 +453,7 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
       value: (row) => row.trainingClearedByPersonId,
     },
     { header: "training_cleared_reason", in: "shop", value: (row) => row.trainingClearedReason },
-    // Where to collect the diver, and their lunch preference (item 56):
+    // Where to collect the diver, and their lunch preference:
     // statements the diver made, so they are theirs as well.
     { header: "hotel_pickup_location", in: "both", value: (row) => row.hotelPickupLocation },
     { header: "dietary_note", in: "both", value: (row) => row.dietaryNote },
@@ -898,9 +898,8 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
     },
     // The shop's own questions as asked, with the diver's answers
     // (glossary *Shop question*). Inside the v1 seal when present, so a
-    // destination re-verifying the hash needs them. Shop-only, as
-    // `medical_answers` was, before Aaron's 2026-11-05 call (it is no longer
-    // withheld, H-20261025-per-diver-record-export): on a seat still held
+    // destination re-verifying the hash needs them. Not withheld
+    // (H-20261025-per-diver-record-export): on a seat still held
     // over who is in it the staff card withholds them because they may not be
     // this diver's, and the diver's bundle has no way to tell a held seat, so
     // free text somebody else typed must not travel in it.
@@ -909,11 +908,11 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
       in: "shop",
       value: (row) => (row.shopAnswers ? JSON.stringify(row.shopAnswers) : null),
     },
-    // The medical alert for the crew (glossary *Medical alert for the crew*,
-    // issue #2960): the diver's own health words, inside the v1 seal when
+    // The medical alert for the crew (glossary *Medical alert for the crew*):
+    // the diver's own health words, inside the v1 seal when
     // present, so a destination re-verifying the hash needs it. In both
-    // bundles, as `medical_answers` is (Aaron, 2026-11-05: medical text is not
-    // treated specially in an export).
+    // bundles, as `medical_answers` is: medical text is not treated specially
+    // in an export.
     {
       header: "medical_alert",
       in: "both",
@@ -1162,8 +1161,8 @@ export const RENTAL_FIT_CSV = sharedFile<ShopRow<"rentalFitRows">>({
       value: (row, { personName }) =>
         row.needsStaffFitBy ? personName.get(row.needsStaffFitBy) : null,
     },
-    // A staffer keeping the size a unit actually came back in (issue
-    // #1174). Carried for the same reason the flag above it is, and
+    // A staffer keeping the size a unit actually came back in. Carried for
+    // the same reason the flag above it is, and
     // with the same id + name pair: the diver's own thread reads this
     // back as "Keiko kept your BCD at M", so a bundle without the
     // attribution would restore a sentence with nobody in it. The

@@ -468,7 +468,7 @@ export function formatNearDay(
  * matches the weekday numbering of `src/lib/trips/recurrence.ts` (0 = Sunday), which
  * is `Date#getUTCDay`'s.
  *
- * Formatted from a fixed reference week (2024-01-07 is a Sunday) rather than
+ * Formatted from a fixed reference week starting on a Sunday rather than
  * from the clock, so the labels are identical in every render — including a
  * frozen-clock e2e run. `timeZone: "UTC"` because a weekday *name* has no
  * instant in it; the reference dates are a calendar, not a moment.

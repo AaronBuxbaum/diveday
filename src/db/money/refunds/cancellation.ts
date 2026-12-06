@@ -351,8 +351,7 @@ export async function countCheckoutRefund(
     });
   // The shop's books hear about the refund in the same transaction that
   // counts it, keyed on the running total, so the `charge.refunded` webhook
-  // that reports this same refund later finds nothing new to send (batch 6
-  // item 9).
+  // that reports this same refund later finds nothing new to send.
   if (counted) {
     await recordCheckoutCollection(tx, counted.shopId, counted.id);
     await enqueueCheckoutRefundEvent(tx, counted, plan.refundCents);

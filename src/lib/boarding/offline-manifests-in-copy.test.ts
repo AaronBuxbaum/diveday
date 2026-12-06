@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
   latestOfflineArrival,
@@ -102,6 +103,7 @@ describe("a synced tap that was undone on the live manifest", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Dana Divemaster",
     };
+    withSavedMark(diver);
     const mine = {
       ...base(saved),
       bookingId: "ready",
@@ -149,6 +151,7 @@ describe("a synced tap that was undone on the live manifest", () => {
       occurredAt: "2026-07-20T14:05:00.000Z",
       recordedByName: "Dana Divemaster",
     };
+    withSavedMark(diver);
     const alarm = {
       ...base(saved),
       bookingId: "ready",

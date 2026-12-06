@@ -28,7 +28,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  *
  * The separation is the safeguard. Importing `staffTranslator` from a Client
  * Component once made that route the heaviest page in the app: it shipped every
- * staff namespace to render a handful (measured in issue #1353). Nothing here
+ * staff namespace to render a handful. Nothing here
  * stops that happening again, so if
  * a second client surface needs staff words, give it its own narrow module
  * rather than reaching for this one. Reason 2 above still holds either way:

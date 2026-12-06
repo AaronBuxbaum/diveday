@@ -333,7 +333,7 @@ describe("fillAgencyForm", () => {
     expect(value('[aria-label="Family Name"]')).toBe("Ortiz");
   });
 
-  /** CMAS's portal: one page, "Search by code" above "Manual Search" (read 2026-10-15). */
+  /** CMAS's portal: one page, "Search by code" above "Manual Search". */
   const cmasPortal = (wrap: (inner: string) => string) => `
     ${wrap(`<input aria-label="CMAS Code"><button id="by-code">Search by code</button>`)}
     ${wrap(`<input aria-label="Given Name"><input aria-label="Family Name">

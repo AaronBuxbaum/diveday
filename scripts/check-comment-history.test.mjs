@@ -15,6 +15,14 @@ describe("what counts as history in a comment", () => {
     expect(countHistoryMarkers(source)).toBe(6);
   });
 
+  it("counts task citations and the person who asked", () => {
+    const source = [
+      "// One address for the party (task 21), as Aaron asked.",
+      "// Every slot gets an autofill token; the task is done once.",
+    ].join("\n");
+    expect(countHistoryMarkers(source)).toBe(2);
+  });
+
   it("leaves ADR and H- decision ids alone", () => {
     const source = [
       "// ADR 20261119-offline-roll-call-review and H-20260815-no-legacy say why.",

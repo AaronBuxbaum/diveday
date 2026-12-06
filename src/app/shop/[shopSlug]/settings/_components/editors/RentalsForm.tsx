@@ -161,7 +161,7 @@ export function RentalsForm({
             </select>
           </Field>
         ) : null}
-        {/* Issue 3004: where Rent out's O2-clean warning starts. Shown to every
+        {/* Where Rent out's O2-clean warning starts. Shown to every
             shop, because the counter's fill menu offers EANx to every shop. */}
         <Field
           label={t("settings.main.rentals.nitroxFill.label")}

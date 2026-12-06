@@ -147,8 +147,8 @@ const tanksSchema = z.object({ nitrox: z.string().optional() });
  *
  * Its own action and its own scope, which is the whole point of the question
  * being a door rather than a field of the dense prep form: a partial post to
- * that form would clear sizes the diver never touched (issue #1175's named
- * trap). This writes `bookings.wants_nitrox` and nothing else.
+ * that form would clear sizes the diver never touched. This writes
+ * `bookings.wants_nitrox` and nothing else.
  *
  * The offer is re-derived here rather than trusted from the post, exactly as
  * `saveFitFromReady` does it: a hand-crafted `nitrox=on` must not record a

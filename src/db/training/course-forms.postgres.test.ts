@@ -12,7 +12,7 @@ import { attachStandardCourseForms } from "./course-forms";
  * Each caller has just inserted its course, so it already holds the `KEY SHARE`
  * that insert's foreign key takes on the shop row, and then
  * `attachStandardCourseForms` locks that row to create the standard forms by
- * title. Taken `for update`, as it was until 2026-10-13, the two upgrades wait
+ * title. Taken `for update`, the two upgrades wait
  * on each other's key share and Postgres kills one (`40P01`). Taken `for no
  * key update`, they serialize, both return, and the shop gets one form per
  * title rather than two.

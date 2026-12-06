@@ -8,7 +8,7 @@ const seat = (bookingStatus: string, status: "ready" | "blocked" = "ready", chec
   readiness: { status },
 });
 
-/** A held seat the desk's arrival trail has seen (issue #2702: arrival is a trail, not a status). */
+/** A held seat the desk's arrival trail has seen (arrival is a trail, not a status). */
 const here = (status: "ready" | "blocked" = "ready") => seat("booked", status, true);
 
 describe("isSettledAtCounter", () => {
@@ -18,7 +18,7 @@ describe("isSettledAtCounter", () => {
   });
 
   /**
-   * Issue #2702: arrival is the trail's word, so the seat word alone says
+   * Arrival is the trail's word, so the seat word alone says
    * nothing. A `booked` seat the trail has seen is through the counter; a
    * released seat whose `arrived` row still stands (the desk wrote them off
    * after a sighting) must never count as here or let the counter go clear.

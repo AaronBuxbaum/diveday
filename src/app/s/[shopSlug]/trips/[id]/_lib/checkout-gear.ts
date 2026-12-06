@@ -40,8 +40,8 @@ export async function persistCheckoutGear(
         if (input.rentsAtCheckout) {
           // The paid gear stands on the booking itself (`paid_rental_kinds`),
           // where prep racks it, and on the diver's fit. A public seat is
-          // never held: a different name on a known address is its own record
-          //, so the fit written is the booker's.
+          // never held: a different name on a known address is its own record,
+          // so the fit written is the booker's.
           await recordPaidRentalKinds(dbi, {
             shopId: input.shopId,
             bookingId,
@@ -77,8 +77,8 @@ export async function persistCheckoutGear(
  * at the shop" exactly as the post-booking form describes it.
  *
  * Nitrox alone is a gas fill, not rental gear, so `describe` is told which
- * and the card statement says so (domain review of #2795: a student on a
- * gear-included course who ticks only nitrox).
+ * and the card statement says so: a student on a gear-included course who
+ * ticks only nitrox buys a fill, not gear.
  */
 export function checkoutGearLines(input: {
   pricing: RentalPricing;

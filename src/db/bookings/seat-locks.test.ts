@@ -8,8 +8,8 @@ import { createBookingParty } from "./bookings";
 import { lockSeatDeparture } from "./seat-locks";
 
 /**
- * `lockSeatDeparture` is the lock order five call sites depend on against the
- * #2324 deadlock (two in `check-in.ts`, two in `no-show.ts`, one in
+ * `lockSeatDeparture` is the lock order five call sites depend on against a
+ * deadlock (two in `check-in.ts`, two in `no-show.ts`, one in
  * `manifests.ts`): **the departure, then the seat**. `seat-lock-order.postgres.test.ts` races those
  * callers; this file pins the helper itself, and `seat-locks.postgres.test.ts`
  * shows the order holding on a real server.

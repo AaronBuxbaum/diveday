@@ -331,7 +331,7 @@ describe("retryPendingMediaDeletions (bounded orphan cleanup)", () => {
   });
 });
 
-// Issue #2193: the edit page reads a dive-site photo's holders before it queues
+// The edit page reads a dive-site photo's holders before it queues
 // the delete, so a copy or an import that lands a row naming the photo after
 // that read must still keep it. The worker asks again just before deleting.
 describe("a dive-site photo a site still holds", () => {

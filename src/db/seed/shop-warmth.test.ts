@@ -8,7 +8,7 @@ import { seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from "./index";
 import { DEMO_SHOP_BRAND, syncDemoShopWelcome } from "./shop-brand";
 
-// #4928: the demo shows the features that put a person in front of a diver who has not booked.
+// The demo shows the features that put a person in front of a diver who has not booked.
 
 it("signs the welcome, posts one notice and features the first-timer course", async () => {
   const { db, shop } = await seededShopContext();

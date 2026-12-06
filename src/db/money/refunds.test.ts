@@ -821,8 +821,7 @@ describe("owed shop-cancellation refunds", () => {
   it("lists a part-refunded seat, which still holds the rest of its money", async () => {
     // Same omission as the predicate above, one layer out: a seat invisible
     // here reaches neither the Orders-index owed panel nor Today's "now" row,
-    // so nobody is ever told the shop still owes it (issue #699 security
-    // review).
+    // so nobody is ever told the shop still owes it.
     const { db, shop, bookingIds } = await cancelledDepartureContext();
     const heldCents = REEF_PRICE_CENTS - 3_000;
     await setBookingPayment(db, {
@@ -886,8 +885,8 @@ describe("owed shop-cancellation refunds", () => {
     // Backdates the **trip**, not the payment rows. Staleness is a property of
     // the cancellation, which is one act on one departure -- so every seat on it
     // becomes owed at the same instant, and the two seats below move together by
-    // design. Until 2026-08-14 this bounded on `booking_payments.updated_at`,
-    // i.e. when each diver happened to pay, which let two seats on one cancelled
+    // design. Bounding on `booking_payments.updated_at`,
+    // i.e. when each diver happened to pay, would let two seats on one cancelled
     // trip disagree about whether the shop owed them yet.
     const { db, shop, bookingIds, reef } = await cancelledDepartureContext();
     await db

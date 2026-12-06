@@ -5,7 +5,8 @@ import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { seenChipSlugs, seenSiteFor } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
-import { deleteSightingAction, type ManifestActionContext, recordSightingAction } from "../actions";
+import { deleteSightingAction, recordSightingAction } from "../actions";
+import type { ManifestActionContext } from "../manifest-bound";
 import type { ManifestSpecies } from "./manifest-species";
 
 /**

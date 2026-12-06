@@ -268,7 +268,7 @@ describePostgres("person-scoped waiver send and erasure fence", () => {
   });
 
   /**
-   * Issue #3312. No supported writer queues a person waiver without its person
+   * No supported writer queues a person waiver without its person
    * binding, so the state is made by hand. The drain must neither send it nor
    * guess who it was for, and since nothing will ever re-offer it, it must not
    * keep the sealed message or its handles either: the row is finished, and

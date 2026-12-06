@@ -123,8 +123,7 @@ function PendingShopReviews({ className = "" }: { className?: string }) {
 
 /**
  * The shelf — or, with `pending`, the same shelf drawn as bars for the
- * storefront's `<Suspense>` fallback (above). It was a second component,
- * `ShopReviewsSkeleton`, until #2769 folded it in.
+ * storefront's `<Suspense>` fallback (above).
  */
 export function ShopReviews(
   props:

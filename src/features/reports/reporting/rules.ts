@@ -93,7 +93,7 @@ export type MonthlyReportInput = {
    * anonymous visitor invented by editing the storefront URL and booking a
    * seat. Every value in that column is therefore attacker-influenceable text,
    * and a report that printed it would present
-   * `call-555-0100-for-cheaper-dives` to an owner as a business fact (owner ruling 2026-09-02).
+   * `call-555-0100-for-cheaper-dives` to an owner as a business fact.
    * Keeping the type a number is what makes
    * that unrenderable rather than merely unrendered.
    *

@@ -63,7 +63,7 @@ describe("stripe customer provider", () => {
     expect(result).toEqual({ status: "failed", error: "HTTP 401: account_invalid" });
   });
 
-  // Issue #2334: Stripe's free-text `message` can quote the object or input it
+  // Stripe's free-text `message` can quote the object or input it
   // refused, and this result lands in the erasure ledger. Only the status and
   // Stripe's own code or type vocabulary may reach it.
   it("records the error type, never the message, when Stripe sends no code", async () => {

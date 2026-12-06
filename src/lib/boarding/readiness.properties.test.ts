@@ -1,5 +1,5 @@
 /**
- * Properties of `calculateReadiness` (src/lib/boarding/readiness.ts): the boarding gate
+ * Properties of `calculateReadiness` (src/lib/boarding/readiness/): the boarding gate
  * fails closed. Rules: `.claude/rules/domain.md` "Certifications" and
  * "Waivers". Example tests: readiness.test.ts.
  */

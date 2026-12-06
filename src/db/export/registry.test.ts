@@ -245,7 +245,7 @@ describe("the registry's export fates", () => {
   });
 
   /**
-   * Aaron, 2026-11-05: a staffer who asks for their own data gets
+   * A staffer who asks for their own data gets
    * their pro cards and their roles, and the cards of a colleague stay out.
    */
   it("carries a staffer's own credentials and roles, and nobody else's", async () => {
@@ -290,7 +290,7 @@ describe("the registry's export fates", () => {
 });
 
 /**
- * Issue #3880: the three ways a diver's bundle could still show another
+ * The three ways a diver's bundle could still show another
  * person's name, each held by a test.
  */
 describe("what a diver's bundle names (#3880)", () => {

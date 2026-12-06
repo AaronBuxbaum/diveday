@@ -45,8 +45,8 @@ export type OfferableWelcomeCue = Exclude<WelcomeCue, { kind: "milestone" }>;
  * Two years, matched to `dive_recency_band`'s own reasoning that
  * `one_to_five_years` is ordinary for a holiday diver: a season off is not a
  * homecoming, and a crew greeting somebody "back after a year" when they dived
- * last August reads as a machine reciting a row. #1182 asks for a number per
- * cue kind and names none, so this is the recommendation rather than a ruling.
+ * last August reads as a machine reciting a row. No number per cue kind has
+ * been ruled, so this is the recommendation rather than a ruling.
  */
 export const WELCOME_GAP_YEARS = 2;
 

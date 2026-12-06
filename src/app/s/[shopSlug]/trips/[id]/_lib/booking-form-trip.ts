@@ -4,7 +4,7 @@ import type { Trip } from "../_components/types";
 /**
  * **The departure as the booking form sees it**: the facts the client
  * component reads (its seats, its dives, and its course's age and gas rules, and which rental kinds
- * its fee includes), and nothing else (code review 2026-10-13 layer C).
+ * its fee includes), and nothing else.
  *
  * `getTripWithBooked` answers with the whole trip row joined to its dive site
  * and course: internal notes, crew-only fields, the boat's certificate. Handed

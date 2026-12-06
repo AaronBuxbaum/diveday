@@ -32,12 +32,12 @@ describe("eventSource", () => {
     // The whole reason a mid-page CTA gets its own tag: folded into the page's
     // one bucket, a door added to answer "one CTA at the bottom of ten
     // sections" can never be shown to have earned its place. `product-mid`
-    // was retired with its card on 2026-10-05 and still reads as its own
-    // bucket, so the history it collected holds.
+    // has no card and still reads as its own bucket, so the history it
+    // collected holds.
     expect(eventSource("product-mid")).toBe("product-mid");
     expect(eventSource("product")).toBe("product");
     // The index door had its own bucket for the same reason, and kept it when
-    // the door came out with the index band on 2026-10-05.
+    // the door came out with the index band.
     expect(eventSource("product-index")).toBe("product-index");
     // Same split on the pricing page: its hero door and the door that closes
     // the objection layer answer different moments in the same visit.
@@ -118,8 +118,8 @@ describe("switchingHref", () => {
   });
 
   it("tags the other pages' in-page switching doors", () => {
-    // Until 2026-08-15 these two were bare hrefs, so `/switching/spreadsheet`
-    // had one measurable inbound door and one invisible one — and the page the
+    // As bare hrefs these two would leave `/switching/spreadsheet` with
+    // one measurable inbound door and one invisible one — and the page the
     // invisible one sits on is `/product`, where a reader lands *after* the
     // homepage convinced them.
     expect(switchingHref("/switching/spreadsheet", "product-spreadsheet")).toBe(

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DIVE_AREAS } from "@/content/dive-areas";
 import { catalogAreasForShop } from "./curated-defaults";
 
-/** UX review 2026-10-11, item 15; issue #2477: the catalog is offered by area, matched on the address. */
+/** The catalog is offered by area, matched on the address. */
 describe("catalogAreasForShop", () => {
   const florida = {
     code: "florida",

@@ -7,7 +7,7 @@ import {
 import { buildIncidentExport } from "./incident-export";
 
 /**
- * Issue 2808: a team "Team up each party" made on a staffer's word that
+ * A team "Team up each party" made on a staffer's word that
  * everyone in it is 18 or over says so on its trail line, inside the integrity
  * code; a line with no attestation carries no field, so older exports hash as
  * they did.

@@ -251,8 +251,7 @@ export function DayOfDetails({
         {/* Help requests switched off (the Features page) take no new ask: the
             question goes, a request already open still says where it stands
             and can be withdrawn, and the shop's own contact stands in for the
-            question so a diver who needs a hand still knows who to ask
-            (review 2026-10-23, item 3). */}
+            question so a diver who needs a hand still knows who to ask. */}
         {data.helpRequestsOn || data.helpRequest || shopReachable ? (
           <div className="py-5">
             <h3 className="text-base font-semibold">{t("ready.helpHeading")}</h3>

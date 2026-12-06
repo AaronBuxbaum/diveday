@@ -26,10 +26,10 @@ const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
  * One database for the file, one transaction per test (ADR-less, see `fileScopedShopContext` in
  * src/test/db.ts).
  *
- * This file was 72 tests each hydrating its own snapshot at ~0.7s, and on
- * 2026-09-02 its first test tripped Vitest's 20s ceiling on CI — a timeout
+ * As 72 tests each hydrating its own snapshot at ~0.7s, its first test
+ * tripped Vitest's 20s ceiling on CI — a timeout
  * inside `seededShopContext()`, not an assertion, on a shard whose workers were
- * contending. That is the same "flake with a runway" #1271 described for
+ * contending. That is the same "flake with a runway" as
  * `seed/index.test.ts`: nothing is wrong with the test, it simply pays a per-test
  * cost big enough that a loaded runner can push it over.
  *
@@ -462,7 +462,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    * The control says "Mark not boarded", and at 07:05 on a 07:30 boat that
    * reads as "isn't aboard yet", not "isn't coming". Dropping them from the
    * card on the tap alone took the prompt off the front desk 25 minutes before
-   * it stopped being fixable (after #698 shipped). This
+   * it stopped being fixable. This
    * asserts both sides of the hour-long departure buffer, which is what the
    * original version of this test missed: it drove an *upcoming* trip while its
    * own docstring said "a boat that has sailed without them".

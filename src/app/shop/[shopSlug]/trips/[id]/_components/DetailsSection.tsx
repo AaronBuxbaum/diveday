@@ -392,7 +392,7 @@ export function DetailsSection({
           </FieldGrid>
           {/* The date/departs/returns boxes describe day one; this says how
             many days repeat it, on which dates, and at which hours
-            (third UX review, item 10; #2557, #2558). Saving rebuilds the whole
+            . Saving rebuilds the whole
             meeting-day list, so a departure can grow or shrink here rather
             than being deleted and rebuilt as separate trips. */}
           <MeetingDaysField

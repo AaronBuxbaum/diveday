@@ -145,7 +145,7 @@ describe("createStaffCredential", () => {
     ).toEqual([created?.id]);
   });
 
-  // Issue #2295: the refusal runs in a savepoint, so a caller's transaction
+  // The refusal runs in a savepoint, so a caller's transaction
   // (here the file's shared one) is still usable after it.
   it("leaves a caller's transaction usable after refusing a duplicate card", async () => {
     const { db, shop, staff } = await context();

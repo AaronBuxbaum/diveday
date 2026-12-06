@@ -151,8 +151,8 @@ export function SegmentedControl({
       const navBox = nav.getBoundingClientRect();
       const box = current.getBoundingClientRect();
       // Snap both option edges to the viewport device-pixel grid, then convert
-      // to the track's padding-edge origin. Keep issue 1578 and #2525: snapping
-      // in track coordinates or snapping size alone causes visible edge drift.
+      // to the track's padding-edge origin. Snapping in track coordinates, or snapping size
+      // alone, causes visible edge drift.
       const trackStyle = getComputedStyle(nav);
       const borderLeft = Number.parseFloat(trackStyle.borderLeftWidth) || 0;
       const borderTop = Number.parseFloat(trackStyle.borderTopWidth) || 0;
@@ -281,8 +281,8 @@ export function SegmentedControl({
   // a caller's display utility still decides it; only the column count is
   // inline.
   //
-  // **Every option is the same width** (Aaron, 2026-10-03: a tab one label
-  // longer than its neighbours made the row's targets jump). One line is a
+  // **Every option is the same width**: a tab one label longer than its neighbours made the
+  // row's targets jump. One line is a
   // grid of `1fr` columns: in a `w-fit` track that sizes every column to the
   // widest option, and in a `fill` track it splits the room evenly.
   //

@@ -381,8 +381,8 @@ export async function recordHelpRequest(
               updatedAt: now,
             })
             .returning();
-      // "Ben Okafor wants a hand from the crew." — the fourth of the arrival
-      // facts #1187 names, and the one that most often reaches the boat as
+      // "Ben Okafor wants a hand from the crew." — the fourth arrival fact,
+      // and the one that most often reaches the boat as
       // nothing at all. **Which of the three kinds it was is deliberately not in
       // the line**: the strip carries the fact that a diver asked, and the ask
       // itself is one tap away on Today. No actor either — the diver asked on

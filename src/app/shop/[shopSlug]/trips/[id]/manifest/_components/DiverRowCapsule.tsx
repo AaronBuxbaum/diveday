@@ -11,7 +11,7 @@ import type { DiverRowState } from "./diver-row-state";
 
 /**
  * **The row's one capsule**, drawn from the kind `diverRowState` chose —
- * or nothing (issue #2307: one chain decides it, so screen and paper
+ * or nothing (one chain decides it, so screen and paper
  * agree). A function rather than a component because the row asks whether
  * there *is* one before it draws the line that holds it.
  */

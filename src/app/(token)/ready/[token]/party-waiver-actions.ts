@@ -51,8 +51,7 @@ async function seatKey(token: string, seatBookingId: unknown) {
 
 /**
  * The signing door: only while a parent's signature is owed (`sign`), and
- * only on the release the page drew, so a signature lands on the words read
- * (records review of #2743).
+ * only on the release the page drew, so a signature lands on the words read.
  */
 async function signDoor(
   token: string,

@@ -10,8 +10,7 @@ import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Snags: what one crew tells the next about a boat** (fifth-loop ideas,
- * item 1; glossary "Snag").
+ * **Snags: what one crew tells the next about a boat** (glossary "Snag").
  *
  * A captain at 5:15 finds the VHF crackling on 16 and writes it against the
  * checklist line it belongs to. The afternoon crew on the same hull read it

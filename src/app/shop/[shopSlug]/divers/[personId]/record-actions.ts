@@ -210,7 +210,7 @@ export async function erasePersonAction(shopSlug: string, personId: string, form
     revalidateAndRedirect(base, backTo(base, "erase-name-mismatch", "erase"));
     return;
   }
-  // Issue #3805: the erasure waits for a held incident's evidence.
+  // The erasure waits for a held incident's evidence.
   if (!result.ok && result.reason === "incident_hold") {
     revalidateAndRedirect(base, backTo(base, "erase-incident-hold", "erase"));
     return;

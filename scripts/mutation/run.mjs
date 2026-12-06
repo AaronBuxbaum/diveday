@@ -146,10 +146,11 @@ export function planTargets(root, { mode, base, files }) {
     }));
   }
   // Every changed source file goes into the diff, so a line moved out of a file that is no longer
-  // in scope (a split's old file) still excuses its copy.
-  const sources = gitChangedFiles(root, base).filter((file) =>
-    /^src\/(?:lib|db|features)\//.test(file),
-  );
+  // in scope (a split's old file) still excuses its copy. A renamed file brings its old path from
+  // wherever it was, so git diffs it against that path and a move breaks only its edited lines.
+  const sources = gitChangedFiles(root, base)
+    .filter(({ path: file }) => /^src\/(?:lib|db|features)\//.test(file))
+    .flatMap(({ path: file, from }) => (from ? [from, file] : [file]));
   const changed = changedLines(gitDiff(root, base, sources));
   return [...changed.entries()]
     .filter(([file]) => classifyScope(file) !== null)

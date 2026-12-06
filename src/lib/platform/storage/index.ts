@@ -247,8 +247,8 @@ export async function storeShopLogoImage(
  *
  * Rendered by `ShopfrontHero` on `/s/[shopSlug]`, which anyone can open, so
  * `shop-heroes` is one of `PUBLIC_MEDIA_PREFIXES` in `infra/lib/infra-stack.ts`
- * and CloudFront carries a behaviour for it. It did not until issue #1352, and
- * the failure was invisible from here: the upload succeeded and returned a URL,
+ * and CloudFront carries a behaviour for it. Without one the failure is
+ * invisible from here: the upload succeeds and returns a URL,
  * and every viewer got nothing.
  */
 export async function storeStaffProfileImage(

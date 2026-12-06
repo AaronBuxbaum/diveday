@@ -7,7 +7,7 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { CancelledTripNotice } from "./TripStateNotices";
 
 /**
- * **A cancelled departure's soft landing** (task 13), rather than the same bare
+ * **A cancelled departure's soft landing**, rather than the same bare
  * `notFound()` as a typo'd URL: a diver who followed a saved or shared link
  * into a since-cancelled departure is told what happened and given a way back.
  * The page decides the departure is cancelled; this renders the answer.

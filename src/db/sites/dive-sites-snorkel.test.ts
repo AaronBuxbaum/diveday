@@ -5,7 +5,7 @@ import { createDiveSite, editDiveSite } from "./dive-sites";
 const ctx = fileScopedShopContext();
 
 describe("snorkel-suitable dive sites (#2214)", () => {
-  // Issue #2214: the flag is a three-way answer, and "not said" must survive
+  // The flag is a three-way answer, and "not said" must survive
   // a save as null rather than collapsing to no.
   it("keeps a site's snorkel answer, including not said, through create and edit", async () => {
     const { db, shop } = ctx;

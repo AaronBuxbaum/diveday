@@ -12,10 +12,10 @@ obscure whether it was intact before rotation.
 ## Decision
 
 Keep immutable signed fields and their field-version numbers. An opt-in key registry selects one
-active key and retains verification keys by stable ID. New digests use an authenticated key-ID
-envelope in the existing text hash column. Verification selects exactly that ID, never tries all
-keys. Historical untagged hashes require an explicitly retained `legacy` key when the registry is
-configured. Unconfigured installations retain their existing digest format and secret selection.
+active key and retains verification keys by stable ID. Every digest uses an authenticated key-ID
+envelope in the existing text hash column; there is no untagged format. Verification selects
+exactly that ID, never tries all keys. With no registry, the active key is `default`, read from
+`WAIVER_INTEGRITY_SECRET` or `AUTH_SECRET`; a registry adopted later keeps it under that ID.
 
 Malformed registry configuration refuses signing and verifies nothing. Missing IDs refuse
 verification. IDs are authenticated along with the canonical payload, so aliases cannot rewrite

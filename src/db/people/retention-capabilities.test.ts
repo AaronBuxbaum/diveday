@@ -7,7 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { findOrCreatePerson } from "./people";
 
 /**
- * Issue #3721: a stop link mailed to a shop's own address (the shore
+ * A stop link mailed to a shop's own address (the shore
  * contact's) holds that address, so it keeps the shore table's year; the
  * Monday email's link ages out with the send claims (`weekly_digest_sends`);
  * a courtesy-email link never ages out, it goes with its person.

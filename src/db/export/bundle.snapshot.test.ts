@@ -145,7 +145,7 @@ describe("the export bundle, pinned", () => {
     );
   });
 
-  // Security review of #2656, minor 4: the seeded divers hold no interest, so the
+  // The seeded divers hold no interest, so the
   // person scope of `interests.csv` was never pinned. One diver who waited, joined
   // the last-minute list and asked for a date, beside a stranger's request
   // attached to the same departure that must not reach her bundle.

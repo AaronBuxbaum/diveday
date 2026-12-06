@@ -75,8 +75,8 @@ export default async function ConfirmContactPage({
   const check = await checkShopContactEmailConfirmation(db, { token });
   if (!check) return <ShoreConfirmation token={token} t={t} />;
 
-  // One question, one button — a panel around a single control is chrome
-  // (docs/design/principles.md #10), so the shell renders none.
+  // One question, one button: a panel around a single control is chrome
+  // (docs/design/principles.md, principle 10), so the shell renders none.
   return (
     <EntryShell
       wordmark

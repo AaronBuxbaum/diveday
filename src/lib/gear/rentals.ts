@@ -143,8 +143,7 @@ export const RENTABLE_ITEMS: readonly RentableItem[] = [
   },
   { kind: "gopro", field: "rentsGopro", name: "gopro", defaultRented: false },
   // **The kit a particular dive calls for**, rather than the kit everybody
-  // takes (reported 2026-09-06: a shop's rental list could not say it
-  // rents drysuits). Every one defaults off, so a shop that leaves them alone
+  // takes, such as a drysuit. Every one defaults off, so a shop that leaves them alone
   // is where it was and no diver is ever packed one they did not ask for.
   //
   // The drysuit is the one add-on that carries a size, on a drysuit
@@ -154,8 +153,8 @@ export const RENTABLE_ITEMS: readonly RentableItem[] = [
   // A dive light and an SMB carry none and want none — both are one size off
   // the shelf.
   //
-  // **A hood and gloves are two kinds, each with a size** (H-20261007-hood-glove-sizes, issue
-  // #1816; `dive-domain-expert`, issue #1805). Hoods and gloves both rack by
+  // **A hood and gloves are two kinds, each with a size** (H-20261007-hood-glove-sizes).
+  // Hoods and gloves both rack by
   // size and thickness (S–XL, 3/5/7 mm); a hood two sizes big flushes on every descent, and
   // gloves a size small cannot be pulled onto a wet hand at the dock. A
   // warm-water diver takes gloves and no hood, a quarry diver takes both in
@@ -408,7 +407,7 @@ export function suitFlagsFromPost(value: unknown): Partial<SuitFlags> {
  * a rental only while the shop's catalog offers that suit — **and the diver's
  * stored choice whatever the catalog says**.
  *
- * That last clause is issue #1755's rule applied to a radio. A shop that drops
+ * That last clause is the not-offered rule applied to a radio. A shop that drops
  * drysuits keeps every diver's `rents_drysuit` (a catalog edit is not the diver
  * speaking), so a form that left the option out would post the diver's answer
  * as a different one on their next save. Kept on the list, it stays selected and
@@ -563,7 +562,7 @@ export type RentalFitSizes = {
   /**
    * When a fit was last *stated*. An explicit null means the row exists for
    * something other than a fit — today, only to carry the diver's free-text
-   * note, which has been saved on its own since issue 627. `undefined` reads as
+   * note, which is saved on its own. `undefined` reads as
    * stated, so a caller building a fit by hand is never silently dropped.
    * See `rental_fit_profiles.fit_stated_at` in schema.ts.
    */
@@ -603,7 +602,7 @@ export function rentalFitCompleteness(
   // A row that exists only to hold the diver's note is not an incomplete fit —
   // it is no fit at all, and reading it as incomplete would nag staff about
   // missing sizes for a diver who never asked to rent anything. `fitStatedAt`
-  // is the whole difference: since #1793 the columns default to false, so an
+  // is the whole difference: the columns default to false, so an
   // unstated row claims nothing, and this guard is what keeps "nobody asked"
   // from reading as "asked, and takes none of it".
   if (!fit || fit.fitStatedAt === null) return { state: "not_recorded" };
@@ -662,7 +661,7 @@ export function sizeForRentalItem(
 
 /**
  * The core kit that makes up a "set", including the dive computer (H-20260724-initial-gear-policy-sizing,
- * reconfirmed 2026-08-02 — HD-9). A shop usually prices these six as one
+ * HD-9). A shop usually prices these six as one
  * cheaper bundle; a diver who takes all of them is quoted the set. A diver
  * taking a partial set (bringing their own dive computer, say) is quoted
  * whichever is cheaper — the set price or the sum of the pieces they

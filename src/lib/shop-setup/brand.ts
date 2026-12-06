@@ -77,7 +77,7 @@ export function brandDisplayFontStylesheet(code: BrandDisplayFontCode): string {
 
 /**
  * The badge wall's vocabulary. Every entry is an affiliation a real dive shop
- * puts on its own site (the 2026-09-01 research behind the ADR); DiveDay renders
+ * puts on its own site; DiveDay renders
  * each as a text badge in the reader's language, beside the organization's own
  * logo. A badge needs a logo: `BADGE_LOGOS` is keyed by every code, so a code
  * without one does not compile (H-20261123-badge-logos-shipped).
@@ -242,9 +242,8 @@ const MAX_STEPS = 12;
  *
  * 1. The colour is text before it is a fill — a link, the current nav chip on
  *    its own tint, a price — so it is darkened in 8% steps until it reads
- *    (4.5:1) on the surface and on its 8% tint over that surface. Until
- *    2026-09-02 only the fill half ran, and axe failed every storefront link
- *    on the demo shop's `#158462` at 4.36:1.
+ *    (4.5:1) on the surface and on its 8% tint over that surface. The fill
+ *    half alone lets a link fail axe (a mid green reads at 4.36:1).
  * 2. Then, as a fill: if white reads on it, white is the ink; else if ink
  *    reads on it — a pale brand on a dark surface — ink is; else it is
  *    darkened until white reads. (On a light surface, a colour that passed
@@ -253,8 +252,8 @@ const MAX_STEPS = 12;
  *    nothing; a shop learns in Settings.
  *
  * Hover is the fill darkened 12%; the tint is 8% of the fill over the surface
- * (10% until 2026-09-02: at 10%, DiveDay's own lagoon read on its tint at
- * 4.38:1 and would have been nudged darker by its own rule).
+ * (at 10%, DiveDay's own lagoon would read on its tint at 4.38:1 and be
+ * nudged darker by its own rule).
  */
 export function deriveBrandTheme(
   color: string,
@@ -302,7 +301,7 @@ export const BRAND_DARK_INK = "#e4ebef";
  *
  * Both dark surfaces are checked, not just the ground. In the light scheme the
  * ground is the *darker* of the two and so the binding one; at depth that
- * inverts — the shell `#1c1c1e` is lighter than the ground `#000000`, so a
+ * inverts — the shell `#1c1c1e` is lighter than the black ground, so a
  * light fill reads worse on it, and it is the shell that decides. Checking
  * both keeps the rule true whichever way a future palette moves it.
  */

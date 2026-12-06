@@ -104,7 +104,7 @@ describe("ingestImageUrl — SSRF defenses", () => {
   });
 
   /**
-   * Issue #3267. The up-front check resolves the name once; a rebinding DNS
+   * The up-front check resolves the name once; a rebinding DNS
    * server then answers differently when the HTTP client resolves it again.
    * The default transport resolves through the same lookup *as the socket's
    * resolver*, so the second answer is checked too. A real listener on

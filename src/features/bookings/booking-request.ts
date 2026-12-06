@@ -61,7 +61,7 @@ const INPUT_MAX = 6_000;
 export function bookingAskCall(input: {
   text: string;
   source: AskSource;
-  /** The shop's today, with its weekday, so "Saturday" resolves: `2026-10-22 (Thursday)`. */
+  /** The shop's today, with its weekday, so "Saturday" resolves: `1999-10-21 (Thursday)`. */
   today: string;
 }): StructuredCall<typeof BookingAsk> {
   const label =

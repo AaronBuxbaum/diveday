@@ -76,8 +76,8 @@ export function TripFullSection({
   const tTrip = useTranslations("trip");
   return (
     // Same `#book` anchor as `BookSpotSection` below — the sticky mobile CTA
-    // (trips/[id]/page.tsx) targets it whether or not the trip is full
-    // (task 12), so a full boat still lands the diver on a real next step
+    // (trips/[id]/page.tsx) targets it whether or not the trip is full,
+    // so a full boat still lands the diver on a real next step
     // (the wait list) instead of nowhere.
     //
     // Sunken material, no border, on purpose: the open state is the page's one
@@ -146,7 +146,7 @@ export function TripFullSection({
             {/* The open form states the age with its attestation checkbox; the
               wait list has no such checkbox, so a course's minimum age is said
               here in plain words — a parent deciding whether to queue their
-              kid needs the answer before a seat opens, not after (task 23). */}
+              kid needs the answer before a seat opens, not after. */}
             {trip.course?.minimumAge ? (
               <p className="mt-1 text-sm text-muted">
                 {tTrip("minimumAge", { age: trip.course.minimumAge })}

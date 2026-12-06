@@ -5,12 +5,9 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
-import {
-  type CertificationLevel,
-  type StandingEvidence,
-  standing,
-  validVerifiedCertification,
-} from "./readiness";
+import type { CertificationLevel } from "./readiness";
+import { validVerifiedCertification } from "./readiness/cards";
+import { type StandingEvidence, standing } from "./readiness/standing";
 
 const NOW = new Date("2026-06-01T12:00:00Z");
 const LEVELS: CertificationLevel[] = [

@@ -141,7 +141,7 @@ describe("recording processor erasure obligations", () => {
     expect(await listUnfinished(db, shop.id, "processor_erasure")).toHaveLength(1);
   });
 
-  // Security review of #1721, F2: an entry dropped for naming no account is an
+  // An entry dropped for naming no account is an
   // erasure that reports finished while Stripe still holds the object, so the
   // drop must not be silent. The target and the ids, never the handle.
   it("says so when it drops an entry that names no account", async () => {

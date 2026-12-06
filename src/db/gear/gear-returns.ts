@@ -86,7 +86,7 @@ export type FitAdjustedReturn = {
  * **Gear stays opt-in by presence** (ADR 20260815-minimal-gear-register): the
  * read starts at `gear_reservations`, so a shop with no fleet produces no rows
  * and no surface anywhere changes. A post-trip prompt appearing for a shop
- * that does not rent gear is the exact trap #1174's triage names.
+ * that does not rent gear is the exact trap.
  */
 export async function listFitAdjustedReturns(
   db: AppDb,
@@ -152,9 +152,7 @@ export async function listFitAdjustedReturns(
 }
 
 /**
- * **The same teaching, re-proved from the reservation the tap names** (issue
- * #1453's `security-reviewer` pass on the guardian layer, which read this one
- * next door).
+ * **The same teaching, re-proved from the reservation the tap names**.
  *
  * `keepRentalFitAction` used to take the size as an argument. The docblock's
  * whole authorization argument was that the row it lands on "exists only

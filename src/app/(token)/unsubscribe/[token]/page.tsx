@@ -54,7 +54,7 @@ function ConfirmUnsubscribe({
   rateLimited: boolean;
   rateLimitedText: string;
 }) {
-  // A single button needs no panel around it (docs/design/principles.md #10).
+  // A single button needs no panel around it (docs/design/principles.md, principle 10).
   return (
     <EntryShell wordmark panel={false} title={title} description={description}>
       {rateLimited ? (

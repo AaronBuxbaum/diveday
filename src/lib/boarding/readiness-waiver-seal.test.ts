@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
-import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "./readiness";
+import { aboardBlockerKind, BLOCKER_CATEGORY } from "./readiness/blockers";
+import { calculateReadiness } from "./readiness/calculate";
 
 /**
  * **A release whose seal failed is not a release the boat can lean on**.

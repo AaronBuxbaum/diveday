@@ -6,7 +6,7 @@ import { staffTranslator } from "./staff-messages";
  * A staffer stopped by the hourly send bound needs to know whether it went:
  * a trip link, a desk note and a resent invoice
  * on Today read the one shared sentence, in both locales, with what they sent
- * named (check 2026-10-23 found the invoice still on its own sentence).
+ * named, the invoice included.
  */
 describe("the shared send-limit sentence", () => {
   it.each([

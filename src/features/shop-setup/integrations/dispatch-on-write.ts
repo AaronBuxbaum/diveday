@@ -51,8 +51,7 @@ export const WRITE_PATH_DISPATCH_BUDGET_MS = 15_000;
  * nothing re-reads a failed row until something drains again; a write-path
  * drain only happens when a shop happens to write. So `/api/cron/integrations`
  * stays — this shortens the *first* attempt, not the recovery path. (Its
- * cadence moved from `0,30` to hourly on 2026-10-06 for cost; see the ADR's
- * amendment.)
+ * cadence is hourly for cost; see the ADR's amendment.)
  *
  * **Never throws into its caller.** An order that was written is written; a
  * failure to tell a provider about it must not surface as a failed action, and the

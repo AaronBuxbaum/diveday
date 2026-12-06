@@ -1,5 +1,5 @@
 /**
- * **The Monday email's facts and its one send path** (market audit item 51).
+ * **The Monday email's facts and its one send path**.
  *
  * What goes in it is `src/lib/reports/weekly-digest.ts`; the words are
  * `src/lib/messages/notifications/weekly-digest-email.ts`. Every number here comes off
@@ -160,7 +160,7 @@ async function countDateRequestsWaiting(
   return row?.n ?? 0;
 }
 
-/** Incident reports filed in the window: the safety line's third fact (item 24). */
+/** Incident reports filed in the window: the safety line's third fact. */
 async function countIncidentsFiled(
   db: DbExecutor,
   shopId: string,
@@ -392,7 +392,7 @@ export async function readWeeklyDigestFacts(
   const dealCandidates = new Set(
     dealsOffered ? [...neverSentDeal].filter((id) => suitedToADeal.has(id)) : [],
   );
-  // Today's own rows, counted rather than detected twice (item 24).
+  // Today's own rows, counted rather than detected twice.
   const countKinds = (kinds: ReadonlySet<TodayActionKind>) =>
     reportsToday.actions.filter((action) => countsAsJob(action) && kinds.has(action.kind)).length;
 

@@ -101,8 +101,8 @@ export async function tookACallAction(shopSlug: string, formData: FormData): Pro
   const refusal = callRefusal(outcome, parsed.data);
   if (refusal) refuse(shopSlug, REFUSAL_NOTICE[refusal], outcome);
 
-  // **A wait list switched off is asked before the draft goes** (review
-  // 2026-10-23, item 6): the form drawn before the switch went off can still
+  // **A wait list switched off is asked before the draft goes**: the form drawn before the switch
+  // went off can still
   // post "wait list", and the trip page's writer would refuse it after the
   // caller's details were gone. They are kept as the draft instead, and the
   // form reopens on a date request, the door that is still open.

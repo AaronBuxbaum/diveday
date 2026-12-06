@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { DIVER_LOCALES } from "./settings";
 
 /**
- * **An email subject joins with a colon, never a dash** (fourth review,
- * item 49). A trip title often carries its own dash ("Two-Tank Reef — Benwood
+ * **An email subject joins with a colon, never a dash**. A trip title often
+ * carries its own dash ("Two-Tank Reef — Benwood
  * & Molasses"), so "You’re on the boat — {tripTitle}" stacked two in an
  * inbox line. Every subject in the diver bundle is read here, in every locale.
  */

@@ -754,7 +754,7 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
 
     const sealed = await stored();
     expect(sealed.integrityVersion).toBe(1);
-    expect(sealed.integrityHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(sealed.integrityHash).toMatch(/^hmac-sha256:default:[0-9a-f]{64}$/);
     expect(verifyCourseFormIntegrity(sealed)).toBe("valid");
     expect(await exportedCheck()).toBe("valid");
 

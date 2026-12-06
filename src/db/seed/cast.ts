@@ -45,7 +45,7 @@ export const staffDefs = [
   // No contact on file: the crew-side twin of the divers' deliberate gaps
   // below. The captain is the person a coastguard most needs to reach, and
   // the printed manifest saying "Not on file" under his name is the whole
-  // argument for the field existing (dive-domain review 20260810).
+  // argument for the field existing.
   //
   // Spelled `undefined` rather than omitted, because `as const` keeps each
   // entry's own literal type — an omitted key is absent from the union and
@@ -60,7 +60,7 @@ export const staffDefs = [
     namedToDivers: false,
   },
   /**
-   * The shop's second instructor (DOM-M7, review 20260802). A real shop of this
+   * The shop's second instructor. A real shop of this
    * size has one lead and one more who teaches some of the week — and without
    * her the demo could not show the one (shop role × trip role) combination the
    * seed never covered: **an instructor rostered as a session's divemaster**.

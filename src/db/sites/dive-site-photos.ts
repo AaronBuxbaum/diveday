@@ -89,8 +89,8 @@ export async function ownedDiveSitePhotos(
  * copy of a site whose photo was removed in the same instant.)
  *
  * A stored URL can sit on more than one row: `copyDiveSite` carries the
- * original's photos onto the copy, and before #2078 an import could name any
- * object on our media origin, another shop's included. Deleting the object
+ * original's photos onto the copy, and an import can name an
+ * object on our media origin. Deleting the object
  * because one row let go of it breaks every other row that still shows it, and
  * when that row is another shop's, the failed picture is on their public page
  * while the deletion is filed under this shop, where they never see it.

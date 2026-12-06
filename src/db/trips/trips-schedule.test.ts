@@ -424,8 +424,8 @@ describe("schedule edits after roll-call evidence", () => {
  * would leave the warning-toned row firing forever on exactly the shop the
  * feature exists for, which is the failure it was built to prevent.
  *
- * Caught in review of PR #1041, where `duplicateTrip` and the series
- * materialization both copied `isPrivate` beside it and neither copied this.
+ * `duplicateTrip` and the series materialization both copy `isPrivate`
+ * beside it, and a copier can easily miss this one.
  */
 describe("a self-guided departure keeps its mark when copied", () => {
   it("carries self_guided through duplicateTrip", async () => {

@@ -31,7 +31,7 @@ describe("demoTodayDepartureStart", () => {
   });
 
   it("sails tomorrow morning, after the 7:00 boat is back, once the day boats are done", () => {
-    // Market sheet 2026-10-22, item 1: seeded at 6:34 PM EDT this clamped to
+    // Seeded at 6:34 PM EDT this clamped to
     // 11:30 PM, and the public page led with an "11:30 PM – 3:00 AM" night dive.
     for (const now of [
       new Date("2026-07-20T22:34:00Z"), // 6:34 PM EDT
@@ -115,7 +115,7 @@ describe("demoTodayShifts", () => {
   });
 
   it("gives everyone else the desk's day when the readiness boat sails tomorrow", () => {
-    // UX review 2026-10-13, item 40: the owner and both instructors held a
+    // The owner and both instructors held a
     // "10:30 PM – 12:00 AM" shift beside the crew of a late boat.
     const now = new Date("2026-10-12T22:30:00Z"); // 6:30 PM EDT → tomorrow's 11:30 AM boat
     expect(spans(demoTodayShifts(now, TZ, { crew: false }))).toEqual(["09:00-17:00"]);
@@ -172,7 +172,7 @@ describe("sailsAfterDayBoats", () => {
 });
 
 /**
- * **The boat at sea, halfway through her roll call** (market sheet 2026-10-22): every moment of her
+ * **The boat at sea, halfway through her roll call**: every moment of her
  * record sits in the past of the
  * instant the demo is seeded, in the order a crew would make it, and she
  * sails at an hour a shop sails.

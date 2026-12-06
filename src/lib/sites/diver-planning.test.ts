@@ -435,7 +435,7 @@ describe("booking delight planning", () => {
   });
 
   it("rents nothing off a row that only carries the diver's note", () => {
-    // `rental_fit_profiles` gained a second writer in issue 627 — the note,
+    // `rental_fit_profiles` has a second writer — the note,
     // saved on its own. Every `rents_*` column defaults to true, so a diver who
     // typed one sentence and never opened the gear form would otherwise be told
     // the shop has a full kit waiting for them.
@@ -480,7 +480,7 @@ describe("booking delight planning", () => {
     expect(packing.bring).toEqual(["Towel"]);
   });
 
-  // Issue #2796: a course fee can cover more than the scuba unit, or less.
+  // A course fee can cover more than the scuba unit, or less.
   it("takes mask and fins off Bring when the fee includes them, and names the extra kinds provided", () => {
     const packing = packingConfidence([], null, true, [
       "bcd",
@@ -533,7 +533,7 @@ describe("booking delight planning", () => {
     expect(packingConfidence(["Towel"], null).bringPersonal).toEqual([]);
   });
 
-  // Issue #2795 and #4896: a course student with no certification has no dives
+  // A course student with no certification has no dives
   // to log yet. Decided by the shop's flag and the facts, never by finding
   // "Logbook" in a list.
   it("suggests a logbook to every diver on a charter when the shop does", () => {
@@ -569,7 +569,7 @@ describe("booking delight planning", () => {
     expect(boatToName({ boatId: null, course: null })).toBeNull();
   });
 
-  // #4896 item 4: only extras are priced once the fee covers the dive gear.
+  // Only extras are priced once the fee covers the dive gear.
   it("calls the priced rentals extras when a course fee covers every core kind the shop rents", () => {
     expect(
       rentalPriceLabel({

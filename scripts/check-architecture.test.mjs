@@ -63,6 +63,28 @@ describe("dependency direction", () => {
     ]);
   });
 
+  it("lets the sign-out wipe reach the offline store, and no other shared file", async () => {
+    const root = await fixture({
+      "src/components/forget-device.ts":
+        'import { wipe } from "@/features/boarding/offline";\nimport { x } from "@/features/boarding/ready";\n',
+      "src/components/Nav.tsx": 'import { wipe } from "@/features/boarding/offline";\n',
+    });
+    expect(flat(await collectViolations(root)).sort()).toEqual([
+      "src/components/Nav.tsx: imports @/features/boarding/offline",
+      "src/components/forget-device.ts: imports @/features/boarding/ready",
+    ]);
+  });
+
+  it("lets the service worker compose a feature, never a route or shared UI", async () => {
+    const root = await fixture({
+      "src/worker/sw.ts":
+        'import { sync } from "@/features/boarding/offline";\nimport { Nav } from "@/components/Nav";\n',
+    });
+    expect(flat(await collectViolations(root))).toEqual([
+      "src/worker/sw.ts: imports @/components/Nav",
+    ]);
+  });
+
   it("lets the allowed directions through", async () => {
     const root = await fixture({
       "src/components/Card.tsx":

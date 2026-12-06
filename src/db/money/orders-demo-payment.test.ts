@@ -7,7 +7,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordDemoPaymentOnOpenOrder } from "./orders";
 
 /**
- * **Record payment on a demo order** (market sheet 2026-10-22). A demo
+ * **Record payment on a demo order**. A demo
  * invoice is made up, so the Stripe path stays shut; cash or the card machine
  * never touches Stripe, so the demo records it locally. The guard is the
  * shop row, read in the same transaction as the write, never the caller's

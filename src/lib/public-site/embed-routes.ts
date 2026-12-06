@@ -158,7 +158,7 @@ export const REQUEST_PATH_HEADER = "x-diveday-path";
  * resource under it that does not; empty on every other request, including a
  * refusal whose *shop* is the part that is missing.
  *
- * Issue #765's rule is that a diver who taps a link outliving its departure
+ * The rule is that a diver who taps a link outliving its departure
  * lands somewhere that still looks like the shop they were trying to reach,
  * never on DiveDay's sales-page 404. That used to be a matter of which
  * `not-found.tsx` Next picked; since the namespace started refusing above the

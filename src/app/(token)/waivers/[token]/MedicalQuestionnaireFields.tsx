@@ -37,11 +37,10 @@ function RadioQuestion({
   copy: MedicalQuestionnaireCopy;
   onAnswer: (id: string, value: boolean) => void;
 }) {
-  // The published form marks with an asterisk the questions where a yes is
-  // itself a referral (3, 5 and 10, every Box question, and the dental one). On
-  // the other seven primaries a yes only opens a Box, so telling that diver "a
-  // doctor should confirm you're fit to dive" states a consequence that has not
-  // happened and may never — the 2026-08-06 review's finding.
+  // The published form marks with an asterisk the questions where a yes is itself a referral
+  // (3, 5 and 10, every Box question, and the dental one). On the other seven primaries a yes
+  // only opens a Box, so telling that diver "a doctor should confirm you're fit to dive" states
+  // a consequence that has not happened and may never.
   const reassurance = question.referral ? copy.referralReassurance : copy.followUpReassurance;
   // These stay uncontrolled, as a real paper-like form should: a diver can
   // answer before its JavaScript finishes loading and hydration must not erase
@@ -227,21 +226,11 @@ export function MedicalQuestionnaireFields({
       // a changed answer can never carry a hidden yes into the result, and so a
       // reopened Box asks again rather than opening pre-filled.
       //
-      // **`delete`, not `= false`** (owner ruling 2026-09-02). The
-      // sequence: a diver answers yes to "I am over 45 years of age", works
-      // through Box B's four cardiac questions, changes their mind, sets it to
-      // no, then back to yes. Writing `false` reopened the Box with all four
-      // already answered — the diver's own answers, but ones they had not
-      // looked at since, and the next thing they do is sign. Deleting leaves
-      // them blank, and each radio's own `required` attribute then holds the
-      // signature until they are answered again.
-      //
-      // The cost is real and was weighed: `medicalProgress` counts a blank
-      // follow-up as remaining, so the rail's Medical step reopens and the
-      // outcome line drops back to `follow_ups_open` on every parent toggle.
-      // That falls only on a diver who changes their mind twice. Nothing
-      // reaching a signed medical record should be a value its signer has not
-      // seen in its final state.
+      // **`delete`, not `= false`.** A diver who answers yes to a Box's gate, works through its
+      // questions, flips it to no and back must find them blank: a reopened Box pre-filled with
+      // answers they had not looked at since is what they would then sign. Each radio's own
+      // `required` holds the signature until they are answered again. The cost, a Medical step
+      // that reopens on every parent toggle, falls only on a diver who changes their mind twice.
       //
       // `previous[id] === true` is the other half of the rule: only a branch
       // that was open has children the diver has seen. Without it, every no on

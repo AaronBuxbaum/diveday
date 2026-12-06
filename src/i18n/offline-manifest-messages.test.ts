@@ -28,9 +28,9 @@ import { staffSoulsOnBoardLine } from "./staff-participant-labels";
  */
 
 const ROOT = process.cwd();
-const VIEW = "src/components/OfflineManifestView.tsx";
+const VIEW = "src/features/boarding/offline-manifest/OfflineManifestView.tsx";
 /** The view's sections, split out of it, and every bit as much in the client graph. */
-const VIEW_SECTIONS = "src/components/offline-manifest";
+const VIEW_SECTIONS = "src/features/boarding/offline-manifest";
 
 /** The view and each of its section modules — the files that render words. */
 function viewFiles(): string[] {
@@ -41,8 +41,8 @@ function viewFiles(): string[] {
 }
 
 /**
- * The two the narrow module ships. Was three until issue #1359 moved the
- * emergency card's six keys into `manifest.json` and dropped `trips` — 613
+ * The two the narrow module ships. The emergency card's six keys live in
+ * `manifest.json`, so `trips` is not shipped — 613
  * lines carried for 301 bytes of copy.
  */
 const SHIPPED = ["manifest", "shared"] as const;
@@ -105,8 +105,8 @@ function reachableModules(): string[] {
  * whole file, so a docblock naming a database column in backticks — the view
  * carried two saying `` `bookings.status` `` — matched as a message key and
  * failed the first assertion below, because `bookings` is also a staff
- * namespace. It cost a red CI shard on 2026-09-12 and was then made to pass by
- * rewording the prose, which hid the cause rather than removing it. `orders`,
+ * namespace. Rewording the prose to pass hides the cause rather than
+ * removing it. `orders`,
  * `divers`, `gear` and `trips` are all table names too, so the next one was a
  * matter of time. The docblock above calls a false alarm here worth "one look";
  * an alarm a reader answers by editing a comment is worth less than that.
@@ -218,7 +218,7 @@ describe("the offline manifest's message bundle", () => {
       // Real keys this surface renders, one per namespace. The emergency card
       // — the chamber, the dive-accident hotline, the shore contact and the
       // plan — is the single block on this page most worth resolving in the
-      // reader's own language, and it moved into `manifest` with issue #1359.
+      // reader's own language, and it lives in `manifest`.
       expect(t("shared.readiness.status.ready")).not.toContain("shared.");
       expect(t("manifest.diverFactsSummary")).not.toContain("manifest.");
       expect(t("manifest.emergency.heading")).not.toContain("manifest.");

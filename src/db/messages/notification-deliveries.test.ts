@@ -156,7 +156,7 @@ describe("the once-only kinds", () => {
   });
 
   /**
-   * Issue #3705: the row is the only proof a message reached the diver, so a
+   * The row is the only proof a message reached the diver, so a
    * failed resend of a sent once-only kind never downgrades it.
    */
   it("keep a sent row, and its provider message id, when a resend fails", async () => {

@@ -191,7 +191,7 @@
   Certification records door, the status ledger, the home's station, the held-card status — wears
   the **warning** tone, because a summary is where a staffer decides whether to open the file at
   all. Neither looks like a hand-verified card, so the two are never read as the same thing at a
-  busy desk. Only `src/lib/boarding/readiness.ts` decides who boards; the tones carry no gate
+  busy desk. Only `src/lib/boarding/readiness/` decides who boards; the tones carry no gate
   (`src/i18n/card-labels.test.ts` keeps this entry and the code in step).
 - **Processed with the agency** — the instructor's "Mark sent to PADI", after Certify, that the
   shop has submitted the student to the agency (PADI, SSI and the rest), dated and naming who
@@ -464,7 +464,7 @@
   refuses**: a diver this shop has never carded books as before, the same trade-off H-20260724-certification-levels-agency-rules settled
   for the course minimum-age gate. It exists to stop a diver **paying in full** for a dive they
   were never going to be allowed to do (DOM-M6) — it stops the money, never the manifest.
-  Admission and readiness read **one evidence ladder** (`standing` in `src/lib/boarding/readiness.ts`) at
+  Admission and readiness read **one evidence ladder** (`standing` in `src/lib/boarding/readiness/`) at
   two thresholds: `verified` for boarding, `sale` for admission. A refusal is the ladder's own
   blockers at the sale threshold, so it can never name an item readiness would clear (#2706).
   **A historical narrow exception ran from 2026-08-20 through 2026-08-27**: the public booking form
@@ -532,7 +532,7 @@
   staff role carrying the rest.
 - **Requirable level** — the levels a **site or trip may demand**, which since 2026-08-21 is a
   *different and shorter* set than the ladder above: **Open Water, Advanced Open Water, Rescue**, and
-  that is the ceiling (`REQUIRABLE_CERTIFICATION_LEVELS`, `src/lib/boarding/readiness.ts`; issue #630, ADR
+  that is the ceiling (`REQUIRABLE_CERTIFICATION_LEVELS`, `src/lib/boarding/readiness/`; issue #630, ADR
   20260821-a-card-does-not-expire). Divemaster and Instructor are working ratings — crew hold them,
   course ratios count them, an instructor-led session is gated on one being assigned — and none of
   that is a shop telling a paying diver to hold a professional rating to board a charter. A "pros

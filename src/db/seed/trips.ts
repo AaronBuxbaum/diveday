@@ -532,7 +532,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
    *   still counts as a certified assistant and the session's real instructor
    *   is still the one carrying it.
    * - a course session where an **instructor is rostered as its divemaster**
-   *   (DOM-M7, review 20260802): the last (shop role × trip role) combination
+   *  the last (shop role × trip role) combination
    *   with no visible example, and the one direction that is a genuine, common
    *   *downgrade* rather than a roster over-claim — the shop's second
    *   instructor assisting somebody else's class. `inWaterCrewRole` counts her
@@ -592,8 +592,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
       // driving. nth 1: nobody has said. Everyone else, today's reef boat
       // first: the ordinary roster, each doing the job they hold. The DOM-M3
       // case used to be today's reef boat itself, so the demo day opened on
-      // "No divemaster" for the shop's headline departure (UX audit
-      // 2026-10-07, item 4).
+      // "No divemaster" for the shop's headline departure.
       const captainRole: TripAssignmentRole | null =
         nth === DOM_M3_CHARTER ? "crew" : nth === 1 ? null : "captain";
       const divemasterRole: TripAssignmentRole | null =

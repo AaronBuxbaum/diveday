@@ -1,4 +1,4 @@
-import type { NotificationDelivery } from "@/lib/messages/notifications/provider";
+import type { NotificationDelivery } from "@/lib/messages/notifications";
 
 /** Durable best-effort receipt state; terminal states are never reclaimed. */
 const SETUP_RECEIPT_STATES = [

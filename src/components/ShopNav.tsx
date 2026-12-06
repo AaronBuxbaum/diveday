@@ -105,7 +105,7 @@ export function ShopNav({
   navGates: StaffDestinationGates;
   /** Whether the shop teaches and keeps a fleet, so Courses and Gear show. */
   navOffers: StaffNavOffers;
-  /** Divers held back by medical review, drawn on Today (task 83). */
+  /** Divers held back by medical review, drawn on Today. */
   navBlocked?: Promise<NavBlockedCount>;
   locale: string;
   /**

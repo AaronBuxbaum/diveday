@@ -257,8 +257,8 @@ export async function buildArrivalDesk({
       continue;
     }
     if (row.checkedIn) {
-      // **Undo on every arrived row, blocked or not** (dive-domain review
-      // 2026-10-05): a diver who went blocked after arriving still has to be
+      // **Undo on every arrived row, blocked or not**: a diver who went blocked after arriving
+      // still has to be
       // walked back, and taking a state away can never add risk.
       controls.set(
         row.bookingId,

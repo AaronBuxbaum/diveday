@@ -153,7 +153,7 @@ describe("priorVisitStanding", () => {
  * The glossary defines a **dive day** as the unit this merge produces, and its
  * exclusion list read as the whole truth: cancelled, no-show, `did_not_happen`,
  * cancelled departure. One of those has an escape — a blown-out departure the
- * crew logged dives on — and since issue #1694 all three readers carry it
+ * crew logged dives on — and all three readers carry it
  * through one predicate, `diveDay()`. A `no_show` has none in any of the
  * three: the escape it once had let an earlier desk sighting beat a later
  * staffer's release, and the entry has to

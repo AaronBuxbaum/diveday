@@ -36,7 +36,7 @@ export type OrderIntegrationCustomer = { id: string; name: string; email: string
 
 export type OrderIntegrationPayload = {
   /**
-   * What sold (batch 6 item 9, ADR 20261014-checkouts-reach-integrations):
+   * What sold (ADR 20261014-checkouts-reach-integrations):
    * a staff `order`, a diver's online booking `checkout`, or a post-dive
    * `tip`. All three travel as `order.*` events in one shape, so every
    * adapter and every shop's existing subscription carries them unchanged.
@@ -240,7 +240,7 @@ export async function enqueueOrderIntegrationEvent(
 }
 
 /**
- * **A diver's online booking checkout, as one sale** (batch 6 item 9, H-20261014-checkouts-reach-the-books).
+ * **A diver's online booking checkout, as one sale** (H-20261014-checkouts-reach-the-books).
  * One receipt per checkout, never per seat: the party lead paid once, so the
  * books get one sale naming them, with the fare, the gear and the
  * pass-through fees on lines of their own. Tax is not a line, as on an order.
@@ -382,7 +382,7 @@ export async function enqueueCheckoutIntegrationEvent(
 }
 
 /**
- * **A post-dive tip, as a sale of its own** (batch 6 item 9, H-20261014-checkouts-reach-the-books): income
+ * **A post-dive tip, as a sale of its own** (H-20261014-checkouts-reach-the-books): income
  * on one line, named as a tip, from the diver who left it. A tip has its own
  * Stripe checkout, days after the booking's, so it is its own receipt rather
  * than a line added to a sale the books already closed.

@@ -21,8 +21,8 @@ import { offsetPage, PAGE_SIZE } from "./paging";
 /**
  * **A line of the shop's trail**, as opposed to a desk-only line: every staff trail, log and export
  * reads through this, because a
- * desk-only line is the crew's same-day handoff, kept thirty days, and #1202
- * rules out a durable per-person account of it. Desk-flagged *trail* codes (a
+ * desk-only line is the crew's same-day handoff, kept thirty days, and the
+ * handoff boundary rules out a durable per-person account of it. Desk-flagged *trail* codes (a
  * check-in, a seat added) are trail lines and stay.
  */
 export function onTheTrail() {
@@ -241,7 +241,7 @@ export type DiverActivityCode =
 /**
  * One line on the diver-record trail, subject-only — the same shape
  * `addDiverNote` above writes for itself, pulled out because a second caller
- * needed it (issue #726: recording that a diver's own record was exported).
+ * needed it (recording that a diver's own record was exported).
  * Both handles are null, same reason as `addDiverNote`'s own comment: the
  * subject is what ties this line to the record it was written on, not a trip
  * or a booking.
@@ -350,7 +350,7 @@ export async function recordMedicalAnswersExported(
 }
 
 /**
- * **A scheduled backup carried divers' medical answers** (Aaron's option b), written once the
+ * **A scheduled backup carried divers' medical answers**, written once the
  * upload has landed, once per delivery. No person read them, so no `medical_answers_read` line: the
  * shop's trail gets one line for the run, with how many divers' answers it
  * held, and each diver's trail gets one line the first time a scheduled backup
@@ -1068,7 +1068,7 @@ export async function recordDiverSelfCancel(
     bookingId: string;
     refunded: boolean;
     /**
-     * A party seat that went with its lead's cancel (batch 6 item 10): the
+     * A party seat that went with its lead's cancel: the
      * lead's booking and the seat's name, so the line names who cancelled and
      * whose seat it was.
      */

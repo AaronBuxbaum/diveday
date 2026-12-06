@@ -57,7 +57,7 @@ type PredictionsResponse = {
 };
 
 /**
- * NOAA writes `"2026-07-21 06:45"` with no zone marker; the request asked for
+ * NOAA writes `"1999-07-21 06:45"` with no zone marker; the request asked for
  * GMT, so that is what it is. A row that does not parse is dropped rather than
  * failing the day — one bad turn is not a reason to say nothing about the rest.
  */

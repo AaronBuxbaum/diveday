@@ -10,14 +10,13 @@ import { translatorOnError } from "./on-error";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./settings";
 
 /**
- * **The two staff namespaces the offline boat manifest reads** (and #1368 which shrank one of them
- * from underneath).
+ * **The two staff namespaces the offline boat manifest reads**.
  *
  * `OfflineManifestView` is a Client Component -- it has to be, because the
  * whole point is a manifest that opens from cache on a phone with no signal at
  * the rail -- and it imported `staffTranslator`. That module statically imports
  * both locale barrels, so the route shipped **31 namespaces in two locales, 62
- * JSON modules** (a measurement from #1353, not the current count) for the
+ * JSON modules** (not the current count) for the
  * handful it reads. At 438.9 KB gzip first load it was the
  * heaviest page in the app by a wide margin, against a 237.3 KB floor, and the
  * next largest browser-byte item was about ten times smaller.

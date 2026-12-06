@@ -76,7 +76,7 @@ async function occurrenceDatesOf(
 const ctx = fileScopedShopContext();
 
 describe("calling a run's dates off (in-memory PGlite)", () => {
-  // Issue #2453: the narrowing cancel treats a paid diver like the run-wide one.
+  // The narrowing cancel treats a paid diver like the run-wide one.
   describe("narrowing a run's cadence (issue #2453)", () => {
     async function narrowedRun() {
       const { db, shop } = ctx;
@@ -196,7 +196,7 @@ describe("calling a run's dates off (in-memory PGlite)", () => {
     });
   });
 
-  // Issue #2284: cancelling a run is a staffer's act, not a system pass, so
+  // Cancelling a run is a staffer's act, not a system pass, so
   // its call-off news names them, and (like every crew notice) the staffer
   // who did it is not told about their own act.
   it("names the staffer who cancelled the run, in both of a series' call-offs", async () => {

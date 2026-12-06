@@ -697,8 +697,7 @@ describe("RENTAL_FIT_TEXT_LIMITS", () => {
 });
 
 /**
- * **What one tracked gear unit teaches the evening** (issue #1174's D14 recall,
- * widened to the drysuit by issue #1724).
+ * **What one tracked gear unit teaches the evening**, the drysuit included.
  *
  * The mapping had no test of its own, which is how the drysuit stayed out of
  * the recall for a release after `drysuit_size` arrived: every assertion on it

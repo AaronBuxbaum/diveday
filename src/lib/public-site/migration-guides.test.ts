@@ -415,7 +415,7 @@ describe("the website ledger", () => {
   });
 
   /**
-   * Aaron, 2026-11-09: website work starts with a discussion, without a price,
+   * Website work starts with a discussion, without a price,
    * turnaround time, page count or promise to build it.
    */
   it("invites a website discussion without a price or delivery commitment", () => {

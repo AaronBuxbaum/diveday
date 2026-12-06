@@ -10,7 +10,7 @@ import { getGroupClaimPageData, issueGroupSeatClaim } from "./group";
 import { claimPartySeat, issuePartySeatClaims } from "./store";
 
 /**
- * Two people claiming one party seat at once (A§4 item 8).
+ * Two people claiming one party seat at once.
  *
  * An organizer forwards a seat's claim link to a group chat and two friends
  * tap it together. `claimSeatRecord` locks the booking row and re-reads

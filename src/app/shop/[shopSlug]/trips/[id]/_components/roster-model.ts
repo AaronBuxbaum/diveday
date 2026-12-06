@@ -278,7 +278,7 @@ export type RosterActions = {
   sendNewWaiverAction?: (formData: FormData) => void;
   addNoteAction: (formData: FormData) => void;
   deleteNoteAction: (formData: FormData) => void;
-  /** Staff record or correct a diver's emergency contact from their row (task 144). */
+  /** Staff record or correct a diver's emergency contact from their row. */
   saveEmergencyContactAction: (formData: FormData) => void;
   /**
    * The one path from "this shop taught and ran this course" to a
@@ -310,7 +310,8 @@ export type RosterActions = {
   setCourseStepDoneAction?: (formData: FormData) => void;
   /** Hand a student an eLearning code, or take theirs back into stock. */
   setElearningCodeAction?: (formData: FormData) => void;
-  referralStudentAction?: (formData: FormData) => void; // loop 5, row 10: course rosters only
+  /** Course rosters only. */
+  referralStudentAction?: (formData: FormData) => void;
   /** Tick the materials from PADI's own eLearning page (H-20261008-padi-elearning-check); beside the tick above. */
   elearningCheckAction?: (
     previous: ElearningCheckResult,

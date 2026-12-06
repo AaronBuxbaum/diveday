@@ -125,7 +125,7 @@ export async function registerAtShopAction(
 
   // Whether the release goes out at all, decided per recipient: a bucket on
   // the address or number being *written to*, and for a text (billed to the
-  // shop, issue #2092) the shop's own country, no demo shop, and a daily cap.
+  // shop) the shop's own country, no demo shop, and a daily cap.
   // Every refusal drops the send and keeps the registration: a mail-bombing
   // bucket must never become a registration-blocking one.
   const email = parsed.data.email?.trim().toLowerCase() ?? null;

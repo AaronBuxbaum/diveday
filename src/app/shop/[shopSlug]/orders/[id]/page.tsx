@@ -273,7 +273,7 @@ export default async function OrderDetailPage({
           {canVoidCounter ? <VoidCounterOrderForm orderId={order.order.id} t={t} /> : null}
           {recordable ? (
             // Cash and the card machine never touch Stripe, so a demo records
-            // them (market sheet 2026-10-22); no room charge there.
+            // them; no room charge there.
             // A tap holds the whole balance eight seconds with Undo, then
             // records it (H-20260906-diveday-fill-already-knows); a reload inside the hold shows
             // it still draining.

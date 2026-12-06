@@ -101,8 +101,8 @@ export async function listFeedTrips(
         endsAt: row.dayEndsAt ?? row.tripEndsAt,
         // Where the crew shows up wins over where the dive happens — a site
         // out on the water is not a place a calendar app can point anyone
-        // toward, and a departure with its own meeting point (issue #704
-        // slice 2) is exactly the case where the dive site's name would send
+        // toward, and a departure with its own meeting point is exactly the
+        // case where the dive site's name would send
         // a captain to the wrong parking lot. Falls back to the dive site,
         // unchanged, for the far more common case where the meeting point is
         // unset and the answer really is "the shop".

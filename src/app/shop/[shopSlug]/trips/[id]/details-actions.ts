@@ -67,9 +67,8 @@ import { requireTripConfig } from "./trip-config";
 const detailsSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500),
-  // Where this departure meets, when it isn't the shop's own front door
-  // (issue #704 slice 2). Both blank means "the shop" everywhere this
-  // renders — see meetingPointLabel's schema comment.
+  // Where this departure meets, when it isn't the shop's own front door. Both blank means "the
+  // shop" everywhere this renders; see meetingPointLabel's schema comment.
   meetingPointLabel: z.string().trim().max(120),
   meetingPointAddress: z.string().trim().max(200),
   // Public, practical arrival guidance. Optional here so an older cached form
@@ -84,15 +83,9 @@ const detailsSchema = z.object({
   endTime: z.string(),
   capacity: z.coerce.number().int().min(1).max(60),
   plannedDives: z.coerce.number().int().min(1).max(MAX_COURSE_DIVES),
-  // **The departure's own three**, editable since 2026-08-22.
-  // They were writable only at creation, which made the commonest real edit —
-  // "the boat that was going to run this is in for service" — impossible, with
-  // no delete-and-recreate available because `deleteTrip` refuses a departure
-  // carrying bookings.
-  //
-  // `courseId` is deliberately **not** here and should stay out: a departure's
-  // curriculum is what its divers bought, and swapping it under them would
-  // change what they turn up for. That is a decision, not the same oversight.
+  // **The departure's own three** stay editable: "the boat that was going to run this is in for
+  // service" is the commonest real edit, and `deleteTrip` refuses a departure carrying bookings.
+  // `courseId` stays out: a departure's curriculum is what its divers bought.
   diveMode: z.enum(["boat", "shore", "pool"]).optional(),
   boatId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
   // The shop's own word for this kind of day (ADR

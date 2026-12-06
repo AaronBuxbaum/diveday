@@ -16,7 +16,7 @@ const withinWindow = (window: OperationalWindow, at: Date): boolean =>
   at.getTime() >= window.from.getTime() && at.getTime() <= window.to.getTime();
 
 /**
- * The cross-surface contract of the shared window model (task 141): the day
+ * The cross-surface contract of the shared window model: the day
  * spine, the nav badge and Check-in read one horizon, so a diver cleared on one
  * is cleared on the others and their counts agree. These are the assertions
  * that would have caught the three-horizon drift — each surface's own file only

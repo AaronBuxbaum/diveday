@@ -103,8 +103,8 @@ export function EmergencyReferenceCard({
           ))}
           {/* `text-pretty` on the two free-text lines: the shop's own words
               wrap, and in Spanish the vessel line ended on one word. */}
-          {/* **The departure's own boat**, off its row in Settings > Boats
-              (fourth review, item 11): the name, then the two facts read
+          {/* **The departure's own boat**, off its row in Settings > Boats:
+              the name, then the two facts read
               over the radio, each on its own labelled line so a figure is
               never read as the other. The shop's vessel line is the fallback
               for a departure on no boat, and for a boat whose row holds no

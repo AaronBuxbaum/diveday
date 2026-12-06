@@ -123,13 +123,9 @@ export async function readyDeadLink({
   }
   // **Name the shop where the token still tells us which one it is.**
   //
-  // `/ready` is the link in the 24-hour trip reminder, so every ordinary way
-  // of reaching a dead one — a bookmark from last season, a forwarded email,
-  // a reminder for a trip that moved — landed here, on four words telling a
-  // diver holding a phone to ask a shop this page would not name (issue
-  // #801). The waiver page solved this first and its comments say why the
-  // expired branch used to "bail out before the shop (and so its contact
-  // info) was ever loaded".
+  // `/ready` is the link in the 24-hour trip reminder, so every ordinary way of reaching a dead
+  // one (a bookmark from last season, a forwarded email, a reminder for a trip that moved) lands
+  // here, and a diver holding a phone needs the shop's name to ask.
   //
   // `staleBookingCapabilityForToken` relaxes expiry and revocation and
   // nothing else: the hash must still match a capability genuinely issued

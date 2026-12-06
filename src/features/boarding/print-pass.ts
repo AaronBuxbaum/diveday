@@ -25,7 +25,7 @@ import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 export type PassBooking = {
   bookingId: string;
   diverName: string;
-  /** The language the diver reads, first-hand (`people.locale`), or null: the pass prints in it (item 49). */
+  /** The language the diver reads, first-hand (`people.locale`), or null: the pass prints in it. */
   diverLocale: string | null;
   tripId: string;
   tripTitle: string;

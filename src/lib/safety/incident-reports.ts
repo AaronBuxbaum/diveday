@@ -24,11 +24,11 @@ export const INCIDENT_HANDOVER_KINDS = [
 export type IncidentHandoverKind = (typeof INCIDENT_HANDOVER_KINDS)[number];
 
 /**
- * What kind of incident it was (batch 6, item 7). Keep aligned with the
+ * What kind of incident it was. Keep aligned with the
  * `incident_kind` pg enum. `missing_diver` is its own kind, apart from injury,
  * and so is `fatality`: an insurer, a coastguard and a training agency each
- * ask for a death first, and "injury, serious" does not say it (dive-domain
- * review 20261014). `injury` covers illness too (DCS, a seasick faint).
+ * ask for a death first, and "injury, serious" does not say it. `injury`
+ * covers illness too (DCS, a seasick faint).
  */
 export const INCIDENT_KINDS = [
   "injury",

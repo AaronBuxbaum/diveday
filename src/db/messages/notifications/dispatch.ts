@@ -14,9 +14,9 @@ import {
   type NotificationProvider,
   type NotificationSender,
   notificationProviderSignal,
+  notificationTripTitle,
   notify,
 } from "@/lib/messages/notifications";
-import { notificationTripTitle } from "@/lib/messages/notifications/kind-fields";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { nextDailyTickAtOrAfter } from "@/lib/time/cron-schedule";

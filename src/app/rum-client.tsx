@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { redactCapabilityUrl } from "./observability";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 
 /**
  * Amazon CloudWatch RUM — the session, geography, and device half of DiveDay's

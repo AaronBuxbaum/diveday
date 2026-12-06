@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
-import { calculateReadiness } from "./readiness";
+import { calculateReadiness } from "./readiness/calculate";
 
 const waiver = {
   status: "completed",

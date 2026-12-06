@@ -11,7 +11,7 @@
  * draw — and which one Chromium takes depends on what its decode cache already
  * holds, which is to say on what else has run in the browser process.
  *
- * #1597's investigation measured exactly that shape: twelve runs of one build
+ * Twelve runs of one build
  * on one machine produced two byte-exact variants, flipping about one run in
  * three, always inside the same 171px tile, with progressive JPEG, the SIMD
  * path, the viewport loop, an unsettled frame and raster scheduling all ruled

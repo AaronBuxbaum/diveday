@@ -455,13 +455,11 @@ export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
  * count, never a name). Email only: no push wakes the boat's followers, who
  * are the ones who found them.
  *
- * **Who is owed one** (H-20261016-missing-diver-report-alerts amendment 2026-10-24): the owners
+ * **Who is owed one** (H-20261016-missing-diver-report-alerts): the owners
  * the alarm reached (`missing_alert_reached_person_ids`) and any whose send
  * never reported back (`missing_alert_attempting_person_ids`, the process
  * died mid-send), never one whose send is known to have failed, and never
- * the owner list as it stands at Found. An alarm told by an older build that
- * wrote nobody down (`missing_alert_sent_at` set, both sets empty) falls back
- * to the shop's active owners, logged. Of those, only people the shop still
+ * the owner list as it stands at Found. Of those, only people the shop still
  * lets it reach are sent to (`reachedLogins`). An alarm that reached nobody
  * has no all-clear.
  *

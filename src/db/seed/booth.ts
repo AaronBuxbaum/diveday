@@ -45,7 +45,7 @@ import { freeHull } from "./hulls";
 import { DEMO_WEEKLY_RUN_TITLE } from "./weekly-run";
 
 /**
- * **What a booth visitor is shown in five minutes** (market sheet 2026-10-22): six facts the demo's
+ * **What a booth visitor is shown in five minutes**: six facts the demo's
  * features need before they say anything, and
  * nothing beyond them.
  *
@@ -840,7 +840,7 @@ async function seedShopCertified(
     });
   }
 
-  // The instructor's head count (item 1c): both
+  // The instructor's head count: both
   // students and herself counted aboard at the dock on the first morning, and
   // back aboard a few minutes after each session's exit. Without it the
   // Safety tab listed a hull that sailed with nobody counted.

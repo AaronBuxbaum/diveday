@@ -146,7 +146,7 @@ describe("rented add-ons on the prep list", () => {
 });
 
 /**
- * **The whole product answer of issue 1414, and the reason these tests are loud.**
+ * **The whole product answer, and the reason these tests are loud.**
  *
  * A drysuit is sized on its own scale and contributes exactly ONE piece. It
  * deliberately does *not* copy `rentsWetsuit`, which pushes a suit *and* a
@@ -1047,7 +1047,7 @@ describe("rentalFitLine", () => {
   });
 
   it("reads a row that carries only the diver's note as nobody asked", () => {
-    // `rental_fit_profiles` gained a second writer in issue 627 — the diver's
+    // `rental_fit_profiles` has a second writer — the diver's
     // free-text note, saved on its own. Every `rents_*` column defaults to
     // true, so without `fitStatedAt` a diver who typed one sentence and nothing
     // else would arrive on the packing list renting a full kit in no size.
@@ -1073,7 +1073,7 @@ describe("rentalFitLine", () => {
   });
 });
 
-/** Issue #2208: the pieces the Gear tab still offers a picker for, sizes blanked. */
+/** The pieces the Gear tab still offers a picker for, sizes blanked. */
 describe("staffFitPieces", () => {
   const flaggedAt = new Date("2026-07-24T12:00:00Z");
 
@@ -1415,7 +1415,7 @@ describe("a piece the shop stopped renting", () => {
   });
 
   /**
-   * Issue #1811 (H-20260916-rental-fit-describe-shop): a booking that already holds a unit of the dropped
+   * H-20260916-rental-fit-describe-shop: a booking that already holds a unit of the dropped
    * kind on the gear register is not told the shop no longer rents it. One
    * rule in `rentalFitLine`/`buildDivePrepChecklist`, so the prep list and the
    * manifest rail cannot disagree. Over-marking stays the safe direction for

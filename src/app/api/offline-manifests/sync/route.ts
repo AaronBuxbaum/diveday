@@ -59,7 +59,7 @@ const eventSchema = z
     checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-6]$/)]),
     /**
      * `cleared` is the retraction — "take that mark off, nobody said it" —
-     * and it joined the offline vocabulary on 2026-08-15 (ADR
+     * and the offline vocabulary carries it (ADR
      * 20260815-offline-can-unsay-a-missing-diver). It grants a device no new
      * authority: `recordRollCall`/`recordCrewRollCall` have accepted it from
      * the live manifest since roll call had an undo. Offline retractions retain
@@ -96,9 +96,7 @@ const eventSchema = z
      * What the crew observed about a person who is unaccounted for (ADR
      * 20260828-a-missing-diver-gets-a-sentence). **Optional**, and its absence
      * carries no meaning at all: most events are an ordinary "aboard" with
-     * nothing to say, and an event queued by a build that predates the field
-     * takes exactly the path it took before — the same rule
-     * `retractsClientEventId` above states, for the same dry-bag reason.
+     * nothing to say.
      *
      * The writers keep it only at an after-dive checkpoint
      * (`rollCallNoteAllowed`), so a device cannot put free text on a departure

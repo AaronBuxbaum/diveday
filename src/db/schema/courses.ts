@@ -59,8 +59,8 @@ export const courses = pgTable(
     description: text("description"),
     /**
      * Provenance for the code-owned DiveDay template this course started from.
-     * These are nullable because courses created before template syncing, or
-     * made entirely by a shop, have no safe baseline for a three-way merge.
+     * Null for a course the shop made itself; a template course writes all three
+     * together, the snapshot being the three-way merge's baseline.
      */
     sourceTemplateSlug: text("source_template_slug"),
     sourceTemplateVersion: integer("source_template_version"),
@@ -81,34 +81,9 @@ export const courses = pgTable(
     /** Real alt text, staff-authored; falls back to "{title} — photo N" when blank (H-accessibility). */
     heroImageAlt: text("hero_image_alt"),
     /**
-     * The gallery: one object per photo, each carrying its own caption.
-     *
-     * Replaces the `image_urls` / `image_alts` pair, which were two jsonb
-     * arrays lined up by position with nothing enforcing that they stayed the
-     * same length — so one drifted row captioned every photo after it with the
-     * previous photo's words, silently and only for the readers alt text is for
-     * (DATA-L4, review 20260802). One object per photo makes the pairing
-     * structural.
-     *
-     * The `20260806051740_course-gallery-photos` migration backfilled by
-     * zipping the two old arrays on index, and it had to choose what to do with
-     * a row where they had already drifted: **a url with no matching alt keeps
-     * the photo and takes an empty caption; an alt with no matching url is
-     * dropped.** A photo is the thing a diver sees, so losing one would visibly
-     * change a published page; a caption with no photo has nothing to caption,
-     * and keeping it would only re-create the misalignment under a new name.
-     * The empty caption it lands on is the same "no caption yet" the editor
-     * already writes, and it falls back to the generated "{title} — photo {n}"
-     * exactly as a blank always has. Asserted against the shipped SQL in
-     * `courses-gallery-backfill.test.ts`.
-     *
-     * The two old columns are gone: `20260806105408_drop-course-legacy-gallery`
-     * dropped them, and nothing has written them since. That migration is the
-     * contract half of the expand/contract split
-     * (docs/engineering/deploy-and-migrations-runbook.md) and carries the
-     * acknowledgement marker `pnpm check:migrations` requires, including what
-     * the single-deploy shape of it cost — read it before assuming a drop here
-     * is routine.
+     * The gallery: one object per photo, each carrying its own caption, so a
+     * photo and its words can never drift apart. A blank caption falls back to
+     * the generated "{title} — photo {n}".
      */
     galleryPhotos: jsonb("gallery_photos").$type<CourseGalleryPhoto[]>().notNull().default([]),
     durationText: text("duration_text"),

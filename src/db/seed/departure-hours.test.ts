@@ -33,7 +33,7 @@ describe("the demo's departure hours", () => {
   });
 
   it("never puts the readiness departure after the day boats, whatever hour the demo is seeded", () => {
-    // Market sheet 2026-10-22, item 1: seeded in the evening, it read
+    // Seeded in the evening, it read
     // "11:30 PM – 3:00 AM" on the public page. It sails tomorrow morning instead.
     for (let quarter = 0; quarter < 96; quarter++) {
       const now = new Date(Date.UTC(2026, 9, 22, 4) + quarter * 15 * 60_000);

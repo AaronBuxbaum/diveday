@@ -240,7 +240,7 @@ describe("a disputed tip", () => {
     expect((await refundedOf(db, "both"))?.refundedCents).toBe(3_000);
   });
 
-  // Issue #3835: Stripe promises no delivery order.
+  // Stripe promises no delivery order.
   it("counts a lost dispute and a refund delivered after it, so neither is skipped", async () => {
     const db = await unseededTestDb();
     const s = await setup(db);

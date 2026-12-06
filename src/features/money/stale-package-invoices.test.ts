@@ -12,7 +12,7 @@ import {
 } from "./stale-package-invoices";
 
 /**
- * Issue #2304. Aaron, 2026-10-13: a nightly step voids unpaid public package
+ * A nightly step voids unpaid public package
  * invoices older than 7 days, through the invoicing provider, recorded on the
  * order; a staff-created invoice is never voided.
  */

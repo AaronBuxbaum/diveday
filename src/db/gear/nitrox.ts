@@ -82,7 +82,7 @@ export async function createNitroxCertification(db: AppDb, input: NewNitroxCerti
  *
  * Like the specialty confirm beside it, an imported card no longer carries a
  * separate card-sighting attestation: every imported card confirms on one tap
- * (H-20260725-two-findings-dive-domain, revised 2026-08-14 — ADR 20260814-one-tap-imported-card-confirm).
+ * (H-20260725-two-findings-dive-domain, 20260814-one-tap-imported-card-confirm).
  *
  * A **self-declared** card is the one exception, for the reason `CardSighting`
  * spells out: nobody has seen anything, and this tap is what authorizes a gas
@@ -186,7 +186,7 @@ export async function reviewNitroxCertification(
 }
 
 /**
- * The nitrox twin of `unreviewCertification` (src/db/boarding/readiness.ts) — the
+ * The nitrox twin of `unreviewCertification` (src/db/boarding/readiness/) — the
  * inverse of the one-tap confirm, for the toast's Undo. A card that needed a
  * sighting is refused there and here: this tap authorizes a gas fill, and a
  * revert that left a sighted number on a row nobody had sighted is exactly
@@ -206,7 +206,7 @@ export async function unreviewNitroxCertification(
  * The write behind {@link unreviewNitroxCertification}, with no manifest event,
  * for a caller inside a transaction (`undoAgencyCheck`): the event goes out
  * after the commit. The twin of `reverseCertificationReview`
- * (src/db/boarding/readiness.ts), with the same two guards: the review this Undo was
+ * (src/db/boarding/readiness/), with the same two guards: the review this Undo was
  * offered for is still the one standing, and only the agency
  * check's own Undo reverses an agency-checked review.
  */

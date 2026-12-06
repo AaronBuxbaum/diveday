@@ -55,11 +55,9 @@ import { WhatsNextRow } from "./WhatsNextRow";
  * 5. **The other thing worth saying, privately** — the pulse. Outside the review's `<form>`,
  * because a private field inside a
  *    public one is a trap and a diver who has already left a review must still
- *    be able to reach it. It is the **first quiet door** and shut at rest: it
- *    stood open at the review's own weight until 2026-09-17, so one page asked
- *    one question twice — five stars, a box and a send button, then five chips,
- *    a box and a send button. A complaint is a minority act at a minority
- *    moment, which is what disclosure is for.
+ *    be able to reach it. It is the **first quiet door** and shut at rest, so
+ *    one page never asks one question twice at equal weight. A complaint is a
+ *    minority act at a minority moment, which is what disclosure is for.
  * 6. **The rest of the quiet doors** — photos and the tip, each a hairline row
  *    that opens its existing form in place, in the same grammar the prep
  *    state's spine uses one screen earlier. A door shows only the controls
@@ -267,7 +265,7 @@ export function AfterState({
         ) : null}
 
         {/* The one line the diver's body still needs after the record is closed
-          (issue #1425): when they may fly, in the shop's zone, with the hours
+          : when they may fly, in the shop's zone, with the hours
           and who set them in the same sentence. A sentence and no panel — it
           informs, and a boxed warning would read as a gate. A section's `mt-10` like every one around it:
           at `mt-6` it broke the page's 40px rhythm under the record (K-532). */}

@@ -7,7 +7,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { hasMoveAsk, recordMoveAsk } from "./inbound-messages";
 
-/** #2864: the expected departure is checked after a concurrent staff move commits. */
+/** The expected departure is checked after a concurrent staff move commits. */
 describePostgres("a move request racing a staff move", () => {
   it("refuses the old departure after waiting for the staff move", async () => {
     const pg = await postgresTestDb();

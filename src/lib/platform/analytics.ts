@@ -216,8 +216,7 @@ export type Tracker = (
  * server-side events while rendering pages where the URL *is* the credential:
  * `waiver_signed` from `/waivers/[token]`, `booking_cancelled` and
  * `refund_issued` from `/ready/[token]`'s actions, `seat_claimed` from
- * `/claim/[token]`. Those raw URLs reached Vercel Analytics in the clear until
- * a security review found it on 2026-08-14.
+ * `/claim/[token]`. Raw, those URLs would reach Vercel Analytics in the clear.
  *
  * `redactCapabilityUrl` is the same function the browser SDK wrappers use
  * (`src/app/observability.ts` re-exports it), so both halves of the app agree

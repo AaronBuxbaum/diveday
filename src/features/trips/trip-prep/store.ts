@@ -231,16 +231,15 @@ export async function getTripPrep(
       // tags its regulators.
       // A diver flagged for a staff fit still gets a picker for every piece
       // their fit asks for, each one a person's call, so the unit is reserved
-      // through the register while nothing is proposed for it (issue #2208;
-      // the glossary's "Gear proposal" rules out proposing for a flagged
+      // through the register while nothing is proposed for it (the glossary's
+      // "Gear proposal" rules out proposing for a flagged
       // diver). Dropping the row instead sent their regulator out on paper.
       const flaggedForFit = line.state === "needs_staff_fit";
       const wanted =
         line.state === "rents" || flaggedForFit
           ? (flaggedForFit ? staffFitPieces(diver.fit, shop.rentalItems) : line.items)
               // A piece the catalog no longer offers still gets a picker.
-              // Filtering it out was the obvious reading of issue #1804 and
-              // the wrong one:
+              // Filtering it out is the obvious reading and the wrong one:
               // `assignGearUnit` is the only door that creates a
               // booking-held reservation, so a shop that unticks drysuits
               // while six in-service suits hang on its wall could no longer

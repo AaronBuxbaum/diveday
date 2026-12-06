@@ -70,8 +70,8 @@ export function DiverRowTrigger({
           timezone={timezone}
         />
       </span>
-      {/* **The capsule's own line, the row's full width**
-        (issue #2008). At normal type sizes, the longest
+      {/* **The capsule's own line, the row's full width.**
+        At normal type sizes, the longest
         capsule ("Buddy not back aboard", about 172px; es-ES
         "Compañero sin regresar a bordo", about 229px) is wider than the name column a 390px
         phone leaves (186px), so beside the name it spilled
@@ -109,8 +109,7 @@ export function DiverRowTrigger({
             A released seat and a diver still walking down
             the dock read identically without it, which is
             how a head count at the rail chases a name the
-            counter settled forty minutes ago
-            (`dive-domain-expert` review 20260911).
+            counter settled forty minutes ago.
 
             Neutral, and outside the one-capsule priority
             chain — the same licence the welcome word takes

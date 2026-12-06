@@ -136,7 +136,7 @@ const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 export const EARLIEST_LAST_DIVE: CalendarDate = "1950-01-01";
 
-/** A real calendar day, not "2026-02-30" — which Postgres would refuse with a 500. */
+/** A real calendar day, not "1999-02-30" — which Postgres would refuse with a 500. */
 function isRealCalendarDate(value: string): boolean {
   if (!CALENDAR_DATE.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00Z`);

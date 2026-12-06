@@ -61,12 +61,10 @@ const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
  * the shop, and asking again would tell a diver to re-send what they already
  * sent.
  *
- * Offering this at all took a schema change. Specialty cards had no
- * `self_declared_at` column until 2026-08-20, so a card a diver typed was
- * byte-for-byte a staff transcription and the staff list's ordinary one-tap
- * confirm would have promoted an invented number to `verified` — the state that
- * clears a depth gate past 18 m (`security-reviewer`). The column, the sighting
- * guard in `reviewSpecialtyCertification`, and the `isRealCard` fix in
+ * A typed card is stamped `self_declared_at`, so the staff list's one-tap
+ * confirm cannot promote an invented number to `verified`, the state that
+ * clears a depth gate past 18 m. The sighting guard in
+ * `reviewSpecialtyCertification` and `isRealCard` in
  * `holdsRealCardOutsideLevels` are what this form rests on.
  */
 const SPECIALTY_ENTRY_CODES = new Set<ReadinessBlockerCode>(["specialty_missing"]);
@@ -120,7 +118,7 @@ function CertificationDisclosure({
         </summary>
         <div className="rounded-inset border border-border bg-surface-sunken/50 p-4">
           {/* Open, the summary is out of sight, so its words head the form
-              (visual review 2026-10-24, layer 7): the step keeps its heading
+              : the step keeps its heading
               above the fields. Hidden from a screen reader, which still has
               the summary itself. */}
           <p aria-hidden="true" className="mb-3 text-base font-semibold">
@@ -263,7 +261,7 @@ export function CertificationEntries({
  *
  * **Capture, never clearance.** The card lands `pending` and must be verified
  * through staff review or an agency check before it counts toward readiness
- * (`src/db/boarding/readiness.ts`). Submission alone does not clear the diver's gate.
+ * (`src/db/boarding/readiness/`). Submission alone does not clear the diver's gate.
  *
  * Before this, the checklist named "we still need your certification card" and
  * offered no way to answer it, so the card arrived as a photo in a reply-to
@@ -305,8 +303,7 @@ function CertificationEntry({
         <div>
           <SubmitButton
             pendingLabel={t("words.busy.adding")}
-            // The step's one action, as every step's is (visual review
-            // 2026-10-24, B26).
+            // The step's one action, as every step's is.
             className={buttonClass({ variant: "primary" })}
           >
             {t("ready.certSubmit")}
@@ -492,7 +489,7 @@ function SpecialtyEntry({
 /**
  * A nitrox card, typed in. No level and no expiry — a nitrox card is a yes/no
  * qualification and a nitrox card has no expiry state at all
- * (`src/lib/boarding/readiness.ts` raises no `nitrox_expired`).
+ * (`src/lib/boarding/readiness/` raises no `nitrox_expired`).
  *
  * `optional` is when the trip does not require nitrox but the shop fills it.
  * The card can make the gear-row request box available; it is not fill

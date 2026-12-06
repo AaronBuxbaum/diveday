@@ -212,8 +212,8 @@ describe("blockedAtRail", () => {
 });
 
 /**
- * **A medical "no" stays on the row between dives** (issue #2380, Aaron's
- * decision (b)). `blockedAtRail` stops speaking readiness after a dive for a
+ * **A medical "no" stays on the row between dives**. `blockedAtRail` stops
+ * speaking readiness after a dive for a
  * diver boarded over the block (decision 4); a medical blocker is not
  * paperwork, so it keeps a warning-toned capsule there instead — never the
  * danger "Blocked", which the not-back alarm keeps for itself.

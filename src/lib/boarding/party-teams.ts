@@ -1,6 +1,5 @@
 /**
- * **Which parties "Team up each party" may team in one tap** (fifth-loop ideas,
- * item 50; dive-domain review of layer r5-4, BLOCK 1).
+ * **Which parties "Team up each party" may team in one tap**.
  *
  * A party is the diver seats that booked together (`partyLeadBookingId`). One
  * tap suggests each party of two or three as a buddy team. The actual groups

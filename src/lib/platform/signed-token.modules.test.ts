@@ -6,7 +6,7 @@ const BOOKING = "0b9d6f3e-1c2a-4d4e-8a5b-6c7d8e9f0a1b";
 
 /** Minted by the hand-rolled implementations this file's primitive replaced, at SECRET. */
 const MINTED = {
-  // Re-pinned for issue #3982: the payload now carries the booking's recap epoch.
+  // The payload carries the booking's recap epoch.
   recap:
     "cmVjYXA6MGI5ZDZmM2UtMWMyYS00ZDRlLThhNWItNmM3ZDhlOWYwYTFiOjA6MTc4NDY0MDYwMA.30VSGVOWzikRFWozbVWSrP8Hce0o-hTZJmVZ_DXOmAY",
   buddy: "C51vPhwqTU6KW2x9jp8KGw.mrcKxb4Uzf_4yf8N",

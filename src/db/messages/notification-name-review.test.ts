@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { sendNotification } from "./notifications";
 
 /**
- * Issue #2450: a shop name held for review never reaches the From column. The
+ * A shop name held for review never reaches the From column. The
  * flag is read from the shop for every message in a shop's voice, including one
  * whose caller brought its own sender profile without it.
  */

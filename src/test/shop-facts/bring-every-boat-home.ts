@@ -171,7 +171,7 @@ export async function bringEveryBoatHome(
   // The boat at sea was moved with the rest, her dive 2 count still open as
   // the seed left it. Every boat of this evening is home, so she comes home
   // the way the nightly refresh brings her: the last pair and their guide
-  // counted back, dive 2 in the log (item 1a).
+  // counted back, dive 2 in the log.
   // One she was too early in the day to be moved is still out, and is left so.
   await bringDemoBoatsAtSeaHome(db, now);
 

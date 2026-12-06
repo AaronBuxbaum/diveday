@@ -21,5 +21,5 @@ export const FOUNDER_NAME = "Aaron Buxbaum"; // i18n-exempt: a person's name
 /** Where `/about` and `/hello` let a reader write to the founder. */
 export const FOUNDER_EMAIL = "aaron@dive.day"; // i18n-exempt: a mailbox address
 
-/** Governing law confirmed by Aaron on #4323, 2026-11-11. */
+/** Governing law, confirmed by the owner. */
 export const COMPANY_GOVERNING_LAW = "Massachusetts"; // i18n-exempt: a jurisdiction name

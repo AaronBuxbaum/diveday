@@ -2,7 +2,7 @@ import type {
   MedicalAlertEmergencyCopy,
   MedicalAlertResult,
   MedicalAlertRevealCopy,
-} from "@/components/MedicalAlertReveal";
+} from "@/features/boarding/medical-alert-reveal";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** What a diver row's medical alert block needs. */

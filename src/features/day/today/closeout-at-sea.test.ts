@@ -40,7 +40,7 @@ function stage(word: TripStage, recordedAt: Date): TripStageReading {
 }
 
 /**
- * **A boat at sea mid-count reads still out, not unreconciled** (item 1b). `listRollCallGaps`
+ * **A boat at sea mid-count reads still out, not unreconciled**. `listRollCallGaps`
  * raises a count started
  * and left open while the boat is out, so Needs-you says "Boat is out,
  * dive 2 count still open"; the station card read the same gap as

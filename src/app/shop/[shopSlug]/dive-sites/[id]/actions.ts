@@ -85,9 +85,8 @@ export async function saveDiveSiteAction(
   if (extras.expectedVersion !== null && stored.rowVersion !== extras.expectedVersion) {
     return refuse("conflict");
   }
-  // **The briefing's Spanish rides the same Save** (visual review 2026-10-24,
-  // A11), asked before anything is written: a box that would be refused has
-  // to refuse the whole save while the briefing is still as it was.
+  // **The briefing's Spanish rides the same Save**, asked before anything is written: a box that
+  // would be refused has to refuse the whole save while the briefing is still as it was.
   const spanish = await planSpanishBoxes(
     activeDb,
     activeSession.user.shopId,
@@ -121,7 +120,7 @@ export async function saveDiveSiteAction(
     planningNote: planningNoteWords,
     ...siteFields
   } = parsed.fields;
-  // Issue #2078: which superseded photos are this shop's, asked before the write.
+  // Which superseded photos are this shop's, asked before the write.
   const releasable = await planDiveSitePhotoRelease(
     activeDb,
     activeSession.user.shopId,

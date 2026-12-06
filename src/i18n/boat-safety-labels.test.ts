@@ -199,7 +199,7 @@ describe("boatSafetySection", () => {
   });
 });
 
-// #2302: the total-persons line and the certificate's own expiry, both locales.
+// The total-persons line and the certificate's own expiry, both locales.
 describe("boatSafetyNoticeText and the certificate's second limit", () => {
   const over = (counted: boolean): BoatSafetyNotice => ({
     code: "over_total_persons",

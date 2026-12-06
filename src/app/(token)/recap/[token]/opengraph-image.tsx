@@ -10,8 +10,7 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as `src/app/link-card/route.tsx`.
 /**
- * The unfurl card for a shared recap link (task 59 — `recap-links.ts` calls
- * the link "shareable" but nothing made it shareable before this). This is a
+ * The unfurl card for a shared recap link. This is a
  * *bearer-token* page: the token in the URL is the only credential, so
  * anyone holding the link already sees the full page — but an unfurl preview
  * (Slack, iMessage, ...) renders for bystanders in that channel who never

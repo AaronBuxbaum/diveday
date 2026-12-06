@@ -3,7 +3,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/boarding/offline-manifests";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),

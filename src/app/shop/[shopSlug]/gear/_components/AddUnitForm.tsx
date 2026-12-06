@@ -71,7 +71,7 @@ export function AddUnitForm({
         </Field>
         {/* The action's own cap, which is the fit forms' cap
             (`RENTAL_FIT_TEXT_LIMITS.size`) because `keepRentalFitAction`
-            copies this value into `rental_fit_profiles` — issue #1754. */}
+            copies this value into `rental_fit_profiles`. */}
         <Field label={t("gear.form.size")} hint={t("gear.form.optionalHint")}>
           <input
             name="size"

@@ -59,14 +59,11 @@ import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
  *
  * Submitting records the request server-side (a date interest, via
  * `submitRequest`) and best-effort notifies the shop's own inbox, so a diver on
- * a phone with no mail client configured no longer loses the interest entirely
- * (docs/product/archive/ux-personas-20260730-findings.md task 7).
+ * a phone with no mail client configured still sends it.
  *
- * That is the only way to send it. The `mailto:` composer and the copy-the-
- * message button that stood beside it have gone: both handed the diver a draft
- * to send themselves, which is a worse outcome than the row this writes. The
- * shop's own address and phone number stay under the button as live links for
- * anyone who would rather write it themselves.
+ * That is the only way to send it: a draft handed to the diver to send themselves is a worse
+ * outcome than the row this writes. The shop's own address and phone number stay under the
+ * button as live links for anyone who would rather write it themselves.
  *
  * `submitRequest` is bound to its shop (and course, when there is one) by the
  * page, so this component never carries the shop or course identity itself —
@@ -116,8 +113,7 @@ export function DateRequestForm({
   /**
    * The section heading's rung, which is the host's: a lead on the course
    * page, whose sections all head themselves that way, and the brand face at
-   * `SECTION_TITLE_CLASS` on the storefront, where every other section head
-   * is. Both are 24px since #1966; the face is what differs. Ignored by the
+   * is. Both are 24px; the face is what differs. Ignored by the
    * collapsible row, whose `DisclosureRow` owns its heading.
    */
   headingClassName?: string;
@@ -252,7 +248,7 @@ export function DateRequestForm({
               reader; what it was missing is the half a sighted reader gets,
               because the legend was set at exactly a `Field` label's size and
               weight and read as a fourth field name in a flat list of nine
-              (issue #1314). It leads at the section size now, so the answers
+              . It leads at the section size, so the answers
               below it are visibly *its* answers.
 
               The hint under it is gone rather than reworded: "Choose a

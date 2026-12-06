@@ -146,7 +146,7 @@ export async function getClaimPageData(
 
 /**
  * **What a dead claim link may say** (ADR 20260827-first-light, decisions 3
- * and 4, and Aaron's 2026-11-06 call that the claim page says what happened).
+ * and 4): the claim page says what happened.
  *
  * A claim link is a *booking* capability, so where the token still matches a
  * capability row this app issued for `claim`, the page names that shop and
@@ -634,7 +634,7 @@ export type PartySeatClaim = {
   minorNote: "send_link" | "physician" | null;
   /**
    * The lead's own cancel would take this seat with it: unclaimed and still
-   * `booked` (batch 6 item 10, `cancelUnclaimedPartySeats`). The confirm lists
+   * `booked` (`cancelUnclaimedPartySeats`). The confirm lists
    * these, and the rest as staying.
    */
   cancelsWithLead: boolean;

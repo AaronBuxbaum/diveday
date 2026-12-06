@@ -78,7 +78,7 @@ export async function turnBookingAway(
     const recorder = await activeStaffRecorderId(tx, input.shopId, input.recordedByPersonId);
     if (!recorder) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`, #2324's order).
+    // The departure, then the seat (`lockSeatDeparture`).
     const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
     if (!tripId) return { ok: false, reason: "not_found" };
     const [seat] = await tx

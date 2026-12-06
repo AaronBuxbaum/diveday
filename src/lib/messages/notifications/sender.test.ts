@@ -36,7 +36,7 @@ describe("shopSenderOf (ADR 20260902-sender-standards-for-ses)", () => {
     });
   });
 
-  // Visual review 2026-10-24, B31: the sign-off every shop email ends on.
+  // The sign-off every shop email ends on.
   it("carries the shop's phone and confirmed address for the sign-off", () => {
     expect(shopSenderOf({ ...nothing, contactPhone: " +1 305 555 0142 " }, off)).toEqual({
       contactPhone: "+1 305 555 0142",
@@ -59,7 +59,7 @@ describe("shopSenderOf (ADR 20260902-sender-standards-for-ses)", () => {
     expect(shopSenderOf({ ...nothing, isDemo: true }, off)).toEqual({ demoShop: true });
   });
 
-  // Issue #2450: a name that could pass for a brand is held for review.
+  // A name that could pass for a brand is held for review.
   it("marks a shop whose name is under review, until a later clearing", () => {
     const flagged = new Date("2026-10-01T12:00:00.000Z");
     const held = { ...nothing, nameFlaggedAt: flagged, nameClearedAt: null };
@@ -70,7 +70,7 @@ describe("shopSenderOf (ADR 20260902-sender-standards-for-ses)", () => {
     expect(shopSenderOf(reflagged, off)).toEqual({ nameUnderReview: true });
   });
 
-  // Issue #1288: a typed address is not a proven one. Until the shop opens the
+  // A typed address is not a proven one. Until the shop opens the
   // link sent to it, diver replies must not be routed there.
   it("uses the front-desk address as Reply-To from the save, confirmed or not (#4061)", () => {
     expect(
@@ -181,7 +181,7 @@ describe("shopSenderOf (ADR 20260902-sender-standards-for-ses)", () => {
   });
 });
 
-// ux review 2026-10-11, item 3: the email leads with the shop's own mark.
+// The email leads with the shop's own mark.
 describe("the shop's logo and colour on its mail", () => {
   const env = {
     ...off,

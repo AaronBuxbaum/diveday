@@ -118,7 +118,7 @@ describe("reminderEarnsItsSend", () => {
   });
 
   describe("with the week-out reminder switched off", () => {
-    // Review 2026-10-23, item 2: off silences only the plain hello.
+    // Off silences only the plain hello.
     const off = { weekOutHello: false };
 
     it("holds the plain hello on a trip that gates on nothing", () => {

@@ -105,7 +105,7 @@ describe("sendDueReminders", () => {
   });
 
   it("holds a held seat's reminder until staff confirm who it is", async () => {
-    // Issue #2082: the reminder carries the readiness link, and it goes to the
+    // The reminder carries the readiness link, and it goes to the
     // matched person's address — who may not be the human who took the seat.
     const { db, bookingId, inWeekBucket } = await reminderContext();
     await db
@@ -347,7 +347,7 @@ describe("sendDueReminders", () => {
   it("mints no trip-prep link for a diver with no email and no phone", async () => {
     // The link rides the email and the text; with neither, a live readiness
     // token would only count against the booking's cap (security review of
-    // code review 2026-10-13b, item 36).
+    // code review 2026-10-13b).
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
     await db.update(people).set({ email: null, phone: null }).where(eq(people.id, personId));
     await sendDueReminders(db, {
@@ -367,7 +367,7 @@ describe("sendDueReminders", () => {
 });
 
 /**
- * Issue #2444: a reminder is deduped per booking and cadence, so a diver
+ * A reminder is deduped per booking and cadence, so a diver
  * reminded the night before the old date heard nothing the night before the
  * new one: the message that carries the meeting time.
  */
@@ -436,7 +436,7 @@ describe("a moved departure's reminders", () => {
       endsAt: new Date(trip.endsAt.getTime() + 2 * DAY),
     });
     expect(outcome.ok).toBe(true);
-    expect((await rowsFor(db, bookingId)).map((r) => !!r.supersededAt)).toEqual([true]); // #3705
+    expect((await rowsFor(db, bookingId)).map((r) => !!r.supersededAt)).toEqual([true]);
   });
 
   it("keeps the reminder already sent when an edit leaves the time alone", async () => {

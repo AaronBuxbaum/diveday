@@ -275,7 +275,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
     expect((await getReviewForBooking(db, bookingIds[0]))?.crewThanks).toBeNull();
   });
 
-  // Aaron, 2026-11-05 (option B): the words are the diver's. Erasing the
+  // The words are the diver's. Erasing the
   // crew member they name removes that person's own data and leaves the diver's
   // line and its pointer where they are.
   it("keeps the diver's words when the crew member they thank is erased (issue #3913)", async () => {

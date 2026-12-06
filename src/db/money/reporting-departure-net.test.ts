@@ -82,7 +82,7 @@ async function pay(
 
 describe("each departure's net", () => {
   it("adds each departure's net, the counter and the imported slice up to the month, to the cent", async () => {
-    // Fifth loop, item 26: a ledger row's net is the month figure's own money,
+    // A ledger row's net is the month figure's own money,
     // so the rows plus what no departure names are the figure. One of every
     // way a seat gets paid for, and money that belongs to no seat.
     const { db, shop } = ctx;

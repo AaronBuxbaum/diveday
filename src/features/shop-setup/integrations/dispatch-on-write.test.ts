@@ -66,7 +66,7 @@ describe("dispatchIntegrationsAfterResponse", () => {
    * Both arguments carry weight, and the second is the one that was wrong
    * first: with the dispatcher's default `oldest-first`, a shop already
    * holding `WRITE_PATH_DISPATCH_LIMIT` waiting deliveries drained those and
-   * left the order just written for the cron (`sourcery-ai` on #1905). The
+   * left the order just written for the cron. The
    * ordering is exercised for real against the database in
    * `dispatcher.test.ts`; here it is pinned as the request the write path
    * makes.

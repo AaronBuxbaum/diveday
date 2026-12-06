@@ -93,7 +93,7 @@ const RAW_CALL = /\.raw\(\s*"([a-zA-Z][\w.]*)"\s*,?\s*\)/g;
 /**
  * A call whose whole argument list is keys — `t("some.key")`,
  * `staffT("some.key")`, `t(long ? "a.key" : "b.key")` — and no values. The
- * other half of #606: the board fetched an ICU plural this way, and next-intl
+ * other half: a board fetching an ICU plural this way makes next-intl
  * raised `FORMATTING_ERROR` for the argument that by definition was not there.
  * `translatorOnError` rethrows outside production, so the whole board crashed
  * to its error boundary in dev; in production it swallowed the error and

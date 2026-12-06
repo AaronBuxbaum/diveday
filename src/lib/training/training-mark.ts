@@ -210,8 +210,8 @@ function seatTrainingRoom(
     availableFor(sessionTripId).sort(instructorPreference);
   // The tightest cap among the seats already on each instructor: a taker's new load must fit it too.
   //
-  // **Deliberate, not an accident of the arithmetic** (issue #2830, Aaron
-  // 2026-10-22). A DSD seat caps the same instructor's Open Water seats at the
+  // **Deliberate, not an accident of the arithmetic**. A DSD seat caps the
+  // same instructor's Open Water seats at the
   // DSD ratio, although the DSD seat lowers no level and the published DSD
   // figure is written for DSD participants. A DSD participant may never have
   // breathed from a regulator in open water. When the roster resolves DSD and
@@ -434,7 +434,7 @@ export function trainingDiveAsksNoCard(
  * A departure's own requirement as the gates read it: the stored row, with the
  * flag saying its level is the default nobody chose. Required,
  * not optional: a reader that dropped it would make the sale refuse a seat
- * readiness clears (attacker review of #3909).
+ * readiness clears.
  */
 export type TripLevelRequirement = Requirement & {
   minimumCertificationIsDefault: boolean;
@@ -457,7 +457,7 @@ export function tripAndSiteSides<T extends TripLevelRequirement>(
 ): { trip: T | null; site: Requirement | null } {
   const level = trip?.minimumCertificationLevel ?? null;
   // Only where a site states a level of its own: with none, the default is the
-  // only level anyone stated, and it stays the trip's (attacker review of #3909).
+  // only level anyone stated, and it stays the trip's.
   if (
     trip?.minimumCertificationIsDefault !== true ||
     level === null ||
@@ -503,7 +503,7 @@ export function trainingDiveAsksNoCardForSite(
  * **Whether a marked seat's training dive can be tied to one site**. A seat-level mark does not say
  * which of a departure's dives is the
  * training dive, so readiness lowers a site's level only on one planned dive at
- * one site (`siteAttributionUnknown`, `src/db/boarding/readiness.ts`). The sale's mark
+ * one site (`siteAttributionUnknown`, `src/db/boarding/readiness/`). The sale's mark
  * check (`markableTrainingDives`) asks this same function, so admission cannot
  * sell a seat readiness would refuse at the rail on a two-dive or two-site
  * charter. `siteCount` is distinct dive sites the departure visits.

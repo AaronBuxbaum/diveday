@@ -1051,8 +1051,8 @@ export async function removeIncidentPerson(
     // A held draft keeps its people: taking someone off would also take away
     // the link that makes their erasure wait for the hold.
     if (report.legalHoldAt) return { ok: false, reason: "held" } as const;
-    // The person the owners were told is missing stays on the report (review
-    // 2026-10-17); the foreign key on `missing_subject_row_id` refuses too.
+    // The person the owners were told is missing stays on the report; the
+    // foreign key on `missing_subject_row_id` refuses too.
     if (report.missingSubjectRowId === input.rowId) {
       return { ok: false, reason: "alerted" } as const;
     }

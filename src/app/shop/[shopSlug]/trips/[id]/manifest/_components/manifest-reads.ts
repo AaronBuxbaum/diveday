@@ -149,12 +149,11 @@ export async function readManifestPage(
     dives,
     listExecutedDives(db, shopId, tripId),
     sites,
-    // What the desk did since *this* staffer last looked (issues #1202,
-    // #1187). Empty for somebody who has never worked this departure — there is
-    // nothing for a catch-up to be "since", and replaying the morning to a
-    // first-time reader is the surveillance feed the boundary refuses.
+    // What the desk did since *this* staffer last looked. Empty for somebody who has never
+    // worked this departure: replaying the morning to a first-time reader is the surveillance
+    // feed the boundary refuses.
     listCatchUpSince(db, shopId, tripId, personId),
-    // Codes and counts, never a row per seat (#1183's boundary).
+    // Codes and counts, never a row per seat.
     diveIntentTallyForTrip(db, shopId, tripId),
     // The newest word the crew tapped; `stageStripProps` reads it by the rule
     // Today's card and the departure header print, so the strip still speaks
@@ -180,8 +179,8 @@ export async function readManifestPage(
     rollCallOpenOnTrip(db, shopId, tripId),
     // Who the owners were alerted about and are not found yet: their rows offer Found.
     openMissingAlerts(db, shopId, tripId),
-    // Whether this reader may open a medical alert's words here (issue
-    // #2960): the owner, a manager, or crew a manager put on this departure.
+    // Whether this reader may open a medical alert's words here: the owner, a manager, or crew
+    // a manager put on this departure.
     canPersonReadMedicalAlertOnTrip(db, shopId, personId, tripId),
     // Where they stand for opening one in an emergency instead:
     // any active staffer, on the days of the trip in the shop's zone.
@@ -220,10 +219,9 @@ export async function readManifestPage(
     // The crew's latest word and the run's windows, read together (`stageStripProps`).
     stageStrip: { stage, meetingWindows },
     meetingPoint,
-    // What this reader may do here: start a report, and whose owners were
-    // alerted; whether they may read the medical alerts (issue
-    // #2960). Never the words: they leave the server only through a recorded
-    // tap or an explicit offline save (H-20261023-medical-alert-for-the).
+    // What this reader may do here: start a report, and whose owners were alerted; whether they
+    // may read the medical alerts. Never the words: they leave the server only through a
+    // recorded tap or an explicit offline save (H-20261023-medical-alert-for-the).
     reader: {
       mayStartIncidentReport,
       alerted: new Set(
@@ -252,10 +250,9 @@ export async function readManifestPage(
     kitRecord,
     siteHistory,
     partyPlan,
-    // A cancelled departure: closed when nobody was counted before the
-    // cancel, so no row draws a control the writer would refuse; still counting
-    // when the count had begun, which keeps every control (dive-domain review,
-    // 2026-10-09). Null when the departure is not cancelled.
+    // A cancelled departure: closed when nobody was counted before the cancel, so no row draws a
+    // control the writer would refuse; still counting when the count had begun, which keeps
+    // every control. Null when the departure is not cancelled.
     cancelled: cancelledRollCall({ cancelled: dockTrip?.cancelled === true, rollCallOpen }),
     fieldGuides,
     loggedSightings,

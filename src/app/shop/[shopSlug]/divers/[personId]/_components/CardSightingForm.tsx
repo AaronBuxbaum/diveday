@@ -27,10 +27,8 @@ import { AGENCY_KEYS } from "./shared";
  * number, **and say which rung the card shows**. That is the moment the diver's
  * claim stops being the evidence. It is enforced twice behind this form —
  * `reviewCertification` refuses without a number, and so does the database's own
- * `cards_identifier_present_unless_unsighted`, which since
- * 2026-08-15 refuses a blank one and not merely a NULL (it read
- * `identifier is not null`, and `''` satisfies that, so this sentence used to
- * overstate what the constraint held).
+ * `cards_identifier_present_unless_unsighted`, which refuses a blank one and not
+ * merely a NULL.
  *
  * The level select is the part that is easy to leave out and shouldn't be. A
  * diver who overstates their level is the *likely* wrong claim, not the exotic

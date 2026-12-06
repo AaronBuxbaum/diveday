@@ -10,8 +10,8 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  * and marks the card sighted. This registry is the shortcut to that portal and
  * nothing more. The staff UI renders each entry as a plain link that opens the
  * agency's page in a new tab; DiveDay's servers never fetch, scrape or post to
- * any of these addresses, which is what keeps it inside H-20261007-request-supported-c-card (market
- * audit 2026-10-07). Since H-20261008-cert-check-extension the DiveDay browser extension may open
+ * any of these addresses, which is what keeps it inside H-20261007-request-supported-c-card.
+ * Under H-20261008-cert-check-extension the DiveDay browser extension may open
  * the
  * same page from the staffer's own browser and fill it in for them
  * (`src/lib/certifications/agency-check/`, `extension/agencies.js`, which must name the same

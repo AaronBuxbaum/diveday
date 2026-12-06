@@ -4,7 +4,7 @@ import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 /**
  * The app's Content-Security-Policy.
  *
- * Until 2026-08-24 the entire CSP was `frame-ancestors 'none'` — clickjacking
+ * `frame-ancestors 'none'` alone is clickjacking
  * protection and nothing else. No `default-src`, no `script-src`, no
  * `connect-src`, no `object-src`, no `base-uri`, no `form-action`.
  *
@@ -80,8 +80,8 @@ const AWS_REGION = /^[a-z]{2}(-gov)?-[a-z]+-\d$/;
  *
  * The regional form is a **function of the region**, for the same reason
  * {@link rumConnectHosts} is: a CSP host source may wildcard only the leftmost
- * label. This list carried `https://*.s3.*.amazonaws.com` until 2026-09-02, and
- * Chromium had been dropping it on every page load with
+ * label. A source like `https://*.s3.*.amazonaws.com` is dropped by Chromium
+ * on every page load with
  *
  *     The source list for the Content Security Policy directive 'img-src'
  *     contains an invalid source: 'https://*.s3.*.amazonaws.com'.
@@ -147,7 +147,7 @@ function mediaPublicImageHosts(publicUrlBase: string | null | undefined): string
   // one. `https://*.s3.amazonaws.com` matches exactly one leftmost label, so it
   // covers `<bucket>.s3.amazonaws.com` and does **not** cover
   // `<bucket>.s3.<region>.amazonaws.com` -- the lesson this module's own
-  // docblock above records from issue #1263. The regional form is admitted only
+  // docblock above records. The regional form is admitted only
   // by {@link mediaRegionalImageHosts}, which is conditional on a *different*
   // variable, so skipping it here would remove the one source that admits the
   // pre-verification bucket endpoint whenever `MEDIA_AWS_REGION` is absent or
@@ -184,7 +184,7 @@ const MAP_TILE_IMAGE_HOSTS: readonly string[] = BASEMAP_TILE_HOSTS;
 /**
  * The images the route maps may read from a frame host: each probe URL itself,
  * path and all, so an injected `<img>` to any other path on those origins is
- * still a violation (#2441: one per host the embed needs).
+ * still a violation (one per host the embed needs).
  */
 const MAP_PROBE_IMAGE_SOURCES: readonly string[] = [
   ...MAP_REACHABILITY_PROBES,
@@ -255,8 +255,8 @@ const STRIPE_FORM_HOSTS = [
  * The two halves read **different** variables because aws-rum-web does. The
  * data plane follows the region argument (`NEXT_PUBLIC_RUM_REGION`); Cognito
  * and STS are addressed at `identityPoolId.split(":")[0]` and nothing else
- * (`@aws-rum/web-core`'s `BasicAuthentication`). Both halves came from the
- * region variable until 2026-10-05, when a production page reported
+ * (`@aws-rum/web-core`'s `BasicAuthentication`). Both halves cannot come from
+ * one region variable: a production page reported
  * `connect-src` against `cognito-identity.us-east-1` — the one host the SDK
  * picked by a rule this policy did not follow.
  */

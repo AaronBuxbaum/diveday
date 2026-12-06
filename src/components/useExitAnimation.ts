@@ -6,9 +6,7 @@ import { useEffect, useRef, useState } from "react";
  * The closing-state pattern the schedule board's row menu built for itself
  * (`ScheduleBuilder.tsx`'s `MENU_CLOSE_MS` / `closingMenu`), generalized to
  * any overlay that wants its exit animation to finish before React unmounts
- * it — issue #832: every overlay in the app except the row menu and the two
- * toasts popped in on `open` and vanished in one frame on close, because an
- * entrance is free in React and an exit is not: the element has to survive
+ * it: an entrance is free in React and an exit is not, because the element has to survive
  * its own removal.
  *
  * A closing overlay must keep the DOM node mounted for `durationMs` while

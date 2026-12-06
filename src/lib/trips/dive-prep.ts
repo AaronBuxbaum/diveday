@@ -100,7 +100,7 @@ export type RentalFit = {
   /**
    * When a fit was last *stated*. Null means the row is here for something
    * other than a fit — today, only to hold the diver's free-text note, saved on
-   * its own since issue 627. Read exactly as a missing row is: nothing to pack
+   * its own. Read exactly as a missing row is: nothing to pack
    * from. Without it, every `rents_*` column's `true` default would put six
    * pieces nobody asked for on the packing list (schema.ts, `fit_stated_at`).
    */
@@ -445,7 +445,7 @@ export type DivePrepChecklist = {
  * Fixed order so the list reads the same way every morning: the core kit a
  * packer walks the rack for, then the add-ons a particular dive calls for.
  *
- * **Exhaustive, and the compiler says so** (the same shape as #1799's fleet order).
+ * **Exhaustive, and the compiler says so** (the same shape as the fleet order).
  * `KIND_ORDER.indexOf` answers `-1` for a kind that is
  * not here, and `-1` sorts *first* — so the three add-ons added in September
  * led the packing table above the BCDs, and nobody saw it because no seeded
@@ -744,7 +744,7 @@ function rentedItems(
   // shapes apart — it records a size, not a suit — so the shop says so in the
   // size: `drysuitSize` is free text staff-side ("ML, rock boot 9") and reaches
   // the packing list verbatim. Pushing a second piece here on a guess packs
-  // boots the shop does not own, which is the failure issue 1414 named.
+  // boots the shop does not own.
   //
   // The fins that go over that boot are a size the shop cannot read off the
   // shoe size either, which is what `fins` above marks rather than what
@@ -1125,7 +1125,7 @@ export function staffFitPieces(
  * it is optional on {@link buildDivePrepChecklist}: a caller with none to hand
  * sees every piece the fit asks for. A caller that **has** one should pass it,
  * so a piece the shop stopped renting reads as such on the rail too
- * (`notOffered`, issue #1755's review).
+ * (`notOffered`).
  *
  * `heldGearKinds` is the register kinds this booking holds a live reservation
  * for: a piece it already holds is not marked ({@link heldPieces}).

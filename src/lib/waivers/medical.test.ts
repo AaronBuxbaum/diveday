@@ -240,9 +240,7 @@ describe("live questionnaire progress", () => {
 });
 
 /**
- * **The one function that decides what enters a signed medical record**, and
- * until issue #1135 the one with no test — it lived in `page.tsx` as a private
- * helper, so nothing could reach it.
+ * **The one function that decides what enters a signed medical record**.
  *
  * Two properties matter here and neither was pinned. A Box the diver was never
  * asked to open must contribute *nothing*, not an explicit no; and the answer

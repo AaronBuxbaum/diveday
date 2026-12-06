@@ -50,9 +50,8 @@ export default async function DataOutSettingsPage({
 
   // ORDER IS LOAD-BEARING: the gate is awaited to completion, alone, before a
   // single one of this page's own reads is *started*. Checked against the
-  // database, not the JWT — see the download route. Bounced to Today with an
-  // explanatory notice rather than teleporting silently (task 82, UX persona
-  // 11 "Kai") — Today already renders `shopHome.notice.*` codes.
+  // database, not the JWT; see the download route. Refused staff land on Today with a notice
+  // rather than a silent redirect.
   //
   // Do not hoist a read above or alongside this await: `redirect()` throws,
   // which unwinds this render, but a load already in flight would have touched

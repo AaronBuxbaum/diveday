@@ -544,7 +544,7 @@ describe("shop-level waiver standing", () => {
   });
 
   it("tells a refused evaluation apart from one nobody has answered", () => {
-    // The whole of issue #1283 at the level the diver record reads: same block,
+    // The whole point at the level the diver record reads: same block,
     // different sentence, and the refused letter reachable rather than stored
     // with no door back to it.
     const declinedAt = new Date(SIGN_NOW.getTime() + 60_000);

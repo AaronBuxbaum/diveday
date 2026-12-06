@@ -52,31 +52,33 @@ describe("seeded waiver evidence", () => {
     const result = await recheckWaiverSeals(db, { now: new Date(nowMs() + DAY_MS) });
     expect(result.invalid).toBe(0);
   });
-  it("holds both integrity states, and every sealed record verifies", async () => {
+  it("seals every signed release, and every seal verifies", async () => {
     const { records } = await evidence();
-    const states = records.map(verifyWaiverIntegrity);
-    expect(states.filter((state) => state === "valid").length).toBeGreaterThan(0);
-    expect(states.filter((state) => state === "unsealed").length).toBeGreaterThan(0);
-    // Never `invalid`. A seed that sealed a record and then changed a field
-    // inside the seal would land here, and it would teach a reader that the
-    // shop's own untampered evidence had been tampered with.
-    expect(states.filter((state) => state === "invalid")).toEqual([]);
-    const imported = records.filter((record) => record.signatureMethod === "imported");
-    expect(imported.length).toBeGreaterThan(0);
-    expect(imported.every((record) => record.medicalAnswers === null)).toBe(true);
-    expect(imported.every((record) => record.shopAnswers === null)).toBe(true);
-    expect(imported.every((record) => record.medicalAlert === null)).toBe(true);
-    expect(
-      records
-        .filter((record) => record.medicalReviewRequired)
-        .every(
-          (record) =>
-            record.signatureMethod !== "imported" && verifyWaiverIntegrity(record) === "valid",
-        ),
-    ).toBe(true);
+    // Never `invalid`: a seed that sealed a record and then changed a field
+    // inside the seal would teach a reader that the shop's own untampered
+    // evidence had been tampered with.
+    expect(records.map(verifyWaiverIntegrity).filter((state) => state !== "valid")).toEqual([]);
   });
 
-  it("keeps an older signed shop-question example sealed and native", async () => {
+  it("keeps every medical referral native and sealed", async () => {
+    const { records } = await evidence();
+    const referred = records.filter((record) => record.medicalReviewRequired);
+    expect(referred.length).toBeGreaterThan(0);
+    expect(referred.filter((record) => record.signatureMethod === "imported")).toEqual([]);
+    expect(referred.map(verifyWaiverIntegrity).filter((state) => state !== "valid")).toEqual([]);
+  });
+
+  it("opens the audit trail on sealed rows, and leaves its unsealed-or-changed view empty", async () => {
+    const { db, shop } = await evidence();
+    const page = await listWaiverIntegrityAudit(db, shop.id);
+    expect(page.entries.length).toBeGreaterThan(0);
+    expect(new Set(page.entries.map((entry) => entry.integrity))).toEqual(new Set(["valid"]));
+    const unchecked = await listWaiverIntegrityAudit(db, shop.id, { view: "unchecked" });
+    expect(unchecked.total).toBe(0);
+    expect(unchecked.entries).toEqual([]);
+  });
+
+  it("keeps a signed shop-question example sealed and native", async () => {
     const { records } = await evidence();
     const answered = records.filter((record) => record.shopAnswers !== null);
     expect(answered.length).toBeGreaterThan(0);
@@ -84,13 +86,6 @@ describe("seeded waiver evidence", () => {
       expect(record.signatureMethod).toBe("typed_consent");
       expect(verifyWaiverIntegrity(record)).toBe("valid");
     }
-  });
-
-  it("shows both states on the audit trail's first page, without paging", async () => {
-    const { db, shop } = await evidence();
-    const page = await listWaiverIntegrityAudit(db, shop.id);
-    const states = new Set(page.entries.map((entry) => entry.integrity));
-    expect(states).toEqual(new Set(["valid", "unsealed"]));
   });
 
   it("spreads signatures across previous days instead of one instant", async () => {

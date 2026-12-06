@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { shopNameNeedsReview } from "./shop-name-review";
 
 /**
- * **A shop name that could pass for someone else in a From column** (Aaron's option 2): mail leads
+ * **A shop name that could pass for someone else in a From column**: mail leads
  * with "{Shop} via DiveDay", so a shop
  * called "PayPal Security" would send as that from DiveDay's own domain. A
  * match is flagged for a human; until one clears it the shop's mail goes out

@@ -14,7 +14,7 @@ import { LOCK_PREFIX, lockName, processStartToken } from "./data-dir-lock";
  * that throws must leave the directory exactly as open as it found it, because
  * `getDb()` clears its memo on a rejection and the next request opens another —
  * so anything left behind is left behind *per retry*, for as long as something
- * keeps asking. The audit that raised issue #1325 confirmed a ~170 MB PGlite
+ * keeps asking: a ~170 MB PGlite
  * instance pinned per attempt; the claim file is the worse half, since it is
  * what a *second process* reads to decide the directory is taken.
  */

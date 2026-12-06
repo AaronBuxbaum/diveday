@@ -329,7 +329,7 @@ export type CreateWorkOrderOutcome =
  * what it was before kept on the ticket so a delete can put it back.
  *
  * The ticket number is the shop's next, under a lock on the shop's row so two
- * counters opening tickets at once cannot both take #12.
+ * counters opening tickets at once cannot both take the same number.
  */
 export async function createWorkOrder(
   db: AppDb,

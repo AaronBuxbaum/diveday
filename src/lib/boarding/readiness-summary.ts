@@ -72,7 +72,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // Gentle and non-accusatory: this often just means a family sharing one
   // inbox. The shop clears it; there is nothing for the diver to do.
   identity_unconfirmed: "waiting",
-  // Names the real reason (H-20260724-minimum-age-gate-fail, product-owner decision 2026-07-25). This
+  // Names the real reason (H-20260724-minimum-age-gate-fail). This
   // was word-for-word the `identity_unconfirmed` line until then, on the
   // reasoning that a `course_min_age` disclosure lets anyone who can guess
   // an email learn whether that email belongs to a child under a course's
@@ -90,7 +90,7 @@ const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
   // is behind a staff session and reachable by nobody probing from outside.
   // `buildDiverChecklist` picks the setup bucket's *first* blocker, and
   // `calculateReadiness` always pushes `identity_unconfirmed` before
-  // `under_minimum_age` (src/lib/boarding/readiness.ts) — so this copy is only ever
+  // `under_minimum_age` (src/lib/boarding/readiness/) — so this copy is only ever
   // shown when no identity mismatch is present, and the mismatched-name case
   // still gets the generic line above. The known-name case does not. The
   // product owner chose this trade for the common case's clarity, with the

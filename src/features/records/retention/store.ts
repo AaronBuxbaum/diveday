@@ -96,7 +96,7 @@ export type PruneSummary = {
 
 /**
  * **Clears the lunch note from seats whose boat sailed more than
- * `DIETARY_NOTE_RETENTION_DAYS` ago** (item 56; security review N5). The
+ * `DIETARY_NOTE_RETENTION_DAYS` ago**. The
  * booking stays; only the diver's words about their food go. Bounded like a
  * prune batch, and measured from the departure's own start.
  */
@@ -403,8 +403,8 @@ export const PRUNE_ARMS = {
   // A booking's money as entries (DATA-M3). Longest window here by a wide
   // margin; pruned at all only so that "how long is a shop's money history
   // kept?" has a stated answer rather than an implicit "forever". The newest
-  // entry per booking *is* its payment state (the `booking_payments` view,
-  // issue #2716), so it is never pruned: an old paid seat must not turn
+  // entry per booking *is* its payment state (the `booking_payments` view),
+  // so it is never pruned: an old paid seat must not turn
   // into one that sailed owing.
   booking_payment_events: {
     from: bookingPaymentEvents,

@@ -20,11 +20,11 @@
  * **Scope: the wider Caribbean** -- Florida, the Keys and the Bahamas, plus the
  * reefs a shop in Cozumel, Bonaire, Roatán, Cayman or the ABCs works. The first
  * 93 entries were Florida-shaped, which is where DiveDay's own site templates
- * are; the 2026-08-13 expansion added the species those other markets meet and
+ * are; the catalog adds the species those other markets meet and
  * Florida rarely does -- the Cozumel-endemic splendid toadfish, the hamlets,
  * the frogfish and seahorses a Bonaire guide builds a dive around, the
  * Mesoamerican parrotfish and groupers, and the corals and sponges that make up
- * a wall anywhere south of the Keys. The 2026-10-14 expansion added every fish
+ * a wall anywhere south of the Keys. It also carries every fish
  * REEF's volunteer surveys sight on one dive in ten somewhere in Florida or the
  * Caribbean, and the corals, sponges and invertebrates divers there photograph
  * most; `src/content/species-coverage.json` is the list it is measured against.

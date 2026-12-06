@@ -13,7 +13,7 @@ import {
 } from "./today";
 
 /**
- * **Needs you names each diver once under each boat** (Aaron's call 4). Readiness is a safety
+ * **Needs you names each diver once under each boat**. Readiness is a safety
  * surface, so these
  * are adversarial: a diver with five gaps, two boats, a diver on two boats,
  * divers with no gap, and a fold that may hide nobody's danger row.

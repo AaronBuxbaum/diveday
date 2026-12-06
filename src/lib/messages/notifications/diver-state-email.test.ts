@@ -124,7 +124,7 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     expect(tonight.text).toContain("sale mañana; preséntate en el muelle a las");
   });
 
-  // Ux-delight sheet 2026-10-22, item 1 (H-20261022-reminder-fly-safe-in): the rule in hours, never a clock time.
+  // H-20261022-reminder-fly-safe-in: the rule in hours, never a clock time.
   it("says the fly-safe rule in hours under the dock time, the night before a last boat", () => {
     const email = diverStateEmail({
       ...base,

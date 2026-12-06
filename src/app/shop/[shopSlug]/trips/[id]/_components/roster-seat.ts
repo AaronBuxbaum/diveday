@@ -272,8 +272,8 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
       : null;
   const paymentSource = paymentSourceText(paymentSourceCode, markFacts, locale, t);
   const currentWaiver = waiverByBooking.get(booking.id)?.waiver ?? null;
-  // **The seat's waiver word is the diver record's** (`seatWaiverStanding`,
-  // issue #3775): a release the diver outlived reads lapsed, a minor's solo
+  // **The seat's waiver word is the diver record's** (`seatWaiverStanding`): a release the diver
+  // outlived reads lapsed, a minor's solo
   // signature reads guardian-missing, and a retired refusal still governs the
   // seat (its reason line stays) while the control speaks for the fresh release
   // the seat now carries: sent, expired, lapsed against changed terms, or not
@@ -294,9 +294,8 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
       ? WAIVER_CONTROLS.none
       : WAIVER_CONTROLS[seatWaiver.control];
   const nitrox = nitroxByBooking.get(booking.id);
-  // Either signal holds the seat, so a readiness read that failed closed
-  // (and so raised no identity blocker) still withholds (security review
-  // 2026-10-06).
+  // Either signal holds the seat, so a readiness read that failed closed (and so raised no
+  // identity blocker) still withholds.
   const identityUnconfirmed =
     Boolean(booking.identityUnconfirmedAt) ||
     Boolean(readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));

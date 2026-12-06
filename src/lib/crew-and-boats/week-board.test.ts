@@ -168,7 +168,7 @@ describe("what a week cell says under its title", () => {
   });
 
   it("names the hull after the site, since the stream that used to carry it went", () => {
-    // #1923: the board lost its second composition, so a scheduling fact it
+    // The board lost its second composition, so a scheduling fact it
     // only ever printed there has to land here or leave the product.
     expect(spoken(weekEntryMeta({ ...cell, vessel: "Mantis II" }))).toBe(
       "Molasses Reef · Mantis II · $95",

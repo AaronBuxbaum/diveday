@@ -24,7 +24,7 @@ import { issueWaiverRequest } from "./waivers-requests";
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-/** Retiring a refusal (issue #1252's sequel): split from `waivers-medical.test.ts`. */
+/** Retiring a refusal: split from `waivers-medical.test.ts`. */
 describe("physician medical clearance: retiring a refusal", () => {
   /** After the referral was signed (`now`), and not in the future. */
   const EVALUATED_ON = "2026-07-18";
@@ -185,8 +185,8 @@ describe("physician medical clearance: retiring a refusal", () => {
         now: later,
       });
       if (!fresh.ok) throw new Error(`the new release was refused: ${fresh.reason}`);
-      // Every answer "no", after a physician said no: allowed (Aaron,
-      // 2026-10-07, issue #2158), and never silent.
+      // Every answer "no", after a physician said no: allowed, and never
+      // silent.
       expect(
         await completeWaiver(db, fresh.key, {
           signerName: person.fullName,

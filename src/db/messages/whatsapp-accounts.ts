@@ -3,14 +3,14 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import type { ShopWhatsappAccount } from "@/db/schema";
 import { shopWhatsappAccounts } from "@/db/schema";
-import type { CourtesyProvider } from "@/lib/messages/notifications/courtesy";
+import type { CourtesyProvider } from "@/lib/messages/notifications";
 import {
   type WhatsAppCredentials,
   type WhatsAppProviderOptions,
   type WhatsAppTextSender,
   whatsAppProvider,
   whatsAppTextSender,
-} from "@/lib/messages/notifications/whatsapp";
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import {
   openSecret,

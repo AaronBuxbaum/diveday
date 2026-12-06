@@ -114,7 +114,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     );
   }
 
-  // Issue #2211: one person on two boats is one fact, said once, as the
+  // One person on two boats is one fact, said once, as the
   // staffing week says it. The row sits on the earlier departure and names the
   // other, so a shop reads one row where it used to read two.
   it("raises one crew_clash for the pair, on the earlier departure, naming the other boat", async () => {
@@ -143,7 +143,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     expect(rows[0]?.kind).toBe("crew_clash");
   });
 
-  // Issue #2788: at the same minute the row sat on whichever trip id sorted
+  // At the same minute the row sat on whichever trip id sorted
   // first, and ids are minted fresh by every seed, so the row (and the Needs
   // you group it leads) swapped boats between runs. Titles are chosen against
   // the ids here, so an id tiebreak puts it on the wrong one every time.
@@ -188,7 +188,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
   });
 
   /**
-   * #1814's narrow version: the boat is out with somebody also scheduled on
+   * The boat is out with somebody also scheduled on
    * another hull. One row, named, pointing at the roll call — and the
    * pre-sailing kind is gone, because there is no "before it sails" left.
    */

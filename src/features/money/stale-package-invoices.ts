@@ -9,8 +9,8 @@ import { DAY_MS } from "@/lib/time/clock";
 
 /**
  * **How long a dive package bought on the shop's public pages may sit unpaid**
- * before it is voided: 7 days, the product owner's call of
- * 2026-10-13 (over a proposed 14). The invoice is due in a day
+ * before it is voided: 7 days, the product owner's call (over a proposed 14).
+ * The invoice is due in a day
  * (`createDiverPackageOrder`), so a week is a diver who meant to pay and
  * forgot, not one still deciding; after it the order is a dead row in the
  * Orders index's open list.

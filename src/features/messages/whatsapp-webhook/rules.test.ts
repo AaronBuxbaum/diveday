@@ -185,8 +185,8 @@ describe("parseWhatsAppDeliveryEvents", () => {
     expect(parseWhatsAppDeliveryEvents(payload, NOW)).toEqual([]);
   });
 
-  // Meta's code and title, never its `details` or `message` (security review
-  // of issue #2531): those are free prose and can quote the recipient or the
+  // Meta's code and title, never its `details` or `message`: those are free
+  // prose and can quote the recipient or the
   // message, and this detail is stored on the delivery row.
   it("keeps Meta's code and title for a failure, never its free-text details", () => {
     const payload = statusPayload([

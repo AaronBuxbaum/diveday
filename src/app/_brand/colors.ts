@@ -30,8 +30,8 @@ export const MARK_CORAL = "#d97a1e";
  * than a brand.
  *
  * Safari reads the `<meta name="theme-color">` this feeds and **not**
- * `manifest.ts`'s `theme_color`, which is why the manifest's value never
- * reached iOS at all before issue #794 — the document carried no such tag.
+ * `manifest.ts`'s `theme_color`, because the manifest's value never reaches
+ * iOS without the document's own tag.
  */
 export const THEME_COLORS = [
   { media: "(prefers-color-scheme: light)", color: "#ffffff" },

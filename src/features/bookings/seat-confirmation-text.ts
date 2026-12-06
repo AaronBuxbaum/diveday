@@ -37,7 +37,7 @@ export type SeatConfirmationText =
 
 /**
  * **A staff-seated diver with a phone gets their ready link by text** ("Try it
- * Saturday", item 3). The seat confirmation used to be email only, so a diver
+ * Saturday"). The seat confirmation used to be email only, so a diver
  * a shop seated with a phone and no address got nothing at all and boarded
  * unsigned unless the desk handed them a QR. Now the seat's own readiness
  * link (the waiver, the cert card and the sizes all live on it) goes to their

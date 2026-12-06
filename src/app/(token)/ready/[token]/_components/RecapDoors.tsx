@@ -225,8 +225,7 @@ export function PhotoDoor({
           {/* **One standing control, not three.** Nothing here can be used
               before a file exists, so nothing here is shown before one is
               picked: the caption and the submit were two of the door's
-              three resting controls and neither could do anything
-              (2026-09-17 design review).
+              three resting controls and neither could do anything.
 
               The reveal is **CSS, not state**, and that is the point. The
               file input carries `required`, so `:valid` is exactly "a file

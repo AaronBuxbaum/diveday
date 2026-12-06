@@ -387,7 +387,7 @@ describe("getMonthlyReport", () => {
   });
 
   /**
-   * Issue #1019. `settled_total_cents` is Stripe's `amount_total` and includes
+   * `settled_total_cents` is Stripe's `amount_total` and includes
    * the tax it added; `total_cents` is the pre-tax ask. Scaling the recovered
    * pass-through by one over the other put the tax into a figure that is then
    * *subtracted* from revenue — so the tax on the levy came off twice and the
@@ -820,7 +820,7 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
   });
 
   /**
-   * **The slug never leaves this function** (owner ruling 2026-09-02). `partnerLinkUrl` writes no
+   * **The slug never leaves this function**. `partnerLinkUrl` writes no
    * row, so there is no list of the
    * partners a shop generated and nothing can tell a hotel's slug from one an
    * anonymous visitor invented by editing the storefront URL and booking a

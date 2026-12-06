@@ -107,8 +107,8 @@ export async function listShopsForSitemap(db: AppDb) {
 const DIVER_PICKER_LIMIT = 50;
 
 /**
- * The shops a diver can pick from on `/find-your-booking` (fourth review,
- * item 50): the same listed scope as the sitemap, so a shop that said no to
+ * The shops a diver can pick from on `/find-your-booking`: the same listed
+ * scope as the sitemap, so a shop that said no to
  * search is not named here either, with the town that tells two Reef Lines
  * apart. Name order, which is how a diver scans for theirs. A typed query
  * narrows by name or town, and the list stops at `DIVER_PICKER_LIMIT`, so the
@@ -510,8 +510,8 @@ export async function setShopDockDayRhythm(db: AppDb, shopId: string, rhythm: Do
 }
 
 /**
- * Sets "Crew arrive N minutes before divers" (ux-delight sheet 2026-10-22,
- * H-20261022-crew-arrive-before-divers), or clears it with null so crew read the divers' time. The
+ * Sets "Crew arrive N minutes before divers"
+ * (H-20261022-crew-arrive-before-divers), or clears it with null so crew read the divers' time. The
  * action narrows the value through `parseCrewLeadMinutes`; the table's CHECK
  * holds the same bounds.
  */

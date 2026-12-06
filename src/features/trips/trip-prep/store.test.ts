@@ -483,7 +483,7 @@ describe("getTripPrep", () => {
     });
 
     /**
-     * Issue #2208. A diver flagged **Needs staff fit** still needs a regulator,
+     * A diver flagged **Needs staff fit** still needs a regulator,
      * a mask, a computer: the Gear tab keeps a picker for every piece their fit
      * asks for, so the unit is reserved through the register rather than going
      * out on paper. Every piece is a person's call, so nothing is proposed, and

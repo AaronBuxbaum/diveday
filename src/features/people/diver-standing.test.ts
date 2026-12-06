@@ -50,7 +50,7 @@ describe("diverStanding", () => {
     expect(standing).toMatchObject({ diveDays: 2, since: "2024-03-02", lastOut: "2026-09-30" });
   });
 
-  // Issue 2809: the standing line counts what the milestone, the recap and
+  // The standing line counts what the milestone, the recap and
   // Your days count.
   it("counts a morning and an afternoon boat on one date as one dive day", () => {
     const standing = diverStanding(
@@ -76,7 +76,7 @@ describe("diverStanding", () => {
     expect(standing).toMatchObject({ diveDays: 1, since: "2026-09-28", lastOut: "2026-09-28" });
   });
 
-  // Review 2 of issue 2809: a partner who rides along every Saturday has no
+  // A partner who rides along every Saturday has no
   // dive days, and still reads when they were last out.
   it("keeps last out for a rider or snorkeler regular with no dive days", () => {
     const rode = (id: string, startsAt: string) => ({

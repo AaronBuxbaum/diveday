@@ -125,8 +125,8 @@ export default async function CoursePage({
 
   // A hidden course is invisible to the public, but its own live staff need
   // to preview it — that is what the editor's Preview button opens. A
-  // disabled, deleted, or demoted staffer's stale session must not (issue
-  // #966), so this re-reads the account rather than trusting cached JWT
+  // disabled, deleted, or demoted staffer's stale session must not, so this
+  // re-reads the account rather than trusting cached JWT
   // roles.
   const session = await auth();
   const staffView = await isLiveShopStaff(db, shop.id, session);

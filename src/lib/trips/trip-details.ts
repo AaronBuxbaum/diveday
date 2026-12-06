@@ -155,8 +155,7 @@ export function tripDetailsPatch(
   const typedEndWall = parseWallTime(fields.date, fields.endTime);
   // `parseWallTime` accepts a shape; `isValidCalendarDate` accepts a *day* — and
   // a series stores this string as the anchor its whole cadence is counted from,
-  // so "2026-02-31" has to die here rather than three months later. The trip
-  // edit form checked only the shape until this module existed.
+  // so "1999-02-31" has to die here rather than three months later.
   if (!startWall || !typedEndWall || !isValidCalendarDate(fields.date)) return invalid;
   // A night out that runs past midnight ends the next morning;
   // an end before the start past one night's length is a mistake to fix.
@@ -265,7 +264,7 @@ export function tripDetailsPatch(
 
   // A hull in the yard is not asked here: the write that puts the departure
   // on it asks, under the window's lock (`createTripOrRefusal`,
-  // `updateTripRecord`; issue #4009).
+  // `updateTripRecord`).
   return { ok: true, patch };
 }
 

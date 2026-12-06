@@ -9,7 +9,7 @@ import { consumeAccountToken, issueAccountToken } from "./account-tokens";
 import { setAccountPassword } from "./user-accounts";
 
 /**
- * One-time account tokens under genuine contention (A§4 item 8).
+ * One-time account tokens under genuine contention.
  *
  * A reset or invite link spent twice is two sessions' worth of trust from one
  * email. `consumeAccountToken` is a single conditional `UPDATE … WHERE

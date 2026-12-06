@@ -183,7 +183,7 @@ export const ROLL_CALL_NOTE_MAX = 300;
  * state has to. Leaving it at "after a dive" let a note ride an ordinary
  * boarded tap onto the append-only trail from any surface that offered a box,
  * which is the same "which surface a crew happened to hold decided whether
- * their sentence went ashore" failure issue #1058 was reacting to.
+ * their sentence went ashore" failure.
  *
  * `standing` is the newest result at this subject and checkpoint, and it is
  * only consulted when the caller is not raising the alarm — so an ordinary
@@ -350,8 +350,8 @@ export function blockedAtRail(input: {
 export type MedicalHoldCode = "medical_not_cleared" | "medical_review";
 
 /**
- * **A medical block stays on the row between dives** (issue #2380, Aaron's
- * decision (b), 2026-10-13): which medical blocker a row names after a dive,
+ * **A medical block stays on the row between dives**: which medical blocker
+ * a row names after a dive,
  * for a diver a captain boarded over it — or null.
  *
  * `blockedAtRail` stops speaking readiness for that diver after a dive

@@ -142,8 +142,7 @@ export function WaiverPacing({
     // Everything on screen that is answered, whoever answered it: the server
     // from a draft, or the diver a moment ago. The delegated listener below
     // sees only the second, and the set is a union so nothing it saw is ever
-    // dropped. A reopened Box no longer arrives with its children already set
-    // — that state is gone as of issue #1135.
+    // dropped, so a reopened Box never arrives with its children already set.
     setAnswered((previous) => {
       const next = new Set(previous);
       for (const input of container.querySelectorAll<HTMLInputElement>(

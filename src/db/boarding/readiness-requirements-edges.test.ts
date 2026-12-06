@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
-import { getTripRequirements, listTripsReadiness, upsertTripRequirements } from "./readiness";
+import { listTripsReadiness } from "./readiness/load";
+import { getTripRequirements, upsertTripRequirements } from "./readiness/requirements";
 
 const ctx = fileScopedShopContext();
 const { readinessContext } = readinessFixturesFor(ctx);

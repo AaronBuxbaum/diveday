@@ -200,7 +200,7 @@ describe("markPersonRunningLate (a LATE reply)", () => {
 });
 
 /**
- * UX review 2026-10-13, item 19: a running-late message in the diver's own
+ * A running-late message in the diver's own
  * words. The Inbox row names the seat it could be about, and a staffer marks
  * it; the instant stored is when the diver wrote.
  */

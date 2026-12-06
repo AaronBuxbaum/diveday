@@ -66,7 +66,7 @@ const PROCESSOR_ERASURE_TARGET_KEYS: Record<ProcessorErasureTarget, StaffMessage
     "settings.main.dataJobs.erasureTarget.stripe_checkout_session_snapshot",
 };
 
-/** The one step each kind of row still needs, said on the row (desk review of #1721). */
+/** The one step each kind of row still needs, said on the row. */
 const PROCESSOR_ERASURE_TODO_KEYS: Record<ProcessorErasureTarget, StaffMessageKey> = {
   stripe_customer: "settings.main.dataJobs.processorErasures.todo.stripe_customer",
   stripe_invoice_snapshot: "settings.main.dataJobs.processorErasures.todo.stripe_invoice_snapshot",
@@ -214,7 +214,7 @@ export async function DataGroup({
       itself gets "Retry" (the nightly tick also retries it), while an
       invoice snapshot has no API behind it at all and can only be closed by
       an owner attesting they filed Stripe's data-deletion request. Each row
-      says its own one step (desk review of #1721). The panel shows the
+      says its own one step. The panel shows the
       `cus_…`/`in_…` handle and nothing else — the diver's identity is exactly
       what erasure already removed here.
     */}

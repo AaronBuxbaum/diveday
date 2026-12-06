@@ -51,8 +51,8 @@ export type PublicRun = {
 };
 
 /**
- * **The run a departure belongs to, as a diver reads it** (fourth UX review,
- * item 35): "Runs every Saturday · next Sat, Oct 24" under the date of a
+ * **The run a departure belongs to, as a diver reads it**: "Runs every
+ * Saturday · next Sat, Oct 24" under the date of a
  * weekly boat, so a regular sees the habit. The cadence is the series row's
  * own (`recurrenceSummary` words it); the next date is the run's first public,
  * scheduled, live date after both this one and the clock, never this one or

@@ -54,8 +54,8 @@ async function logFixture({ fresh = false } = {}) {
     .where(eq(trips.shopId, shop.id))
     .limit(1);
   if (!owner || !trip) throw new Error("executed-dive fixture needs the seeded owner and a trip");
-  // The seed logs the finished dawn boat's dives (UX review 2026-10-13, item
-  // 40); these tests start from a trip with nothing logged.
+  // The seed logs the finished dawn boat's dives; these tests start from a
+  // trip with nothing logged.
   await db.delete(executedDives).where(eq(executedDives.tripId, trip.id));
   return { db, shop, owner, trip };
 }
@@ -214,7 +214,7 @@ describe("upsertExecutedDive", () => {
  */
 describe("upsertExecutedDive — the observed species", () => {
   it("records any species DiveDay carries, not only the ones the site is known for", async () => {
-    // The correction a dive-domain review made on 2026-09-04. Bounding this to
+    // Bounding this to
     // the site's field guide had it backwards: a guide is at most eight faces a
     // shop names because that reef shows them *reliably*, so it holds the blue
     // tang and not the eagle ray — and the eagle ray is the whole reason
@@ -364,9 +364,9 @@ describe("upsertExecutedDive — the plan change", () => {
   });
 
   it("refuses a note with no reason above it", async () => {
-    // The boundary #1187 draws: a free-text box with no code above it is the
+    // The handoff boundary: a free-text box with no code above it is the
     // second staff chat, not a record. Refused rather than dropped, because
-    // silently discarding what a divemaster typed is issue #1018's own defect.
+    // silently discarding what a divemaster typed is worse.
     const { db, shop, owner, trip } = await logFixture();
     expect(
       await upsertExecutedDive(db, {
@@ -690,7 +690,7 @@ describe("peopleWhoDivedBefore", () => {
 
   it("does not count a diver who canceled or never showed", async () => {
     // The plain shape, with nothing on the arrival trail — the leg that proves
-    // #1558's escape hatch below did not simply delete the exclusion.
+    // the escape hatch below did not simply delete the exclusion.
     for (const status of ["cancelled", "no_show"] as const) {
       const { db, shop, after, personId, earlierBooking } = await twoDays();
       await db.update(bookings).set({ status }).where(eq(bookings.id, earlierBooking.bookingId));
@@ -735,8 +735,7 @@ describe("peopleWhoDivedBefore", () => {
   }
 
   /**
-   * **A released seat is not a dive day, whatever the trail says** (inverted by a
-   * `dive-domain-expert` review on 2026-09-11).
+   * **A released seat is not a dive day, whatever the trail says**.
    *
    * This case used to pin the opposite. A standing tokenless `arrived` row
    * outranked `bookings.status = "no_show"`, on the reasoning that a
@@ -1063,7 +1062,7 @@ describe("peopleWhoDivedBefore", () => {
     });
 
     it("leaves a no-show excluded, whatever the roll call says", async () => {
-      // Issue #1558: a boarding reclaims a no-show seat to `booked`, so a
+      // A boarding reclaims a no-show seat to `booked`, so a
       // standing `no_show` is always the newer human statement.
       const ctx = await twoDays(24, { logDive: false });
       await callRoll(ctx, "boarded");

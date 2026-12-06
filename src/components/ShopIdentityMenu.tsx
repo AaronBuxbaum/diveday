@@ -64,7 +64,7 @@ export type TellUsTarget = {
  * page. Boat mode stays here, where every signed-in role reaches it: crew on
  * deck are who it is for, and Settings is gated to owners and managers.
  *
- * The sign-out itself keeps its two-tap `InlineConfirm` (task 81): an undo
+ * The sign-out itself keeps its two-tap `InlineConfirm`: an undo
  * banner is not safe here, because its grace window would keep the session
  * alive briefly on a device the next person is already holding (principle 7).
  */

@@ -314,7 +314,7 @@ describe("compareMonthlyReports", () => {
   it("suppresses a thin-baseline-month's revenue percent even on a real dollar figure", () => {
     // A shop's founding month: $165 in revenue a year ago against $7,479 now
     // is arithmetically "+4433%", the exact number that makes an owner stop
-    // trusting the report (issue #700's own worry) — the honest tell is not
+    // trusting the report — the honest tell is not
     // the dollar figure, it's that almost nothing was booked yet.
     const current = report({ seatsBooked: 122, revenueCents: 747_900 });
     const baseline = report({ seatsBooked: 0, revenueCents: 16_500 });

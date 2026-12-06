@@ -26,20 +26,29 @@ describe("evidence signing key history", () => {
     expect(verifyEvidence("fields", seal, config("two", { two: newKey }))).toBe(false);
   });
 
-  it("preserves historical untagged seals only with an explicitly retained original key", () => {
-    const old = { WAIVER_INTEGRITY_SECRET: oldKey };
-    const seal = signEvidence("fields", old);
-    expect(seal).toBe(createHmac("sha256", oldKey).update("fields").digest("hex"));
-    const rotated = config("two", { legacy: oldKey, two: newKey });
-    expect(verifyEvidence("fields", seal, rotated)).toBe(true);
-    expect(verifyEvidence("fields", seal, { ...rotated, AUTH_SECRET: "rotated-auth" })).toBe(true);
+  it("seals under the default key until a registry is configured, and a registry that keeps it still verifies", () => {
+    const unconfigured = { WAIVER_INTEGRITY_SECRET: oldKey };
+    const seal = signEvidence("fields", unconfigured);
+    expect(seal).toMatch(/^hmac-sha256:default:[a-f0-9]{64}$/);
+    expect(verifyEvidence("fields", seal, { ...unconfigured, AUTH_SECRET: "rotated-auth" })).toBe(
+      true,
+    );
+    expect(verifyEvidence("fields", seal, config("two", { default: oldKey, two: newKey }))).toBe(
+      true,
+    );
     expect(verifyEvidence("fields", seal, config("two", { two: newKey }))).toBe(false);
+  });
+
+  it("refuses an untagged digest, whatever key made it", () => {
+    const untagged = createHmac("sha256", oldKey).update("fields").digest("hex");
+    expect(verifyEvidence("fields", untagged, { WAIVER_INTEGRITY_SECRET: oldKey })).toBe(false);
+    expect(verifyEvidence("fields", untagged, config("one", { one: oldKey }))).toBe(false);
   });
 
   it.each([
     "not-json",
     JSON.stringify({ active: "missing", keys: { one: oldKey } }),
-    JSON.stringify({ active: "legacy", keys: { legacy: oldKey } }),
+    JSON.stringify({ active: "one", keys: { one: oldKey, default: "short" } }),
     JSON.stringify({ active: "one", keys: { one: "short" } }),
   ])("fails closed for invalid configuration without fallback: %s", (value) => {
     const env = { WAIVER_INTEGRITY_KEYS: value, AUTH_SECRET: oldKey };

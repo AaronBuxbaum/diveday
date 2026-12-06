@@ -72,7 +72,7 @@ function loadBootstrap() {
  * processes. Two openers of the same `.pglite` do not error, do not warn and do
  * not block — they fork the database, each seeing only its own writes, and
  * whichever closes last lands its copy on disk over the other's. Verified by
- * experiment on 2026-09-03: two processes, forty committed rows each, neither
+ * experiment: two processes, forty committed rows each, neither
  * observing the other, one set surviving and no output from anybody.
  *
  * The file-backed branch below therefore takes one from outside PGlite, so a

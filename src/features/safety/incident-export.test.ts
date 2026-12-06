@@ -272,7 +272,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
    * `canExportIncidentRecord`). The document names whoever generated it, so
    * "the route forgot to check" cannot be the only thing standing between a
    * captain and a departure's whole evidentiary record — and read-only-looking
-   * helpers acquire callers (security review 20260804).
+   * helpers acquire callers.
    */
   it("refuses to assemble the document for anyone but an owner", async () => {
     const { db, shop, reef, staff, nonOwner } = await exportContext();
@@ -323,7 +323,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
  */
 describe("the departure log's roster changes and incident reports", () => {
   it("states a waiver link as it stood when the boat was due out, whenever the log is printed", async () => {
-    // Domain re-review 2026-10-16, item 3: a link that lapsed between two
+    // A link that lapsed between two
     // printings changed the version-2 code under unchanged records.
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
@@ -525,8 +525,7 @@ describe("the departure log's roster changes and incident reports", () => {
         occurredAt: minutes(20),
       },
       // A line written before every roster line named its subject by record
-      // carries a name erasure cannot reach, so it is not printed (security
-      // review 2026-10-16, F1).
+      // carries a name erasure cannot reach, so it is not printed.
       {
         shopId: shop.id,
         tripId: reef.id,

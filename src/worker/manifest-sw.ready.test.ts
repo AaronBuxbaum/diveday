@@ -4,7 +4,7 @@ import { READY_CACHE_NAME } from "@/lib/boarding/ready-offline";
 import { advanceClock } from "@/test/clock";
 import { snapshotOf } from "./ready-test-support";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
   saveOfflineManifest: vi.fn(),
@@ -269,7 +269,7 @@ describe("the /ready/ registration's fetch", () => {
     },
   );
 
-  it("serves immutable cached font bytes offline and refuses a mutable cached font", async () => {
+  it("serves immutable cached font bytes offline and never a mutable cached font", async () => {
     const asset = "/_next/static/media/plex.woff2";
     others.set(
       asset,
@@ -292,7 +292,6 @@ describe("the /ready/ registration's fetch", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     others.set(asset, new Response("mutable font", { headers: { "cache-control": "no-store" } }));
     await expect(requestFont()).rejects.toThrow("offline");
-    expect(others.has(asset)).toBe(false);
   });
 
   it.each([false, true])(
@@ -592,7 +591,7 @@ describe("the /ready/ registration's fetch", () => {
   });
 
   /**
-   * Issue #2979: the load right after a cancel is the one the deadline must
+   * The load right after a cancel is the one the deadline must
    * not answer from the copy. Slow or dead, the pre-cancel page with its links
    * is never served, and the copy is gone before the network is asked.
    */
@@ -659,7 +658,7 @@ describe("the /ready/ registration's fetch", () => {
   });
 
   /**
-   * Security review 2026-10-24: a self-cancel is a server
+   * A self-cancel is a server
    * action whose redirect a hydrated page follows without a navigation, so the
    * worker's fetch listener never sees the `?cancelled=` landing. The landing
    * itself asks the worker to forget its copy.

@@ -114,12 +114,12 @@ describe("getReadyPageData", () => {
     await expect(getReadyPageData(db, "00000000-0000-4000-8000-000000000099")).resolves.toBeNull();
   });
 
-  // The diver-facing cancel came back on 2026-08-21 (ADR
+  // The diver-facing cancel (ADR
   // 20260821-the-diver-may-release-their-own-seat). These pin the two facts the
   // page renders it from — and `canCancelBooking` has to agree with
   // `selfCancelBooking`'s own pre-checks exactly, or the page offers a button
   // that can only come back refused.
-  /** Fourth UX review, item 5: a priced, unpaid seat with no card to take is owed at the shop. */
+  /** A priced, unpaid seat with no card to take is owed at the shop. */
   it("marks a priced seat the page cannot charge as owed at the shop, and a paid one not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.owesAtShop).toBe(true);
@@ -414,7 +414,7 @@ describe("getReadyPageData", () => {
     expect((await getReadyPageData(db, bookingId))?.fitConfirmation).toBeNull();
   });
 
-  // Issue #2795: whether a course student's packing list suggests a logbook.
+  // Whether a course student's packing list suggests a logbook.
   it("says whether the diver holds any certification card, verified or not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.holdsCertification).toBe(false);
@@ -768,7 +768,7 @@ describe("getBookedCard", () => {
 });
 
 /**
- * Dive-domain review, row 9, attacker F4: the nitrox planning line rides
+ * The nitrox planning line rides
  * `nitroxCardVerified`, so a held seat never reads the matched person's card,
  * and an imported card waits for its confirm, as the fill gate does.
  */

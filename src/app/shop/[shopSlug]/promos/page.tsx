@@ -93,13 +93,9 @@ export default async function PromosPage({
     dealsPage,
     add,
   } = await searchParams;
-  // Lands on Today, with its own notice code so the reader gets the
-  // promo-specific explanation (`promos.notice.notAuthorized`) rather than a
-  // message about a different surface they never asked for (task 82, UX
-  // persona 11 "Kai"). It used to land on Settings, as the nearest surface
-  // that could explain it; Settings is owner/manager work now and takes the
-  // same gate this one just failed, so that landing became a second bounce
-  // that dropped the reason on the floor.
+  // Lands on Today, with its own notice code so the reader gets the promo-specific explanation
+  // (`promos.notice.notAuthorized`). Settings is owner/manager work and takes the same gate this
+  // one just failed, so landing there would be a second bounce that drops the reason.
   const { session, db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManagePaymentSettings,
     refusal: { notice: "promos-not-authorized" },

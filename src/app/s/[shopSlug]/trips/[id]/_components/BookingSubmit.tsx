@@ -47,7 +47,7 @@ export function TripCreditChoice({
 /**
  * The form's action and the lines beside it: the button sized by the party,
  * not the boat's free seats (one diver reads "Book this seat", never "these
- * spots": fourth UX review item 7, H-20261014-seat-is-the-word), the checkout
+ * spots": H-20261014-seat-is-the-word), the checkout
  * hint when the submit goes on to pay, the cancellation window, and a refusal.
  */
 export function BookingSubmit({

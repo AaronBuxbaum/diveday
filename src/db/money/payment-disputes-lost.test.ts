@@ -12,8 +12,8 @@ import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * A lost dispute is money the bank took back. Aaron, 2026-10-13:
- * on `charge.dispute.closed` with status `lost`, write a reversal line against
+ * A lost dispute is money the bank took back. On `charge.dispute.closed`
+ * with status `lost`, write a reversal line against
  * the order, idempotent on replay, shown on the order and in Reports. The
  * order's own balance stays what was paid; the reversal is its own line.
  */

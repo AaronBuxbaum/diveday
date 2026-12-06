@@ -64,7 +64,7 @@ export type InPersonWaiverOutcome =
          *
          * Its own reason rather than `guardian_invalid`'s company,
          * because it is the one cause here an *honest* submission produces: a
-         * father and son who share a legal name (#1454's family). The staffer
+         * father and son who share a legal name. The staffer
          * typing it in can act on that, and cannot act on "invalid" — and
          * telling them the names match would be wrong for either of the two
          * above, which is why splitting beats re-wording.
@@ -427,8 +427,8 @@ export async function recordInPersonWaiver(
       // share a legal name, and it is the last door before somebody gives up or
       // writes something untrue on a liability release.
       //
-      // **The refusal is still the default** (issue #1573, owner decision
-      // 2026-09-10). It stops a minor signing as their own guardian, which is
+      // **The refusal is still the default**. It stops a minor signing as
+      // their own guardian, which is
       // the whole point of a second signer. What moves is that the *paper*
       // path now has one way past it: the staffer ticks a confirmation saying
       // the two really do share a name on their IDs and that they watched both
@@ -478,8 +478,8 @@ export async function recordInPersonWaiver(
 
     // Retire this booking's live pending link so its bearer token can never
     // complete a second record after the shop has recorded the paper copy, and
-    // the lapsed release the paper replaces (issue #2611: one that runs out
-    // before the trip is replaced like one that has run out), so a seat holds
+    // the lapsed release the paper replaces (one that runs out before the
+    // trip is replaced like one that has run out), so a seat holds
     // one live record, as `issueWaiverRequest` leaves it. Person-scoped records
     // leave other bookings' links alone: those are a different seat's
     // paperwork, and a diver part-way through signing one online should not

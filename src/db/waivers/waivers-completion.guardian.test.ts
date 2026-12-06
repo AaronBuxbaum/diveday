@@ -208,8 +208,8 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
   });
 
   /**
-   * **The family with no address** (owner decision 2026-09-10: "send a copy where there is an
-   * address, and stop refusing a family that has none").
+   * **The family with no address**: a copy goes where there is an address,
+   * and a family that has none is not refused.
    *
    * A grandparent at a counter with no email, or a household sharing the one
    * the diver already gave, was refused outright — while the column they were

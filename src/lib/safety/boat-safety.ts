@@ -172,8 +172,8 @@ export type BoatChecklistAnswer = {
 };
 
 /**
- * **The boat's radio identity as the emergency card printed it** (records
- * review S1 of #2672): call sign, MMSI and working channel, kept beside the
+ * **The boat's radio identity as the emergency card printed it**: call sign,
+ * MMSI and working channel, kept beside the
  * papers at the departure checkpoint so what the card said can be read back.
  * Null is "not recorded".
  */

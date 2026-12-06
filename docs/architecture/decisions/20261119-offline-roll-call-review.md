@@ -3,23 +3,23 @@
 - **Status:** Accepted
 - **Date:** 2026-11-19
 
-## Current implementation
-
-Protocol 3 supersedes the protocol-2 rollout below; every offline-manifest route speaks it alone (`src/lib/boarding/roll-call-protocol.ts`). New seat observations reconcile only when their signed meeting, assignment and causal context remains current; other observations remain for review. A previously accepted unbound offline mark is not proof of the current meeting. The restore stop remains in the [runbook](../../engineering/backup-and-restore-runbook.md).
-
-Crew observations use the same meeting witness and a continuous crew-assignment identity. A held crew observation stays on the device: staff open the current live roll call, record a fresh count, and explicitly discard the saved observation. Protocol 3 requires a witnessed meeting day for accepted offline observations; older or imported server evidence may lack one. A witnessed current count can record the person while that earlier observation remains unresolved. Ask an owner to inspect the departure log and keep a separate manual record; the app cannot assign or resolve the unknown day. Automatic replay after a restore remains unsupported.
-
 ## Context
 
-An offline observation can return after its subject is unavailable. A per-event rejection is treated as settled by the device, allowing the only copy to expire. The reconnect batch can also contain independent observations and causal descendants. See #4787.
+An offline observation can return after its subject is unavailable. A per-event rejection would read as settled, letting the only copy expire. The reconnect batch can also contain independent observations and causal descendants.
 
 ## Decision
 
-Sync protocol 2 keeps an unavailable roll-call observation pending with a review marker. Its causal descendants are held for review; independent observations may sync. Held notes still receive the existing server erasure and unverified-snapshot dispositions. Staff are told to use manual roll call and review the observation; this is not an automatic reconciliation or a server receipt.
+Every offline-manifest route speaks one roll-call protocol (`src/lib/boarding/roll-call-protocol.ts`); a device that sends another is told to reload (`426 offline_update_required`) and nothing is read or written. A new protocol replaces the old one outright: there is no window in which two are accepted.
 
-IndexedDB version 2 preserves existing stores but prevents a cached version-1 shell from rewriting review state. A blocked upgrade fails rather than continuing later. Protocol 1 sync is refused on updated servers; protocol 2 is refused by old servers. Cached old shells require an update before they can use upgraded storage. This does not fence old deployments or already-running requests.
+Sync keeps an unavailable roll-call observation pending with a review marker. Its causal descendants are held for review; independent observations may sync. A seat observation reconciles only while its signed meeting, assignment and causal context remain current; a held one stays for review, and a previously accepted unbound mark is not proof of the current meeting. Held notes still receive the server's erasure and unverified-snapshot dispositions. Staff use manual roll call and review the observation; this is neither automatic reconciliation nor a server receipt.
 
-Existing expiry and its 28-day pending grace remain. At the ceiling the device deletes the envelope and records a loss notice, not the original observation. Review does not guarantee indefinite retention.
+Crew observations use the same meeting witness and a continuous crew-assignment identity. A held crew observation stays on the device: staff open the current live roll call, record a fresh count, and explicitly discard the saved observation. An accepted offline observation carries a witnessed meeting day; when server evidence lacks one, a witnessed current count records the person while that observation stays unresolved, and an owner checks the departure log. Automatic replay after a restore is unsupported; the restore stop is in the [runbook](../../engineering/backup-and-restore-runbook.md).
+
+A saved mark is read only through the server's evidence for it (`rollCallContext`); a row with no evidence reads as nobody has said.
+
+The device store is `src/features/boarding/offline/`, its screens `src/features/boarding/offline-manifest/`; the protocol and response types stay in `src/lib/boarding/`, which the server and worker read. The device store is versioned as a whole. Raising the IndexedDB version drops everything saved under an earlier one, and a copy is re-saved from the server rather than migrated. A blocked upgrade fails rather than continuing later.
+
+Expiry and its 28-day pending grace hold; at the ceiling the device deletes the envelope and records a loss notice, never the observation. Review does not guarantee indefinite retention.
 
 ## Alternatives considered
 
@@ -29,4 +29,4 @@ Existing expiry and its 28-day pending grace remain. At the ceiling the device d
 
 ## Consequences
 
-The current device can display unresolved observations without reporting them as accepted; a separate device or old deployment is not fenced by its local marker. The current schedule can still differ after an edit and revert, and recovery across restore, older provider writers, and rare erasure races are not solved. Use manual roll call; keep the restore cutover stop. Revisit when a durable review receipt, meeting generation, minimized retention and provider writer drain are available; migrating devices then requires an explicit protocol and storage transition.
+The device shows unresolved observations without reporting them accepted; another device is not fenced by its local marker. The current schedule can still differ after an edit and revert, and recovery across restore, older provider writers, and rare erasure races are not solved. Use manual roll call; keep the restore cutover stop. Revisit when a durable review receipt, meeting generation, minimized retention and provider writer drain are available; that change ships as a new protocol and store version.

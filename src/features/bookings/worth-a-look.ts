@@ -15,14 +15,14 @@ import { requirementWithin } from "@/lib/waivers/requirement";
  * than they wanted, an afternoon when they are up early anyway, a boat with
  * one seat left when they are two.
  *
- * **Guidance, never an eligibility decision** — #1161's boundary, and the
+ * **Guidance, never an eligibility decision** — the boundary, and the
  * reason there is no `harder` and no `deeper` code below. Every reason this
  * returns points at a departure that asks *less* of a diver than the one they
  * are reading, or at the same thing on another day. A comparator that could
  * also say "this one is more your level" is one triage note away from becoming
  * the gate the issue forbids, and admission stays where it is
  * (`src/lib/bookings/trip-admission.ts`) and readiness stays where it is
- * (`src/lib/boarding/readiness.ts`).
+ * (`src/lib/boarding/readiness/`).
  *
  * **Every reason is a visible fact.** The course, the site, the shop's own
  * difficulty rating, the hour on the clock and the seat count are all printed

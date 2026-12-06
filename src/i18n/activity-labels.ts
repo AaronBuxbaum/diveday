@@ -14,8 +14,8 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  *
  * `activity_events` rows hold a code and the names the sentence needs
  * (`src/lib/records/activity.ts`); this is the one place those become a sentence a
- * staffer reads. Before issue #1655 the sentence was built in `src/db` and
- * printed verbatim, so the shop's whole history read English whichever language
+ * staffer reads. A sentence built in `src/db` and
+ * printed verbatim would read the shop's whole history in English whichever language
  * the staffer had chosen — on a surface a Spanish-speaking shop reads all day.
  *
  * Server-side only, like everything over the staff bundle: the three surfaces

@@ -197,7 +197,7 @@ export async function TripDetailPage({
     now,
   });
   if (!trip || trip.isRehearsal) notFound();
-  // A cancelled trip gets its own soft landing (task 13) rather than the same
+  // A cancelled trip gets its own soft landing rather than the same
   // bare `notFound()` as a typo'd URL — a diver who followed a saved or
   // shared link into a since-cancelled departure gets told what happened and
   // a way back, not a dead end. Nothing past this point (booking, forecast,
@@ -479,7 +479,7 @@ export async function TripDetailPage({
         </div>
         {/* Full keeps the same sticky CTA rather than hiding it — a diver who
             scrolls to a full boat still has one obvious next step (the wait
-            list), not a dead-ended thumb (task 12). Both destinations share
+            list), not a dead-ended thumb. Both destinations share
             the `#book` anchor: `BookSpotSection` and `TripFullSection`'s
             wait-list form each carry it. */}
         {offersAnotherBoat ? (

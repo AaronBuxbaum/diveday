@@ -105,8 +105,8 @@ export type CostCeiling = {
  * gracefully and one that lies: provider free tiers and included allotments
  * change several times a year, and a number in this repo claiming to be "the
  * Neon free-tier compute allowance" would be wrong within months while still
- * looking authoritative. A number that is openly "the level at which Aaron
- * wants an email" is never wrong — it is a decision, and it is reviewed by
+ * looking authoritative. A number that is openly "the level at which the
+ * owner wants an email" is never wrong — it is a decision, and it is reviewed by
  * editing this array. It is the same posture as `monthlyBudgetLimit` defaulting
  * to 90 in the CDK stack: a figure someone picked, not a figure AWS published.
  *

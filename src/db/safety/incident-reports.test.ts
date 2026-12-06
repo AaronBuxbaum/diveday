@@ -79,7 +79,7 @@ describe("starting a report", () => {
   });
 
   it("starts a new report once the writer's open draft says anything at all", async () => {
-    // Domain review 2026-10-16: reuse is for a double tap, never for a second
+    // Reuse is for a double tap, never for a second
     // incident. A writer with an open draft about one thing must still be able
     // to start a report about another.
     const { db, shop } = ctx;
@@ -274,7 +274,7 @@ describe("a draft, then a filed report", () => {
   });
 
   it("files a fatality as its own kind, and the shop export says so", async () => {
-    // Dive-domain review 20261014: a death is not "injury, serious".
+    // A death is not "injury, serious".
     const { db, shop } = ctx;
     const { reportId, tripId, crew } = await draftBy("crew");
     const fields = { ...complete, kind: "fatality" as const, severity: "serious" as const };
@@ -479,8 +479,7 @@ describe("who reads what", () => {
     expect(forOwner?.map((row) => row.reportId)).toContain(started.reportId);
     // The writer reads their own report, but not the departure's list of them,
     // and a refusal is null rather than an empty list, so a log built for them
-    // fails closed instead of saying the departure has no reports (auditor
-    // review 2026-10-16, item 12).
+    // fails closed instead of saying the departure has no reports.
     expect(await listDepartureLogIncidentReports(db, shop.id, f.trip.id, f.crew.id)).toBeNull();
     expect(await listDepartureLogIncidentReports(db, OTHER_SHOP, f.trip.id, f.owner.id)).toBeNull();
   });
@@ -719,7 +718,7 @@ describe("retention", () => {
 
 describe("a held seat in a report", () => {
   it("is named as booked, never as the person it was matched to", async () => {
-    // Domain re-review 2026-10-16, item 5: a held seat's matched
+    // A held seat's matched
     // person may be somebody else entirely, so their name is not this diver's.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);

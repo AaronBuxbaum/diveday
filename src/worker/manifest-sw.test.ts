@@ -5,7 +5,6 @@
 // The scope below is built by hand instead, and the worker is driven through
 // the only surface it actually exposes: its own events.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -13,7 +12,8 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestEnvelope,
@@ -23,7 +23,7 @@ import {
 import { nowMs } from "@/lib/time/clock";
 import { saveReadyPage } from "./ready-page-cache";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
@@ -103,6 +103,7 @@ function envelope(
     },
     events,
     checklistEvents: [],
+    arrivalEvents: [],
   };
 }
 
@@ -212,7 +213,7 @@ describe("flushPendingRollCall (the sync event)", () => {
     await fireSync();
     expect(syncOfflineManifest).toHaveBeenCalledWith("trip-mine", "blue-mantis", 1);
   });
-  // Security review, 2026-08-06. This loop used to submit *every* envelope on
+  // This loop used to submit *every* envelope on
   // the device under whatever session the tablet currently holds. Traced
   // through: the sync route scopes to `session.user.shopId`, so a foreign
   // shop's event comes back `rejected`; `syncOfflineManifest` writes
@@ -336,7 +337,7 @@ describe("flushPendingRollCall (the sync event)", () => {
 });
 
 describe("refreshSavedManifests (the push event)", () => {
-  // Security review, 2026-08-06. This response already carries the
+  // This response already carries the
   // server-verified tenant at zero extra cost, and the worker was writing the
   // board without acting on it — so a push landing on a shared boat tablet with
   // no page open wrote shop B's whole 48-hour roster in beside shop A's
@@ -398,7 +399,7 @@ describe("refreshSavedManifests (the push event)", () => {
   });
 
   /**
-   * Issue #2981: on a dead link the board fetch neither answers nor fails,
+   * On a dead link the board fetch neither answers nor fails,
    * and a notification waiting on it never shows: the captain gets no alert.
    * The refresh gets a deadline, and still runs on behind the notification.
    */

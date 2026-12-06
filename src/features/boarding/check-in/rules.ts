@@ -16,8 +16,8 @@ export function isTurnedAwayAtCounter(seat: CounterSeat): boolean {
 
 /**
  * **Everyone expected is here and nobody is blocked** — the trigger for the
- * counter's one earned line (persona task 71; the coral budget's "The counter"
- * row). An empty queue is *not* a cleared queue: there is nothing to have
+ * counter's one earned line (the coral budget's "The counter" row). An empty
+ * queue is *not* a cleared queue: there is nothing to have
  * cleared, so this stays false and the page's plain empty state renders
  * instead.
  *

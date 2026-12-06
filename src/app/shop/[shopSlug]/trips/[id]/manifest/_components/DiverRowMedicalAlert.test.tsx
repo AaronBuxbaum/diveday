@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   forgetRevealedMedicalAlerts,
   type MedicalAlertResult,
-} from "@/components/MedicalAlertReveal";
+} from "@/features/boarding/medical-alert-reveal";
 import type { TripManifest } from "@/lib/boarding/manifests";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowPanel } from "./DiverRowPanel";

@@ -45,7 +45,7 @@ export function CrewAwayWorkingControl({
 
 /**
  * The control on a `crew_away` row of Today: one tap per person it names,
- * the reader left out (security review of #2678: the row warns the shop about
+ * the reader left out (the row warns the shop about
  * them, and the write refuses it too). Null when nobody is left to tap for;
  * the row keeps its door to the crew editor either way.
  */

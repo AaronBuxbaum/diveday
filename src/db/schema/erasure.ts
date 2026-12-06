@@ -167,9 +167,9 @@ export const processorErasureStatus = pgEnum("processor_erasure_status", ["owed"
  * `stripe_customer_id` and a `stripe_invoice_snapshot` row per distinct
  * `stripe_invoice_id`; the other two contribute a
  * `stripe_checkout_session_snapshot` row per session and a `stripe_customer`
- * row per session that actually minted one. Orders alone was the gap issue
- * #1621 closed: a diver who only ever tipped, or who paid through a checkout
- * that never became an order, left nothing in this ledger at all.
+ * row per session that actually minted one. Orders alone is not enough: a
+ * diver who only ever tipped, or who paid through a checkout
+ * that never became an order, would leave nothing in this ledger at all.
  *
  * The table does two jobs, and the `target` above says which applies:
  *

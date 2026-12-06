@@ -71,7 +71,7 @@ describe("accountable-role gates (export/import/reports)", () => {
     ["canRefund", canRefund],
     // H-20260724-staff-role-reach extended: raising an invoice is the same money work as refunding one.
     ["canManageOrders", canManageOrders],
-    // Loop 5, row 11 (security review L2): a whole-boat price in the shop's name.
+    // A whole-boat price in the shop's name.
     ["canQuoteCharter", canQuoteCharter],
     ["canManageWaiverTemplates", canManageWaiverTemplates],
     ["canDeleteDiver", canDeleteDiver],
@@ -79,7 +79,7 @@ describe("accountable-role gates (export/import/reports)", () => {
     ["canManageStaffAccounts", canManageStaffAccounts],
     // 20260802-whatsapp-cloud-api-per-shop: a credential that sends as the business.
     ["canManageMessagingSettings", canManageMessagingSettings],
-    // #1283: the physician's evaluation. Same boundary as the shop-wide export,
+    // The physician's evaluation. Same boundary as the shop-wide export,
     // which already hands a manager every diver's signed medical answers in
     // bulk — gating one letter tighter than the questionnaires beneath it would
     // move the door without moving the wall.
@@ -87,7 +87,7 @@ describe("accountable-role gates (export/import/reports)", () => {
     // Every answer and the physician's name on a signed record. Same wall as the
     // bulk export; every other staff role sees only the flagged prompts.
     ["canReadMedicalAnswers", canReadMedicalAnswers],
-    // #1410: what a diver privately asked the shop to fix. Same boundary as the
+    // What a diver privately asked the shop to fix. Same boundary as the
     // physician's letter above, and promised to the diver in as many words —
     // the roster below holds the promise to the role set.
     ["canReadPrivateRecapPulse", canReadPrivateRecapPulse],
@@ -95,14 +95,14 @@ describe("accountable-role gates (export/import/reports)", () => {
     ["canReplyToReviews", canReplyToReviews],
     // D5: the activity log names each staffer's own work across the team.
     ["canViewShopActivity", canViewShopActivity],
-    // #2673: why a crew member is away is personal; owners and managers read it.
+    // Why a crew member is away is personal; owners and managers read it.
     ["canReadCrewAwayNote", canReadCrewAwayNote],
-    // #2659: each register carries its own gate; owner and manager today, the
+    // Each register carries its own gate; owner and manager today, the
     // same people the Settings gate admitted before they moved out of Settings.
     ["canManageBoats", canManageBoats],
     ["canManageTripTags", canManageTripTags],
     ["canManageSafetyChecklist", canManageSafetyChecklist],
-    // #3706: a dive site's level, specialties, nitrox and max depth.
+    // A dive site's level, specialties, nitrox and max depth.
     ["canEditDiveSites", canEditDiveSites],
   ] as const;
 
@@ -368,7 +368,7 @@ describe("canOverrideGearRequest (H-20260724-initial-gear-policy-sizing — owne
 
 /**
  * **The recap form names the pulse's readers, so the gate and the sentence are
- * one fact held in two places** (the narrowing is #1410).
+ * one fact held in two places**.
  *
  * `recap.pulseAudience` is shown to a diver deciding whether to type the thing
  * they did not want to say in public: "Just for the owner and managers at
@@ -459,7 +459,7 @@ describe("canAddDiver (every staff role)", () => {
 });
 
 /**
- * #2673, security review: the away note has two readers past the person
+ * The away note has two readers past the person
  * themself — the staffing week (`canReadCrewAwayNote`) and the shop export,
  * which hands every note over under `canExportShopData`. Whoever may export
  * must be someone who may read the note, for every role set.

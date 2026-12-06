@@ -10,8 +10,8 @@ import { seededShopContext } from "@/test/db";
  * renders in full — and its docblock lists five constraints it must keep, none
  * of which a test held it to.
  *
- * That gap is why issue #692 could sit in the seed: the trip was shipped
- * unpriced *and* publicly bookable, and the only thing anyone checked was that
+ * That gap is how a seed trip can ship unpriced *and* publicly bookable,
+ * when the only thing anyone checked was that
  * the counter still looked right.
  */
 describe("the counter's five-blocker fixture", () => {

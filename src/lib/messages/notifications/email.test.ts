@@ -66,7 +66,7 @@ describe("bookingConfirmationEmail", () => {
     expect(email.text).not.toContain("Bring");
     expect(email.html).not.toContain("Bring");
   });
-  /** UX review 2026-10-11, item 7, and #2743: the thread's Sign step first, no expiry of its own. */
+  /** The thread's Sign step first, no expiry of its own. */
   it("carries the Sign step as its first step, above the dock call", () => {
     const email = bookingConfirmationEmail({
       ...base,
@@ -695,7 +695,7 @@ describe("wrapEmailHtml", () => {
 
   // The invariant, not the palette: `color-scheme: light dark` tells a client
   // to stop inverting because the message handles both schemes, so a document
-  // that declares it and ships no dark block is the dark-on-dark of issue #771.
+  // that declares it and ships no dark block renders dark-on-dark.
   it("never claims both color schemes without supplying dark values", () => {
     const html = wrapEmailHtml("<p>Body</p>", { shopName: "Blue Mantis", locale: "en-US" });
     if (html.includes('name="color-scheme"')) {
@@ -737,7 +737,7 @@ describe("wrapEmailHtml", () => {
     expect(body).toContain("#0b6e8a");
   });
 
-  // ux review 2026-10-11, item 3: mail sent as the shop wears the shop.
+  // Mail sent as the shop wears the shop.
   describe("sent as the shop", () => {
     const brand = {
       logoUrl: "https://media.dive.day/logos/blue-mantis.png",
@@ -803,7 +803,7 @@ describe("wrapEmailHtml", () => {
     });
   });
 
-  // Issue #770: an inline <svg> mark is stripped outright by Outlook's Word
+  // An inline <svg> mark is stripped outright by Outlook's Word
   // rendering engine, so the mark is table cells — border-radius and
   // background-color, the same survival property emailButton() above already
   // leans on — rather than SVG or a remote <img> (which the "never a logo

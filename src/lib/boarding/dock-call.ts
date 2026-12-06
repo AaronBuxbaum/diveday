@@ -41,8 +41,7 @@ export function parseCrewLeadMinutes(
 export type CrewCall = { at: Date; source: "shift" | "crew" | "divers" };
 
 /**
- * **When a crew member should be at the dock** (ux-delight sheet 2026-10-22, dive-domain review of
- * layer 1).
+ * **When a crew member should be at the dock**.
  *
  * The shop's call first: its crew time (`crewLeadMinutes`, H-20261022-crew-arrive-before-divers), that many
  * minutes before the divers' dock call (or before the departure when divers

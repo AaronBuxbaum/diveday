@@ -117,8 +117,8 @@ export async function buddyReferredSeatsForWindow(
 }
 
 /**
- * **How many friends this person brought to the shop** (fifth-loop ideas,
- * items 36 and 41): distinct people, other than them, holding a live seat that
+ * **How many friends this person brought to the shop**: distinct people,
+ * other than them, holding a live seat that
  * arrived on a link from one of their bookings. People, not seats: a friend who
  * came back on the same link three times was brought once.
  */

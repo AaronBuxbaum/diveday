@@ -289,8 +289,7 @@ export function ProfileForm({
         ))}
       </ChoiceFieldset>
       <FieldActions>
-        {/* Save alone: the storefront is a text link in the page header
-            (visual review 2026-10-24, A30). */}
+        {/* Save alone: the storefront is a text link in the page header. */}
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
           {t("settings.main.profile.submit")}
         </SubmitButton>

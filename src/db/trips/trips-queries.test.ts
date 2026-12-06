@@ -742,7 +742,7 @@ describe("tripPrimarySiteId — the one site the forecast and calendar feed read
     });
   });
 
-  // Issue #2313: the details form's save says whether the boat now leaves at a
+  // The details form's save says whether the boat now leaves at a
   // different time, so its action can write the board's "moved" line.
   it("says the start moved only when the departure instant changed", async () => {
     const { db, shop } = ctx;
@@ -967,7 +967,7 @@ describe("listShopDayDepartures", () => {
       capacity: 6,
     });
     // 20:00 local on the 20th: the previous shop day, and the one a UTC-day
-    // window would wrongly keep (it is 2026-07-21 in UTC).
+    // window would wrongly keep.
     const yesterday = await createTrip(db, {
       shopId: shop.id,
       title: "Paper day — yesterday evening",

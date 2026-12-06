@@ -115,8 +115,7 @@ type StoryEntry = {
  * The record offers it. The sheet laid over the day does not: it is a reading
  * whose one door is the record (ADR 20260919-one-idea, slice 23e), and an
  * invoice link is a second exit that takes the day off the screen to open a
- * form somewhere else entirely — the exact trade the sheet exists to refuse
- * (found by review on #1921).
+ * form somewhere else entirely, the exact trade the sheet exists to refuse.
  *
  * `canManageOrders` is the live `src/db/accounts/authz.ts` answer for the signed-in
  * staffer. `orders?add=1` already refuses one without it — `requireShopSurface`'s

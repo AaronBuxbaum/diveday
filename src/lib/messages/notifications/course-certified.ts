@@ -9,7 +9,7 @@ import { formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 
 // i18n-exempt-file: the terminal renderer for the certification message (third
-// UX review, item 14), on the same footing as `./desk-notes.ts`: no React
+// UX review), on the same footing as `./desk-notes.ts`: no React
 // component picks words for a sent message, so this resolves its own text
 // through `diverTranslator` in the recipient's locale, and every dynamic value
 // is escaped for the html body.

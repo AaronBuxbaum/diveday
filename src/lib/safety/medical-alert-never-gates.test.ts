@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -10,14 +10,18 @@ import { describe, expect, it } from "vitest";
  * catch a gate only if it fires on the fixture's text; this catches any read.
  */
 const GATES = [
-  "src/lib/boarding/readiness.ts",
+  ...readdirSync(path.join(process.cwd(), "src/lib/boarding/readiness"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .map((name) => `src/lib/boarding/readiness/${name}`),
   "src/lib/boarding/readiness-summary.ts",
   "src/lib/boarding/roll-call-readiness.ts",
   "src/lib/bookings/trip-admission.ts",
   "src/lib/bookings/trip-admission-gate.ts",
   "src/lib/waivers/medical.ts",
   "src/lib/public-site/referrals.ts",
-  "src/db/boarding/readiness.ts",
+  ...readdirSync(path.join(process.cwd(), "src/db/boarding/readiness"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .map((name) => `src/db/boarding/readiness/${name}`),
   "src/db/waivers/waivers-medical.ts",
 ];
 

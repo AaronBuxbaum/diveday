@@ -138,12 +138,9 @@ export function rowReasonLines(seat: RowReasonLinesInput) {
     ...(recencyText !== null
       ? [{ key: "recency", text: recencyText, tone: "warning" as const }]
       : []),
-    // A seat whose readiness is clear can still be filed under "Still to
-    // clear" by its paperwork or its money, and a row in that group with no
-    // stated reason trains a crew to stop reading the group (dive-domain
-    // review 2026-10-05). A waiver blocker already says the first; this is
-    // for the seat no blocker speaks for. Not on a held seat: the waiver
-    // read is the matched person's, so its state is theirs to state.
+    // A seat whose readiness is clear can still be filed under "Still to clear" by its paperwork
+    // or its money, and a row in that group with no stated reason trains a crew to stop reading
+    // the group. Not on a held seat: the waiver read is the matched person's.
     ...(waiverControl.action !== null && blockerTexts.length === 0 && showsPersonDetail
       ? [
           {
@@ -172,19 +169,15 @@ export function rowReasonLines(seat: RowReasonLinesInput) {
       : []),
   ];
   // Each line's mark is its first column, one line of the words tall, so it
-  // centres on their first line whatever wraps below it (K-494).
+  // centres on their first line whatever wraps below it.
   /**
-   * **The matched record's contact stands beside the question** (2026-10-06: "needs to show some
-   * information so you know what you're comparing … show the contact info still so you can contact
-   * them and ask"). The reason line names the two people; these are the two ways to
-   * ask the person on file. Only the record's email and phone come out from
-   * behind the flag: the diver record prints both in its header to every
-   * staffer anyway. Medical answers, date of birth, emergency contact and
-   * sizes still wait for "Same person".
+   * **The matched record's contact stands beside the question**, so the staffer can ask the
+   * person on file. Only the record's email and phone come out from behind the flag: the diver
+   * record prints both in its header to every staffer anyway. Medical answers, date of birth,
+   * emergency contact and sizes still wait for "Same person".
    *
-   * While arrivals are open the screen faces the queue, so the line moves
-   * behind the row's mark with the desk's other private lines rather than
-   * printing a stranger's email and phone to whoever is next in line.
+   * While arrivals are open the screen faces the queue, so the line moves behind the row's mark
+   * with the desk's other private lines.
    */
   return { reasonLines };
 }

@@ -44,10 +44,10 @@ export function pushCrewGapRows(
   const { t, now, locale, diversPerDivemaster } = ctx;
   const { courseCrewCounts } = ctx.wave;
   // **One decision, shared with the staffing week** (`crewGapFor`,
-  // src/features/crew-and-boats/staffing-week/rules.ts; issue #2482): the agency training ratio, the
+  // src/features/crew-and-boats/staffing-week/rules.ts): the agency training ratio, the
   // shop's own target, and which of them a departure's one row names. The
   // trip page and the staffing coverage list read the same course crew gap
-  // (Lens 17 task 151), so a session Today flags as over its ratio can
+  // so a session Today flags as over its ratio can
   // neither read as "Covered" on staffing nor be filed there under "needs an
   // instructor" when it already has one. A departure the shop has marked
   // self-guided raises no row.
@@ -126,7 +126,7 @@ export function pushCrewGapRows(
               : instructorMissingDetailText(t),
       actionLabel: openCrewActionText(t),
       // The trip's crew editor, not the bare Overview it used to land on
-      // (Lens 17 task 139) — the fix for either gap lives right there.
+      // the fix for either gap lives right there.
       href: `${tripHref}?view=edit#crew`,
       dueAt: trip.startsAt,
     });

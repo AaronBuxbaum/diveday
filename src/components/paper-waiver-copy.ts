@@ -23,13 +23,11 @@ export type PaperWaiverCopy = {
    * The same attestation with one clause more, for a diver who is a minor
    * today.
    *
-   * #1452 widened the *online* guardian consent on 2026-09-10 to name the
-   * health questions, for the reason every agency form is built around: a
-   * twelve-year-old answers "No" to the lungs question because nobody told
-   * them they were treated for asthma at six. The paper path did not move, and
-   * so said something narrower — that the *staffer* read the questionnaire,
-   * with nothing anywhere saying who answered it. On a minor's record that was
-   * the only medical assertion there was.
+   * The *online* guardian consent names the health questions, for the reason
+   * every agency form is built around: a twelve-year-old answers "No" to the
+   * lungs question because nobody told them they were treated for asthma at
+   * six. The paper path says the same, not merely that the *staffer* read the
+   * questionnaire: on a minor's record it is the only medical assertion there is.
    *
    * Resolved unconditionally like the guardian block below it; the surface
    * decides which one to draw, from the `requiresGuardian` boolean it already

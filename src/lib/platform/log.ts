@@ -10,8 +10,8 @@ type LogSink = (line: string, timestamp: number) => void;
  * server instance installs one.
  *
  * This used to be a static `import { recordLogLine } from
- * "./observability/cloudwatch"`, and that import was a browser seam of the kind
- * PR #1347 spent itself closing. The path is three hops and none of them looks
+ * "./observability/cloudwatch"`, and that import was a browser seam. The path
+ * is three hops and none of them looks
  * like logging: `src/i18n/on-error.ts` — the ICU error handler every translator
  * is built with, and therefore reachable from every Client Component that reads
  * copy — imports `log`, which imported the shipper, which reaches

@@ -272,7 +272,7 @@ export function SeatCourseControls({
       ) : null}
 
       {/* What this student does next, written once and read on their recap
-          (issues #1196, #1205). Beside the card above and under the same
+          . Beside the card above and under the same
           condition: both are things only a course session's instructor has
           to say, and neither is offered on a fun dive. */}
       {saveCourseNextStepAction ? (

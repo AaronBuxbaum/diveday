@@ -7,7 +7,7 @@ import { recordDiveSiteClosure } from "./dive-site-closures";
 const ctx = fileScopedShopContext();
 
 /**
- * Loop 5, row 5: a site closed this month is one window and a reason. The
+ * A site closed this month is one window and a reason. The
  * public page hides it while the window covers the shop's today, and the
  * sitemap leaves it out; the staff library keeps it.
  */

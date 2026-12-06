@@ -117,7 +117,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   /**
    * **The desk said not here; the crew says aboard. The crew wins, and the seat
-   * comes back with them** (security and dive-domain review 20260911).
+   * comes back with them**.
    *
    * `markBookingNoShow` releases the seat on the confirm tap — `no_show` leaves
    * the held seats (`seatIsHeld`), so a walk-in can buy it. Nothing on the boarding path
@@ -169,7 +169,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   /**
-   * **The seat comes back as what it was, at the rail as at the desk**. Since #2702 the restore
+   * **The seat comes back as what it was, at the rail as at the desk**. The restore
    * writes `booked` and the `arrived` row the
    * release never touched still stands, so the counter's diver stays checked in.
    */
@@ -2655,7 +2655,7 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     });
 
     /**
-     * Review 20260803, D11. The subject check proved only "assigned to this
+     * The subject check proved only "assigned to this
      * trip", while `listTripCrew` reads the crew list through a `person_roles`
      * join filtered to `STAFF_ROLES`. A person who was assigned but held no
      * staff role could therefore carry roll-call events and appear in neither
@@ -2688,7 +2688,7 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     });
 
     /**
-     * Dive-domain review 20260804. `removeStaffMember`, `setStaffRoles`, and
+     * `removeStaffMember`, `setStaffRoles`, and
      * erasure all delete a person's `person_roles` rows and none of them
      * touches `trip_assignments`. The crew list read through a
      * `STAFF_ROLES`-filtered join, so somebody leaving the team dropped off
@@ -3176,8 +3176,8 @@ describe("the manifest and Today agree about who is still in the water (DOM-H3)"
  * The state is real and reachable: `moveTrip` slides a departure's window
  * without reading `trip_assignments`, the About form writes the times with no
  * crew read at all, and reinstating a called-off departure brings back a roster
- * that was re-crewed while it was cancelled. Since #1695 the clash is named on
- * the Crew panel and in the staffing week; the manifest was the last reader
+ * that was re-crewed while it was cancelled. The clash is named on
+ * the Crew panel and in the staffing week; the manifest is the last reader
  * still silent, and it is where the consequence lands. Boat B sails with a
  * sheet naming somebody who is on boat A, B's crew roll call reads them as
  * unaccounted for, the row gives no reason, and B's crew spend the one minute
@@ -3239,7 +3239,7 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
       .onConflictDoNothing();
     // Four hours after this one ties up. A morning two-tank and an afternoon
     // single is how a shop runs a Saturday, and calling that a clash is the
-    // saturation failure issues #757 and #1203 paid for once.
+    // saturation failure.
     const day = reef.endsAt.getTime() - reef.startsAt.getTime();
     await twinDeparture(db, shop.id, reef, staff.id, "The afternoon single", day + 4 * 60 * 60_000);
 

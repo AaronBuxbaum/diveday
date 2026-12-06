@@ -199,8 +199,8 @@ export function flySafeFrom(input: FlySafeInput): FlySafeResult | null {
  *
  * Two of the four routes carry a reason clause, and what decides is not what
  * the surface happens to show — **neither surface shows the day's dive count
- * at all**. The record card's "{n} dives logged" line was removed on
- * 2026-08-28 (see `DiveRecord`) because it counted
+ * at all**. The record card has no "{n} dives logged" line (see `DiveRecord`):
+ * it would count
  * `max(trips.planned_dives, sites.length)` rather than what this diver did,
  * and the recap email is a greeting, the day's sites, this sentence and a
  * link. What decides is whether the diver can account for the figure from the

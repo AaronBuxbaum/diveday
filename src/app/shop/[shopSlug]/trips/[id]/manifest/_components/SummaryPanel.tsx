@@ -1,7 +1,7 @@
-import { DeckPersonChip } from "@/components/offline-manifest/DeckFlow";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import { DeckPersonChip } from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -87,7 +87,7 @@ export function SummaryPanel({
    * affordance. These chips are the mechanism that actually reaches everyone:
    * they are in the pinned half that cannot scroll away, they are keyboard
    * and AT reachable, and they cover crew, which no reordering of the diver
-   * list can. Ordering is the nicety on top (dive-domain review 20260828).
+   * list can. Ordering is the nicety on top.
    */
   notBackAboardDivers: ReadonlyArray<{ bookingId: string; fullName: string }>;
   notBackAboardCrew: ReadonlyArray<{ id: string; fullName: string }>;
@@ -163,20 +163,13 @@ export function SummaryPanel({
   // is never suppressed by a diver gap. Both danger lines may show at once.
   const crewNotBackAboard = completeness.crewReason === "crew_not_back_aboard";
   const diversNotBackAboard = completeness.reason === "divers_not_back_aboard";
-  // The muted half: what is still open when nothing here is an emergency. It
-  // goes quiet whenever a danger line above already names the same gap — and
-  // for `divers_awaiting`, whose count the pinned row above now states as
-  // "Awaiting N" the moment it is nonzero, so a sentence here restated the
-  // one number a captain is already watching (principle 9). The diver gap
-  // itself can never be suppressed by a crew emergency: the pinned count row
-  // carries it, which is what DD1 asks — the crew states below keep their
-  // sentences because crew have no entry on that row.
-  // `no_divers` keeps the closing sentence it has always had — an empty roster
-  // is its own problem and not one this line was ever written to explain.
-  // Uncalled crew are named by count even while divers are still open: the
-  // diver gap outranks them in `reason`, so without `crewReason` a divemaster
-  // nobody has called would go unmentioned until the last diver is counted
-  // (dive-domain review 20261005).
+  // The muted half: what is still open when nothing here is an emergency. It goes quiet
+  // whenever a danger line above already names the same gap, and for `divers_awaiting`, whose
+  // count the pinned row already states. The diver gap itself can never be suppressed by a crew
+  // emergency: the pinned count row carries it. `no_divers` keeps its closing sentence. Uncalled
+  // crew are named by count even while divers are still open: the diver gap outranks them in
+  // `reason`, so without `crewReason` a divemaster nobody has called would go unmentioned until
+  // the last diver is counted.
   const crewAwaitingText =
     completeness.crewReason === "crew_awaiting"
       ? t("manifest.crewAwaiting", { count: crewCounts.crewAwaiting })
@@ -193,11 +186,8 @@ export function SummaryPanel({
             : completeness.reason === "crew_awaiting"
               ? t("manifest.crewAwaiting", { count: crewCounts.crewAwaiting })
               : completeness.reason === "no_divers"
-                ? // An empty roster keeps the checkpoint open (the completeness
-                  // rule refuses it), and the sentence here must not read as an
-                  // all-clear over a manifest that counts nobody — the same
-                  // never-an-all-clear rule the glossary sets for shops that
-                  // skip roll call (dive-domain review 20260810).
+                ? // An empty roster keeps the checkpoint open, and the sentence must not
+                  // read as an all-clear over a manifest that counts nobody.
                   t("manifest.noDiversLine")
                 : t("manifest.allAccountedFor");
   // The count row waits for the first diver result to land.
@@ -271,7 +261,7 @@ export function SummaryPanel({
               **The water counts divers aboard over who went out.** Not
               "recorded": a diver marked not back aboard has a result too, and
               a glass that filled on results stood at the brim with a diver in
-              the water (dive-domain review 20260902). After a dive the glass
+              the water. After a dive the glass
               is everyone who left the dock — `totalDivers − ashore` — so a
               diver who never boarded does not hold the figure short all day.
               At the dock the same expression leaves out whoever the crew has

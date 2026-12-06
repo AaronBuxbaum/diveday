@@ -68,8 +68,7 @@ export const HELD_DIVER_WAIVER_IDS = {
  *
  * **Two divers rather than two states on one**, because they are simultaneous
  * facts a shop reads side by side: the row that is still work and the row that
- * has stopped being work. A demo with only the first cannot show the difference
- * issue #1283 is about.
+ * has stopped being work. A demo with only the first cannot show the difference.
  */
 export async function seedMedicalReview(
   db: DbExecutor,

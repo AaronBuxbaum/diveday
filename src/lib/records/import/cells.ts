@@ -22,8 +22,7 @@ export function freeText(value: string | null): string | null {
  * Every writer of `rental_fit_profiles` caps a size at
  * `RENTAL_FIT_TEXT_LIMITS.size`, and each of them re-posts whatever is stored:
  * the staff fit editor and the diver's gear form on `/ready`. A longer value in the column therefore fails `safeParse` on every one
- * of them, on a form where every visible box reads right — issue #1062's bug
- * reached from the one door that had no cap at all. A prior
+ * of them, on a form where every visible box reads right. A prior
  * system's "wetsuit size" cell is exactly where this arrives: `Medium Large,
  * long torso, prefers 5mm not 3mm` is 45 characters of a staffer's note filed
  * under a size.

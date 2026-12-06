@@ -221,8 +221,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
 
   const opsActionIds = new Set(actions.slice(opsStart).map((action) => action.id));
 
-  // Incident reports started and never filed (safety sheet 2026-10-15, item
-  // 3): an injury written up on the boat can sit as a private draft while the
+  // Incident reports started and never filed: an injury written up on the
+  // boat can sit as a private draft while the
   // insurer's notice window runs, and drafts showed only on the trip page and
   // the Safety tab. One line for all of them, naming who started the oldest and
   // when, and opening that draft. The wave reads them for owners and managers

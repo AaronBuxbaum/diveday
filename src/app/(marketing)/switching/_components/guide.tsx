@@ -172,7 +172,7 @@ export function DividedList({ items }: { items: { title: string; detail: string 
  * "Step 1 / Step 2 / Step 3" mega-sections whose identical dress made the move read as seven screens of process.
  *
  * `moveIntro` carries the concierge in its second sentence, and that is the
- * point of this section's opening line (the 2026-08-27 conversion review's
+ * point of this section's opening line, so help never arrives after the homework
  * third diagnosis, "help arrives after the homework"): the free, personal,
  * authorized offer to do the move *for* a shop sat about 80% down every guide,
  * below the rail that makes switching look like a project. The reader who is

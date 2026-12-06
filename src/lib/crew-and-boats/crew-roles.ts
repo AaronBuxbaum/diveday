@@ -16,7 +16,7 @@ import {
  * counted as an in-water certified assistant and raised the ratio capacity by
  * two per head, and a shop-wide instructor rostered as deck crew counted as an
  * instructor, worth eight and enough on its own to clear a course's
- * "unstaffed" gap (DOM-M3, review 20260803).
+ * "unstaffed" gap.
  *
  * That rule — instructor = holds `instructor`; certified assistant = holds
  * `divemaster` and not `instructor`; `captain`/`crew` count as neither — was
@@ -77,7 +77,7 @@ export type TripCrewAssignment = {
    * `course_unstaffed` refusal and seat cap, the no-show seat hand-back, the
    * crew editor's "a course keeps an instructor" refusal — never do, because
    * H-20260825-staff-credentials-renewal-clock closed new-sale and new-assignment refusal on a locally recorded date
-   * and the 2026-09-16 ruling reopened only the ratio. One
+   * and a later ruling reopened only the ratio. One
    * function, two answers, and which one a caller gets is written at the call.
    */
   lapsedRungs?: readonly LapsedRung[];
@@ -182,7 +182,7 @@ export function rolesMissingCredential(
 
 /**
  * **Which rungs a person's recorded ratings have lapsed off on `divesOn`**
- * (ruled 2026-09-16: "read the credential where the ratio is computed").
+ * ("read the credential where the ratio is computed").
  *
  * A rung is lapsed only when the shop has recorded at least one rating that
  * evidences it **and every one of them** renewed before `divesOn`:

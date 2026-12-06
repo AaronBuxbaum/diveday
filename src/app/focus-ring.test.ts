@@ -431,12 +431,12 @@ const CUT_RINGS: readonly (readonly [file: string, anchor: string, needs: readon
   ],
   // The offline manifest's saved-trip rows, cut left, right and top.
   [
-    "components/offline-manifest/ManifestList.tsx",
+    "features/boarding/offline-manifest/ManifestList.tsx",
     "p-4 transition-colors hover:bg-surface-sunken focus-visible:bg-surface-sunken",
     ["focus-visible:focus-ring-inset", "rounded-[inherit]"],
   ],
   [
-    "components/offline-manifest/ManifestList.tsx",
+    "features/boarding/offline-manifest/ManifestList.tsx",
     "first:rounded-t-panel last:rounded-b-panel",
     [],
   ],

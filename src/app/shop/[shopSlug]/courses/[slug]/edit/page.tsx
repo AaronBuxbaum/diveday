@@ -170,9 +170,9 @@ export default async function EditCoursePage({
     { id: formsSection.id, label: formsSection.label },
   ];
 
-  // "Schedule a session" on every published course, for whoever may schedule
-  //: the roster row shows "Schedule" only on a course the shop has run
-  //, so this is the first session's door; after it
+  // "Schedule a session" on every published course, for whoever may schedule:
+  // the roster row shows "Schedule" only on a course the shop has run,
+  // so this is the first session's door; after it
   // the course has been on the board and the row shows "Schedule" by itself.
   const offersSchedule = course.isActive;
 

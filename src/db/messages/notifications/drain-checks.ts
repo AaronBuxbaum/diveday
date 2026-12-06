@@ -6,8 +6,7 @@ import { fareCheckout } from "@/db/money/checkout-purpose";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
 import { bookingCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
-import { type Notification, notificationSchema } from "@/lib/messages/notifications";
-import { reviveDates } from "@/lib/messages/notifications/revive-dates";
+import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { LOCK_GRACE_MS, UNREADABLE_RETRY_MAX_ATTEMPTS } from "./queue";
 
@@ -41,7 +40,7 @@ export type NotificationRetrySummary = {
 /**
  * The rows a pass is allowed to claim.
  *
- * `queued` is the ordinary arm. The second is the one issue #1340 added: a row
+ * `queued` is the ordinary arm. The second: a row
  * parked as `sealed_payload_unreadable` is *waiting for a restored key*, not
  * finished, and until this predicate existed nothing anywhere moved it back.
  * The payload and handles that branch keeps sat there with no path back, and
@@ -55,8 +54,7 @@ export type NotificationRetrySummary = {
  *
  * **The bound is on `recovery_attempts`, not on `attempts`** — the passes this
  * arm has already spent looking for a key, rather than every pass that ever
- * claimed the row. Sharing one column with the transient bound is what issue
- * #1719 was filed on.
+ * claimed the row. It must not share one column with the transient bound.
  *
  * **The attempts bound is in the predicate, not in the loop**, for the reason
  * `retryPendingProcessorErasures` (src/features/records/processor-erasure.ts) writes down: a

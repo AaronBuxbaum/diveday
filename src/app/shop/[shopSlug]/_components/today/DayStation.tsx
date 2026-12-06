@@ -2,13 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
-import { OnThisPhoneChip } from "@/components/offline-manifest/OnThisPhoneChip";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { INLINE_LINE_BOX } from "@/components/ui/StatusMark";
 import { FIGURE_INLINE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
+import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import type { DayStation as DayStationData } from "@/features/day/today";
 import { staffDiveIntentLine } from "@/features/trips/dive-intent";
 import { STAGE_TONE } from "@/features/trips/trip-stage-tone";
@@ -76,8 +76,8 @@ export function DayStation({
   t: StaffTranslator;
 }) {
   const stage = station.stage ?? null;
-  // The pill is the word the crew tapped, the manifest strip's own word (UX
-  // review 2026-10-10, item 1); where and since when ride beside it.
+  // The pill is the word the crew tapped, the manifest strip's own word; where and since when
+  // ride beside it.
   const stageSince = stage
     ? stage.siteName && (stage.stage === "underway" || stage.stage === "surface")
       ? t("shopHome.spine.stage.sinceAtSite", {
@@ -126,8 +126,7 @@ export function DayStation({
         <span className="text-sm text-muted tabular-nums">
           {/* One range form across the app, the en-dash one the trip header
               and the public card print; "until" is kept for a boat that comes
-              home the next day, where the dash would read as the same evening
-              (third review, item 9). */}
+              home the next day, where the dash would read as the same evening. */}
           {t(
             calendarDateInTimezone(station.startsAt, timeZone) ===
               calendarDateInTimezone(station.endsAt, timeZone)

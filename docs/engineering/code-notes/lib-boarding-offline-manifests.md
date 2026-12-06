@@ -174,7 +174,7 @@ that carries the warning.** Never the refused record's id, never
 the release's own source or date, the guardian or the clearance
 record, and never an answer: the whole medical mark stays a staff
 screen fact. It rides inside the same encrypted, expiring record
-as the emergency contact (`offline-manifest-store.ts`), and a held
+as the emergency contact (the offline store (`src/features/boarding/offline/`)), and a held
 seat never carries it (`withholdHeldSeatParticulars` clears the
 mark first). Absent when there is no warning, so an ordinary diver
 writes no medical field at all.
@@ -242,7 +242,7 @@ An explicit `AbortController` rather than `AbortSignal.timeout`, matching
 would make this return null in every component test and silently disable the
 reconcile it guards.
 
-## offlineTrainingReadinessStale
+## canRecordOfflineStatus
 
 The real fail-closed authority for offline roll call, independent of the
 UI. Mirrors `recordRollCall`'s server-side gate exactly (src/db/boarding/manifests/:
@@ -257,7 +257,7 @@ happens to be first, always "departure" per `rollCallCheckpoints`) — so an
 offline board recorded after dive 1 against a not-ready snapshot was
 silently refused here even though the UI renders a live "Board" button for
 exactly that case (`ready || !isDeparture` in OfflineManifestView). See the
-regression test in offline-manifests.test.ts and offline-manifest-store.test.ts.
+regression test in offline-manifests.test.ts and src/features/boarding/offline/store.test.ts.
 
 The **roster** is read from the checkpoint's own manifest for the same
 reason, and `latestOfflineRollCall` below already did (DOM-L4, review

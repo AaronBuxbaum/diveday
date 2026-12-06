@@ -92,22 +92,12 @@ export const metadata: Metadata = {
 /**
  * The body renders **once**, in the reader's own language.
  *
- * Until 2026-08-14 the `<Suspense>` below wrapped
- * `<SpreadsheetBody locale={DEFAULT_DIVER_LOCALE} …>` — this whole guide, a
- * second time, in English — as the fallback for the negotiated-locale one. That
- * bought the instant paint and cost the visitor everything they had done to the
- * page before the real body landed: React carries no DOM state across a
- * replaced subtree, so an `es-ES` reader who reached the template download or
- * the importer door on the move rail lost the interaction, and because both
- * renders are identical copy for an en-US reader nothing in a screenshot or an
- * English-pinned assertion could see it
- * (FU-20260812-marketing-suspense-swap-discards-interaction; ADR
- * 20260804-instant-navigation's 2026-08-14 amendment states the rule — a
- * fallback holds shape, never interaction).
- *
- * The paint is still instant, and it is this segment's `loading.tsx` that makes
- * it so. The nav keeps its own boundary because it reads the *session* as well
- * as the locale; the body must not wait on that.
+ * The `<Suspense>` fallback is this segment's `loading.tsx` skeleton, never the
+ * English guide: React carries no DOM state across a replaced subtree, so a
+ * second render swapped in would discard what a reader had done to it (ADR
+ * 20260804-instant-navigation: a fallback holds shape, never interaction). The
+ * nav keeps its own boundary because it reads the *session* as well as the
+ * locale; the body must not wait on that.
  */
 export default async function SpreadsheetSwitchPage() {
   const [locale, offer] = await Promise.all([requestLocale(), requestPricingOffer()]);

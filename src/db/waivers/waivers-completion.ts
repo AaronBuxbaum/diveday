@@ -753,8 +753,8 @@ function guardianEvidence(
   if (!evidence) return { ok: false };
   if (!isGuardianRelationship(guardian.relationship)) return { ok: false };
   const email = guardian.email.trim().toLowerCase();
-  // **Optional, shape-checked when given** (issue #1453, owner decision
-  // 2026-09-10). Blank is a family with no address — a grandparent at a
+  // **Optional, shape-checked when given**. Blank is a family with no
+  // address — a grandparent at a
   // counter, or a household sharing the one the diver already gave — and
   // refusing them outright was the wrong end of the promise, since nothing
   // ever sent to the column. What is *not* relaxed is the shape: the page
@@ -1105,8 +1105,8 @@ async function completeWaiverLocked(
   );
   let guardian: ReturnType<typeof guardianEvidence> | null = null;
   // A minor's release signed on a counter door needs the desk's word that a
-  // parent or guardian is here, given for this very code (issues #4003, and
-  // #4019 for a release with no seat): a birth date or "Under 18" that
+  // parent or guardian is here, given for this very code (a release with no
+  // seat included): a birth date or "Under 18" that
   // arrived after the code was shown is asked again here.
   if (minor && isCounterKey(token) && !(await deskSawGuardian(db, token, state.record.personId)))
     return { ok: false, reason: "guardian_at_counter" };
@@ -1295,7 +1295,7 @@ async function closedOutcome(
 }
 
 /**
- * **A release signed through another door**. Since #4008 a
+ * **A release signed through another door**. A
  * counter link, a mailed link and the diver's thread can all name one
  * release; once one signs, the others open nothing, so a submit through one
  * of them would read as a dead link. This is that case and no other: the key

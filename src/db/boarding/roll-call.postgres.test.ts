@@ -23,8 +23,7 @@ import { CLIENT_EVENT_CONFLICT } from "./offline-replay";
 import { getBookingReadiness } from "./readiness";
 
 /**
- * **The desk and the rail, contending for one seat** (security and dive-domain
- * review 20260911).
+ * **The desk and the rail, contending for one seat**.
  *
  * `markBookingNoShow` releases a seat on the staffer's confirm tap: `no_show`
  * leaves the held seats (`seatIsHeld`), so a walk-in can buy it. It guards that with the
@@ -270,8 +269,7 @@ describePostgres("the counter's mark and the crew's tap, racing for a staffer's 
 });
 
 /**
- * **A resent offline sync, overlapping the request it gave up on** (layer 1
- * review, 2026-10-23: captain S1, auditor S1).
+ * **A resent offline sync, overlapping the request it gave up on**.
  *
  * The device abandons a sync at `SYNC_TIMEOUT_MS` and resends the same
  * `clientEventId`s; the abandoned request is still running here. The writers

@@ -200,8 +200,8 @@ export async function cancelBookingRow(
 }
 
 /**
- * **What a party lead's own cancel did to the seats they booked** (batch 6
- * item 10). `cancelled` went with the lead: unclaimed and still `booked`.
+ * **What a party lead's own cancel did to the seats they booked**.
+ * `cancelled` went with the lead: unclaimed and still `booked`.
  * `stayed` did not: claimed by their own diver, or already checked in. Names
  * are the seat's own (`seatName`), the same the lead's party panel shows.
  * `ownAddress` is a cancelled seat whose own email is not the lead's: that
@@ -250,7 +250,7 @@ export async function selfCancelBooking(
     bookingId: string;
     now?: Date;
     /**
-     * A party lead's unclaimed seats go with them (batch 6 item 10). Both
+     * A party lead's unclaimed seats go with them. Both
      * diver paths, `/ready` and the reply keyword, ask for it.
      */
     withUnclaimedParty?: boolean;
@@ -421,7 +421,7 @@ export async function previewPartyCancel(
 }
 
 /**
- * **The lead's unclaimed seats go with the lead** (batch 6 item 10). Inside
+ * **The lead's unclaimed seats go with the lead**. Inside
  * the lead's own cancel transaction, so the seats and the lead are released
  * together or not at all. Only seats whose `party_lead_booking_id` is this
  * lead in this shop are reached, each locked and re-checked: an unclaimed,

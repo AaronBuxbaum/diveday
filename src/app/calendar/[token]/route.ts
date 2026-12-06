@@ -25,8 +25,8 @@ import { nowDate } from "@/lib/time/clock";
  * fetch rather than trusted from the moment the link was minted.
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ token: string }> }) {
-  // **What a poll costs, on the same line every page writes** (code review
-  // 2026-10-11, item 35). A route handler has no render pass to count in, so
+  // **What a poll costs, on the same line every page writes.** A route handler has no render
+  // pass to count in, so
   // the feed opens a scope of its own and names it by the route template —
   // never the URL, which is the capability.
   const { result } = await withQueryStats(async () => {

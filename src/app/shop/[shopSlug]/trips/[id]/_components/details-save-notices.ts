@@ -35,7 +35,7 @@ export const DETAILS_SAVE_NOTICES = {
     key: "trips.notices.capacityAboveCertificate",
     countKey: "trips.notices.capacityAboveCertificateCount",
   },
-  // Loop 5, row 5: the hull is in the yard on a day this departure holds it,
+  // The hull is in the yard on a day this departure holds it,
   // named when the redirect carries it: it need not be the day
   // the departure leaves.
   "boat-out-of-service": {

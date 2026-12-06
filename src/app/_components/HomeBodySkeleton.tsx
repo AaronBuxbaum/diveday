@@ -32,7 +32,7 @@ const TITLE_LINES = [
  *
  * **The hero is drawn a line box per line, as the page sets it** (K-393). The
  * numbers are read off the hero in src/app/(marketing)/page.tsx and move with its copy;
- * the 2026-10-05 rewrite (H-20261005-public-pages-sell) shortened the title and lengthened the lede:
+ * the hero is a short title over a long lede (H-20261005-public-pages-sell):
  *   - the eyebrow, `MARKETING_EYEBROW_CLASS`: one 20px `text-sm` line;
  *   - the title, `mt-4`: `TITLE_LINES` above;
  *   - the description, `mt-4`, `leading-8`: reserve five 32px lines on a phone

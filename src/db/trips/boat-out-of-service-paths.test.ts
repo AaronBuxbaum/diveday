@@ -134,7 +134,7 @@ describe("moveTrip onto a hull in the yard", () => {
     });
   });
 
-  // Issue #3994: held is nights aboard, so a departure holds the hull from
+  // Held is nights aboard, so a departure holds the hull from
   // its start through its end, not only on the day it leaves.
   it("refuses a liveaboard that leaves before the window and is still out in it", async () => {
     const { db, shop, boat } = await hullInTheYard();
@@ -531,7 +531,7 @@ describe("reinstateTrip onto a hull now in the yard", () => {
 });
 
 /**
- * **A retired hull takes no new departure** (attacker review of #3994). The builder reads its boats
+ * **A retired hull takes no new departure**. The builder reads its boats
  * live, but a stale add panel or the
  * pattern's second departure can still post a deleted hull's id.
  */

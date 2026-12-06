@@ -39,8 +39,8 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 - **Server actions**: a sibling `*-actions.ts` with a file-level `"use server"` (every one in the
   tree today; an inline closure is the exception and names its reason, ADR
   20260803-invoicing-role-gate); `src/app/actions/` only for actions shared across pages. A staff
-  mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`) in the areas that have
-  moved to it, the settings pages first; its notice codes are typed (`NoticeOf`), so its page's
+  mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`), or `defineAnswer` for
+  one that answers in place; a page binds ids as one `bound` value, never the shop slug; its notice codes are typed (`NoticeOf`), so its page's
   map fails to compile on a code with no words. A removal that offers Undo lands with an undo
   offer (`src/features/platform/undo.ts`), and its inverse is a row of `src/app/actions/undo-registry.ts`. **Seating a diver** from any surface goes through `src/app/actions/seat-diver.ts`
   and the per-surface table in `seat-diver-surfaces.ts`. "Add a booking" is the departure's add band

@@ -3,12 +3,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   loadOfflineManifest: vi.fn(async () => null),
   saveOfflineMedicalAlerts: vi.fn(async () => null),
 }));
-const store = await import("@/lib/boarding/offline-manifest-store");
+const store = await import("@/features/boarding/offline");
 const { MedicalAlertOfflineSave } = await import("./MedicalAlertOfflineSave");
 
 const copy = {

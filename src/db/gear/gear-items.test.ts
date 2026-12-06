@@ -119,7 +119,7 @@ describe("gear items", () => {
     expect(updated).toMatchObject({ ok: true, item: { size: "L", serialNumber: "C-991" } });
   });
 
-  // Issue #2207: only a regulator holds a nitrox answer; an edit that does
+  // Only a regulator holds a nitrox answer; an edit that does
   // not carry the box leaves it; a kind change away from regulator clears it.
   it("holds a nitrox answer on a regulator only, and keeps it across an edit that does not say", async () => {
     const { db, shop } = await gearShopContext(ctx);
@@ -176,7 +176,7 @@ describe("gear items", () => {
     expect(nowAnOctopus).toMatchObject({ ok: true, item: { nitroxDesignated: null } });
   });
 
-  // Issue #2206: only a wetsuit holds a thickness, and the database refuses
+  // Only a wetsuit holds a thickness, and the database refuses
   // one outside 1–10 mm whatever writes it.
   it("holds a thickness on a wetsuit only, keeps it across an edit that does not say, and refuses one out of range", async () => {
     const { db, shop } = await gearShopContext(ctx);
@@ -338,7 +338,7 @@ describe("gear items", () => {
     expect(await listGearServiceEvents(db, shop.id, item.id)).toHaveLength(1);
   });
 
-  // Issue #2295: the refusal runs in a savepoint, so a caller's transaction
+  // The refusal runs in a savepoint, so a caller's transaction
   // (here the file's shared one) is still usable after it.
   it("leaves a caller's transaction usable after refusing a restore onto a taken tag", async () => {
     const { db, shop } = await gearShopContext(ctx);
@@ -365,7 +365,7 @@ describe("gear items", () => {
       shopId: shop.id,
       gearItemId: bcd.id,
       bookingId: maya.bookingId,
-      // The seeded departure is in September; TODAY is 2026-08-20.
+      // The seeded departure is in September.
       reservedFrom: "2026-09-01",
       reservedUntil: "2026-09-02",
       screen: SETUP_PICK,

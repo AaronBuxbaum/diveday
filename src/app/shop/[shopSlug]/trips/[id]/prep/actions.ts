@@ -77,7 +77,7 @@ function departureOf(shopSlug: string, tripId: string) {
 /**
  * The Gear tab, landing on the list rather than the top of the page: a counter
  * working down twenty-one divers at 06:15 gets the section they tapped in, with
- * the answer to that tap in it (dive-domain review 20260920).
+ * the answer to that tap in it.
  * `revalidatePath` takes the bare path: a fragment is the browser's business
  * and names no route.
  */

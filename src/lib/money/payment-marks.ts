@@ -3,8 +3,8 @@ import { uuidParam } from "@/lib/platform/uuid";
 import { majorToMinor } from "./money";
 
 /**
- * **The roster's Paid mark** (batch 6 item 1, H-decision "a hand-marked
- * payment records its money"). A staffer marking a seat paid or deposit-paid
+ * **The roster's Paid mark** (a hand-marked payment records its money). A
+ * staffer marking a seat paid or deposit-paid
  * says how much changed hands and how — cash, card on the shop's own
  * terminal, or anything else — so counter money reaches Reports instead of
  * a `paid` row with no amount, which every revenue sum read as $0.

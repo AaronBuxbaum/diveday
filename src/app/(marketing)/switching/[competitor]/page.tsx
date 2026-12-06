@@ -132,7 +132,7 @@ async function GuideRoute({ params }: { params: Promise<{ competitor: string }> 
   // `cacheComponents` a slug outside `generateStaticParams` gets an optimistic
   // 200 App Shell on the wire before this body runs, so no `notFound()`
   // anywhere in the page can move the status line. `src/proxy.ts` decides it
-  // against this same list before anything streams (issue #1734, ADR
+  // against this same list before anything streams (ADR
   // 20260912-the-public-namespace-refuses-at-the-edge), and
   // `e2e/marketing.spec.ts` asserts the status. This check stays because it is
   // what renders the refusal; the lookup is a synchronous in-memory match

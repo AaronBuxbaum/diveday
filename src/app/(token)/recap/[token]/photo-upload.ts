@@ -28,8 +28,8 @@ import { storeRecapImage } from "@/lib/platform/storage";
 const captionForm = z.object({ caption: z.string().default("") });
 
 /**
- * A diver attaches one or more photos to their own recap in a single submit
- * (task 55 — one page reload for a whole pick, not one per photo). The only
+ * A diver attaches one or more photos to their own recap in a single submit,
+ * one page reload for a whole pick. The only
  * credential is the signed recap token already in the URL — it resolves to
  * the booking the photos scope to, and shop/trip are derived from that
  * booking, never trusted from the form. The endpoint is public, so the
@@ -41,7 +41,7 @@ const captionForm = z.object({ caption: z.string().default("") });
  *
  * `shareWithBoat` is the caller's to decide, never the form's alone: the
  * recap link passes false whatever was posted, and only the readiness link's
- * action passes the diver's tick through (security review r5-4, F3).
+ * action passes the diver's tick through.
  */
 export async function uploadRecapPhotos(
   token: string,
@@ -84,13 +84,10 @@ export async function uploadRecapPhotos(
   const { shareWithBoat } = options;
   const db = await getDb();
 
-  // Gate before the expensive side effect: refuse a cancelled/no-show or
-  // already-capped booking without ever writing to blob storage. A cancelled
-  // booking gets its own notice — "that photo didn't upload, try a smaller
-  // file" is a lie when the real reason is there's nothing to add a photo to
-  // (task 56).
-  // A recap the page would not show takes no photo either (security review of
-  // #2123): a held recap, a held seat, a diver left at the dock.
+  // Gate before the expensive side effect: refuse a cancelled/no-show or already-capped booking
+  // without ever writing to blob storage, with its own notice rather than "try a smaller file".
+  // A recap the page would not show takes no photo either: a held recap, a held seat, a diver
+  // left at the dock.
   if (!(await isRecapOpen(db, bookingId))) redirect(`${back}?photo=cancelled`);
   const eligibility = await canAddRecapPhoto(db, bookingId);
   if (!eligibility.ok) {

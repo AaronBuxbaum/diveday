@@ -704,7 +704,7 @@ describe("refreshCanonicalDemoSchedule", () => {
       expect(logged).toHaveLength(0);
     });
 
-    // Issue 2917: the hourly trip-reminder pass runs this alone, so an hour
+    // The hourly trip-reminder pass runs this alone, so an hour
     // past her return is enough, with no daily restore behind it.
     it("closes her count on the hourly pass an hour past her return, and a second pass writes nothing", async () => {
       const { db, shop } = historyCtx;
@@ -744,7 +744,7 @@ describe("refreshCanonicalDemoSchedule", () => {
       expect(await marks(db, boat.id)).toEqual(settled);
     });
 
-    // Review 2 of issue 2917: a visitor drilling a lost diver takes a mark
+    // A visitor drilling a lost diver takes a mark
     // back or sets one to not boarded. Only a standing "boarded" is back.
     it("brings home a diver whose return mark was taken back or set to not boarded", async () => {
       const { db, shop } = historyCtx;

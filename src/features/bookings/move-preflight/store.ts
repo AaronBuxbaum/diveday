@@ -113,8 +113,8 @@ export async function getMovePreflight(
 }
 
 /**
- * **The tight turnarounds a move would make** (issue #2141, Aaron's decision
- * (b), 2026-10-13): other live, scheduled departures the proposed windows
+ * **The tight turnarounds a move would make**: other live, scheduled
+ * departures the proposed windows
  * would sit closer to than the shop's `min_turnaround_minutes`, without
  * overlapping them — on the same hull, or sharing a crew member when the two
  * departures meet in different places (the same-dock hand-off stays quiet).
@@ -319,7 +319,7 @@ export const DELIVERY_KIND_CLASSIFICATION = {
 
 /**
  * Seats that have already been sent this departure's date — the number a move
- * now writes to: since ux review 2026-10-11 (item 1) the move holds a
+ * now writes to: the move holds a
  * reschedule notice for every booked seat (`src/db/trips/trip-rescheduled.ts`), and
  * the panel says so before the staffer presses Move.
  *

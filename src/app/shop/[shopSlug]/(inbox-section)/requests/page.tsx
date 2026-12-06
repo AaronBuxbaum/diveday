@@ -82,14 +82,8 @@ export default async function RequestsPage({
 }) {
   const { shopSlug } = await params;
   const { page, notice, request: noticeRequest } = await searchParams;
-  // **No role gate, since 2026-09-16** (an H-20260724-staff-role-reach amendment). This
-  // read `allow: canPersonViewShopReports` with a refusal notice, on the
-  // written ground that the rows carry contact details for people who have not
-  // booked. The shop inbox renders the same thing — a stranger's address or
-  // number, their subject, their message — to every live staff role and lets
-  // them answer as the shop, and has since 2026-09-10. The gate was deleted
-  // rather than relaxed, the way the inbox's was, so there is nothing left here
-  // to drift out of step with it.
+  // **No role gate** (an H-20260724-staff-role-reach amendment): the shop inbox already shows
+  // every live staff role a stranger's contact and message and lets them answer as the shop.
   const { session, db, shop } = await requireShopSurface(shopSlug);
   // Date requests switched off (the Features page): the tab is gone, and so
   // is the page once no course inquiry is left waiting on it — those still
@@ -99,8 +93,8 @@ export default async function RequestsPage({
   // range, so a bookmarked page past the end lands on the last real one. The
   // closed interests sit off the days, under "Done".
   //
-  // **Reading a day is every role's; putting a boat on it is not** (issue
-  // #1831). The day's act lands on the schedule builder, whose add panel is
+  // **Reading a day is every role's; putting a boat on it is not.** The day's act lands on the
+  // schedule builder, whose add panel is
   // `canConfigureTrips` — owner, manager, instructor (H-20260724-staff-role-reach). Asked with
   // the same live check the board asks, so the link and the panel cannot
   // disagree; a captain sees the day and its interests, and no act they would

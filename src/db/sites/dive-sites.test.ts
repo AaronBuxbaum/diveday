@@ -116,8 +116,8 @@ describe("dive-site library", () => {
     expect(updated?.description).toBe("Our local briefing for this boat.");
     // **A pull is a second writer of the prose the editor owns**, so it moves
     // the edit generation like any other. If it did not, a briefing opened
-    // before the pull would silently revert it on its next save — issue #820
-    // again with the template pull as the second tab. Named by a
+    // before the pull would silently revert it on its next save — the
+    // two-tab overwrite, with the template pull as the second tab. Named by a
     // `security-reviewer` pass, not by a test.
     expect(updated?.rowVersion).toBe((beforePull?.rowVersion ?? 0) + 1);
     expect(
@@ -143,7 +143,7 @@ describe("dive-site library", () => {
   });
 
   /**
-   * A production save of "Christ of the Abyss" on 2026-08-14 threw the raw
+   * A production save of "Christ of the Abyss" threw the raw
    * 23505 out of the edit action: a 500 error page, and the whole briefing the
    * staffer had typed gone with it. The name is the one rule the form's parse
    * cannot check, so the database refuses it — and a refusal has to come back
@@ -181,7 +181,7 @@ describe("dive-site library", () => {
    * worded to mention them rather than sending someone hunting for a site they
    * cannot see.
    */
-  // Issue #2295: the refusal runs in a savepoint, so a caller's transaction
+  // The refusal runs in a savepoint, so a caller's transaction
   // (here the file's shared one) is still usable after it.
   it("leaves a caller's transaction usable after a name clash", async () => {
     const { db, shop } = ctx;
@@ -237,8 +237,7 @@ describe("dive-site library", () => {
   });
 
   /**
-   * **A station acknowledgement answers one pairing, and dies with it** —
-   * issue #1731, ADR 20260907-noaa-tide-predictions' 2026-09-10 amendment.
+   * **A station acknowledgement answers one pairing, and dies with it**.
    *
    * The editor's distance prompt cannot be answered by moving the threshold:
    * Flower Garden Banks reads Galveston at about 190 km and is correct, and no

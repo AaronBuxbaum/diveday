@@ -336,7 +336,7 @@ export type PrintedMedicalAlerts = {
 
 /**
  * **Reads one departure's medical alert words for "Print with medical
- * alerts"** (H-20261023-medical-alert-for-the amendment of 2026-10-24), writing nothing.
+ * alerts"** (H-20261023-medical-alert-for-the), writing nothing.
  * `not_found` for a departure that is not this
  * shop's live one; `forbidden` unless `canPersonPrintMedicalAlerts` admits the
  * printer now (an active staff member). A held seat has no words.
@@ -420,8 +420,8 @@ export async function recordMedicalAlertsPrint(
 }
 
 /**
- * **"Emergency: show the alert"** for one seat (H-20261023-medical-alert-for-the amendment of
- * 2026-10-24): a staffer the crew rule refuses, on the days of the trip in
+ * **"Emergency: show the alert"** for one seat (H-20261023-medical-alert-for-the
+ * amendment): a staffer the crew rule refuses, on the days of the trip in
  * the shop's zone (`emergencyMedicalAlertStanding`, re-read here on every
  * confirm). The seat must be on this departure and its standing release must
  * carry an alert. The read goes on the diver's trail as

@@ -12,8 +12,8 @@
  * a grouped reading of the column (`displayStoredPhone`), staff search compares
  * the digits of the query to the digits of the column (`personSearchMatch`,
  * src/db/people/person-search.ts), and the inbound router matches on the last seven
- * (`src/db/messages/inbound-messages.ts`). Assuming those three are one string is issue
- * #1765: the screen grouped the number, the search box did not, and a staffer
+ * (`src/db/messages/inbound-messages.ts`). Assuming those three are one string
+ * breaks search: the screen grouped the number, the search box did not, and a staffer
  * pasting what they were looking at found nobody.
  *
  * Pure and framework-free: the shop's country arrives as a parameter

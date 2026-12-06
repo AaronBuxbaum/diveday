@@ -271,8 +271,7 @@ export function boardWeekView({
         // the title is clamped to a single line above it.
         //
         // No "Full": the count beside it already says 12 of 12, and the word
-        // spent the same currency the grid's real warnings use (issue 758,
-        // the same call the stream made).
+        // spent the same currency the grid's real warnings use.
         meta: weekEntryMeta({
           status: entry.status,
           sailedLabel: st("schedule.week.sailed"),

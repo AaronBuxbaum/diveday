@@ -105,11 +105,11 @@ describe("readTypedPhone", () => {
   });
 
   it("leaves a non-NANP national part unbroken rather than guessing at threes", () => {
-    // The two readings issue #1764 was filed on, and what each used to print.
+    // The two readings that go wrong when grouped in threes.
     //
     // A UK mobile: `+44 770 090 0123` under the old thirds, where a British
     // staffer reads `+44 7700 900123`. Unbroken is not that grouping either,
-    // but it is not a *wrong* one — and since #1712 this also groups
+    // but it is not a *wrong* one — and this also groups
     // `people.phone` on staff surfaces, read aloud with the diver at the
     // counter, where a wrong reading has nowhere to be caught.
     expect(readTypedPhone("+447700900123", "US")?.canonical).toBe("+44 7700900123");

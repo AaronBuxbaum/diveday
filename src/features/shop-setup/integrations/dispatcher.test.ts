@@ -59,7 +59,7 @@ async function queueOrderPaid(db: AppDb, shopId: string, key: string, dueAtMs?: 
 }
 
 /**
- * Issue #1020: `dispatchDueIntegrationDeliveries` takes an injectable
+ * `dispatchDueIntegrationDeliveries` takes an injectable
  * `fetchImpl` specifically so it can be driven from a test, and nothing did.
  * The claim-then-deliver race, the retryable/non-retryable split, the attempt
  * ceiling and the healthy/errored flip were all uncovered.
@@ -359,7 +359,7 @@ describe("dispatchDueIntegrationDeliveries", () => {
   });
 
   /**
-   * Issue #1016. The stored payload names the customer by id and nothing else;
+   * The stored payload names the customer by id and nothing else;
    * the name and email are read at the moment of sending. Assert both halves —
    * that the row holds no identity, and that the delivery still carries one.
    */
@@ -404,7 +404,7 @@ describe("the outbox drain's cadence", () => {
   it("drains hourly, inside the minutes the other hourly passes already wake the database for", () => {
     // `markIntegrationDeliveryFailed` backs off min(60, 2 ** (attempt - 1))
     // minutes, so the cron is the real floor under every rung: hourly means a
-    // failed delivery retries at the next hour. Accepted on 2026-10-06 for the
+    // failed delivery retries at the next hour. Accepted for the
     // compute it saves (ADR 20260919-integration-delivery-is-write-driven's
     // amendment). Never slower than the ladder's top rung of sixty minutes,
     // and never outside the hour's first five minutes, where it would wake the
@@ -414,7 +414,7 @@ describe("the outbox drain's cadence", () => {
 });
 
 /**
- * Regression for `sourcery-ai` on #1905.
+ * Regression test.
  *
  * The write-path drain reuses this dispatcher with a small limit, so with the
  * default `oldest-first` ordering a shop already holding that many waiting

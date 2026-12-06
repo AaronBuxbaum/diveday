@@ -47,13 +47,8 @@ export const metadata: Metadata = {
       "Online booking, waivers, certification checks, check-in, and the boat manifest, in one app for dive shops.",
     url: "/",
   },
-  // `summary_large_image`: the shared link card resolves here, and this page
-  // now names it like every other marketing page. It used to be the one that
-  // did not, because the card was `src/app/opengraph-image.tsx` in this same
-  // root segment and Next re-attached it for free; issue #1709 moved the card
-  // to its own route handler to keep `next/og` out of every page entry, so
-  // there is nothing left to inherit (docs/product/marketing.md, Twitter-card
-  // policy).
+  // `summary_large_image`: the shared link card is its own route handler, which keeps `next/og`
+  // out of every page entry, so there is nothing to inherit (docs/product/marketing.md).
   twitter: {
     card: "summary_large_image",
     title: "DiveDay — dive shop software, from booking to roll call",
@@ -106,8 +101,8 @@ async function LocalizedHomeBody() {
  * `enterDemoAction` (a Server Action reference, safe to pass through per
  * Next's `"use cache"` interleaving rules).
  *
- * The page's shape (redesigned 2026-08-13, its middle rewritten 2026-10-05 for
- * H-20261005-public-pages-sell): the hero says what DiveDay is and what a shop gets, the steps follow
+ * The page's shape (H-20261005-public-pages-sell): the hero says what DiveDay is and what a
+ * shop gets, the steps follow
  * one booking to the boat and home again, then the compact origin account
  * gives the roll call its context. Records setup leads into the demo invitation. Each
  * section has its own composition rather than six renders of the same

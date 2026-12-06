@@ -10,7 +10,7 @@ export type PaymentStatusValue =
  * Payment states in which the shop has actually **taken money** for a seat and
  * could therefore be asked to give some back.
  *
- * Deliberately not `PAYMENT_CLEARED` (`src/lib/boarding/readiness.ts`), which answers a
+ * Deliberately not `PAYMENT_CLEARED` (`src/lib/boarding/readiness/`), which answers a
  * different question: that set carries `waived` because a comped diver may
  * board, and a comped diver is owed nothing. Every refund path wants *this*
  * one — "is there money here to return" — which is why `ready.ts` has always

@@ -105,13 +105,10 @@ export default async function ReportsPage({
   // Checked against the database, not the JWT, so a revoked manager loses
   // revenue access immediately (see canPersonViewShopReports).
   //
-  // A refusal lands on Today — the nearest parent surface *with a notice code
-  // it handles*, because a refusal that teleports you saying nothing is
-  // indistinguishable from a dead link (task 82). The nav already hides this
-  // destination from non-owners/managers (ADR
-  // 20260724-role-gated-surfaces-hide-not-explain); this landing is for
-  // everyone who arrived by bookmark, deep link, or a role that changed under
-  // them.
+  // A refusal lands on Today, the nearest parent surface with a notice code it handles, because
+  // a refusal that redirects saying nothing reads as a dead link. The nav already hides this
+  // destination from non-owners/managers (ADR 20260724-role-gated-surfaces-hide-not-explain);
+  // this landing is for a bookmark, a deep link, or a role that changed.
   const { session, db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonViewShopReports,
     refusal: { notice: "reports-not-authorized" },
@@ -172,19 +169,14 @@ export default async function ReportsPage({
   const next = addMonths(current, 1);
 
   const { from: monthStart, to: monthEnd } = shopMonthBounds(current, tz);
-  // The revenue card's "View orders" link (task 158): the report's month as the Orders filter.
+  // The revenue card's "View orders" link: the report's month as the Orders filter.
   const lastDayOfMonth = new Date(Date.UTC(current.year, current.month, 0)).getUTCDate();
   const revenueOrdersHref = `/shop/${shopSlug}/orders?from=${isoDate(current.year, current.month, 1)}&to=${isoDate(current.year, current.month, lastDayOfMonth)}&range=custom`;
 
-  // Which prior month, if any, backs each headline card's comparison (issue
-  // #700). Same month last year first — the only comparison that carries
-  // information for a business this seasonal — falling back to the previous
-  // month only when the shop could not possibly have data that far back, and
-  // never silently: `floorMonth` (computed above) is the same earliest-month
-  // floor the picker itself is clamped to, so this asks the identical
-  // question the page already answers for a different reason, rather than
-  // inferring "no data" from a fetched month that turns out all zeroes — a
-  // month a shop genuinely sat out is a real baseline, not a missing one.
+  // Which prior month backs each headline card's comparison. Same month last year first, the
+  // only comparison that informs a business this seasonal, falling back to the previous month
+  // only when the shop could not have data that far back: `floorMonth` is the picker's own
+  // floor, so a month a shop genuinely sat out is a real baseline, not a missing one.
   const yearAgoMonth = addMonths(current, -12);
   const previousMonth = addMonths(current, -1);
   const baselineMonth: MonthRef | null =

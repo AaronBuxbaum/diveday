@@ -29,9 +29,7 @@ import { listRollCallGaps } from "./roll-call-gaps";
  * - **Departures with every diver cleared to board**: at least one diver was counted
  *   aboard and every one of them was recorded `ready` when counted. A diver
  *   counted while blocked, or with no readiness recorded, keeps the
- *   departure out of this count. Readiness is recorded only from 2026-10-15
- *   (ADR 20261015-roll-call-records-readiness), so earlier departures never
- *   enter it.
+ *   departure out of this count (ADR 20261015-roll-call-records-readiness).
  *
  * **No minimum and no floor.** One departure reads as one (the house rule in
  * ADR 20260729-verified-diver-reviews), and a shop with no departure run has no

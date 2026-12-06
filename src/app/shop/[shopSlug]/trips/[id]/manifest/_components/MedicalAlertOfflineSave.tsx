@@ -3,12 +3,12 @@
 import { useEffect, useState, useTransition } from "react";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
-import { fill } from "@/i18n/fill";
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
   saveOfflineMedicalAlerts,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { fill } from "@/i18n/fill";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 

@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Emergency reference — DiveDay" };
  * manifest offline. Not gated on boat diving: a shore
  * operation needs a chamber number as much as a boat does.
  *
- * A row on the settings hub until #1854: a form this long is a page wearing a
+ * Its own page: a form this long is a page wearing a
  * disclosure, so the hub lists it as a door and this is what the door opens.
  * The editor is the row's own, unchanged, and its action answers here with a
  * plain `?notice=` (`sub-page-notices.ts`).

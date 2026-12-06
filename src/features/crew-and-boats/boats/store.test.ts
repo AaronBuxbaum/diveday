@@ -264,7 +264,7 @@ describe("editBoatWithinCertificate", () => {
     return boat;
   }
 
-  // #2302: total persons, crew included, beside the passenger limit.
+  // Total persons, crew included, beside the passenger limit.
   it("saves a total-persons limit and the certificate's own expiry", async () => {
     const { db, shop } = ctx;
     const boat = await createBoat(db, shop.id, "Persons Hull", 6);
@@ -499,7 +499,7 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
   });
 });
 
-// Loop 5, row 5: a hull in the yard is one window and a reason, saved with the
+// A hull in the yard is one window and a reason, saved with the
 // papers and refused by the table when it is half a window.
 describe("a boat's out-of-service window", () => {
   it("saves the window and its reason with the papers, and clears them", async () => {

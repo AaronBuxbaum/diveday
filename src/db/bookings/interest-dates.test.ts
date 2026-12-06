@@ -615,7 +615,7 @@ describe("attachDateInterestsToDeparture", () => {
     expect(rows[0]?.parentInterestId).toBeNull();
   });
 
-  // Security review of #2656, MAJOR 2 (H-20260724-one-person-per-email): the email link on a date interest is a
+  // H-20260724-one-person-per-email: the email link on a date interest is a
   // snapshot for erasure, set from an unauthenticated form on the address
   // alone. It must never make the request's departure row that person's.
   it("keeps the child person-less on the request's own snapshot, even when the address matched a diver", async () => {
@@ -838,7 +838,7 @@ describe("listDeparturesOnDates", () => {
   });
 });
 
-/** Loop 5, row 11: a departure built from a charter request is the group's own. */
+/** A departure built from a charter request is the group's own. */
 describe("dateInterestsAskForCharter", () => {
   it("is true when any one of the ids is this shop's charter request", async () => {
     const { db, shop } = await emptyDateShop();

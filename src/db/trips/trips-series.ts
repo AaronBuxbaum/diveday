@@ -297,7 +297,7 @@ export type SeriesYardLine = {
 };
 
 /**
- * **The yard line, read from the board as it stands** (Aaron's decision of 2026-11-06): nothing is
+ * **The yard line, read from the board as it stands**: nothing is
  * stored, so a week the window has since
  * released is not named, and the next roll puts it back. Every read is bounded
  * to the roll's horizon. Null for a series with no instance to template from,
@@ -474,8 +474,8 @@ async function materializeWindow(
   // The run's own standing crew, never the furthest-out date's: a date the
   // roll had to leave short must not become every later date's crew.
   const standingCrew = await getSeriesStandingCrew(tx, series.shopId, series.id);
-  // **A hull in the yard sails nothing, the nightly roll included** (issue
-  // #3915, attacker review S6). A week whose meeting days touch the boat's
+  // **A hull in the yard sails nothing, the nightly roll included**. A week
+  // whose meeting days touch the boat's
   // window is left off, not closed: no skip row is written, so if the window
   // moves the next roll puts the week back. Each date left off is returned
   //, because the nightly roll writes with nobody watching.
@@ -1060,7 +1060,7 @@ export async function listRunningPublicSeries(
   limit = 3,
 ): Promise<RunningPublicSeries[]> {
   // One row per run, not every future date of every run (code review
-  // 2026-10-13b, item 40): three daily runs used to ship about 360 rows to
+  // 2026-10-13b): three daily runs used to ship about 360 rows to
   // print three lines. `DISTINCT ON` keeps each run's furthest date, whose
   // title the line names; the window keeps its soonest, which orders the runs.
   const rows = await db
@@ -1100,8 +1100,8 @@ export async function listRunningPublicSeries(
     });
   }
   if (bySeries.size === 0) return [];
-  // One read for every run's template, not one per run (code review
-  // 2026-10-13, item 29): this sits in the public schedule's body.
+  // One read for every run's template, not one per run: this sits in the
+  // public schedule's body.
   const rollable = await seriesTemplatesThatCanRoll(db, shopId, [...bySeries.keys()]);
   return [...bySeries]
     .filter(([seriesId]) => rollable.has(seriesId))
@@ -1450,8 +1450,8 @@ export async function cancelFutureSeriesTrips(
 export type SeriesCrewApplyResult = { updated: number; skipped: number };
 
 /**
- * **Give a run a standing crew** (ADR 20260810-open-ended-recurring-trips,
- * addendum 2026-10-12): this date's crew, with the job each does on it, onto
+ * **Give a run a standing crew** (ADR 20260810-open-ended-recurring-trips):
+ * this date's crew, with the job each does on it, onto
  * every upcoming still-scheduled date of the series, and on every date the
  * horizon roll adds from now on (`trip_series_crew`, the run's own record of it).
  *
@@ -1535,8 +1535,8 @@ export async function setSeriesStandingCrew(
     )
     .orderBy(asc(trips.startsAt));
   const wanted = crewKey(crew);
-  // Every date's crew in one read, not one per date (code review 2026-10-13,
-  // item 35); the writes stay one at a time, each through `setTripCrew`.
+  // Every date's crew in one read, not one per date; the writes stay one at a
+  // time, each through `setTripCrew`.
   const crewByTrip = await getTripCrewAssignmentsByTrip(
     db,
     input.shopId,
@@ -1656,10 +1656,10 @@ export async function applyDetailsToFutureSeries(
     const candidateTripIds = candidateIds.map((candidate) => candidate.id);
     await lockTripRevisionNotificationFences(tx, shopId, candidateTripIds);
 
-    // **Hold every sibling before counting its seats** (dive-domain review of
-    // #2322): the seat check below and the write after it must see the same
+    // **Hold every sibling before counting its seats**: the seat check below
+    // and the write after it must see the same
     // bookings, so the dates are locked the way every seat writer locks a trip
-    // (`for no key update`, the #2324 order). This fresh predicate rechecks
+    // (`for no key update`). This fresh predicate rechecks
     // eligibility after any wait on a fence and row lock.
     await tx
       .select({ id: trips.id })

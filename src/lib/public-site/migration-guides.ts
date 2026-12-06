@@ -227,8 +227,8 @@ export const IMPORT_SCOPE_ROW_KEYS: Record<
  * (src/lib/records/import/).
  *
  * `crewFirst` leads, and is deliberately not called `step5` even though it is
- * the fifth step this section grew (the 2026-08-27 conversion review, "help
- * arrives before the homework"). It answers the question an owner asks before
+ * the fifth step this section grew ("help arrives before the homework"). It
+ * answers the question an owner asks before
  * any of the others — what does my crew have to learn — and its own words place
  * it: "before you move a single record". Read fifth, after four steps about
  * moving records, it would contradict itself; read first, it is the review's

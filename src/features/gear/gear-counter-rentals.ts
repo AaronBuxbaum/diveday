@@ -58,7 +58,7 @@ import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers/waive
 
 /**
  * **Counter rentals**: units lent to a person who is not on a boat that day
- * (ADR 20260815-minimal-gear-register, amendments 2026-08-25 and 2026-10-08).
+ * (ADR 20260815-minimal-gear-register).
  *
  * A counter rental is not a table. It is a set of person-held
  * `gear_reservations` rows (`person_id` set, `booking_id` null) written in one

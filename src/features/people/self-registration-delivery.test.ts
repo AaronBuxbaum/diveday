@@ -192,7 +192,7 @@ describe("selfRegistrationReleaseDelivery", () => {
   });
 
   /**
-   * Issue #2289: inside a non-NANP home country, a premium or landline range
+   * Inside a non-NANP home country, a premium or landline range
    * still counted as home, so the shop paid premium rates or texted a phone
    * that cannot read one. Only a mobile line is texted.
    */

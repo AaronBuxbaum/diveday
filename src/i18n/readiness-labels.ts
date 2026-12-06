@@ -53,7 +53,7 @@ export function readinessStatusText(t: StaffTranslator, status: ReadinessStatus)
 
 /**
  * The one tone a readiness status wears. Colour never carries the meaning on
- * its own (design/principles.md #6) — it only has to stop contradicting the
+ * its own (design/principles.md §6) — it only has to stop contradicting the
  * word beside it from one screen to the next.
  */
 export function readinessStatusTone(status: ReadinessStatus): "success" | "danger" {
@@ -79,7 +79,7 @@ export const CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, StaffMessageKe
  *
  * Built from `REQUIRABLE_CERTIFICATION_LEVELS` rather than by filtering
  * `CERTIFICATION_LEVEL_KEYS` at the two `<select>`s, so "what a shop may demand"
- * has one answer and it is the domain layer's (`src/lib/boarding/readiness.ts`). The map
+ * has one answer and it is the domain layer's (`src/lib/boarding/readiness/`). The map
  * above stays whole because a *held* Divemaster card still has to render.
  */
 export const REQUIRABLE_CERTIFICATION_LEVEL_KEYS: readonly (readonly [
@@ -114,8 +114,7 @@ export const DIVER_CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, DiverMes
  *   reads as a rendering bug, and "we don't know" is the honest and common
  *   answer on a marketing opt-in that asks optionally.
  * - The diver said they hold no card → *"Not certified yet — unverified"*.
- *   The shape that was missing until 2026-08-15, and the reason it mattered:
- *   an uncertified joiner had to pick "Rather not say", which rendered as the
+ *   Without it an uncertified joiner would pick "Rather not say", which renders as the
  *   line above and is what a certified regular who skipped the question gets —
  *   so the shop read a clean list and mailed a Discover Scuba customer a
  *   certified two-tank charter.
@@ -131,8 +130,8 @@ export const DIVER_CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, DiverMes
  *
  * **Not a "dive profile".** To a diver that phrase is the depth/time curve of a
  * dive they made, and this is the opposite thing — what they may dive, before
- * anybody gets wet. The type, the reader and both message namespaces were
- * renamed off it on 2026-08-15 (ADR 20260814-self-declared-cards); nothing
+ * anybody gets wet. The type, the reader and both message namespaces avoid it
+ * (ADR 20260814-self-declared-cards); nothing
  * user-visible ever said it, which is why the fix is a rename and not a copy
  * change.
  */
@@ -241,7 +240,7 @@ export function certificationSummaryText(
  * deliberately: only a caller that already holds a departure's effective
  * minimum can honestly say this, so the shared phrase stays sayable by a caller
  * that does not. Two callers hold one: the last-minute-deal recipient preview
- * (via `reviewLastMinuteRecipients`) and, since 2026-08-15, the wait-list rows
+ * (via `reviewLastMinuteRecipients`) and the wait-list rows
  * on the same page — a DiveDay wait list is per-trip, and an invite is a
  * staffer offering one named person a seat on that exact departure, which is if
  * anything the stronger act of the two. The deal list *reorders* to lift
@@ -257,7 +256,7 @@ export function certificationSummaryText(
  * of warnings — now *says* he is under the bar, in the one place a scanner is
  * already reading. That leaves tone answering "is this checked?" and words
  * answering "can they board?", which are two different questions and were
- * being carried by one mark (design/principles.md #6).
+ * being carried by one mark (design/principles.md §6).
  *
  * Nothing here filters, reorders, or disables the send. Informing is the design.
  */
@@ -317,9 +316,8 @@ export const STAFF_DIVE_RECENCY_KEYS: Record<DiveRecencyBand, StaffMessageKey> =
 /**
  * The staff-facing phrase for one diver's currency, or null when they were
  * never asked — a caller renders nothing at all in that case rather than a
- * "not said" line. Silence about currency is the state every booking taken
- * before 2026-08-21 is in, and a roster of "Last dived: not said" would be
- * noise on every row for weeks.
+ * "not said" line. Silence about currency is common, and a roster of
+ * "Last dived: not said" would be noise on every row.
  */
 export function diveRecencyText(
   t: StaffTranslator,
@@ -383,8 +381,8 @@ export function tripRequirementList(
  * **The same gate, sized for a list row** — the parts of `tripRequirementList`
  * with the connective prose taken out, for the caller to set between separators.
  *
- * The public schedule shows fifteen departures at once, and until issue #695 it
- * showed none of their requirements: a diver had to open every card to learn
+ * The public schedule shows fifteen departures at once; without this a diver
+ * would open every card to learn
  * which they could book, and shops worked around it by typing the requirement
  * into the free-text description by hand — where it cannot be translated, and
  * where nothing reconciles it with the gate the booking form actually enforces.

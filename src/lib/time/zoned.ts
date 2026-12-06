@@ -236,7 +236,7 @@ export function shiftInstantByWallTimeDelta(date: Date, deltaMs: number, timeZon
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "2026-07-18" — value for an HTML date input. */
+/** "1999-07-18" — value for an HTML date input. */
 export function toDateInputValue(wall: WallTime): string {
   return `${wall.year}-${pad(wall.month)}-${pad(wall.day)}`;
 }

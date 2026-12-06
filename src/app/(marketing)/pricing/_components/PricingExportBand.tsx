@@ -23,8 +23,7 @@ export function PricingExportBand({ locale }: { locale: DiverLocale }) {
           The mockup is a claim, so it mirrors the real Settings → Data export
           element for element — including the "Not included, on purpose:" line
           that says credentials never leave (docs/product/marketing.md). */}
-      {/* The marketing shell's container, like every band on the page
-          (visual review 2026-10-24, B12). */}
+      {/* The marketing shell's container, like every band on the page. */}
       <section id="export" className="scroll-mt-10 border-b border-border">
         <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-16 lg:grid-cols-2 lg:items-center lg:py-24">
           <div>

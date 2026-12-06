@@ -94,7 +94,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
         label: `${gap.title} · ${formatDateTimeTz(gap.endsAt, locale, timeZone)}`,
       },
       aboutDeparture: true,
-      // The owners were alerted (batch 6, item 6), and the shore contact too
+      // The owners were alerted, and the shore contact too
       // (H-20261014-stale-roll-call-recipients; dive-domain re-review #7): said on the row the alert was
       // about, with its time in the shop's zone, so whoever opens Today knows
       // who has heard and when.
@@ -125,8 +125,8 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
     });
   }
 
-  // **Crew rostered on two departures at once** (H-20260916-may-one-hull-carry, issues #1776 and
-  // #1814). A clash is the one crew fault invisible on both boats — each shows
+  // **Crew rostered on two departures at once** (H-20260916-may-one-hull-carry).
+  // A clash is the one crew fault invisible on both boats — each shows
   // a full crew list — so Today says it, on each of the two departures, in one
   // of two rows decided per leg by `crewClashPhase`:
   //
@@ -137,8 +137,8 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
   //
   // Information, never a gate.
   //
-  // **A missing diver always leads the sailed row** (dive-domain-expert review,
-  // 2026-10-06). Needs you ranks tone first (`sortStationRows`), and every
+  // **A missing diver always leads the sailed row**. Needs you ranks tone
+  // first (`sortStationRows`), and every
   // after-dive roll-call row is danger where this row is a warning. The row is
   // also dated no earlier than the latest open after-dive count, so the
   // ordering holds on dates alone, should a tone ever move.

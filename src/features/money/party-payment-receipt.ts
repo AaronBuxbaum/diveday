@@ -16,7 +16,7 @@ import { log } from "@/lib/platform/log";
 
 /**
  * **A group's card checkout, told to the lead once Stripe says it is paid**
- * (Aaron's option A). The booking confirmation goes out at booking time,
+ *. The booking confirmation goes out at booking time,
  * before Stripe reports the payment, so it cannot name the total; this is the
  * one short receipt that does.
  *

@@ -423,8 +423,7 @@ export function PackingSection({
                               {/* `formatTime` builds the identical formatter,
                                   and building it here instead is the ~12x tax
                                   `scripts/lint-rules/intlCache.grit` exists to stop — once per
-                                  entry, on the app's most-visited public page
-                                  (issue #799). */}
+                                  entry, on the app's most-visited public page. */}
                               {formatTime(entry.at, locale, shop.timezone)}
                             </span>
                             <span className="text-muted text-base leading-6">
@@ -437,8 +436,8 @@ export function PackingSection({
                                   })}
                               {/* Where this departure meets, when it isn't the
                                   shop's own front door — the exact line that
-                                  should carry it and, until now, could not
-                                  (issue #704 slice 2). Plain text: this is a
+                                  should carry it and.
+                                  Plain text: this is a
                                   meeting spot, not a map to embed. */}
                               {entry.step === "arrive" && trip.meetingPointLabel ? (
                                 <span className="block text-xs">

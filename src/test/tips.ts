@@ -3,8 +3,8 @@ import type { DbExecutor } from "@/db/client";
 import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
 
 /**
- * A test's tip, in the shape the old `tips` table took, written as what a tip
- * is since issue #2718: a `booking_checkouts` row with purpose `tip` and one
+ * A test's tip, written as what a tip
+ * is: a `booking_checkouts` row with purpose `tip` and one
  * booking link, on the booking's own departure. `paid` is the checkout's
  * `completed`.
  */

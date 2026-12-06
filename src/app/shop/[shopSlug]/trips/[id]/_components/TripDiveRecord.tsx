@@ -89,11 +89,7 @@ function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
             DAY_MS
           }
           checkpoint={manifest.checkpoint}
-          action={saveExecutedDiveAction.bind(null, {
-            shopSlug: shop.slug,
-            tripId,
-            checkpoint: manifest.checkpoint,
-          })}
+          action={saveExecutedDiveAction.bind(null, { tripId, checkpoint: manifest.checkpoint })}
           sightingsOn={shop.sightingsEnabled}
           morningReportOn={shop.morningReportEnabled}
         />

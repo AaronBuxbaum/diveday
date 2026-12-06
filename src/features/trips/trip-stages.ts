@@ -30,7 +30,7 @@ export type RecordTripStageOutcome =
       eventId: string;
       /**
        * "Heading in" or "Home" said while the last after-dive roll call still
-       * has somebody unmarked (batch 6, item 4): the checkpoint and how many.
+       * has somebody unmarked: the checkpoint and how many.
        * The word is recorded all the same; this is the warning, reported by
        * the server so it never rests on the screen alone. Null for any other
        * word, and once the count has everyone.

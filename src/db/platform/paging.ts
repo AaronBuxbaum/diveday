@@ -44,8 +44,8 @@
  * divides across two, three and four columns" — has no members: all three lists
  * that had picked 24 (the dive-site library, the published site catalogue, the
  * add-booking departure picker) render single-column tables or stacked rows.
- * The library was explicitly converted from a card grid to a table in issue
- * #608 and kept the grid's number. A tier with nothing in it is a guess about a
+ * The library is a table that kept the card grid's number. A tier with
+ * nothing in it is a guess about a
  * surface nobody has built; add it with its first real member.
  *
  * A list may still keep a local number, but only with the reason written at the

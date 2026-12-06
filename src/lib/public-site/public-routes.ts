@@ -169,8 +169,8 @@ export function publicDiveSitePath(shopSlug: string, siteSlug: string): string {
  * `-reef` and `reef-` are live storefronts every reader of this pattern then
  * refused to name. The one a diver saw was `src/app/not-found.tsx`: a dead
  * link under such a shop lost its frame and was answered by DiveDay's *sales*
- * 404 with a trial button, which is the first impression issue #765 exists to
- * prevent. A matcher narrower than the minting rule is a bug in the matcher.
+ * 404 with a trial button, the wrong first impression. A matcher narrower
+ * than the minting rule is a bug in the matcher.
  */
 export const SHOP_SLUG_PATTERN = /^[a-z0-9-]+$/;
 

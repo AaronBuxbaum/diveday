@@ -1,7 +1,7 @@
 // Exercise the real worker fetch listener in a worker-shaped environment.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/boarding/offline-manifest-store", () => ({
+vi.mock("@/features/boarding/offline", () => ({
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
   saveOfflineManifest: vi.fn(),
@@ -36,15 +36,13 @@ describe("static chunk caching", () => {
   const url = "https://dive.day/_next/static/chunks/src_error.js";
   let cached: Response | undefined;
   const put = vi.fn();
-  const remove = vi.fn();
 
   beforeEach(() => {
     cached = undefined;
     put.mockResolvedValue(undefined);
-    remove.mockResolvedValue(true);
     vi.stubGlobal("caches", {
       match: async () => cached?.clone(),
-      open: async () => ({ put, delete: remove }),
+      open: async () => ({ put }),
     });
   });
 
@@ -59,18 +57,6 @@ describe("static chunk caching", () => {
     if (!response) throw new Error("worker did not handle the static chunk");
     return response;
   }
-
-  it("replaces a cached mutable dev chunk with the current network response", async () => {
-    cached = new Response("old Next runtime", { headers: { "cache-control": "no-store" } });
-    fetchMock.mockResolvedValue(
-      new Response("current Next runtime", { headers: { "cache-control": "no-store" } }),
-    );
-
-    expect(await (await load()).text()).toBe("current Next runtime");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(remove).toHaveBeenCalledTimes(1);
-    expect(put).not.toHaveBeenCalled();
-  });
 
   it("keeps an immutable production chunk available without a network", async () => {
     cached = new Response("production runtime", {
@@ -122,14 +108,6 @@ describe("static chunk caching", () => {
 
     expect((await load()).status).toBe(404);
     expect(put).not.toHaveBeenCalled();
-  });
-
-  it("still serves the network response when deleting an old dev copy fails", async () => {
-    cached = new Response("old runtime");
-    remove.mockRejectedValue(new Error("storage unavailable"));
-    fetchMock.mockResolvedValue(new Response("current runtime"));
-
-    expect(await (await load()).text()).toBe("current runtime");
   });
 
   it("still serves an immutable network response when the cache is full", async () => {

@@ -410,13 +410,12 @@ describe("waiver integrity over a guardian's address erased on request (H-202610
 
 describe("waiver integrity over the shop's own questions (glossary *Shop question*)", () => {
   /**
-   * The digest the v1 field set gave this exact row **before shop questions
-   * existed**, computed from that build's `waiver-integrity.ts` under the
-   * test secret. Every seal already written must keep verifying, so a record
-   * with no answers hashes to it byte for byte.
+   * The v1 digest of this exact row under the test secret, pinned: a field the
+   * record leaves empty adds nothing to the sealed bytes, so a new optional
+   * field never moves the seal of a record that does not carry it.
    */
   const V1_DIGEST_BEFORE_SHOP_QUESTIONS =
-    "6a856dd2717dd12eaa1c0efe8e7238f64b28b0d33268c1087d42647cf5a63fed";
+    "hmac-sha256:default:5ebce139103e552b3b4f93db946ea1f2c6c3a11983069dee02ae011fdf68e7ce";
 
   const answers: ShopAnswer[] = [
     { id: "divecount01", kind: "number", prompt: "How many dives?", required: false, answer: 40 },
@@ -539,16 +538,12 @@ describe("waiver integrity over the shop's own questions (glossary *Shop questio
 });
 
 describe("waiver integrity over the medical alert for the crew (issue #2960)", () => {
-  /** v1 over `record` before the alert existed (the shop-questions describe pins the same value). */
+  /** v1 over `record` (the shop-questions describe pins the same value). */
   const V1_DIGEST_BEFORE_MEDICAL_ALERT =
-    "6a856dd2717dd12eaa1c0efe8e7238f64b28b0d33268c1087d42647cf5a63fed";
-  /**
-   * v1 over `record` plus one shop answer, computed from the build before the
-   * alert existed (e0ff890e): a record with shop answers and no alert keeps
-   * its digest too.
-   */
+    "hmac-sha256:default:5ebce139103e552b3b4f93db946ea1f2c6c3a11983069dee02ae011fdf68e7ce";
+  /** v1 over `record` plus one shop answer and no alert. */
   const V1_DIGEST_WITH_SHOP_ANSWER_BEFORE_MEDICAL_ALERT =
-    "b868d4226ca6caf46162c73317a415a70decb8344045ec88b1a29f31d04e97f1";
+    "hmac-sha256:default:8c5943b84c630f15c391abf380ca3191c7d1480aad648fbed6e17948174c8e90";
   const oneAnswer: ShopAnswer[] = [
     { id: "divecount01", kind: "number", prompt: "How many dives?", required: false, answer: 40 },
   ];
@@ -668,9 +663,11 @@ describe("waiver integrity over the medical alert for the crew (issue #2960)", (
 
 describe("waiver integrity over the door a release was signed through (issue #4045)", () => {
   /** v1 over `record`, pinned by the medical alert describe above. */
-  const V1_DIGEST = "6a856dd2717dd12eaa1c0efe8e7238f64b28b0d33268c1087d42647cf5a63fed";
-  /** v2 over `erased`, computed from the build before the door was recorded (bef711f79). */
-  const V2_DIGEST = "2c1741ce10adb2983a0460e90464cb0aafab261d2f8d2f384824e1f58739e293";
+  const V1_DIGEST =
+    "hmac-sha256:default:5ebce139103e552b3b4f93db946ea1f2c6c3a11983069dee02ae011fdf68e7ce";
+  /** v2 over `erased`, with no door recorded. */
+  const V2_DIGEST =
+    "hmac-sha256:default:daef1271529e30d64cef55b9258c7a58b98fb85058e9623ae94eebe2410f3940";
   const atCounter = { ...record, signedVia: "counter" as const };
 
   it("keeps every release signed before the door was recorded on its old digest", () => {

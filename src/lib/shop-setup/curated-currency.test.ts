@@ -270,7 +270,7 @@ describe("a shop in the euro area", () => {
 
 /**
  * **A new shop's units follow the country its timezone is in, for every zone
- * that has one** (decided 2026-10-16: option B, no new sign-up field). Sign-up passes only the
+ * that has one** (option B, no new sign-up field). Sign-up passes only the
  * timezone, and the lookup used to know the
  * curated shortcuts and the euro area alone, so a shop in Zurich, Warsaw or
  * Tokyo started in US dollars, and a Phoenix shop in metres.

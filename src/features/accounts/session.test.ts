@@ -124,8 +124,8 @@ describe("requireStaffSession", () => {
   });
 
   /**
-   * **Issue #701.** Sessions are stateless 30-day JWTs with no built-in
-   * re-validation — before this fix, a disabled account's already-issued
+   * Sessions are stateless 30-day JWTs with no built-in
+   * re-validation — without this check, a disabled account's already-issued
    * session kept passing `requireStaffSession()` (and therefore every
    * ordinary `/shop/**` page) because only `isStaff(session.user.roles)`,
    * the *cached* claim, was ever checked. This is the scenario the issue
@@ -325,10 +325,10 @@ describe("isLiveShopStaff", () => {
   });
 
   /**
-   * Issue #966. These pages used to compare only `isStaff(session.user.roles)`
+   * These pages used to compare only `isStaff(session.user.roles)`
    * — the cached JWT claim — against `session.user.shopId === shop.id`, so a
    * disabled staffer's already-issued 30-day session could still unlock a
-   * shop's unpublished course preview. Same shape as issue #701's fix to
+   * shop's unpublished course preview. Same shape as the check in
    * `requireStaffSession()`, just returning `false` here instead of
    * redirecting, since these callers must render the ordinary public page for
    * anyone this returns false for rather than bouncing them anywhere.

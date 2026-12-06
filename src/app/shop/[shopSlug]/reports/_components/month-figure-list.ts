@@ -17,7 +17,7 @@ import type { MonthFigure } from "./MonthFigures";
  * here is the one the tile above it carried.
  *
  * The comparison line under each headline card — "{trend}vs {baseline} in
- * {month}", with the fallback labelled per issue #700's own acceptance
+ * {month}", with the fallback labelled. Built in JS from small already-translated fragments
  * criteria. Built in JS from small already-translated fragments rather than
  * one large ICU template: the branching (percent vs. points vs. neither,
  * year-ago vs. previous-month) is a decision tree, not something ICU's own

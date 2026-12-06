@@ -28,7 +28,7 @@ export async function rearmTripReminders(
   input: { shopId: string; tripId: string } | { shopId: string; bookingId: string },
 ): Promise<void> {
   // A whole departure's seats, or one seat that changed departure (a staff
-  // move keeps the booking row and changes its trip, issue #2554).
+  // move keeps the booking row and changes its trip).
   const seats = tx
     .select({ id: bookings.id })
     .from(bookings)

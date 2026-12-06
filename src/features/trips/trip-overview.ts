@@ -55,7 +55,7 @@ import { hasReturned } from "@/lib/trips/trips";
  * What is deliberately **not** here: the page's sentences. The pulse caption,
  * the over-ratio warning, the under-target note and the identity line under the
  * date are all `t(...)` calls over these numbers, and `src/db` returns codes and
- * data, never sentences (AGENTS.md). Issue #632 lists the identity facts as
+ * data, never sentences (AGENTS.md). The identity facts look like
  * something to move; they are JSX carrying translated copy and links, so what
  * moved is the data they read — `diveSites`, `series`, the course on the trip —
  * and the markup stayed where the translator is.
@@ -74,7 +74,7 @@ export type TripOverviewShop = {
   diversPerDivemaster: number;
   /** Whether the shop plans its crew here (`src/features/crew-and-boats/crew-schedule.ts`). */
   crewScheduleEnabled: boolean;
-  /** The shop's own language, which every briefing is already in (item 48). */
+  /** The shop's own language, which every briefing is already in. */
   defaultLocale: string;
 };
 

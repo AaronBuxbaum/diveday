@@ -450,7 +450,7 @@ async function shopRolesByPerson(
  * `changeTripCrew`, so the answer describes the boat as it stands rather than
  * predicting it.
  *
- * Issue #1339's second half: `INTRO_COURSE_RATIO` credits an assistant zero
+ * `INTRO_COURSE_RATIO` credits an assistant zero
  * students, so approving a divemaster onto an over-ratio DSD session moves
  * capacity by nothing and the plain "Approved, and they're on the crew" reads
  * as a gap closed. The entry-level cap past its per-instructor ceiling is the

@@ -239,9 +239,9 @@ describe("recordRentalFit / getRentalFit", () => {
   });
 
   /**
-   * **The other half of the absent-key rule**. The sizes have
-   * been defended since issue #1062; the `rents_*` booleans were recomputed
-   * from the post regardless, so a shop dropping an item from its catalog
+   * **The other half of the absent-key rule**. The sizes are
+   * defended; the `rents_*` booleans must be too, or recomputing them
+   * from the post means a shop dropping an item from its catalog
    * turned its flag off on the next save of any diver's fit while the size was
    * preserved by the very defence protecting sizes. The piece left that diver's
    * packing list and the size sat behind it recording a fit nobody would act on.
@@ -328,9 +328,9 @@ describe("recordRentalFit / getRentalFit", () => {
     it("records no claim at all on a diver's first fit", async () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Nora Quinn");
-      // A shop that rents wetsuits and nothing else. Five of the eleven columns
-      // defaulted to **true** until issue #1793, so "leave an unasked column
-      // alone" on a brand-new row would have put a BCD, a regulator, a mask,
+      // A shop that rents wetsuits and nothing else. If five of the eleven
+      // columns defaulted to **true**, "leave an unasked column
+      // alone" on a brand-new row would put a BCD, a regulator, a mask,
       // fins and weights on this diver's packing list that nobody ever ticked.
       // The defaults are `false` now and the assertions below hold either way,
       // which is the point: this test is what proved the base could go.

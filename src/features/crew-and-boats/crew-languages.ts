@@ -1,5 +1,5 @@
 /**
- * The staff-side half of issue #708: a quiet signal when a trip's assigned
+ * The staff side of crew languages: a quiet signal when a trip's assigned
  * crew's recorded languages don't cover a booked diver's stated one — never a
  * gate, the same stance `divemaster-ratio.ts` takes on its own target.
  */

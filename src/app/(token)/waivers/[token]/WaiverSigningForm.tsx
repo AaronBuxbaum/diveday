@@ -151,7 +151,7 @@ export async function waiverSigningForm({
   const questionnaire = questionnaireForJurisdiction(shop.jurisdiction);
   const { draftResponses, primaryQuestionCount, draftAnsweredFields, draftFollowUpsRemaining } =
     medicalDraftState(questionnaire, prefillMedical ? (draft?.medicalAnswers ?? null) : null);
-  // The trip this waiver is for (task 42) — named on the page itself so the
+  // The trip this waiver is for — named on the page itself so the
   // diver can verify what they're signing for, rather than trusting a link
   // that names only the shop.
   const tripHeader = recordBookingId

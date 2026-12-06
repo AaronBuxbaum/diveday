@@ -174,8 +174,8 @@ describe("counter check-in", () => {
    * a family of four on their first day is four first visits, not one diver
    * counted four times.
    *
-   * Written after a 2026-08-28 review read the schema the other way — one row
-   * per seat riding under the organizer's id — which would have made the
+   * The schema is easy to read the other way — one row
+   * per seat riding under the organizer's id — which would make the
    * greeting vanish for exactly the party it exists for. If this constraint is
    * ever relaxed, that reading becomes correct and the reader has to count
    * distinct trips instead.
@@ -286,8 +286,7 @@ describe("counter check-in", () => {
 
   it("shows a diver as boarded once roll call records them, independent of counter check-in (task 149)", async () => {
     // Check-in and boarding are two different questions — arrived vs.
-    // aboard. The check-in queue's own description promises this split, but
-    // the queue never actually showed boarding before task 149.
+    // aboard. The check-in queue's own description promises this split.
     const { db, shop, reef, staff, booking, personName } = await context();
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id });
     expect(issued.ok).toBe(true);
@@ -400,7 +399,7 @@ describe("counter check-in", () => {
       recordedByPersonId: staff.id,
     });
     // The staff `not_ready` notice links straight to the diver's guest row
-    // (checkIn.notice.notReady, task 70) — that link needs the trip id, not
+    // (checkIn.notice.notReady) — that link needs the trip id, not
     // just the refusal reason.
     expect(outcome).toMatchObject({ ok: false, reason: "not_ready", tripId: booking.tripId });
   });
@@ -506,7 +505,7 @@ describe("counter check-in", () => {
 describe("searching the counter by phone", () => {
   const typed = "305-555-0653";
   const stored = "+13055550653";
-  /** What every staff surface prints for that row since #1712. */
+  /** What every staff surface prints for that row. */
   const onScreen = "+1 305 555 0653";
 
   it("finds the booked diver however the number is typed", async () => {

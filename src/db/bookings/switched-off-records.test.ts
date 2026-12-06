@@ -250,7 +250,7 @@ describe("field guide switched off", () => {
   });
 
   it("writes no guide from a template pull, or its undo, while off", async () => {
-    // Review 2026-10-23, item 11: the pull is a writer of the site row too.
+    // The pull is a writer of the site row too.
     const { db, shop } = ctx;
     const entry = (await listGlobalDiveSiteTemplates(db, { limit: 1000 })).templates.find(
       (row) => row.version.briefing.name === "Molasses Reef",
@@ -363,14 +363,14 @@ describe("wait list switched off", () => {
     if (!row) throw new Error("shop missing");
     const guests = await getTripGuests(db, row, trip.id);
     expect(guests?.waitlistOn).toBe(false);
-    // Review 2026-10-23, item 8: a diver already waiting never vanishes.
+    // A diver already waiting never vanishes.
     expect(guests?.interests.map(({ interest }) => interest.id)).toEqual([
       before.ok ? before.interestId : "",
     ]);
   });
 
   it("still answers that a seat is open before saying the list is off", async () => {
-    // Review 2026-10-23, item 7: "go and book it" outranks the switch.
+    // "go and book it" outranks the switch.
     const { db, shop, trip } = await fullBoat();
     await db.update(shops).set({ waitlistEnabled: false }).where(eq(shops.id, shop.id));
     await db.update(trips).set({ capacity: 2 }).where(eq(trips.id, trip.id));
@@ -401,7 +401,7 @@ describe("wait list switched off", () => {
   });
 
   it("still lets a staffer email a waiting diver this date themselves", async () => {
-    // Review 2026-10-23, item 4: the direct invite and the no-show desk's
+    // The direct invite and the no-show desk's
     // "Email them this date" reuse the diver's wait-list row; the switch
     // governs the wait list's own sends, never a staffer's outreach.
     const { db, shop, trip } = await fullBoat();
@@ -452,7 +452,7 @@ describe("past-diver invites switched off", () => {
   });
 
   it("sends a suggestion's invite nothing while off, and a staffer's own invite still goes", async () => {
-    // Review 2026-10-23, items 9 and 10: the switch governs the suggestion's
+    // The switch governs the suggestion's
     // send; the roster's Invite, the course ladder and the no-show desk are a
     // staffer's own choice of diver.
     const { db, shop } = ctx;

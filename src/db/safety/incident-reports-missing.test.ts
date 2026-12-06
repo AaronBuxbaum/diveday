@@ -103,7 +103,7 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("never folds a missing diver into the writer's draft about something else", async () => {
-    // Domain review 2026-10-16, both frames: Sal's injury draft at 10:15, Ben
+    // Sal's injury draft at 10:15, Ben
     // not back aboard at 13:40; the tap used to answer with the injury report.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
@@ -148,7 +148,7 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("gives a second crew member the open report's writer, never a second report", async () => {
-    // Domain review 2026-10-16, captain frame: two crew tapping for one missing
+    // Two crew tapping for one missing
     // diver made two reports. The second gets who started it and nothing else;
     // an owner gets the report itself.
     const { db, shop } = ctx;
@@ -198,7 +198,7 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("answers with the filed report for the same disappearance, never a second one", async () => {
-    // Domain re-review 2026-10-16, item 1: the report was filed at 10:30 and
+    // The report was filed at 10:30 and
     // the diver is still marked missing; a later tap made a duplicate. Its
     // writer or an owner gets the filed report, to add a note; anyone else
     // learns who filed it.
@@ -239,7 +239,7 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("starts a new report for a second disappearance, and leaves the first one alone", async () => {
-    // Domain re-review 2026-10-16, item 2: missing after dive 1 at 10:00, the
+    // Missing after dive 1 at 10:00, the
     // draft at 10:05, back aboard at 10:20; missing again after dive 2 at
     // 13:00. That is a second incident, with its own report and time.
     const { db, shop } = ctx;
@@ -334,7 +334,6 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("is not blocked by a report that names the diver only as a witness", async () => {
-    // Security re-review 2026-10-16, item 2.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
     await mark(db, f, "after_dive_1", "not_boarded", MARKED_AT);
@@ -368,7 +367,7 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("times the report at the earliest standing mark: an offline copy later is the same mark", async () => {
-    // Domain review 2026-10-16: the live mark at 10:00, then the phone's
+    // The live mark at 10:00, then the phone's
     // offline copy of the same alarm synced at 10:07. The diver went missing at 10:00.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
@@ -434,7 +433,7 @@ describe("a missing diver report from the manifest", () => {
   });
 
   it("opens one for a crew member marked not back aboard, naming them as affected", async () => {
-    // Domain review 2026-10-16: a divemaster who did not surface is the same
+    // A divemaster who did not surface is the same
     // claim about the same kind of body.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);

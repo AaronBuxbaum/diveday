@@ -23,8 +23,7 @@ export type IdentityCheckWords = {
 };
 
 /**
- * **Both answers to a held seat's question** (H-20260724-one-person-per-email, 2026-10-05: the old
- * row named the problem and offered one of its two answers).
+ * **Both answers to a held seat's question** (H-20260724-one-person-per-email).
  *
  * A seat flagged `identity_unconfirmed` was attached to an existing diver on a
  * guess, and its reason line already names the two people the guess was

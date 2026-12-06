@@ -47,7 +47,7 @@ describe("the seeded crew shout-out", () => {
  * **No child on a night boat**. A demo seeded
  * in the evening sailed today's reef boat at 11:30 PM, with its
  * thirteen-year-old aboard until 3:00 AM. The reef boat is a day boat at every
- * hour now (market sheet 2026-10-22), so her seat is always hers.
+ * hour now, so her seat is always hers.
  */
 describe("the reef boat's divers", () => {
   const LENA = customerDefs.findIndex((diver) => diver.fullName === "Lena Fischer");

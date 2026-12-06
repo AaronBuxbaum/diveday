@@ -155,8 +155,8 @@ export async function markCheckoutPaidBySessionId(
       return null;
     }
 
-    // A tip settles nothing but itself (ADR 20260726-post-trip-tipping, issue
-    // #2718): no seat, no payment gate, no party receipt. Checked on the locked
+    // A tip settles nothing but itself (ADR 20260726-post-trip-tipping): no
+    // seat, no payment gate, no party receipt. Checked on the locked
     // row, before any line below that reads the covered bookings.
     if (checkout.purpose === "tip") {
       return settleTipCheckout(tx, checkout, settledTotalCents);
@@ -449,7 +449,7 @@ export async function markCheckoutPaidBySessionId(
         receiptSource: { checkoutId: checkout.id },
       });
     }
-    // One sale for the shop's books (batch 6 item 9, H-20261014-checkouts-reach-the-books): the whole
+    // One sale for the shop's books (H-20261014-checkouts-reach-the-books): the whole
     // checkout as one receipt naming the party lead, never one per seat.
     // Keyed on the checkout, so the self-healing replay above sends nothing
     // twice.
@@ -475,8 +475,8 @@ export async function markCheckoutPaidBySessionId(
  * `expired` only ever repeats Stripe's word, and Stripe charging the card is
  * the later, truer one. The settled figure is Stripe's own `amount_total`,
  * never more than the amount the diver chose. The tip reaches the shop's books
- * as income on its own line in the same transaction (batch 6 item 9,
- * H-20261014-checkouts-reach-the-books).
+ * as income on its own line in the same transaction
+ * (H-20261014-checkouts-reach-the-books).
  */
 async function settleTipCheckout(
   tx: AppTransaction,

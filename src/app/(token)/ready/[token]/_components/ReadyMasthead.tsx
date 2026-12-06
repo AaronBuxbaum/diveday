@@ -105,8 +105,8 @@ export function MastheadDays({
 
 /**
  * When to be there: the hotel pickup where one is scheduled, otherwise the
- * dock call (Task 46: the day-before email already says it, and this page is
- * where a diver re-checks it the morning of).
+ * dock call: the day-before email already says it, and this page is where a
+ * diver re-checks it the morning of.
  */
 export function mastheadArrivalLine(
   facts: MastheadFacts,

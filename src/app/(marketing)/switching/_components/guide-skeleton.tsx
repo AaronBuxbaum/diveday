@@ -39,7 +39,7 @@ export type GuideSkeletonLines = {
  * "Where you are today" landed 264px below its bar at 390.
  *
  * Nothing in it is a link, a button or a form: a fallback holds shape, never
- * interaction (ADR 20260804-instant-navigation's 2026-08-14 amendment).
+ * interaction (ADR 20260804-instant-navigation).
  */
 export function GuideBodySkeleton({ lines }: { lines: GuideSkeletonLines }) {
   const bar = "rounded bg-surface-sunken";

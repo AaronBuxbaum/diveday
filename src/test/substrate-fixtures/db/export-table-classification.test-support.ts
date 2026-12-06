@@ -141,8 +141,8 @@ export const EXCLUDED_TABLES = [
   "integration_events",
   "integration_deliveries",
   "integration_sync_records",
-  // Per-staff read state for the manifest's shift catch-up (issues #1202,
-  // #1187): it has no meaning without the desk lines, which the export leaves
+  // Per-staff read state for the manifest's shift catch-up: it has no
+  // meaning without the desk lines, which the export leaves
   // out of `activity_events.csv`, and is not portable to another system.
   "trip_read_marks",
   "offline_manifest_snapshot_revisions", // monotone device-snapshot ordering machinery, not a shop record

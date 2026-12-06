@@ -14,7 +14,7 @@ const canceled = {
 };
 
 describe("bookingCancelledEmail for a party lead", () => {
-  // Issue #2604: a lead's email says what their cancel did to the party.
+  // A lead's email says what their cancel did to the party.
   it("names the party seats canceled and, apart, the ones that stay", () => {
     const email = bookingCancelledEmail({
       ...canceled,

@@ -46,7 +46,7 @@ async function openOrderOnASeat() {
 }
 
 /**
- * Issue #2550: the trip pulse's "N orders awaiting payment" counts the boat's
+ * The trip pulse's "N orders awaiting payment" counts the boat's
  * live seats, so the Orders list it opens reads the same seats. An order left
  * on a canceled seat may still need a refund or a void, so it is never dropped
  * from the ledger: it is one filter away, and the unfiltered ledger has it.

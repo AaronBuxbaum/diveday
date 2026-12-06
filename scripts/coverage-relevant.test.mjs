@@ -5,7 +5,8 @@ import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 describe("coverageRelevant", () => {
   it.each([
-    "src/lib/boarding/readiness.ts",
+    "src/lib/boarding/readiness/calculate.ts",
+    "src/lib/boarding/readiness/calculate.test.ts",
     "src/lib/boarding/readiness.test.ts",
     "src/lib/boarding/readiness.adversarial.test.ts",
     "src/db/bookings/bookings/create.ts",

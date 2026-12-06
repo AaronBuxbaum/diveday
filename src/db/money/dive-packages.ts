@@ -323,8 +323,8 @@ export async function countSpendableDives(
 }
 
 /**
- * **"Package: 7 of 10 dives left"** on the diver record (fourth UX review,
- * item 20): the question a diver asks at the counter on day three, answered
+ * **"Package: 7 of 10 dives left"** on the diver record: the question a
+ * diver asks at the counter on day three, answered
  * where the staffer is already looking.
  *
  * "Of" counts the dives on the packages that still have one to spend, so a

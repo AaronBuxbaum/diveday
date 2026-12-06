@@ -1,15 +1,19 @@
 "use server";
 
 import { headers } from "next/headers";
+import { z } from "zod";
 import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,
   recordMedicalAlertTrailLine,
 } from "@/db/safety/medical-alerts";
-import { requireShopSurface } from "@/features/accounts/session";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
+import { defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
+
+/** One seat on one departure; ids that are not uuids are refused like any other miss. */
+const seatBound = z.object({ tripId: z.string(), bookingId: z.string() });
 
 export type ShowSeatMedicalAlertResult =
   | { ok: true; text: string }
@@ -30,59 +34,56 @@ export type ShowSeatMedicalAlertResult =
  * still gets the words. A page render never writes it and never carries them.
  * Every refusal is the same `{ ok: false }`.
  */
-export async function showSeatMedicalAlertAction(
-  shopSlug: string,
-  tripId: string,
-  bookingId: string,
-): Promise<ShowSeatMedicalAlertResult> {
-  const { session, db, shop } = await requireShopSurface(shopSlug);
-  const trip = uuidParam(tripId);
-  const seat = uuidParam(bookingId);
-  if (!trip || !seat) return { ok: false };
-  const actor = session.user.personId;
-  if (!(await canPersonReadMedicalAlertOnTrip(db, shop.id, actor, trip))) return { ok: false };
-  const alert = await medicalAlertForSeat(db, shop.id, trip, seat);
-  if (!alert) return { ok: false };
-  const recorded = await recordMedicalAlertTrailLine(db, {
-    shopId: shop.id,
-    personId: alert.personId,
-    actorPersonId: actor,
-    code: "medical_alert_read",
-    departureId: trip,
-  });
-  if (!recorded) return { ok: false };
-  return { ok: true, text: alert.text };
-}
+export const showSeatMedicalAlertAction = defineAnswer({
+  gate: "staff",
+  bound: seatBound,
+  async run({ db, shopId, personId }, _input, bound): Promise<ShowSeatMedicalAlertResult> {
+    const trip = uuidParam(bound.tripId);
+    const seat = uuidParam(bound.bookingId);
+    if (!trip || !seat) return { ok: false };
+    if (!(await canPersonReadMedicalAlertOnTrip(db, shopId, personId, trip))) return { ok: false };
+    const alert = await medicalAlertForSeat(db, shopId, trip, seat);
+    if (!alert) return { ok: false };
+    const recorded = await recordMedicalAlertTrailLine(db, {
+      shopId,
+      personId: alert.personId,
+      actorPersonId: personId,
+      code: "medical_alert_read",
+      departureId: trip,
+    });
+    if (!recorded) return { ok: false };
+    return { ok: true, text: alert.text };
+  },
+});
 
 /**
- * **"Emergency: show the alert"**, confirmed (H-20261023-medical-alert-for-the amendment of
- * 2026-10-24). Offered in the reveal sheet to a staffer the crew rule refuses,
+ * **"Emergency: show the alert"**, confirmed (H-20261023-medical-alert-for-the). Offered in the
+ * reveal sheet to a staffer the crew rule refuses,
  * while the trip's days have not ended; this re-checks everything on the
  * server (`emergencyReadMedicalAlert`): an active staffer of this shop, the
  * days of the trip in the shop's zone, the seat on this departure. The read
  * goes on the diver's trail as `medical_alert_emergency_read` first, every
  * confirm its own line, and the owner's Monday email lists last week's.
- * Signed-in staff only (`requireShopSurface`), so no bearer page reaches it;
- * a cross-site call is refused before anything is read, by the same rule the
+ * Signed-in staff only, so no bearer page reaches it; a cross-site call is
+ * refused before anything is read, by the same rule the
  * print with medical alerts and the offline route ask (`isCrossSiteHeaders`,
  * on top of Next's own server-action check). A refusal names the window when
  * that is the reason (`not_yet`, `closed`), and is otherwise a bare
  * `{ ok: false }`.
  */
-export async function emergencyShowSeatMedicalAlertAction(
-  shopSlug: string,
-  tripId: string,
-  bookingId: string,
-): Promise<ShowSeatMedicalAlertResult> {
-  if (isCrossSiteHeaders(await headers())) return { ok: false };
-  const { session, db, shop } = await requireShopSurface(shopSlug);
-  const trip = uuidParam(tripId);
-  const seat = uuidParam(bookingId);
-  if (!trip || !seat) return { ok: false };
-  return emergencyReadMedicalAlert(db, {
-    shopId: shop.id,
-    tripId: trip,
-    bookingId: seat,
-    readerId: session.user.personId,
-  });
-}
+export const emergencyShowSeatMedicalAlertAction = defineAnswer({
+  gate: "staff",
+  bound: seatBound,
+  async run({ db, shopId, personId }, _input, bound): Promise<ShowSeatMedicalAlertResult> {
+    if (isCrossSiteHeaders(await headers())) return { ok: false };
+    const trip = uuidParam(bound.tripId);
+    const seat = uuidParam(bound.bookingId);
+    if (!trip || !seat) return { ok: false };
+    return emergencyReadMedicalAlert(db, {
+      shopId,
+      tripId: trip,
+      bookingId: seat,
+      readerId: personId,
+    });
+  },
+});

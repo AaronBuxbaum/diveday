@@ -299,7 +299,7 @@ function paletteGroups({
       })),
     });
   }
-  // A unit by the tag on it, with its status: "BCD #14" and "out for service" in one glance.
+  // A unit by the tag on it, with its status: "BCD 14" and "out for service" in one glance.
   if (results.gear.length > 0) {
     const items = results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses));
     out.push({ id: "gear", heading: copy.groupGear, items });
@@ -415,11 +415,9 @@ function gotoItems({
       icon: <PaletteGlyph name="boarding" />,
     });
   }
-  // Not shop-scoped (the offline snapshot lives per-device, not per-shop
-  // route) so this doesn't need a `boatBoardingHref`-style prop — it's
-  // always the same URL and always findable, per task 77 (persona 10, Sal):
-  // the entry point used to be only a button below the live manifest
-  // header, easy to miss on a device that's about to lose signal.
+  // Not shop-scoped (the offline snapshot lives per-device, not per-shop route), so it needs no
+  // `boatBoardingHref`-style prop: always the same URL and always findable, on a device that is
+  // about to lose signal.
   if (q === "" || "offline".includes(q) || "roll call".includes(q) || "manifest".includes(q)) {
     goto.push({
       key: "goto:offline-roll-call",

@@ -441,7 +441,7 @@ describe("courseCrewGap", () => {
 });
 
 /**
- * Issue #4633 (option A): a pool session of an intro course
+ * A pool session of an intro course
  * takes the Instructor Manual's confined-water DSD figure (HD-6), 4 per
  * instructor with no assistant bonus. Every open-water cap stays as it was,
  * and so does the pool half of an Open Water course.

@@ -73,8 +73,8 @@ export function TimelineEntryText({
           })}
         </span>
       ) : null}
-      {/* Issue 2808: the recorder vouched that everyone on the team is 18 or
-          over, where nothing on file said so. */}
+      {/* The recorder vouched that everyone on the team is 18 or over, where nothing on file
+          said so. */}
       {entry.kind === "buddy_team" && entry.adultsConfirmed ? (
         <span className="text-muted">{t("incidentExport.timelineBuddyAdultsConfirmed")}</span>
       ) : null}
@@ -176,7 +176,7 @@ function RollCallLineExtras({ entry, t }: { entry: RollCallTimelineEntry; t: Sta
 
 /**
  * "No roll-call entries", said whenever the timeline holds no diver or crew
- * mark, though seat, crew or buddy lines stand on it (auditor review 2026-10-16).
+ * mark, though seat, crew or buddy lines stand on it.
  */
 export function NoRollCallNote({
   timeline,

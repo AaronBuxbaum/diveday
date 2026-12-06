@@ -55,7 +55,7 @@ export function shopVoiceOf(notification: Notification): string | null {
     // The shore contact is asked, and later told, by the shop it agreed to
     // hear from (H-20261014-stale-roll-call-recipients).
     case "roll_call_stale_shore":
-    // The bookkeeper hears from the shop that set their address (item 35).
+    // The bookkeeper hears from the shop that set their address.
     case "bookkeeper_month_end":
     case "bookkeeper_confirmation":
       return notification.shopName;

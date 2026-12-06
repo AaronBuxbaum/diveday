@@ -8,7 +8,7 @@ import process from "node:process";
  * why it could not import anything — and that single limitation is what kept
  * the worker from writing the encrypted offline snapshot, flushing pending
  * roll-call events, or doing anything else useful with no page open (ADR
- * 20260804-manifest-web-push). Duplicating `offline-manifest-store.ts` into it
+ * 20260804-manifest-web-push). Duplicating the offline store (`src/features/boarding/offline/`) into it
  * was never acceptable: two implementations of an encrypted safety-critical
  * record, kept in lockstep by hand.
  *

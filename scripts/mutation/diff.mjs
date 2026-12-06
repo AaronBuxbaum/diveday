@@ -1,6 +1,7 @@
-// The lines a branch added or changed, from `git diff -U0 --no-renames <base>...HEAD`, on the
-// new side (ADR 20261122-diff-mutation-testing). A deleted file produces nothing; a renamed file
-// is a deletion plus an addition, so the new path is drilled whole, like any added file.
+// The lines a branch added or changed, from `git diff -U0 -M <base>...HEAD`, on the new side
+// (ADR 20261122-diff-mutation-testing). A deleted file produces nothing. A renamed file is
+// diffed against its old path, so a move drills only the lines whose text changed; a file git
+// does not pair with an old path is drilled whole, like any added file.
 
 import { readBounded, SUBPROCESS_TIMEOUTS } from "../subprocess.mjs";
 
@@ -43,31 +44,37 @@ export function changedLines(diffText) {
   return changed;
 }
 
-/** The `-U0` diff of `files` between the merge base of `base` and HEAD, and HEAD. */
+/**
+ * The `-U0` diff of `files` between the merge base of `base` and HEAD, and HEAD, with renames
+ * paired: give a renamed file's old path too, or git cannot pair it.
+ */
 export function gitDiff(root, base, files) {
   if (files.length === 0) return "";
-  return readBounded(
-    "git",
-    ["diff", "-U0", "--no-renames", "--no-color", `${base}...HEAD`, "--", ...files],
-    {
-      cwd: root,
-      encoding: "utf8",
-      timeoutMs: SUBPROCESS_TIMEOUTS.git,
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
+  return readBounded("git", ["diff", "-U0", "-M", "--no-color", `${base}...HEAD`, "--", ...files], {
+    cwd: root,
+    encoding: "utf8",
+    timeoutMs: SUBPROCESS_TIMEOUTS.git,
+    maxBuffer: 64 * 1024 * 1024,
+  });
 }
 
-/** Every path the branch touched since the merge base with `base`. */
+/**
+ * Every path the branch touched since the merge base with `base`: `[{ path, from }]`, where
+ * `from` is a renamed file's old path and `null` otherwise.
+ */
 export function gitChangedFiles(root, base) {
-  return readBounded("git", ["diff", "--name-only", "--no-renames", `${base}...HEAD`], {
+  return readBounded("git", ["diff", "--name-status", "-M", `${base}...HEAD`], {
     cwd: root,
     encoding: "utf8",
     timeoutMs: SUBPROCESS_TIMEOUTS.git,
     maxBuffer: 64 * 1024 * 1024,
   })
     .split("\n")
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((line) => {
+      const [status, first, second] = line.split("\t");
+      return status.startsWith("R") ? { path: second, from: first } : { path: first, from: null };
+    });
 }
 
 /** The commit HEAD names, or `null` outside a repository. */

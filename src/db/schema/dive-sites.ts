@@ -118,7 +118,7 @@ export const diveSites = pgTable(
     tideStationId: text("tide_station_id"),
     /**
      * **The shop saying it meant the station above, distance and all** — ADR
-     * 20260907-noaa-tide-predictions' 2026-09-10 amendment, issue #1731.
+     * 20260907-noaa-tide-predictions' amendment.
      *
      * The editor prompts a second look when the station sits further than
      * `IMPLAUSIBLE_STATION_DISTANCE_KM` from the site's own coordinates
@@ -428,7 +428,7 @@ export type GlobalDiveSiteBriefing = {
   difficultyLevel?: (typeof diveSiteDifficulty.enumValues)[number];
   /** Whether snorkelers get anything out of the site; absent when the template does not know. */
   snorkelSuitable?: boolean;
-  /** The shop's note; the numbers below carry the range. Absent on versions published since 2026-10-16. */
+  /** The shop's note; the numbers below carry the range. Absent on newer published versions. */
   depthRange?: string;
   /** The shallow end in metres, beside `maxDepthMeters`. */
   depthMinMeters?: number;

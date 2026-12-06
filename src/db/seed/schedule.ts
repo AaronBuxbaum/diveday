@@ -669,12 +669,12 @@ const THE_DAY: readonly SeedStep[] = [
     }),
   ),
   // The boat at sea, halfway through her roll call, whatever hour the demo is
-  // seeded (src/db/seed/boat-at-sea.ts, market sheet 2026-10-22):
+  // seeded (src/db/seed/boat-at-sea.ts):
   // after every scenario that seats a diver, since she takes regulars with no
   // seat from today on, and before the stage taps, which she carries too.
   history((db, c) => seedBoatAtSea(db, c.shopId)),
-  // What a booth visitor is shown (src/db/seed/booth.ts, market sheet
-  // 2026-10-22, item 4): a dive card, a weather call, two cards the shop
+  // What a booth visitor is shown (src/db/seed/booth.ts): a dive card, a
+  // weather call, two cards the shop
   // issued, a mask left behind. After the boat at sea, which takes regulars
   // with no seat from today on, and before the course forms are worded, which
   // sign for every student already booked.
@@ -712,12 +712,12 @@ const THE_DAY: readonly SeedStep[] = [
   ),
   // The morning handoff on today's reef boat: what the desk did after the
   // owner last looked, plus the two divers who said the crew may know it is
-  // their first trip (src/db/seed/desk-handoff.ts, issues #1202/#1187 and
-  // #1182). Written by the instructor so the owner's own login — the one a
+  // their first trip (src/db/seed/desk-handoff.ts). Written by the instructor
+  // so the owner's own login — the one a
   // demo signs in with — is the reader who is behind on them. Late, after
   // every scenario that can block a diver on this boat: its check-ins are
-  // real ones, so they ask readiness the question the counter would (UX
-  // review 2026-10-13, item 3). No waiver row is written, so it may sit
+  // real ones, so they ask readiness the question the counter would. No
+  // waiver row is written, so it may sit
   // before the evidence pass below.
   history((db, c) =>
     seedDeskHandoff(db, c.shopId, {
@@ -736,8 +736,8 @@ const THE_DAY: readonly SeedStep[] = [
   ),
   // Adds-only and late, after every scenario that crews a departure, so each
   // Saturday asks its standing crew about every other boat already on the
-  // board: the shop's weekly run (src/db/seed/weekly-run.ts, fourth review,
-  // item 51). In the history set, so the lean template keeps its board.
+  // board: the shop's weekly run (src/db/seed/weekly-run.ts). In the history
+  // set, so the lean template keeps its board.
   history(seedTheWeeklyRun),
   // Local counter receipts and the accounting trail for the orders above,
   // including the dive card sold by the booth story.
@@ -747,7 +747,7 @@ const THE_DAY: readonly SeedStep[] = [
   // Updates-only, after every scenario that creates a departure: a hull on
   // every boat day and the shop's word on the ones seeded after the first pass
   // (src/db/seed/hulls.ts, src/db/seed/lenses.ts), so Reports' "By boat" and
-  // "By kind of trip" add up to the month (market sheet 2026-10-22).
+  // "By kind of trip" add up to the month.
   history((db, c) => seedHulls(db, c.shopId)),
   history((db, c) => seedLenses(db, c.shopId)),
 

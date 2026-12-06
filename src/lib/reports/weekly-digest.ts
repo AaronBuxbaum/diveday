@@ -11,7 +11,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * **The Monday email** — a shop's week, sent to its owner as service mail
- * (market audit item 51; H-20260724-channel-sends-booking-waiver: the owner is staff, so this is transactional,
+ * (H-20260724-channel-sends-booking-waiver: the owner is staff, so this is transactional,
  * not marketing). This module is the whole of *what goes in it*: which weeks
  * it reads, who gets one, when it is due, and which sections have something
  * to say. Pure and framework-free; the reads are `src/features/reports/weekly-digest/store.ts`
@@ -150,8 +150,8 @@ export type WeeklyDigestFacts = {
   money: {
     revenueCents: number;
     /**
-     * What the same week a year before took, on the same basis (fifth loop,
-     * item 29); null until the shop has a departure in that week.
+     * What the same week a year before took, on the same basis; null until
+     * the shop has a departure in that week.
      */
     lastYearRevenueCents: number | null;
     tipsCents: number;

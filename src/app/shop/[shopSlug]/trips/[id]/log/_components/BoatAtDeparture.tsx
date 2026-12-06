@@ -100,8 +100,7 @@ export function BoatAtDeparture({
             })}
           </dl>
           {/* The register's notices and the crew's checklist answer, side by
-              side and from the one snapshot, so the two describe one moment
-              (issue 2725). */}
+              side and from the one snapshot, so the two describe one moment. */}
           <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div>
               <p className="text-muted">{t("incidentExport.boatNoticesLabel")}</p>

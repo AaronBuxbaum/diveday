@@ -41,7 +41,7 @@ describe("seeded waiver template history", () => {
   });
 
   it("is in the shop's own words, not DiveDay's sample", async () => {
-    // Fourth review, item 53: the demo opened Waivers on "Divers are signing
+    // The demo opened Waivers on "Divers are signing
     // DiveDay's sample wording." on a shop presented as running.
     const { db, shop } = await seededShopContext();
     const current = await getCurrentWaiverTemplate(db, shop.id);

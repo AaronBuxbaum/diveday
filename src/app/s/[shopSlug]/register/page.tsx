@@ -40,9 +40,8 @@ export async function generateMetadata({
 /**
  * **The counter's door: a diver goes on file before any booking exists**.
  *
- * Twelve of the 32 products surveyed on 2026-09-01 sell QR or tablet self
- * check-in, and DiveDay's waiver only ever arrived on a link a staffer issued —
- * so a walk-in who had not booked had no way in at all. The shop prints this
+ * A walk-in who has not booked needs a way into the waiver without a link a
+ * staffer issued. The shop prints this
  * page's QR from Settings and puts it on the counter.
  *
  * There is no diver account here and no second waiver flow: the form writes a

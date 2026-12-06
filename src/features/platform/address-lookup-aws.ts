@@ -92,8 +92,8 @@ export function awsAddressLookupProvider(
             // request carrying no geographic anchor, answering
             // `ValidationException` with a field list of exactly
             // `BiasPosition, Filter.BoundingBox, Filter.Circle` — all three of
-            // which the API reference marks "Required: No" (2026-08-11, in
-            // production, twice in one evening). They are also mutually
+            // which the API reference marks "Required: No", yet production
+            // refuses a request without one. They are also mutually
             // exclusive, so this is a choice and never both.
             //
             // A known position is the better anchor by far: it only *ranks*,

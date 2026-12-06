@@ -45,7 +45,7 @@ export const metadata: Metadata = { title: "Diver — DiveDay" };
 
 /**
  * **The diver record, which answers one question**: can this diver dive with
- * us, and what's the story so far? (ADR 20260827-people-not-lists, closing issue #780, the language
+ * us, and what's the story so far? (ADR 20260827-people-not-lists; the language
  * is 20260827-clearwater-surface-language.)
  *
  * The composition, top to bottom, and each part is load-bearing:

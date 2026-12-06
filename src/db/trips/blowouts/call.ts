@@ -179,7 +179,7 @@ async function setUpTripBlowout(
       .limit(1);
 
     // **A boat that may be on the water is never called off** (dive-domain
-    // review, 2026-10-09): from its start time, or from the first boarding or
+    // review): from its start time, or from the first boarding or
     // roll-call event, it is underway (`departureUnderway`) — cancelling it then
     // would hand roll call a cancelled trip with people aboard. An *existing*
     // cascade may still be resumed afterwards: its messages are about a

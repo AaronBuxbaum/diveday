@@ -14,7 +14,7 @@
 // `- **Blocked / Ready** — the shop's one readiness vocabulary, and the only two states a booking's`
 // (commit 2bedae366). The rest of that definition stayed exactly where it was, one indent
 // deeper, so the readiness vocabulary — the `readinessStatusText`/`readinessStatusTone` rule
-// and the offline-manifest exception `src/components/OfflineManifestView.tsx` cites by name —
+// and the offline-manifest exception `src/features/boarding/offline-manifest/OfflineManifestView.tsx` cites by name —
 // spent five weeks living inside the definition of the end-of-day ritual, opening mid-sentence
 // on "readiness check has." with no antecedent. `pnpm check:docs` reads links, and a
 // decapitated entry has no broken link in it, so nothing said a word.

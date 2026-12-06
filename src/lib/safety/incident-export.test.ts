@@ -398,8 +398,7 @@ describe("buildIncidentExport", () => {
             checkpoint: "departure",
             status: "boarded",
             source: "live",
-            // The one edited fact: who recorded it. (It used to be the event's
-            // note, which went with the roll-call note itself -- #1058.)
+            // The one edited fact: who recorded it.
             recordedByName: "Captain Marisol",
             occurredAt: new Date("2026-08-04T12:45:00.000Z"),
             createdAt: new Date("2026-08-04T12:45:00.000Z"),
@@ -810,7 +809,7 @@ describe("buildIncidentExport", () => {
  * could say a diver did not come back and nothing about what happened next.
  */
 /**
- * Issue #1852: the incident export answers "what rating did each professional
+ * The incident export answers "what rating did each professional
  * hold", not only "what job did they do". The job stays in `roles`; the
  * standing rating the job does not already say rides beside it.
  */

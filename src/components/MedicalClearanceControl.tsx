@@ -15,8 +15,8 @@ import {
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
 
 /**
- * **"Here is what the physician said" — the one door out of a medical hold, and
- * since issue #1283 the one door out of the waiting too.**
+ * **"Here is what the physician said": the one door out of a medical hold, and
+ * out of the waiting too.**
  *
  * The questionnaire refers a diver, the release parks in review, and readiness
  * refuses to board them. The diver then comes back with a signed physician

@@ -472,8 +472,8 @@ export async function departureRollCallTakenTripIds(
 
 /**
  * The flat view of {@link listDepartureBoardedByTrip}: every booking aboard
- * across the given trips. This is the manifest's half of the coupling task 149
- * closes from the other side (`checkedIn` on `ManifestDiverInput`) —
+ * across the given trips. This is the manifest's half of the coupling
+ * `checkedIn` on `ManifestDiverInput` closes from the other side —
  * arrival used to have exactly one reader in the app, the check-in page,
  * and boarding was invisible there.
  */

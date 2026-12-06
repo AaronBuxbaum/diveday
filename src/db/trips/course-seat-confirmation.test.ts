@@ -15,7 +15,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
  * **A staff-seated course student gets the learning materials too** (ADR
  * 20261008-course-learning-materials). The public booking form was the only
  * sender of a confirmation; a student seated at the desk heard of the
- * eLearning a week out at best. Regression for the dive-domain review on #2260.
+ * eLearning a week out at best.
  */
 const ctx = fileScopedShopContext();
 

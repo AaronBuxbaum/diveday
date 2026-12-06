@@ -22,8 +22,8 @@ const ORIGIN = "https://diveday.example";
 
 /**
  * A shop with an address on file, which is what a set-up shop looks like — and
- * what the Event needs to be eligible at all. This fixture carried five nulls
- * until 2026-08-22, so every `tripPageJsonLd` case below was silently asserting
+ * what the Event needs to be eligible at all. With five nulls here, every
+ * `tripPageJsonLd` case below would silently assert
  * against an Event Google rejects. `addresslessShop` is the state
  * that used to be the default; it now has one test rather than all of them.
  */

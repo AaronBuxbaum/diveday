@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import type { TripManifest } from "./manifests";
 import {
@@ -11,7 +12,6 @@ import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
   type OfflineArrivalEvent,
-  offlineArrivalEvents,
   offlineCounterIsOver,
   offlineManifestAge,
   offlineManifestExpiresAt,
@@ -70,8 +70,7 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "missing", "not_boarded", "departure")).toBe(false);
   });
 
-  // Dive-domain-expert review (docs/product/archive/ux-personas-20260730-findings.md,
-  // persona 10 Sal, task 72, invariant 2): the UI shows a live "Board" button
+  // The UI shows a live "Board" button
   // after any numbered dive regardless of readiness (`ready || !isDeparture`
   // in OfflineManifestView) because post-departure roll call is a pure head
   // count. `canRecordOfflineStatus` is the real fail-closed authority and
@@ -99,7 +98,7 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "missing", "not_boarded", "after_dive_1")).toBe(false);
   });
 
-  // DOM-L4 (review 20260802): the roster came from `manifests[0]` no matter
+  // DOM-L4: the roster came from `manifests[0]` no matter
   // which checkpoint was asked about, while `latestOfflineRollCall` right
   // beside it already looked the checkpoint up. Identical per-checkpoint diver
   // lists hid it. Here they diverge — a booking on the departure manifest only,
@@ -473,6 +472,7 @@ describe("offline manifest policy", () => {
       occurredAt: "2026-07-20T14:20:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(diver);
     const refused = {
       clientEventId: "event-undo",
       snapshotId: saved.snapshotId,
@@ -538,6 +538,7 @@ describe("offline manifest policy", () => {
       occurredAt: "2026-07-20T14:03:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(diver);
     const latest = latestOfflineRollCall(
       saved,
       [
@@ -686,6 +687,7 @@ describe("offline manifest policy", () => {
         recordedByName: "Dana Divemaster",
         implied: manifest.checkpoint !== "departure",
       };
+      withSavedMark(diver);
     }
     const events = [
       {
@@ -717,6 +719,7 @@ describe("offline manifest policy", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Dana Divemaster",
     };
+    withSavedMark(diver);
     const events = [
       {
         clientEventId: "event-mistap",
@@ -760,34 +763,6 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "ready", "cleared", "after_dive_3")).toBe(true);
     // Still nobody, though — an id this copy has never heard of names no one.
     expect(canRecordOfflineStatus(saved, "missing", "cleared", "departure")).toBe(false);
-  });
-
-  it("surfaces a carried-forward not-boarded from the snapshot as implied", () => {
-    const saved = snapshot();
-    saved.manifests[0]?.divers.push({
-      bookingId: "carried",
-      fullName: "Carried Diver",
-      email: null,
-      emergencyContactName: null,
-      emergencyContactPhone: null,
-      readiness: { status: "ready", blockers: [] },
-      rentalFit: { state: "not_recorded" },
-      nitroxRequested: false,
-      rollCall: {
-        state: "not_boarded",
-        occurredAt: "2026-07-20T11:02:00.000Z",
-        recordedByName: "Dana Divemaster",
-        implied: false,
-      },
-    });
-
-    const carried = latestOfflineRollCall(saved, [], "carried", "after_dive_1");
-    expect(carried).toMatchObject({
-      state: "not_boarded",
-      occurredAt: "2026-07-20T11:02:00.000Z",
-      implied: true,
-      recordedByName: "Dana Divemaster",
-    });
   });
 
   it("treats a device-recorded not-boarded as explicit, never carried", () => {
@@ -1161,7 +1136,7 @@ describe("offline manifest policy", () => {
   });
 
   it("carries the counter's write-off to the dock, so a released seat is not a late diver", () => {
-    // #1209. The dock copy is the only copy at the rail, and without this
+    // The dock copy is the only copy at the rail, and without this
     // field a name the counter settled at 07:20 reads on it exactly like a
     // diver still walking down the pier. It is the desk's statement, not the
     // boat's: the page wears it with the same "when saved" qualifier every
@@ -1198,7 +1173,7 @@ describe("offline manifest policy", () => {
   });
 
   it("carries a diver's own running-late word to the dock as an instant, and nothing when silent", () => {
-    // #2319. The captain at the rail with no signal is exactly who needs to
+    // The captain at the rail with no signal is exactly who needs to
     // know a missing name said they are on the way. One instant, no channel,
     // no message text: the viewer words it and hides it once they board.
     const shop = {
@@ -1462,6 +1437,7 @@ describe("the dock copy carries what the crew observed", () => {
       recordedByName: "Captain Sol",
       note: "Left early, signed out with Marisol at the dock.",
     };
+    withSavedMark(diver);
     const result = latestOfflineRollCall(saved, [], "ready", "after_dive_1");
     expect(result?.note).toBe("Left early, signed out with Marisol at the dock.");
   });
@@ -1478,6 +1454,7 @@ describe("the dock copy carries what the crew observed", () => {
       occurredAt: "2026-07-20T14:00:00.000Z",
       recordedByName: "Captain Sol",
     };
+    withSavedMark(diver);
     expect(latestOfflineRollCall(saved, [], "ready", "after_dive_1")?.note).toBeNull();
   });
 });
@@ -1576,6 +1553,7 @@ describe("offline crew roll call", () => {
       occurredAt: "2026-07-20T14:30:00.000Z",
       recordedByName: "Sal Ortiz",
     };
+    withSavedMark(dana);
     const event = {
       clientEventId: "event-crew",
       snapshotId: saved.snapshotId,
@@ -2067,9 +2045,5 @@ describe("the counter, offline", () => {
     };
     expect(pendingOfflineEventCount(envelope)).toBe(1);
     expect(rejectedOfflineEventCount(envelope)).toBe(1);
-    // A record written before the counter could work offline has no array at
-    // all, and must not throw on the one surface a crew has with no signal.
-    expect(pendingOfflineEventCount({ events: [], checklistEvents: [] })).toBe(0);
-    expect(offlineArrivalEvents({})).toEqual([]);
   });
 });

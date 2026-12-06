@@ -2,13 +2,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { headCountView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/head-count-view";
 import { readManifestPage } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-reads";
-import { offlineTripView } from "@/components/offline-manifest/trip-view";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { boats, people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { offlineTripView } from "@/features/boarding/offline-manifest/trip-view";
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
@@ -121,6 +121,7 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
           },
           events: [],
           checklistEvents: [],
+          arrivalEvents: [],
         },
         checkpoint,
       );
@@ -180,6 +181,7 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
         },
         events: [],
         checklistEvents: [],
+        arrivalEvents: [],
       },
       "after_dive_1",
     );

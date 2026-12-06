@@ -19,8 +19,8 @@ import { rollCallDayIndex } from "./trip-meeting-windows";
 import { liveTrip } from "./trips-live";
 
 /**
- * **A planned dive recorded as not made**. The safety contract
- * Aaron accepted on 2026-11-19, kept here in one place:
+ * **A planned dive recorded as not made**. The safety contract, kept here in
+ * one place:
  *
  * - **Who**: any active crew member on that departure (active staff of the
  *   shop, on the departure's crew), with no further permission. Who and when

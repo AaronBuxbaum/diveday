@@ -165,7 +165,7 @@ describe("checkoutSeatTerms", () => {
     expect(checkoutSeatTerms({ ...plain, courseId: "course-1" }, null).otherSeatOffers).toEqual([]);
   });
 
-  // Issue #2226: a course session sells the snorkeler and rider seats it prices.
+  // A course session sells the snorkeler and rider seats it prices.
   it("offers a course session's priced other seats too", () => {
     expect(
       checkoutSeatTerms({ ...trip, courseId: "course-1" }, null).otherSeatOffers.map(

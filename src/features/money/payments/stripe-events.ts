@@ -306,13 +306,13 @@ export const accountObjectSchema = z.object({
   details_submitted: z.boolean(),
   // Optional: a fixture or an unusual event payload missing it still
   // parses — `applyStripeAccountStatus` leaves the stored currency
-  // untouched rather than resetting it to "usd" (task 60).
+  // untouched rather than resetting it to "usd".
   default_currency: z.string().optional(),
 });
 
 /**
  * Store an `account.updated` delivery's flags, and tell the owners when this
- * is the write that turned card payments off (batch 6 item 8). Bookings
+ * is the write that turned card payments off. Bookings
  * already fall back to paying at the shop; this is the owner hearing why.
  * Claimed once per change of state (`applyStripeAccountStatus`), so a
  * redelivery tells nobody twice, and the telling never throws. Returns

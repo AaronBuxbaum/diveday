@@ -114,7 +114,7 @@ export function demoBypassAccepted(
   env: RuntimeEnv = process.env,
 ): boolean {
   if (!demoBypassEnabled(env)) return false;
-  // A visitor's playground, or the e2e harness's fixture shop (issue #2783; ADR
+  // A visitor's playground, or the e2e harness's fixture shop (ADR
   // 20260803-demo-bypass-containment condition 2 is "isDemo or harness"). The harness arm is
   // off whenever DATABASE_URL is set; the email namespace below is untouched.
   if (!candidate.shopIsDemo && !runtimeMode(env).fixtureSignIn) return false;

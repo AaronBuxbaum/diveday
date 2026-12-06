@@ -4,7 +4,7 @@ import { boats, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 
 /**
- * **Every demo boat day sails on a hull** (market sheet 2026-10-22).
+ * **Every demo boat day sails on a hull**.
  * Reports' "By boat" counts only departures that named a boat, so with most
  * of the demo's departures on none it summed to $1,310 of an $8,686 month.
  * A shop's boat days go out on one of its boats; the seed scenarios that

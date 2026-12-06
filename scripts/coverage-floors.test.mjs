@@ -86,10 +86,10 @@ describe("coverage-floors", () => {
     const floors = all(90);
     const { failures, rises } = compareFloors(floors, {
       ...all(90),
-      "src/lib/boarding/readiness.ts": 95,
+      "src/lib/boarding/readiness/calculate.ts": 95,
     });
     expect(failures).toEqual([]);
-    expect(rises).toEqual(["src/lib/boarding/readiness.ts: 90% → 95%"]);
+    expect(rises).toEqual(["src/lib/boarding/readiness/calculate.ts: 90% → 95%"]);
   });
 
   it("fails a fall, a file with no coverage and a safety file with no floor", () => {
@@ -181,7 +181,7 @@ describe("coverage-floors", () => {
     const floors = JSON.parse(readFileSync(path.join(root, FLOORS_PATH), "utf8"));
     expect(SAFETY_FILES).toEqual(safetyFilesOnDisk(root));
     for (const file of [
-      "src/db/boarding/readiness.ts",
+      "src/db/boarding/readiness/load.ts",
       "src/db/boarding/manifests/build.ts",
       "src/db/gear/nitrox.ts",
     ]) {

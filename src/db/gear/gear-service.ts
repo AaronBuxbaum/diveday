@@ -122,8 +122,8 @@ export async function latestServiceClocks(
   gearItemIds?: readonly string[],
   /**
    * Only work done on or before this day: the clocks as they stood then
-   * (issue #3005: a correction judges a fill's O2 cleaning as of the fill,
-   * not after a later cleaning).
+   * (a correction judges a fill's O2 cleaning as of the fill, not after a
+   * later cleaning).
    */
   servicedOnOrBefore?: CalendarDate,
 ): Promise<Map<string, GearServiceClock[]>> {

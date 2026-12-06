@@ -63,11 +63,11 @@ export function isSampleRelease(body: string | null | undefined): boolean {
   return body == null || body === DEFAULT_WAIVER_BODY;
 }
 
-// This file is reachable from client components through `src/lib/boarding/readiness.ts`
+// This file is reachable from client components through `src/lib/boarding/readiness/`
 // and `src/i18n/readiness-labels.ts`, so it imports no `node:crypto`: that one
 // import once put 440 KB of Node polyfills, `eval` and all, into the
-// first-load bundle of the public schedule (the CSP report-only pass, issue
-// #718). A waiver's link is a capability (`src/lib/accounts/capabilities.ts`).
+// first-load bundle of the public schedule. A waiver's link is a capability
+// (`src/lib/accounts/capabilities.ts`).
 
 /** Any referral-flagged "yes" needs physician review; fails closed (medical.ts). */
 export function needsMedicalReview(answers: MedicalAnswers): boolean {
@@ -173,8 +173,8 @@ export function doctorPageWithinTrip(tripEndsAt: Date, now: Date): boolean {
 
 /**
  * **A physician's "no" outranks every signature older than it, even once its
- * seat has been given a new link** (2026-10-06: "a way for people who don't clear a waiver to be
- * able to supply a new waiver").
+ * seat has been given a new link**, so a diver who did not clear can supply
+ * a new waiver.
  *
  * Retiring a refusal (`retireMedicalRefusal`) supersedes the refused record so
  * the seat can carry a fresh release, and a superseded record is no longer an
@@ -298,8 +298,8 @@ export function isCompletedWaiverCurrent(
   // A cleared referral ages on **two** clocks and stands only while both run.
   // The signature's is the ordinary one; the physician's evaluation has its own,
   // because a shop that records a two-year-old letter today has not established
-  // anything for the next twelve months (issue #1252, `dive-domain-expert`
-  // review). Whichever expires first ends the release.
+  // anything for the next twelve months. Whichever expires first ends the
+  // release.
   const evaluatedAt = clearanceEvaluatedAt(record);
   return !(evaluatedAt !== null && evaluatedAt + WAIVER_SIGNATURE_VALIDITY_MS <= now.getTime());
 }
@@ -400,7 +400,7 @@ export function waiverClockInstant(input: {
 function recordAsOf(record: WaiverRecord, at: Date): WaiverRecord | null {
   // It existed once the shop had it: a date it claims cannot place it on an
   // earlier departure's record (an import run after the boat sailed, dated
-  // before it; dive-domain-expert review of issue #3781).
+  // before it).
   if (receivedTime(record) > at.getTime()) return null;
   const later = (stamp: Date | null | undefined) =>
     stamp ? stamp.getTime() > at.getTime() : false;
@@ -713,8 +713,8 @@ export type ShopWaiverStanding =
        * The refused evaluation itself, when the shop attached it — the same
        * door a clearance gets (`MedicalWaiverMark.clearance`). A physician's
        * letter saying *no* is the one a claims adjuster asks for first, and
-       * storing it with no way back to it is the shape issue #1283 exists to
-       * close.
+       * storing it with no way back to it is retention with no retrieval
+       * value.
        */
       /** `fromDiver`: the file is the form the diver sent, accepted by staff. */
       evaluation: { recordId: string; documentOnFile: boolean; fromDiver: boolean };

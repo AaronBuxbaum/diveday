@@ -404,7 +404,7 @@ describe("person-first diver records", () => {
     expect(staff).toBeUndefined();
   });
 
-  // Task 144 (safety-adjacent — this prints on the manifest): staff can now
+  // Safety-adjacent — this prints on the manifest: staff can
   // type an emergency contact straight onto the diver record, not just "ask
   // at the counter" with nowhere to record it.
   describe("editDiver emergency contact fields", () => {
@@ -701,7 +701,7 @@ describe("roster search and pagination", () => {
 
   /**
    * **What the roster prints is not what the roster stores.** `people.phone`
-   * holds E.164 (`phoneForStorage`) and since #1712 every staff surface shows a
+   * holds E.164 (`phoneForStorage`) and every staff surface shows a
    * grouped reading of it (`displayStoredPhone`), so the most natural gesture
    * there is — select the number off a diver's record, paste it into the search
    * box — compared `%+1 305 555 0651%` against `+13055550651` and returned an
@@ -1639,7 +1639,7 @@ describe("diver erasure", () => {
     expect(deliveries.map((delivery) => delivery.sendErrorCode)).toContain("bounced");
 
     // The un-normalized PII blob, matched four ways: by the recipient address,
-    // by the booking it names, and — since issue #1298 — by the address *or*
+    // by the booking it names, and by the address *or*
     // the number of the person it is about, for a kind addressed to somebody
     // else. Both address matches are case-insensitive, which is why the
     // fixtures above are cased differently; the number is matched exactly, the
@@ -2197,7 +2197,7 @@ describe("diver erasure", () => {
   });
 
   describe("the activity-log name match", () => {
-    // Since #1655 the names are the only free text on the table, so the fuzzy
+    // The names are the only free text on the table, so the fuzzy
     // sweep matches `params` rather than a sentence. Each line here is written
     // as the names it carries; the code is the same for all of them because
     // what is under test is the *pattern*, not which sentence it lands on.

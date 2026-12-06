@@ -16,8 +16,7 @@ import { NO_CERTIFICATION_ANSWER } from "./certification-options";
  * fields too, though no current list form renders them. This keeps one answer
  * to "what can an anonymous list action accept".
  *
- * The trip booking form asked too, per diver, between 2026-08-20 and
- * 2026-08-27. It no longer asks, and its per-index reader is gone; its booking
+ * The trip booking form does not ask; its booking
  * action does not parse declaration input. The separate wait-list action still
  * parses supplied declaration payloads despite rendering no declaration
  * controls. `/ready/<token>` asks the diver whose booking it is through its
@@ -95,8 +94,8 @@ export const diveDeclarationSchema = z.object({
   /**
    * **Which body issued the card, and its number — both optional, both inert.**
    *
-   * These fields were added to the declaration payload on 2026-08-21 so staff
-   * could pre-check a claim before the dive date. No current list form renders
+   * These fields let staff pre-check a claim before the dive date. No current
+   * list form renders
    * either control, but the parser retains these optional fields. The earlier
    * level-only flow left "verified before the dive date" with nothing to work
    * from: the queue read

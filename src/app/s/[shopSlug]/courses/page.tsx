@@ -201,8 +201,7 @@ export default async function PublicCoursesPage({
         // requires, in rank order, so a newcomer can see which rung they are
         // on and what unlocks next. The shared prerequisite is said once in
         // each group's header — "Requires Open Water or higher" used to
-        // re-type itself down fourteen of twenty-two rows (principle 9;
-        // 2026-08-28 diver-views review, finding 13). Progression order
+        // re-type itself down fourteen of twenty-two rows (principle 9). Progression order
         // survives within each group.
         certificationGroups(courseList).map(({ level, courses }) => (
           <section key={level ?? "start"} className="mt-8">

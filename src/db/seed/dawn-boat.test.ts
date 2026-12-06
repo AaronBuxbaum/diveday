@@ -95,7 +95,7 @@ describe("the seeded dawn boat's record", () => {
   });
 
   it("counted everyone back aboard after each dive, and before the boat docked", async () => {
-    // Domain review of layer 2, finding 2: the last count used to land on the
+    // The last count used to land on the
     // docking minute, with dive 2 still in the water at a quarter past eight.
     const { db, dawn } = await dawnBoat();
     const counts = await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, dawn.id));

@@ -150,7 +150,7 @@ describePostgres("checkout completion under real concurrency", () => {
   });
 
   it("locks the seats before the checkout, so an expiring writer and the webhook never deadlock", async () => {
-    // Issue #2335. The expiring writers (`setBookingParticipantType`, a
+    // The expiring writers (`setBookingParticipantType`, a
     // reschedule) lock the seat and then retire its checkout. The completion
     // used to lock the checkout first and reach the seat through the payment
     // gate, the opposite order: with each holding one row, Postgres killed one
@@ -198,7 +198,7 @@ describePostgres("checkout completion under real concurrency", () => {
   });
 
   it("records a dashboard refund against a seat another writer holds without deadlocking", async () => {
-    // Issue #2335, the refund side of the same pair: `charge.refunded` used to
+    // `charge.refunded` used to
     // lock the checkout and then the seat, while DiveDay's own refund writes
     // the seat and then counts the money on the checkout. Measured: with the
     // seat lock in `applyStripeChargeRefund` removed, this fails with

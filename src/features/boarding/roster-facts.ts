@@ -138,7 +138,7 @@ export async function rosterFacts(
   // of them before being reduced — so a person blocked on Thursday for a card
   // and on Friday for a medical hold reads as the medical hold. Pooling and
   // then calling `aboardBlockerKind` once keeps the worst-first ordering in the
-  // one place that owns it (`ABOARD_KIND_ORDER`, src/lib/boarding/readiness.ts) rather
+  // one place that owns it (`ABOARD_KIND_ORDER`, src/lib/boarding/readiness/) rather
   // than re-spelling it as a comparator here.
   const blockedSeats = evidence.trips.flatMap((trip) =>
     (evidence.readinessByTrip.get(trip.id) ?? []).filter(

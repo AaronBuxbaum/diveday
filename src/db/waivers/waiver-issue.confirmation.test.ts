@@ -22,9 +22,9 @@ import {
 } from "./waivers";
 
 /**
- * Issue #2473: the join waiver rides in the confirmation, so its delivery
+ * The join waiver rides in the confirmation, so its delivery
  * follows the confirmation's provider message id, and a staff resend carries
- * the seat's release again. Issue #2743: it rides as the thread's Sign step,
+ * the seat's release again. It rides as the thread's Sign step,
  * on the readiness link the mail already carries, never as a waiver link.
  */
 

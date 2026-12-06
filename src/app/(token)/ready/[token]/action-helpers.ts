@@ -75,7 +75,7 @@ export type AwaitedDb = Awaited<ReturnType<typeof getDb>>;
  * used. Rate-limited by IP before verification, so this one chokepoint
  * throttles every action in this file against both token guessing and
  * replay spam of a known link (CR-013). Every call site distinguishes the
- * two failure reasons (task 49): a throttled attempt tells the diver to wait
+ * two failure reasons: a throttled attempt tells the diver to wait
  * a moment, rather than redirecting silently and looking like the button did
  * nothing at all — a stale/invalid token still just bounces to the plain
  * unavailable notice, since there's nothing actionable to say about it.

@@ -102,14 +102,10 @@ export default async function EditDiveSitePage({
   // that never happened. An unrecognized code now renders nothing.
   const noticeKey = noticeFromParam(notice, NOTICE_KEYS);
   const errorKey = noticeFromParam(error, ERROR_KEYS);
-  // What NOAA calls the station this site carries, and whether it sits
-  // anywhere near the site's own coordinates (issue #1468, ADR
-  // 20260907-noaa-tide-predictions' 2026-09-10 amendment). Read here in the
-  // *render* rather than in `saveDiveSiteAction`, which is what makes "a failed lookup
-  // never blocks a save" structural rather than careful: the save writes the
-  // id, redirects back, and this render is where the echo appears. `null` for
-  // a site with no station, an id NOAA does not know, or a lookup that timed
-  // out — all three render nothing.
+  // What NOAA calls the station this site carries, and whether it sits anywhere near the site's
+  // own coordinates (ADR 20260907-noaa-tide-predictions). Read in the render rather than in
+  // `saveDiveSiteAction`, which makes "a failed lookup never blocks a save" structural: `null`
+  // for no station, an unknown id, or a lookup that timed out, and all three render nothing.
   const station = site.tideStationId ? await fetchTideStation(site.tideStationId) : null;
   // The tide at *this* site on each upcoming departure that dives it, read at
   // the instant the boat gets there rather than at departure (ADR

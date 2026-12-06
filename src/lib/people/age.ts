@@ -6,7 +6,7 @@ const OLDEST_PLAUSIBLE_BIRTH_YEAR = 1900;
 
 /**
  * A cheap typo guard on the one field where a slip is silently punitive: a
- * future date of birth yields a *negative* age, so `2062-03-04` for `1962-03-04`
+ * future date of birth yields a *negative* age, so a typed 2062 for 1962
  * turns the fail-open gate into a hard refusal on every age-gated course, with
  * nothing on screen explaining why. Rejecting it at the form is the boring fix.
  * This is plausibility, not verification — the dock-side ID check is the control.

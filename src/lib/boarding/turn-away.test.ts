@@ -181,7 +181,7 @@ describe("turnAwayGate", () => {
   });
 
   /**
-   * Issue #2702: arrival is the trail's word. A held seat the trail has seen is
+   * Arrival is the trail's word. A held seat the trail has seen is
    * the arrived diver `sailed` protects; a released seat whose `arrived` row
    * still stands is already marked, before and after the start, and never
    * reads as an arrived diver who sailed.

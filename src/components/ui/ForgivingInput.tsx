@@ -100,8 +100,7 @@ export function ForgivingInput({
   // submits `defaultValue` byte for byte instead of a fresh read of the label
   // the box is showing.
   //
-  // Be accurate about what this buys, because a security review on 2026-09-12
-  // reported it as a live corruption and it is not one. The claim was that a
+  // Be accurate about what this buys: it is not a live corruption. The claim was that a
   // phone on file as `+1 305 555 0142 x21` re-reads as `+1 305 555 014 221`
   // and saves as `+1305555014221`, so opening "Edit details" for a date of
   // birth swallows the extension. The read is real — `displayStoredPhone`'s

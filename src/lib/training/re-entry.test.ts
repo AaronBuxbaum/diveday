@@ -61,7 +61,7 @@ describe("isRefresherCourse", () => {
  * readiness page and `saveDayOfDetailsFromReady` read this, which is the point:
  * the action re-derived only the saved intent and the 24-hour window and took
  * `refresher_course` from anyone who posted it, so a shop with no refresher
- * course could have one asked of it (caught in review of PR #1416).
+ * course could have one asked of it.
  */
 describe("reEntryOffersFor", () => {
   it("makes all three where the shop publishes a refresher course", () => {

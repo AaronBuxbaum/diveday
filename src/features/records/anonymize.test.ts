@@ -68,8 +68,8 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
    * The note is free text a crew member typed at the rail about a person who
    * was unaccounted for, and it sits on a row that legitimately survives an
    * erasure: the boarding fact is a safety record, the sentence about the
-   * person is not. It was scrubbed before #1058 deleted the column, and the
-   * sweep had to come back with it — H-20260730-evidence-retention-period-deletion's erasure promise is explicitly one
+   * person is not. The sweep covers it —
+   * H-20260730-evidence-retention-period-deletion's erasure promise is explicitly one
    * of the things pre-pilot status does not relax.
    */
   it("clears what a crew member wrote about a diver who is erased", async () => {
@@ -251,8 +251,8 @@ describe("anonymizeDiver — the welcome consent (issue #1182)", () => {
 
   /**
    * `bookings.last_dived_band` is the diver's own answer to "when did you last
-   * dive?", and it predates all of the above — it has sat beside two columns
-   * that *were* cleared since #1222 without being one of them.
+   * dive?", and it sits beside two columns that *are* cleared without being
+   * one of them.
    *
    * The argument for keeping it is that a band is coarse, names nobody, and
    * describes a boat rather than a person. The argument that wins is that a
@@ -385,8 +385,8 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
   /**
    * `auth_provider_accounts` is better-auth's `account` model, and every column
    * that matters on it is credential material: `password`, `access_token`,
-   * `refresh_token`, `id_token` and two expiries (issue #1588 added them,
-   * because the adapter refuses to serve a request while one is missing).
+   * `refresh_token`, `id_token` and two expiries (the adapter refuses to
+   * serve a request while one is missing).
    *
    * Nothing writes a row today — no OAuth provider is configured and no route
    * mounts the handler — so this test inserts one by hand. That is the point of
@@ -1307,8 +1307,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // sweep is the only statement that touches it, and while it nulled only
     // `customer_email` the hosted page minted for her stayed live and
     // reusable: `startBookingCheckout` hands an unexpired `pending` row's
-    // `checkout_url` to whoever starts checkout on Theo's seat next (issue
-    // #1722).
+    // `checkout_url` to whoever starts checkout on Theo's seat next.
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({

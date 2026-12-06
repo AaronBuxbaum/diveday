@@ -212,8 +212,7 @@ export function ImportResult({
         ) : null}
         {/* Counted here because the per-row warning lives in the preview,
                 and a shop importing four hundred rows will not catch twelve of
-                them there — then taps through, and until issue #1801 nothing
-                held the value at all. */}
+                them there before tapping through. */}
         {state.summary.sizesDeclined > 0 ? (
           <p className="mt-1 text-sm">
             {fill(

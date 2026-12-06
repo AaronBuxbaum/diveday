@@ -151,13 +151,26 @@ export const forbidden = [
   { root: "src/lib", banned: ["src/app", "src/features"] },
   { root: "src/db", banned: ["src/app", "src/features"] },
   { root: "src/features", banned: ["src/app"] },
-  { root: "src/components", banned: ["src/app", "src/features"] },
+  {
+    root: "src/components",
+    banned: ["src/app", "src/features"],
+    // Signing out wipes what this device holds of the last staffer, the offline copies'
+    // medical words included, and both shared sign-out doors (the identity menu, the
+    // palette) are shared UI; the wipe is the one shared file that reaches those stores.
+    allowed: {
+      "src/components/forget-device.ts": [
+        "src/features/boarding/offline",
+        "src/features/boarding/medical-alert-reveal",
+      ],
+    },
+  },
   // The service worker is a fourth composition root (ADR
-  // 20260804-manifest-web-push): it is compiled separately and imports the
-  // domain layer directly, so it sits beside `src/app` rather than under it.
-  // Listed for the same reason ARCH-2 listed components and i18n — a root that
-  // floats under no rule is one nobody notices growing an upward import.
-  { root: "src/worker", banned: ["src/app", "src/features", "src/components"] },
+  // 20260804-manifest-web-push): it is compiled separately and composes the
+  // offline store's door the way a route composes a feature, so it sits beside
+  // `src/app` rather than under it. Listed for the same reason ARCH-2 listed
+  // components and i18n — a root that floats under no rule is one nobody
+  // notices growing an upward import.
+  { root: "src/worker", banned: ["src/app", "src/components"] },
   { root: "src/i18n", banned: ["src/app", "src/features", "src/components"] },
 ];
 
@@ -516,14 +529,16 @@ export async function collectViolations(root = ROOT) {
   };
 
   // 1. Dependency direction.
-  for (const { root: layerRoot, banned } of forbidden) {
+  for (const { root: layerRoot, banned, allowed = {} } of forbidden) {
     for (const file of await walk(root, layerRoot)) {
       if (isTestFile(file)) continue;
       const contents = await readFile(path.join(root, file), "utf8");
+      const allowedTargets = (allowed[file.replaceAll(path.sep, "/")] ?? []).map(path.normalize);
       for (const match of contents.matchAll(importPattern)) {
         const specifier = match[1] ?? match[2];
         const target = resolveSpecifier(file, specifier);
         if (!target) continue;
+        if (allowedTargets.includes(path.normalize(target))) continue;
         for (const bannedRoot of banned) {
           if (isWithin(target, bannedRoot)) record(file, `${file}: imports ${specifier}`);
         }

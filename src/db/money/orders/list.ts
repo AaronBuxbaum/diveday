@@ -82,7 +82,7 @@ export function shopOrderWhere(shopId: string, filter: ShopOrderFilter) {
 }
 
 /**
- * The shop-wide order index (task 158, UX persona lens 17): every invoice the
+ * The shop-wide order index: every invoice the
  * shop has ever sent, filterable by status, diver, and date range — the one
  * thing "reachable only through an individual diver's payments section"
  * (Reports revenue rows, the roster's payment cells, and the command palette
@@ -311,7 +311,7 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
     .select({
       order: orders,
       person: people,
-      // **No `referralSource` here** (owner ruling 2026-09-02).
+      // **No `referralSource` here**.
       // This order page used to carry "Sent by <slug>" on its quiet meta line,
       // on the assumption — written into the comment that stood here — that
       // "the slug is the shop's own, from its own embed generator". It is not.

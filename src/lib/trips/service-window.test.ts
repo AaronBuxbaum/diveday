@@ -12,7 +12,7 @@ import {
 } from "./service-window";
 
 /**
- * Loop 5, row 5: a boat in the yard and a site closed this month are each one
+ * A boat in the yard and a site closed this month are each one
  * shop-local calendar window, both ends inclusive, with the shop's reason.
  */
 describe("parseServiceWindow", () => {
@@ -150,7 +150,7 @@ describe("serviceWindowCoversInstant", () => {
 });
 
 /**
- * Issue #3994, Aaron's decision of 2026-11-06: held is nights aboard. A leg
+ * Held is nights aboard. A leg
  * holds the hull every shop-local day from its start through its end.
  */
 describe("hullHeldSpans", () => {

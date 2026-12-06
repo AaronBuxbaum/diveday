@@ -437,9 +437,9 @@ export type CounterPaymentOutcome =
   | { ok: false; reason: "not_found" | "not_customer" | "no_lines" | "already_billed" | "invalid" };
 
 /**
- * **Paid at pickup, in cash or on the shop's card machine** (fourth UX review,
- * item 19). The bill read "Collected at the counter." on an unpaid ticket,
- * which looked paid, and nothing recorded the money, so cash bench work never
+ * **Paid at pickup, in cash or on the shop's card machine**. Without it a
+ * bill reading "Collected at the counter." on an unpaid ticket
+ * looks paid, and nothing records the money, so cash bench work never
  * reached Reports' Gear bench line.
  *
  * The ticket's lines become a paid counter order through `recordCounterOrder`

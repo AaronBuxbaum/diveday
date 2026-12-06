@@ -167,7 +167,7 @@ otherwise stay out of the way: the product speaks as the shop's own tool, not as
 with a personality.
 
 **Empty states follow one rule: terminal vs. section.** A **terminal/whole-page** empty state —
-nothing else renders on the page (see `src/components/OfflineManifestView.tsx`, whose "no saved
+nothing else renders on the page (see `src/features/boarding/offline-manifest/OfflineManifestView.tsx`, whose "no saved
 manifests" and "nothing here offline" screens are the whole page) — uses the
 bespoke warm pattern: a **drawn SVG glyph** in a rounded circle (the
 `src/components/DiveDayIcon.tsx` set is the existing source), a heading, and subtext,

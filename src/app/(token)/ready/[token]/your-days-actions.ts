@@ -35,10 +35,9 @@ export async function openYourDayAction(
       outcome: context.reason === "rate_limited" ? "rate_limited" : "unavailable",
     };
   }
-  // A held seat's link holder may not be the person the seat was matched to
-  //, and the link a booking or a claim redirects to proves only a
-  // typed name and address (security review r5-4, F1): neither reaches that
-  // person's other days. The page draws no row for either; this is a hand-made post.
+  // A held seat's link holder may not be the person the seat was matched to,
+  // and the link a booking or a claim redirects to proves only a typed name and
+  // address: neither reaches that person's other days. The page draws no row for either; this is a hand-made post.
   if (context.data.identityHeld || !context.delivered) {
     return { bookingId: targetBookingId, outcome: "unavailable" };
   }

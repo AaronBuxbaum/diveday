@@ -89,7 +89,7 @@ describe("verifyCredentials (in-memory PGlite)", () => {
   });
 
   it("refuses an account whose hash is null, where the same account with a hash signs in", async () => {
-    // `hashed_password` is nullable (issue #1588: better-auth 1.7.3 refuses to
+    // `hashed_password` is nullable (better-auth 1.7.3 refuses to
     // serve any request while a column it never writes is required). Nothing
     // writes a null today, and the insert type no longer requires the column,
     // so this is what keeps `verifyCredentials`' decoy fallback honest if one

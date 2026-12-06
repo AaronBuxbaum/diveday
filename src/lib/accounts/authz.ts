@@ -249,7 +249,7 @@ export function canManageSafetyChecklist(roles: readonly Role[] | undefined): bo
 }
 
 /**
- * **Edit the dive-site library** (replacing the admission-only gate of issue #3706): create,
+ * **Edit the dive-site library**: create,
  * change, copy, delete or import a site, and pull
  * a template update. Every staff role still reads a site and schedules a trip at
  * it. The level a site asks for, its specialties, nitrox and depth decide who may
@@ -369,7 +369,7 @@ export function canReadShopAnswers(roles: readonly Role[] | undefined): boolean 
 
 /**
  * Who reads the **text of a diver's medical alert for the crew** (glossary *Medical alert for the
- * crew*, option 1 as Aaron chose it on 2026-10-23): the owner and a manager always, and any other
+ * crew*, option 1): the owner and a manager always, and any other
  * staff role only
  * for a diver booked on a departure a live owner or manager put them on the
  * crew of (`trip_assignments`, never a row they or another instructor wrote), on that
@@ -398,8 +398,8 @@ export function canPrintMedicalAlerts(roles: readonly Role[] | undefined): boole
 
 /**
  * Who may open a diver's medical alert **in an emergency** when
- * {@link canReadMedicalAlert} refuses them (H-20261023-medical-alert-for-the amendment of
- * 2026-10-24): any active staffer of the shop, only on the days of the
+ * {@link canReadMedicalAlert} refuses them (H-20261023-medical-alert-for-the
+ * amendment): any active staffer of the shop, only on the days of the
  * diver's trip in the shop's zone (`emergencyReadWindow`: from the start of
  * the day it leaves until the later of the end of the day it is due back and
  * the moment it is marked returned). A captain not on the crew list, or a
@@ -435,8 +435,7 @@ export function canRetireMedicalRefusal(roles: readonly Role[] | undefined): boo
 }
 
 /**
- * **Read what a diver privately asked the shop to fix** — the recap pulse
- * (the owner/manager narrowing is issue #1410).
+ * **Read what a diver privately asked the shop to fix** — the recap pulse.
  *
  * Owner or manager, the same boundary and the same reasoning as
  * {@link canReadMedicalClearanceDocument}: these are the diver's own words,

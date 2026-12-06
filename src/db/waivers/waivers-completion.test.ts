@@ -248,7 +248,7 @@ describe("emergency contact captured with the waiver", () => {
   });
 });
 
-// The roster's staff-facing capture (task 144) calls `recordBookingEmergencyContact`
+// The roster's staff-facing capture calls `recordBookingEmergencyContact`
 // directly rather than through a bearer token, so its shop-scoping is the only
 // thing standing between a staffer and another shop's booking — covered here
 // rather than only indirectly through `completeWaiver`.
@@ -408,7 +408,7 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
 });
 
 describe("an emergency contact on a held seat", () => {
-  // Issue #2082: a held seat may be a different human from the matched person,
+  // A held seat may be a different human from the matched person,
   // so its bearer links must neither read nor overwrite that person's contact.
   // Staff write the seat's own contact instead.
   async function heldSeat(given?: Awaited<ReturnType<typeof waiverContext>>) {

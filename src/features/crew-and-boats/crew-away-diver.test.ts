@@ -9,8 +9,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { diverCrewWithAway } from "./crew-away-diver";
 
 /**
- * **A diver is not promised an instructor who is away** (fourth UX review,
- * item 12, the diver's half). Marcus marked himself away for the weekend while
+ * **A diver is not promised an instructor who is away** (the diver's half).
+ * Marcus marked himself away for the weekend while
  * rostered to teach Sunday, and the student's `/ready` read "Marcus ·
  * Instructor". The thread keeps his role and drops his name for a departure
  * he is away on; the staff surfaces say the rest.
@@ -55,7 +55,7 @@ describe("diverCrewWithAway", () => {
     expect(JSON.stringify(marked)).not.toContain("Family trip");
   });
 
-  // Issue #2678: the desk asked, and they are working it anyway.
+  // The desk asked, and they are working it anyway.
   it("drops the mark once a staffer says they are working it anyway, and still only a boolean leaves", async () => {
     const { db, shop, trip, crew } = await aCrewedDeparture();
     const [first] = crew;

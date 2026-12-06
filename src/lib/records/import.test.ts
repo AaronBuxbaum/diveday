@@ -560,7 +560,7 @@ describe("prepareContactImport — safety rules", () => {
 
     // And the judgement this upheld rather than reversed: a cave rating is an
     // overhead ticket DiveDay does not model, and it stays refused (ADR
-    // 20260718-specialty-site-cert-requirements, 2026-08-22 amendment).
+    // 20260718-specialty-site-cert-requirements).
     const cave =
       "full_name,certification_level,certification_number\nCave Carla,NSS-CDS Full Cave,CV-2";
     const [caveRow] = prepareContactImport(cave).rows;
@@ -1093,8 +1093,8 @@ describe("IMPORT_HONESTY_TABLE", () => {
 
   /**
    * **All three card rows state what always happens and leave the status to the
-   * file** — levelled onto the nitrox row's shape on 2026-08-28,
-   * once the fact behind them was established rather than assumed.
+   * file** — the nitrox row's shape, because the fact behind them is
+   * established rather than assumed.
    *
    * The fact: `prepareContactImport` resolves **one** `cardStatus` per source
    * row and hands the same value to the level card, every specialty and the
@@ -1168,8 +1168,7 @@ describe("IMPORT_HONESTY_TABLE", () => {
    * The nitrox row is the one line on this table a shop reads to decide what to
    * trust about gas during a migration, so every clause of it is checked here
    * against the code that decides the outcome rather than against the sentence
-   * that used to be there. Reworded 2026-08-28 (the conversion review's
-   * switching slice) from three states to one, and each assertion names the
+   * one might expect. One state rather than three, and each assertion names the
    * mechanism it stands on:
    *
    *  - "marked imported" — `importedAt` on the row `prepareContactImport`
@@ -1180,7 +1179,7 @@ describe("IMPORT_HONESTY_TABLE", () => {
    *  - "plain air" — `authorizesNitroxFill` is `verified AND (importedAt is
    *    null OR reviewedAt is not null)`, so an imported, unconfirmed card is
    *    outside it and `setBookingNitrox` answers `certified: false`.
-   *  - "boarding never waits on it" — `nitroxBlocker` (src/lib/boarding/readiness.ts)
+   *  - "boarding never waits on it" — `nitroxBlocker` (src/lib/boarding/readiness/)
    *    reads `status` and nothing else: it has no `importedAt`/`reviewedAt`
    *    term at all, which is exactly why the confirm can gate the fill without
    *    ever holding a diver off the boat.
@@ -1199,8 +1198,8 @@ describe("IMPORT_HONESTY_TABLE", () => {
   });
 
   /**
-   * And the clause it must NOT carry. The row said "Imported as verified
-   * nitrox certification" until 2026-08-28, and the importer does not promise
+   * And the clause it must NOT carry: "Imported as verified
+   * nitrox certification". The importer does not promise
    * that: a source file whose own `certification_status` column says the card
    * was never verified downgrades every card on the row to `pending`
    * (`cardStatus` → `nitroxStatus` in prepareContactImport), and a pending

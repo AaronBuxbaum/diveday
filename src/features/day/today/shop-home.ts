@@ -73,8 +73,7 @@ async function readTodayFirstWave({
   ] = await Promise.all([
     // The reader's own unfinished forms (ADR 20260906-before-you-ask, decision 3).
     listFreshFormDrafts(db, shop.id, personId, now),
-    // **Who on this page may read the shop's money**, asked once, of the database (issue #1930,
-    // security review F1).
+    // **Who on this page may read the shop's money**, asked once, of the database.
     //
     // Three things here are gated on it: the owed-refund and stuck-payment rows in the Today queue,
     // the same rows inside the close-out, and the day's takings below. All three read
@@ -184,7 +183,7 @@ async function readTodaySecondWave({
       t,
       locale,
       // Stuck Stripe operations and failed photo deletions are owner/manager chores — same gate
-      // as Reports (task 157), read live above.
+      // as Reports, read live above.
       canReadShopMoney,
       evidence,
       shopCrewTarget(shop),

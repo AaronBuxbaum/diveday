@@ -309,8 +309,8 @@ describe("a night boat back after midnight, Home never tapped", () => {
   });
 
   // The crew's word beats the clock: a boat that says "Heading in" at 02:40,
-  // after its scheduled return, is still at sea at 03:00 (domain review of
-  // #2409). Its word holds to the end of the day it was said on.
+  // after its scheduled return, is still at sea at 03:00. Its word holds to
+  // the end of the day it was said on.
   const lateHeadingIn = {
     stage: "heading_in" as TripStage,
     recordedAt: new Date("2026-07-22T06:40:00.000Z"),
@@ -350,7 +350,7 @@ describe("a night boat back after midnight, Home never tapped", () => {
  * does not file the boat as a record, unless the crew said Home.
  */
 describe("a departure with a diver not back aboard", () => {
-  // The #2409 boat: 22:00 to 02:00 local, last tap Underway at 22:10, read at 03:00.
+  // The night boat: 22:00 to 02:00 local, last tap Underway at 22:10, read at 03:00.
   const nightStarts = new Date("2026-07-22T02:00:00.000Z");
   const nightEnds = new Date("2026-07-22T06:00:00.000Z");
   const underway = {

@@ -811,7 +811,7 @@ describe("hasVerifiedCertificationAtLeast", () => {
 /**
  * **What a shop may demand of a paying diver, versus what a person may hold.**
  *
- * Two different sets since 2026-08-21. The distinction is a named
+ * Two different sets. The distinction is a named
  * constant rather than a filter at the two `<select>`s, because a filter at one
  * call site is a rule the other call site does not have.
  */
@@ -1280,7 +1280,7 @@ describe("the medical block on a departure that does not require the waiver", ()
 describe("the identity-unconfirmed docblock", () => {
   it("names the one door that raises the flag, and the address that no longer does", async () => {
     const source = await readFile(
-      path.join(process.cwd(), "src/lib/boarding/readiness.ts"),
+      path.join(process.cwd(), "src/lib/boarding/readiness/calculate.ts"),
       "utf8",
     );
     const start = source.indexOf("identityUnconfirmed?: boolean;");
@@ -1470,7 +1470,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
 });
 
 /**
- * Third UX review, item 23: a diver's own "I'm not certified yet", said on
+ * A diver's own "I'm not certified yet", said on
  * `/ready`. It names why the gate is unmet; it never clears it, and anything
  * the shop holds says more than it does.
  */

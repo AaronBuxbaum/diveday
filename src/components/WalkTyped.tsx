@@ -142,8 +142,7 @@ export function WalkSwap({
 }) {
   const delay = { "--late-delay": `${at}ms` } as CSSProperties;
   // Each screen fills the cell the taller one sets, so a short screen after a
-  // tall one sits on its own ground, not above blank frame (phone polish,
-  // 2026-11-20).
+  // tall one sits on its own ground, not above blank frame.
   return (
     <div className="grid">
       <div

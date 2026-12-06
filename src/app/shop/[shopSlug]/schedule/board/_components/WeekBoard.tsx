@@ -748,8 +748,8 @@ export function WeekBoard({
         {weekRows(week.days, (day) => day.entries.length === 0 && !spansByDay.has(day.dateIso)).map(
           (row) => {
             if (row.kind === "quiet") {
-              // **Days gone by with nothing on them, said once** (UX review
-              // 2026-10-10, item 24): "MON–FRI · No boats" rather than five
+              // **Days gone by with nothing on them, said once**: "MON–FRI · No boats" rather
+              // than five
               // rows to scroll past on a Saturday. The heading names the run
               // whole for a screen reader, as each day's names its day.
               const first = row.days[0];

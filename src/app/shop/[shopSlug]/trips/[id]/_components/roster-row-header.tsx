@@ -144,8 +144,8 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
     // `lg`: the readiness word is the one fact on this row a staffer reads
     // to decide, which principle 2's own definition makes critical text —
     // 16px, not the pill default.
-    // A record says who sailed, not who was blocked (UX review 2026-10-10,
-    // item 10): the band above already says whether they sailed.
+    // A record says who sailed, not who was blocked: the band above already says whether they
+    // sailed.
     !record && readiness && readiness.status !== "ready" ? (
       <Badge
         key="readiness"

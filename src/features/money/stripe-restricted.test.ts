@@ -6,7 +6,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { tellOwnersPaymentsRestricted } from "./stripe-restricted";
 
 /**
- * **The owner hears when Stripe turns card payments off** (batch 6 item 8):
+ * **The owner hears when Stripe turns card payments off**:
  * one email to each active owner login, never to anyone else, and never from
  * a demo shop.
  */

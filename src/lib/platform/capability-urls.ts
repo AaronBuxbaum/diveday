@@ -4,7 +4,6 @@
  * Lives in `src/lib` rather than beside the telemetry clients because it is
  * framework-free string logic with two consumers on opposite sides of the
  * layer boundary: the browser SDK wrappers in `src/app/observability.ts`
- * (which re-exports everything here, so every existing import still resolves),
  * and `trackEvent` in `src/lib/platform/analytics.ts`, whose `beforeSend` hook redacts
  * the page URL Vercel's *server* analytics composes for itself. `src/lib` may not import
  * `src/app` (`pnpm check:architecture`), and the two halves must agree on what
@@ -14,7 +13,7 @@
  * Bearer-capability routes whose path segment after the prefix is a
  * replayable credential, never an identifier safe to leave in telemetry.
  *
- * Exported for `observability.test.ts`, which asserts this list against the
+ * Exported for `src/app/observability.test.ts`, which asserts this list against the
  * `src/app/<prefix>/[token]` directories actually on disk. Keeping the two in
  * agreement by review alone is what let `/unsubscribe/[token]` ship
  * unredacted — it was the tenth such route and had never been added here — so
@@ -105,8 +104,8 @@ const CAPABILITY_QUERY_PARAMS = [
    * id sitting next to the certification level that person actually holds.
    * Forwarding that pair to Analytics and Sentry breadcrumbs is a data-
    * minimisation failure whatever the signature does, and the redaction costs
-   * nothing (found by the security review of the 2026-08-15 `noticeUrl` change,
-   * which routed this param through a shared builder and so made it worth
+   * nothing (the `noticeUrl` builder
+   * routes this param through a shared builder and so makes it worth
    * asking where it ends up).
    */
   "gate",

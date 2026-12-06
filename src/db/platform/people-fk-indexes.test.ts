@@ -12,7 +12,7 @@ import { unseededTestDb } from "@/test/db";
  * the 200-demo cap) and `discardUnusedBuyer` on a refused public checkout.
  * Erasure anonymizes rather than deletes, so it never reaches this.
  *
- * Fourth review, row 31, counted 120 of the 134 single-column people foreign
+ * An audit counted 120 of the 134 single-column people foreign
  * keys without a leading index (a `(shop_id, person_id)` composite serves a
  * shop's own reads, not that probe). Indexing all of them taxes every write
  * for a delete that happens to demo data, so the rule is narrower:
@@ -49,7 +49,7 @@ const MUST_LEAD = [
 // 110: `gear_reservations.fill_recorded_by_person_id` names who
 // recorded a counter tank's fill. Written once per fill and read with the
 // reservation, never probed by person.
-// 111-112 with #2275: `bookings.training_marked_by_person_id` and
+// 111-112: `bookings.training_marked_by_person_id` and
 // `bookings.training_cleared_by_person_id` attribute a staffer's training
 // mark, for the same reason.
 // 113-116 with loop 5: `bookings.referred_in_by_person_id`,

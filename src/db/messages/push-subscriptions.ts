@@ -12,13 +12,14 @@ import {
 } from "@/db/schema";
 import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { manifestChangedPush, type StaffPushWords } from "@/lib/messages/notifications";
-import { recipientLocale } from "@/lib/messages/notifications/kind-fields";
 import {
+  manifestChangedPush,
+  recipientLocale,
+  type StaffPushWords,
   sendWebPush,
   type WebPushTarget,
   webPushConfig,
-} from "@/lib/messages/notifications/web-push";
+} from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { pushIsLive } from "@/lib/trips/departure-clock";
 
@@ -424,7 +425,7 @@ export async function pushManifestChanged(
 
 /**
  * **One push about one departure to every device following its manifest,
- * now** — the stale-roll-call alert (batch 6, item 6;
+ * now** — the stale-roll-call alert (batch 6;
  * src/features/boarding/roll-call-alerts/store.ts). Unlike {@link pushManifestChanged} it neither
  * coalesces nor asks the departure window: it is sent once per departure, by
  * a pass that has already claimed it. Same ceilings, same allowlist (inside

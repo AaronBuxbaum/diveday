@@ -7,7 +7,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  *
  * `checkIn.noShow.consequence` is what a staffer reads while deciding whether
  * to tap over a diver who is fifteen minutes late and not answering their
- * phone. Until 2026-09-11 it ended "You can put them back." flat, and that is
+ * phone. Ending "You can put them back." flat would be
  * a promise the product cannot keep: `undoBookingNoShow` (src/features/boarding/no-show.ts)
  * re-counts the boat under the lock and refuses `trip_full` —
  * `course_ratio_full` too — the moment the freed seat is taken, and the

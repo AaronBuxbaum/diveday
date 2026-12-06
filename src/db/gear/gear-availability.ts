@@ -55,7 +55,7 @@ export type AvailableGearUnit = {
   serviceConcern: boolean;
   /**
    * Where a tank's oxygen cleaning stands today, the day the counter fills it
-   * (`o2CleanStanding`; issue #3005: the rental's tank line reads the same day), so the counter can warn on an EANx fill without a
+   * (`o2CleanStanding`; the rental's tank line reads the same day), so the counter can warn on an EANx fill without a
    * current one; null for every other kind. Informs, never gates.
    */
   o2Clean: O2CleanStanding | null;

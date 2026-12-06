@@ -6,8 +6,8 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for the month-end email (fifth loop,
-// item 35), on the same footing as `./weekly-digest-email.ts`: no React
+// i18n-exempt-file: the terminal renderer for the month-end email, on the
+// same footing as `./weekly-digest-email.ts`: no React
 // component picks words for a sent message, so this resolves its own text
 // through `diverTranslator` in the shop's locale, and every dynamic value is
 // escaped for the html body.

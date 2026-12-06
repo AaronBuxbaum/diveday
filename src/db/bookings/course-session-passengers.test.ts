@@ -287,8 +287,8 @@ describe("a shop-issued card on a course session", () => {
 });
 
 /**
- * **A priced passenger never fills the students' ratio** (agency review G5 of
- * #2226): every reader of a course session's ratio counts its divers, so a
+ * **A priced passenger never fills the students' ratio**: every reader of a
+ * course session's ratio counts its divers, so a
  * rider beside a full class neither shuts the class's last place nor reads
  * as a session over its ratio.
  */

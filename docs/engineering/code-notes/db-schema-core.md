@@ -92,7 +92,7 @@ consent date serves nobody.
 
 The agencies a diver's card can be recorded under.
 
-Advisory and recording only, never gating: nothing in `src/lib/boarding/readiness.ts`,
+Advisory and recording only, never gating: nothing in `src/lib/boarding/readiness/`,
 `trip-admission.ts`, or the nitrox gate reads the agency — a card clears on
 its *level* and its verification state, both of which are agency-independent
 by design, because a CMAS two-star and a PADI Advanced Open Water diver are

@@ -15,9 +15,8 @@ export type ActivityLogEntry = { id: string; message: string; occurredAt: Date }
  * and the names its sentence needs (`src/lib/records/activity.ts`), and the Server
  * Component above this one turns the pair into words through
  * `src/i18n/activity-labels.ts` — the staff bundle never crosses to the client,
- * so the resolution cannot happen here. Until issue #1655 the sentence was
- * built in `src/db` and printed verbatim, which meant a Spanish-speaking shop
- * read its own history in English all day.
+ * so the resolution cannot happen here, and a Spanish-speaking shop reads its
+ * own history in Spanish.
  *
  * An erased diver's lines already read `[redacted]` in the table, rewritten
  * inside the erasure transaction (`src/features/records/anonymize/`) — there is no

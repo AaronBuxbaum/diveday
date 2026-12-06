@@ -123,8 +123,8 @@ export function diverRowState(
   // a boat it is not cleared for. The row read "Someone not aboard"
   // under a head count saying "1 blocked person aboard".
   const splitAfterDive = diver.buddyAlert === "separated_after_dive";
-  // **A medical "no" stays on the row between dives** (issue #2380, Aaron's
-  // decision (b)): for a diver boarded over `medical_not_cleared` or
+  // **A medical "no" stays on the row between dives**: for a diver boarded over
+  // `medical_not_cleared` or
   // `medical_review`, after a dive, where `blockedAtDock` has gone quiet.
   // Warning-toned and ranked where the rider's riding-only chip sits — the
   // danger "Blocked" stays the dock's, and the red stays the alarm's.

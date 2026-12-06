@@ -122,9 +122,8 @@ export async function saveDayOfDetailsFromReady(token: string, formData: FormDat
     if (answers.welcomeAsked && data.welcomeOffer) {
       const shared = answers.welcomeShare === "on";
       // The word that goes with the yes: kept only with the yes, so an
-      // unticked box clears it in the write. The thread no longer asks for it
-      // (visual review 2026-10-24, B27: the day-of step asks one question,
-      // the crew note), so a save without the field leaves a word already on
+      // unticked box clears it in the write. The day-of step asks only for the crew note, so a
+      // save without the field leaves a word already on
       // file where it was rather than clearing it.
       const hello =
         shared && data.welcomeOffer.kind === "first_trip"

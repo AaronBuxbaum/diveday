@@ -180,7 +180,7 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
     // the divers who asked for this boat, and, within three days, the
     // last-minute list divers whose window covers it. The reach test is the
     // only clause that scans a list, so it goes last. A row is work someone can
-    // do (design/principles.md #10): with only the list to offer to, the tap is
+    // do (design/principles.md §10): with only the list to offer to, the tap is
     // the panel's door; with someone waiting it offers the seat in place.
     const waiting = front?.count ?? 0;
     // The one tap goes to the first who asked whose whole party fits; none

@@ -298,7 +298,7 @@ async function dayTrips(
         ),
       )
       .groupBy(executedDives.tripId),
-    // **#1480** — the crew's last tap, so a Home at the rail can settle a
+    // The crew's last tap, so a Home at the rail can settle a
     // station the return buffer still calls "still out". One batched query for
     // the whole day, never one per boat.
     latestTripStagesByTrip(db, shopId, tripIds),

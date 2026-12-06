@@ -503,8 +503,8 @@ export async function seedMoreTrips(
         status: def.status ?? "scheduled",
         conditionsHold: def.conditionsHold ?? false,
         conditionsSummary: def.conditionsSummary,
-        // Every departure on the demo board carries a fare (UX audit
-        // 2026-10-07, item 4): a run shop does not sell seats at no price, and
+        // Every departure on the demo board carries a fare: a run shop does
+        // not sell seats at no price, and
         // a board of amber "No price set" pills read as a half-built demo. A
         // course session takes its course's catalog price.
         priceCents:

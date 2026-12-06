@@ -41,9 +41,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * **Waivers and forms: the setup, in Settings** (ADR 20260827-people-not-lists, split on Aaron's
- * 2026-11-13 call: one-time or occasional setup happens in Settings, whatever is logged or read
- * happens in the app itself). The release a shop publishes, its own questions, and the
+ * **Waivers and forms: the setup, in Settings** (ADR 20260827-people-not-lists): one-time or
+ * occasional setup happens in Settings, whatever is logged or read happens in the app itself.
+ * The release a shop publishes, its own questions, and the
  * forms a course asks for. The signatures standing against the release are read
  * in Divers (`divers/waivers/page.tsx`), and this page links there.
  *
@@ -66,14 +66,9 @@ export default async function WaiversPage({
 }) {
   const { shopSlug } = await params;
   const { notice, count, form: formParam } = await searchParams;
-  // The waiver is the shop's legal instrument; editing it (and the medical
-  // jurisdiction it presents) is owner/manager work (H-20260724-staff-role-reach, ADR
-  // 20260724-role-authorization). Other roles have no use for it, so the
-  // surface doesn't exist for them rather than showing a read-only copy.
-  //
-  // Refused staff are bounced to Today with an explanatory notice rather than
-  // teleported silently (task 82, UX persona 11 "Kai"): Today already renders
-  // `shopHome.notice.*` codes.
+  // The waiver is the shop's legal instrument; editing it is owner/manager work
+  // (H-20260724-staff-role-reach, ADR 20260724-role-authorization). Refused staff land on Today
+  // with a notice rather than a silent redirect.
   const { db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManageWaiverTemplates,
     refusal: { notice: "waivers-not-authorized" },
@@ -193,8 +188,8 @@ export default async function WaiversPage({
         }
       />
 
-      {/* **Setup lives here; the signed records live with the divers**
-          (Aaron, 2026-11-13): writing the release and the course forms
+      {/* **Setup lives here; the signed records live with the divers**:
+          writing the release and the course forms
           happens a handful of times in a shop's life, so it is a Settings
           page, and who has signed is read in Divers. `saveWaiverAction`
           writes the same decision from the same `material` field, and
@@ -216,12 +211,9 @@ export default async function WaiversPage({
           healthWords={shopQuestionHealthWords()}
           publishCopy={publishCopy}
           standingSignatures={atRisk.divers > 0}
-          // Two refusals about the publish, two sentences. `body` says the
-          // release is too short; `materiality` says the edit was never
-          // called a correction or a material change, which is not about the
-          // text at all. They shared one sentence until 2026-08-28, and the
-          // staffer who met it was told to lengthen a release they had not
-          // shortened. See `./actions.ts`.
+          // Two refusals about the publish, two sentences: `body` says the release is too short;
+          // `materiality` says the edit was never called a correction or a material change,
+          // which is not about the text at all. See `./actions.ts`.
           refusalCopy={{
             body: t("waiversStaff.banner.invalid"),
             materiality: t("waiversStaff.banner.materialityRequired"),
@@ -237,8 +229,7 @@ export default async function WaiversPage({
                       {banner}
                       {/* The shop now owes those divers a link, and every one of
                           them is a waiver row on their boat's station on the
-                          home. A door, rather than leaving them to hunt for it
-                          (issue #790). */}
+                          home. A door, rather than leaving them to hunt for it. */}
                       {notice === "waiver-resigning" &&
                       Number.isFinite(resigning) &&
                       resigning > 0 ? (

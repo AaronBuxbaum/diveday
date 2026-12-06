@@ -745,7 +745,7 @@ describe("gear kinds a diver takes one of", () => {
 });
 
 /**
- * Issue #2540: a concern raised at a return on a unit already on the bench
+ * A concern raised at a return on a unit already on the bench
  * never overwrites the technician's note, so the unit's status card says it
  * on its own line instead of the concern living only in the rental history.
  */

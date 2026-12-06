@@ -4,7 +4,7 @@ import { crewLanguageBriefings } from "./crew-languages";
 const crew = (name: string, ...languages: string[]) => ({ name, languages });
 const diver = (name: string, language: string) => ({ name, language });
 
-/** "Yusra Idrissi can brief Ines Costa and Diego Alvarez in Spanish." (item 48) */
+/** "Yusra Idrissi can brief Ines Costa and Diego Alvarez in Spanish." */
 describe("crewLanguageBriefings", () => {
   it("names the divers of a language nobody on the crew has recorded", () => {
     expect(

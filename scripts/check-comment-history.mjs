@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
- * A code comment says a why that still holds, so the issue numbers, dates and review citations in
- * the comments under `src` may only fall.
+ * A code comment says a why that still holds, so the issue numbers, dates, review citations and
+ * names in the comments under `src` may only fall.
  *
  * History in a comment is paid for by every agent that reads the code after it, and a split
  * moves it along with the code. The rule is `.claude/rules/comments.md`. This guard
@@ -33,9 +33,12 @@ const SKIPPED = [/\.test\.(?:ts|tsx|mjs|js)$/, /\.test-support\.ts$/, /^src\/con
 const ISSUE = /(?<![\w&/])#\d{2,6}\b|\bissues?\s+\d{2,6}\b/gi;
 /** An ISO calendar date. ADR and H- ids write theirs without dashes, so they never match. */
 const DATE = /(?<![\w-])20\d\d-[01]\d-[0-3]\d(?![\w])/g;
-/** `review 20260803`, `UX review … item 13`, `audit finding 4`, `loop 5, row 10`. */
+/**
+ * `review 20260803`, `UX review … item 13`, `audit finding 4`, `loop 5, row 10`, `task 21`, and
+ * the owner who asked: the commit and the PR carry who decided, the comment carries why.
+ */
 const REVIEW =
-  /\breview\s+20\d{6}\b|\b(?:review|audit|loop|pass)\b[^\n]{0,60}?\b(?:items?|findings?|rows?)\s+[A-Z]?\d+\b/gi;
+  /\breview\s+20\d{6}\b|\b(?:review|audit|loop|pass)\b[^\n]{0,60}?\b(?:items?|findings?|rows?)\s+[A-Z]?\d+\b|\btasks?\s+\d+\b|\bAaron\b/gi;
 
 /**
  * The comment text of a source file, one string per comment line, in order.

@@ -92,7 +92,7 @@ export const HULL_NOT_IN_SHOP: ServiceWindow = {
 export type HullHeldSpan = { from: CalendarDate; until: CalendarDate };
 
 /**
- * **The shop-local days a departure holds its hull** (Aaron's decision of 2026-11-06, glossary
+ * **The shop-local days a departure holds its hull** (glossary
  * "Holds the hull"): held is nights aboard,
  * so each meeting day holds every calendar day from the one it leaves the dock
  * through the one it ties up, both inclusive, in the shop's zone. A liveaboard

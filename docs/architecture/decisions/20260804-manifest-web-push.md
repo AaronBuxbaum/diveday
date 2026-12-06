@@ -59,7 +59,7 @@ subscribe.
 This is the sharpest constraint and the least obvious, so it is recorded rather than left to be
 rediscovered.
 
-`src/lib/boarding/offline-manifest-store.ts` encrypts every snapshot under a **non-extractable AES-GCM
+`src/features/boarding/offline/` encrypts every snapshot under a **non-extractable AES-GCM
 `CryptoKey` held in IndexedDB**. A service worker shares the origin, so it *could* fetch that key and
 use it — the mechanism is not the obstacle. The obstacle is that `public/manifest-sw.js` is a static
 file outside the Next.js build and cannot import the store module. Writing snapshots from the worker
@@ -92,7 +92,7 @@ only behaviour available on iOS at all.
 
 The section above frames the static-worker limitation as a Web Push tradeoff. **That framing was too
 narrow, and understates it.** Everything that could run without a page runs *in the service worker*,
-so the same inability to import `offline-manifest-store.ts` blocks all of it:
+so the same inability to import the offline store (`src/features/boarding/offline/`) blocks all of it:
 
 | Capability | What it would do | Workaround |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ store" reads as not worth it; costed against three, it is a different question �
 question that got answered.
 
 **The worker is now built** (`scripts/build-service-worker.mjs`, esbuild → `public/manifest-sw.js`,
-source at `src/worker/manifest-sw.ts`). It imports `offline-manifest-store.ts` directly, so a snapshot
+source at `src/worker/manifest-sw.ts`). It imports the offline store (`src/features/boarding/offline/`) directly, so a snapshot
 written from a push is written by the *same* implementation the page uses — one encrypted format, one
 AAD, one lock. What that changed:
 

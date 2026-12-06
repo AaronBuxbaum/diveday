@@ -695,8 +695,8 @@ export async function pagedUpcomingTripsWithCounts(
   const order = before
     ? [desc(trips.startsAt), desc(trips.title), desc(trips.id)]
     : [asc(trips.startsAt), asc(trips.title), asc(trips.id)];
-  // The keyset cursor carries all three keys (`src/db/platform/cursor.ts`, issue
-  // #2175), so this filter resumes exactly after (or, reading back, exactly
+  // The keyset cursor carries all three keys (`src/db/platform/cursor.ts`),
+  // so this filter resumes exactly after (or, reading back, exactly
   // before) the row the cursor names.
   const pageScope = and(
     upcomingTripScope(shopId, { ...options, from: lowerBound }),
@@ -1111,8 +1111,8 @@ export async function listUpcomingSessionsForCourse(
   const rows = await db
     .select({
       trip: trips,
-      // The session's site, named on its row as plain text (visual review
-      // 2026-10-24, B42); a deleted site names nothing.
+      // The session's site, named on its row as plain text; a deleted site
+      // names nothing.
       siteName: diveSites.name,
       booked: count(bookings.id),
       certifiedPassengers: tripBoatCertifiedPassengers(),

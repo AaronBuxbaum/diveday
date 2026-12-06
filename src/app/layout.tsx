@@ -15,7 +15,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 // layout, so that edge put the SES SDK in the module graph of every page in
 // the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
 // one type, and nothing else.
-import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
 import { fontVariables } from "./_fonts/fonts";
 import { Observability } from "./observability-client";
@@ -31,22 +31,20 @@ export const metadata: Metadata = {
   // block of their own — every page that does export one spreads
   // `openGraphSite` itself. See src/lib/public-site/site-metadata.ts.
   //
-  // The card is named here rather than attached by file convention: it was
-  // `src/app/opengraph-image.tsx` until issue #1709, and a metadata module in
-  // this segment reaches the traced closure of every page entry in the app.
-  // Naming it on the floor is what keeps `/sign-in` and every other page with
-  // no words of its own unfurling with a picture, exactly as the file did. A
-  // segment with its own `opengraph-image.tsx` still wins: Next only skips that
-  // file when the *same* level's `openGraph` block names images.
+  // The card is named here rather than attached by file convention: a metadata
+  // module in this segment reaches the traced closure of every page entry in the
+  // app. Naming it on the floor keeps every page with no words of its own
+  // unfurling with a picture. A segment with its own `opengraph-image.tsx` still
+  // wins: Next only skips that file when the *same* level's `openGraph` block
+  // names images.
   openGraph: { ...openGraphSite, images: [sharedLinkCardImage] },
   twitter: {
     card: "summary_large_image",
   },
   /**
    * **What an installed DiveDay looks like on iOS**, which is most of this
-   * market. There was none of this until issue #794, so a crew member who added
-   * DiveDay to their home screen got Safari's default chrome and no say in the
-   * title under the icon.
+   * market: without it a crew member who adds DiveDay to their home screen gets
+   * Safari's default chrome and no say in the title under the icon.
    *
    * `statusBarStyle: "default"` rather than `black-translucent`: the latter
    * puts the page *under* the clock and battery, which needs the layout to

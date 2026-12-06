@@ -18,8 +18,7 @@ export const GROUP_LINK_CEILING_MS = 400 * DAY_MS;
 export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
 
 /**
- * **One table of bearer capabilities, one policy row per purpose** (from the 2026-09-18 review's
- * L04-1 "Nine token tables are one capabilities table").
+ * **One table of bearer capabilities, one policy row per purpose**.
  *
  * A capability is a URL-is-the-credential link a shop mails out: possession is
  * the authorization, so the token is 256 random bits and the database keeps
@@ -39,8 +38,7 @@ export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;
  * counter tablet's waiver link, which opens one release for one sitting
  * (ADR 20261105-waiver-folds-into-the-thread), and the release link an email
  * or a text carries to sign a release with no seat.
- * Purposes still on their own tables (the front desk's confirm link) are the
- * rest of #2710.
+ * Purposes still on their own tables: the front desk's confirm link.
  * Booking links stay on `booking_capabilities`: they are derived from their
  * row (ADR 20261104-derived-booking-link-tokens), and this table is keyed by
  * the digest of a random token.
@@ -259,7 +257,7 @@ export const CAPABILITY_POLICY = {
     use: "once",
   },
   // The one-time link a newly saved shore contact receives to confirm it
-  // (a badge, not a gate: #4060) (H-20261014-stale-roll-call-recipients review). Opening it sets
+  // (a badge) (H-20261014-stale-roll-call-recipients review). Opening it sets
   // `shops.shore_alert_confirmed_at` while the shop still names the address it
   // went to. Expires after a week rather than the front desk's three days:
   // the reader is somebody outside the shop, who may not open the mail the day
@@ -366,7 +364,7 @@ export const CAPABILITY_POLICY = {
     per: "subject",
     use: "reusable",
   },
-  // The counter tablet's waiver link (issue #2743, ADR
+  // The counter tablet's waiver link (ADR
   // 20261105-waiver-folds-into-the-thread): staff show it as a QR on the
   // party's waiver panel, and the diver signs their own seat's release on the
   // shop's device. It names the release, not the person, so it carries no
@@ -389,8 +387,8 @@ export const CAPABILITY_POLICY = {
     use: "once",
     claim: "first_device",
   },
-  // The link an email or a text carries to sign a release with no seat (issue
-  // #3983). Signed, that release covers every seat the diver holds, so the link
+  // The link an email or a text carries to sign a release with no seat.
+  // Signed, that release covers every seat the diver holds, so the link
   // goes only to the contact on file and its token never comes back to staff:
   // a staffer who wants a URL to hand over gets a counter link
   // (`waiver_link`) instead. A week, as the mail says; signing spends it. A

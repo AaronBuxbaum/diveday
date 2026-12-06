@@ -99,7 +99,7 @@ trip — not "saves while the browser or tab is fully closed." A shop where no s
 today's single-trip design already depends on someone having the manifest open at some point.
 
 **A device that changes shops gets its previous shop's copies purged, not just outgrown.** The
-encrypted IndexedDB store (`src/lib/boarding/offline-manifest-store.ts`) has never been shop-scoped — it is
+encrypted IndexedDB store (`src/features/boarding/offline/`) has never been shop-scoped — it is
 keyed purely by trip id, per browser origin, with no notion of which shop saved a given record. Before
 this change that was a narrow gap (reaching another shop's cached roster required already knowing its
 trip's UUID); the list view turns that into a zero-knowledge, zero-auth browse of every record on the
@@ -333,7 +333,7 @@ contacts and readiness/medical blockers, with no session, indefinitely. An unbou
 retention rule is not a retention rule, and this one sat on the largest personal-data body in the
 product.
 
-`OFFLINE_MANIFEST_PENDING_GRACE_MS` (`src/lib/boarding/offline-manifest-store.ts`) is the ceiling: **twice
+`OFFLINE_MANIFEST_PENDING_GRACE_MS` (`src/features/boarding/offline/`) is the ceiling: **twice
 `OFFLINE_MANIFEST_MAX_RETENTION_MS`, so 28 days past the record's own `expiresAt`**, after which it is
 deleted whatever is queued on it. Expressed as a multiple of the retention constant rather than as a
 new number, so shortening retention shortens this with it. It is long enough that a real trip's events

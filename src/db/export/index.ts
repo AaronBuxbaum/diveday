@@ -800,7 +800,7 @@ export type ShopExportContext = NonNullable<Awaited<ReturnType<typeof loadShopEx
 
 /**
  * Everything this shop holds about **one** diver — the subject-access-request
- * answer #726 asked for (ADR 20260824-diver-record-export). `loadShopExportBundleInput`
+ * answer (ADR 20260824-diver-record-export). `loadShopExportBundleInput`
  * above is the whole shop; this is a where-clause and a smaller bundle over
  * the same tables, never a second exporter, per the issue's own instruction.
  *
@@ -851,8 +851,8 @@ export type ShopExportContext = NonNullable<Awaited<ReturnType<typeof loadShopEx
  * ## What is included but incomplete on purpose
  *
  * `waiver_records.csv` **carries `medical_answers` and `medical_alert`**, and
- * `photoUrls` carries an imported record's scanned medical intake form. Aaron
- * decided on 2026-11-05 that medical text is not treated specially in an
+ * `photoUrls` carries an imported record's scanned medical intake form.
+ * Medical text is not treated specially in an
  * export (H-20261025-per-diver-record-export); the one open item is a legal
  * conversation as the product scales (issue filed with that decision).
  *
@@ -1024,8 +1024,8 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   // a team they were recorded as crewing. Two rows can never collide: a
   // member row is one or the other, never both.
   //
-  // **Ordered by the departure, not by the team's members** (H-20260916-tiebreaker-user-visible-list, issue
-  // #1795). The shop bundle orders teams by their members' names; here every
+  // **Ordered by the departure, not by the team's members** (H-20260916-tiebreaker-user-visible-list).
+  // The shop bundle orders teams by their members' names; here every
   // row is this diver's own membership, one per team, and the file names no
   // other member — so ordering by the others' names would read them only to
   // leak their order. What the diver can predict is the boat, as in
@@ -1113,8 +1113,8 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
 
   const rentalFitRows = await readScoped(tx, "rentalFitProfiles", scope);
 
-  // The diver's own staff record, when they are also staff (issue #3881,
-  // Aaron 2026-11-05): their pro cards and their roles at this shop. Both name
+  // The diver's own staff record, when they are also staff: their pro cards
+  // and their roles at this shop. Both name
   // only the person, and both go through the registry like every other read.
   const staffCredentialRows = await readScoped(tx, "staffCredentials", scope);
   const roleRows = await tx
@@ -1211,8 +1211,8 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
     ...(person.publicStaffProfile?.photoUrls ?? []),
     ...recapPhotoRows.map((row) => row.imageUrl),
     // The imported signed release and its scanned medical intake form: the
-    // medical answers ship (H-20261025-per-diver-record-export, answered
-    // 2026-11-05), so the form they came on ships with them.
+    // medical answers ship (H-20261025-per-diver-record-export), so the form
+    // they came on ships with them.
     ...waiverRows.flatMap((row) => [
       ...(row.importSourceDocumentUrl ? [row.importSourceDocumentUrl] : []),
       ...(row.importSourceMedicalDocumentUrl ? [row.importSourceMedicalDocumentUrl] : []),

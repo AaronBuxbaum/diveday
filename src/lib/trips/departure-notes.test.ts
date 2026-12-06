@@ -98,7 +98,7 @@ describe("departureNoteBlock", () => {
     ).toBe("past");
   });
 
-  // #2393: a multi-day course is one departure whose later days still have
+  // A multi-day course is one departure whose later days still have
   // students to tell where to park; it is open until its last day sails.
   it("takes a note on a course whose first day sailed while a later day is ahead", () => {
     const trip = {

@@ -72,15 +72,16 @@ These are the holes. Each is something a person would otherwise have to catch.
    width (dark mode only on `main` and when colors change). They do not cover a slow connection on a
    boat, a real iPhone's Safari, a screen in sunlight, or whether a flow is pleasant. Real-device
    offline testing is V-02.
-4. **Breakage drills are a sample.** They only break lines a pull request changed, only in money and
-   safety files under `src/lib`, `src/db` and `src/features`, and at most 150 breaks per run, so a
-   very large change is partly untried (the card says "tried 150 of 412"). A change that cannot
-   alter behavior is excused with a written reason in the code (`mutation-ok`); the card lists every
-   excuse, but a wrong excuse is a hole. Money and safety code in a route, a page or a component is
-   never broken on purpose (the card says so by name), and files outside the two lists are not
-   drilled at all. A break that makes a test hang counts as caught, and some breaks change no
-   behavior (a default that is never read), so a score of 100% is not the goal; the weekly run
-   scores whole files and the score can only rise.
+4. **Breakage drills are a sample.** They only break lines a pull request changed (a moved file
+   only on lines whose text changed), only in money and safety files under `src/lib`, `src/db` and
+   `src/features`, and at most 150 breaks per run, so a very large change is partly untried (the
+   card says "tried 150 of 412"). A change that cannot alter behavior is excused with a written
+   reason in the code (`mutation-ok`); the card lists every excuse, but a wrong excuse is a hole.
+   Money and safety code in a route, a page or a component is never broken on purpose (the card
+   says so by name), and files outside the two lists are not drilled at all. A break that makes a
+   test hang counts as caught, and some breaks change no behavior (a default that is never read),
+   so a score of 100% is not the goal; the weekly run scores whole files and the score can only
+   rise.
 5. **Rule tests only know the rules we wrote down.** A rule that is not in the list is not attacked
    (`docs/engineering/testing.md#property-tests` lists what is pinned and what is not). A rule that
    lives only inside a database query or under a row lock, such as capacity under concurrent

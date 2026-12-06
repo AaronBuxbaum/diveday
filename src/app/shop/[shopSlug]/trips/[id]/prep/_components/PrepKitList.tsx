@@ -292,7 +292,7 @@ export function PrepKitList({
                 // height, and a wrapped name its second line clear of
                 // the dive-recency note under it. `clip={false}` keeps
                 // that overlay row-wide (a clipping cell bounds it to
-                // itself, #1989); `break-words` wraps a long name the
+                // itself); `break-words` wraps a long name the
                 // dropped clip no longer cuts.
                 <Tr key={line.bookingId}>
                   <Td clip={false} className="font-medium break-words">

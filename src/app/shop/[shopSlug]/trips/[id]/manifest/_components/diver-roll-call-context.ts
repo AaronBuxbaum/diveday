@@ -2,9 +2,9 @@ import type {
   RollCallAction,
   RollCallButtonCopy,
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
-import type { MedicalAlertResult } from "@/components/MedicalAlertReveal";
 import type { PrivateNoteAction } from "@/components/PrivateNoteForm";
 import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
+import type { MedicalAlertResult } from "@/features/boarding/medical-alert-reveal";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
 import type { ManifestBuddyTeam, RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";

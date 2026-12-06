@@ -22,7 +22,7 @@ import { seatNotCancelled } from "./trips-queries";
 
 /**
  * **The part nothing outranks.** A `no_show` is never a dive day, with no
- * escape, the roll call included (settled by a `dive-domain-expert` review on 2026-09-11):
+ * escape, the roll call included:
  * `markBookingNoShow`
  * (`src/features/boarding/no-show.ts`) is its only writer, one staffer's deliberate tap that
  * check-in can only precede, so any sighting is the older statement. A boarding

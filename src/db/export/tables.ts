@@ -135,7 +135,7 @@ export type ExportTableRead = {
   /**
    * Which of the table's rows are a shop record at all, when not every row
    * is: `activity_events` holds the crew's desk-only handoff lines beside the
-   * trail, and #1202 rules out exporting those.
+   * trail.
    */
   records?: SQL;
   scope: {
@@ -460,8 +460,8 @@ export const EXPORT_TABLES = {
   // (ADR 20260804-buddy-teams).
   buddyTeamMembers: {
     table: buddyTeamMembers,
-    // Ordered after the read, by team (`sortBuddyMemberRowsByTeam`, issue
-    // #1795): a team's order needs its members' names, which this plain read
+    // Ordered after the read, by team (`sortBuddyMemberRowsByTeam`): a team's
+    // order needs its members' names, which this plain read
     // does not have.
     order: [],
     scope: { shopColumn: buddyTeamMembers.shopId },

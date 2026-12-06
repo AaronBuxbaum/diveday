@@ -25,7 +25,7 @@ export const ERASURE_KEEPS: Record<string, string> = {
   package_gifts:
     "which order was a gift, which person got the dives and the date the mail went out, by id only; the recipient's name and email live on the person row, which the erasure clears, and the dives themselves follow the package entitlement rules (ADR 20260822-a-package-is-entitlements-not-money)",
   // --- staff prose that may mention a diver: not their data, so not swept ----
-  // Owner, 2026-11-01: erasure removes a person's own data only. The person is
+  // Erasure removes a person's own data only. The person is
   // reached by a pointer, and a mention of them in words somebody else wrote is
   // not redacted.
   trip_change_events:

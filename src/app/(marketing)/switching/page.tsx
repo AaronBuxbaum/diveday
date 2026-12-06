@@ -83,7 +83,7 @@ export default function SwitchHubPage() {
           English-pinned assertion; for an `es-ES` reader it threw away a tap on
           one of the guide rows below, which are this page's whole content
           (FU-20260812-marketing-suspense-swap-discards-interaction, ADR
-          20260804-instant-navigation's 2026-08-14 amendment — a fallback holds
+          20260804-instant-navigation — a fallback holds
           shape, never interaction). A skeleton has nothing to tap, so there is
           nothing to lose; keep it that way. */}
       <Suspense fallback={<SwitchHubBodySkeleton />}>

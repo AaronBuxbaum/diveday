@@ -3,7 +3,7 @@ import { cachedFormatter } from "./intl-cache";
 import { toDateInputValue, utcToWallTime } from "./zoned";
 
 /**
- * A date with no time-of-day or timezone component — "2026-07-18". ISO
+ * A date with no time-of-day or timezone component — "1999-07-18". ISO
  * (`YYYY-MM-DD`) form, which sorts lexicographically in the same order it
  * sorts chronologically, so `a < b` / `a >= b` compare correctly as plain
  * strings without parsing.
@@ -25,8 +25,8 @@ function utcMs(year: number, monthIndex: number, day: number): number {
 
 /**
  * True only for a date that actually exists on the calendar — rejects
- * "2026-02-31" the same way it rejects "2026-13-01", not just malformed
- * shape (CR-009). Leap years are handled correctly via the JS calendar.
+ * "1999-02-31" the same way it rejects "1999-13-01", not just malformed
+ * shape. Leap years are handled correctly via the JS calendar.
  */
 export function isValidCalendarDate(value: string): value is CalendarDate {
   const match = CALENDAR_DATE_RE.exec(value);

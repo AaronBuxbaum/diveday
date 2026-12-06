@@ -23,7 +23,7 @@ export function TipAmountPicker({
 }: {
   presets: number[];
   defaultPreset: number;
-  /** The shop's own connected-account currency symbol (e.g. "$", "€") — never hardcoded (task 60). */
+  /** The shop's own connected-account currency symbol (e.g. "$", "€") — never hardcoded. */
   currencySymbol: string;
   legend: string;
   otherPlaceholder: string;

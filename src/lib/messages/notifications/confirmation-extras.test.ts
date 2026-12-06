@@ -23,7 +23,7 @@ const trip = {
   arrivalParkingNote: "Lot behind the shop",
 };
 
-/** Ux review 2026-10-11, items 4 and 5: one composer for both confirmation sends. */
+/** One composer for both confirmation sends. */
 describe("confirmationExtras", () => {
   it("carries where, the public calendar, the seat's money and the window", () => {
     expect(

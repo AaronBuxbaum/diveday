@@ -476,7 +476,7 @@ describe("claimWhatsAppNumber", () => {
     expect(registered).toEqual([shop.id, shop.id]);
   });
 
-  // Issue #2194: a Connect abandoned after Meta's register call leaves a parked
+  // A Connect abandoned after Meta's register call leaves a parked
   // row nobody can see, and it must not hold the number against another shop forever.
   async function parkedAt(db: AppDb, shopId: string, ageMs: number) {
     const parked = await connectShopWhatsAppAccount(

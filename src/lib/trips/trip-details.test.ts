@@ -38,7 +38,7 @@ describe("the wall-clock window", () => {
     expect(patch.endsAt.toISOString()).toBe("2026-06-10T16:30:00.000Z");
   });
 
-  // #2557 review (dock M3, attacker S1): a night course that runs past
+  // A night course that runs past
   // midnight saves, new and edited, rather than being cut to 23:59.
   it("ends a night window past midnight on the next morning, on every day", () => {
     const night = ok({
@@ -151,7 +151,7 @@ describe("a course that meets on named days", () => {
     ).toBe("days_out_of_order");
   });
 
-  // #2557: a course may skip days, two Saturdays a fortnight apart included;
+  // A course may skip days, two Saturdays a fortnight apart included;
   // past six weeks from day one is a mistyped date.
   it("takes two weeks between a departure's days, and refuses a day past six weeks", () => {
     expect(

@@ -50,7 +50,7 @@ export type StripePaymentsRestrictedEmailInput = {
 };
 
 /**
- * "Stripe has turned off card payments" (batch 6 item 8). What changed for
+ * "Stripe has turned off card payments". What changed for
  * divers (they book and pay at the shop), and where to look. Stripe's own
  * reason stays in Stripe's dashboard, which is where it is fixed.
  */

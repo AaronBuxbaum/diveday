@@ -500,7 +500,7 @@ export type DiveSiteWrite<T> = T | typeof SITE_NAME_TAKEN;
  * touches `dive_site_creatures`, and a 23505 from anywhere else is a bug that
  * must keep travelling rather than be reported to a staffer as a name clash.
  *
- * Unhandled, this was a 500: a real 2026-08-14 production save of "Christ of
+ * Unhandled, this is a 500: a production save of "Christ of
  * the Abyss" threw out of the server action and took twenty fields of typing
  * with it. Note the index does not exclude archived sites, so the name can be
  * held by a row the staffer cannot see — which is why the wording names them.
@@ -512,7 +512,7 @@ export async function refusingNameClash<T>(
   try {
     // In its own savepoint (a transaction when `db` is not one), so a clash
     // rolls back only this write and a caller's transaction stays usable: a
-    // bare 23505 there aborts it (the #1769 pattern).
+    // bare 23505 there aborts it.
     return await db.transaction((savepoint) => write(savepoint));
   } catch (error) {
     if (violatesUniqueIndex(error, "dive_sites_shop_name_unique")) return SITE_NAME_TAKEN;
@@ -542,8 +542,7 @@ async function availableSiteSlug(db: DbExecutor, shopId: string, name: string): 
 
 /**
  * **What `tide_station_confirmed` is allowed to become, given the id this
- * write carries** — issue #1731, ADR 20260907-noaa-tide-predictions'
- * 2026-09-10 amendment.
+ * write carries** — ADR 20260907-noaa-tide-predictions' amendment.
  *
  * Why, at length: `docs/engineering/code-notes/db-sites-dive-sites.md`, "confirmedStationWrite".
  */

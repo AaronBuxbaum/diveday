@@ -56,9 +56,9 @@ export async function processImage(bytes: ArrayBuffer | Buffer): Promise<Process
   const input = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
   let image: SharpImage;
   let metadata: Metadata;
-  // **Loaded here, on the first upload, never at import** (code review
-  // 2026-10-13, item 6): the storage barrel is in every staff and diver page's
-  // graph, and a static import put sharp's 18.7 MB libvips in each one's trace.
+  // **Loaded here, on the first upload, never at import**: the storage barrel
+  // is in every staff and diver page's graph, and a static import puts
+  // sharp's 18.7 MB libvips in each one's trace.
   // Outside the `try` below: a missing native is a broken deployment, not a
   // bad image, and must not read as "that file is not a photo".
   const { default: sharp } = await import("sharp");

@@ -134,7 +134,7 @@ describe("setShopTemperatureUnit", () => {
   });
 });
 
-/** Issue 3004: how the shop fills nitrox, which places Rent out's O2-clean warning. */
+/** How the shop fills nitrox, which places Rent out's O2-clean warning. */
 describe("nitrox fill method default", () => {
   it("starts a brand-new shop on blending, so the warning stays on every EANx fill", async () => {
     const [freshShop] = await ctx.db
@@ -149,7 +149,7 @@ describe("nitrox fill method default", () => {
   });
 });
 
-/** Issue 3355: the Rentals page's save is one UPDATE, so it lands whole or not at all. */
+/** The Rentals page's save is one UPDATE, so it lands whole or not at all. */
 describe("recordShopRentals", () => {
   const rentalPricing = { setCents: 6000, perItemCents: { wetsuit: 4000 }, nitroxCents: 1200 };
 
@@ -221,7 +221,7 @@ describe("recordShopRentals", () => {
   });
 });
 
-/** Ux-delight sheet 2026-10-22, item 2 (H-20261022-crew-arrive-before-divers): "Crew arrive N minutes before divers". */
+/** H-20261022-crew-arrive-before-divers: "Crew arrive N minutes before divers". */
 describe("setShopCrewLead", () => {
   it("starts a new shop at 30 minutes, and stores or clears the shop's choice", async () => {
     const { db, shop } = ctx;
@@ -328,8 +328,8 @@ describe("listShopsForSitemap", () => {
 });
 
 /**
- * **The diver's shop picker names exactly the listed shops** (fourth review,
- * item 50). It is a public list DiveDay publishes, so it reads through the same
+ * **The diver's shop picker names exactly the listed shops**. It is a public
+ * list DiveDay publishes, so it reads through the same
  * scope as the sitemap: never a demo, never a shop that opted out of search.
  */
 describe("listShopsForDiverPicker", () => {

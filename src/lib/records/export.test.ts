@@ -165,7 +165,7 @@ describe("export bundle", () => {
     for (const shipped of ["medical", "messages", "lost-and-found"]) {
       expect(notIncluded.toLowerCase()).not.toContain(shipped);
     }
-    // A diver's own recap pulses ride in their bundle since #3862, so the
+    // A diver's own recap pulses ride in their bundle, so the
     // README must not tell them they were left out.
     expect(notIncluded.toLowerCase()).not.toContain("recap pulses");
   });

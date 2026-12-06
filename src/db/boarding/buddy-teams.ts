@@ -1022,7 +1022,7 @@ export type TripBuddyTeam = {
  * section, and on the document handed to authorities all read off *this*
  * order. It used to end on `asc(buddy_team_members.pair_id)`, and `pair_id` is
  * a writer-minted uuid with no parent row: which team was Team 1 was a coin
- * flip per database (the same defect as the manifest's rail numbering in #1720).
+ * flip per database (the same defect as the manifest's rail numbering).
  *
  * The tie above it is guaranteed rather than occasional. `created_at` here is
  * stamped from the application clock (`input.now ?? nowDate()` in the writers

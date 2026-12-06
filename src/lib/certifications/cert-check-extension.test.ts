@@ -452,7 +452,7 @@ describe("the extension's copy of the protocol", () => {
     expect(result.active()).toBeUndefined();
   });
 
-  /** #4992: a tab held "loading" by a straggler is read once its document is drawn. */
+  /** A tab held "loading" by a straggler is read once its document is drawn. */
   it("reads a tab that never reports complete once its document is drawn", async () => {
     const { reply, phases } = await workerCheck({
       agency: "naui",
@@ -464,7 +464,7 @@ describe("the extension's copy of the protocol", () => {
     expect(phases().map(([, name]) => name)).toContain("tab:drawn");
   });
 
-  /** #2878: where a stalled lookup stopped, by fixed phase names and times, and nothing of the diver. */
+  /** Where a stalled lookup stopped, by fixed phase names and times, and nothing of the diver. */
   it("records each lookup's phases by name and time only, and keeps a bounded number", async () => {
     const { phases, record } = await workerCheck({
       agency: "naui",

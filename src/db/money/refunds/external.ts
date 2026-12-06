@@ -292,8 +292,8 @@ async function applyStripeChargeRefund(
   const { checkout } = target;
   // A completion not handled yet: the refund has nothing to land on.
   if (checkout.status === "pending") return { status: "deferred" };
-  // Retired here before it settled, then paid at Stripe anyway (issue
-  // #2335): the money waits on the Orders index as owed back, and a refund
+  // Retired here before it settled, then paid at Stripe anyway: the money
+  // waits on the Orders index as owed back, and a refund
   // made in the dashboard is what pays it. Counted on the checkout only; no
   // seat was ever marked paid from this session.
   if (checkout.status === "expired" && checkout.paidAfterCloseCents !== null) {
@@ -319,8 +319,8 @@ async function applyStripeChargeRefund(
   }
 
   return db.transaction(async (tx): Promise<ExternalRefundOutcome> => {
-    // The seats, then the checkout: the one order for this pair (issue #2335,
-    // `lockSeatsInOrder`). DiveDay's own refund writes a seat and then counts
+    // The seats, then the checkout: the one order for this pair
+    // (`lockSeatsInOrder`). DiveDay's own refund writes a seat and then counts
     // the money here; taking the checkout first deadlocked against it.
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx

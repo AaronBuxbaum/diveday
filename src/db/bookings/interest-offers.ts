@@ -202,8 +202,7 @@ export async function deliverSeatOffer(
     interestId: string;
     /**
      * The run's date this interest waited for, when the nightly roll moved them
-     * here: the offer says it filled and this date has room (fourth review,
-     * item 31).
+     * here: the offer says it filled and this date has room.
      */
     sailedStartsAt?: Date;
     /** The deal this offer carries, when it is the blast of one (`offerSeats`). */
@@ -308,8 +307,8 @@ export async function offerSeats(
 ): Promise<SeatOffersOutcome> {
   const interestIds = [...new Set(input.interestIds)];
   const tripRow = await getTripWithBooked(db, input.shopId, input.tripId);
-  // Read when the held send fires, not when it was held (dive-domain review of
-  // #2656, m3): a departure cancelled, held for conditions, gone or made a
+  // Read when the held send fires, not when it was held: a departure
+  // cancelled, held for conditions, gone or made a
   // rehearsal during the hold offers nobody, with or without a deal, and
   // nothing is stamped. "Gone" is `hasSailed`, the booking transaction's own
   // gate, not the scheduled minute: a seat the counter released as the boat
@@ -870,8 +869,7 @@ function madeByTheList(db: AppDb): SQL {
  * anytime interest): a deal that reaches a diver's own wait-list row or the shop's
  * cold invitation leaves the seats that offer holds counted, so the roll never promises them twice.
  * Advice for whom to offer, never a gate: the seat is still
- * measured under the trip's lock when the diver books. Exported for its test
- * (agency review G5 of #2226).
+ * measured under the trip's lock when the diver books. Exported for its test.
  */
 export async function invitableSeats(db: AppDb, trip: typeof trips.$inferSelect): Promise<number> {
   const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
@@ -1074,7 +1072,7 @@ export async function departureOpenToDiver(
  * than refused, so a second tap after "no email" was fixed works. An offer is
  * commercial, so it takes the same claim: mail to this diver for this departure
  * that went out in the last 24 hours answers `already_sent` and sends nothing
- * (and #2480's double tap at a busy counter is one email, not two). A
+ * (and a double tap at a busy counter is one email, not two). A
  * send that did not go gives its claim back, so a fallback never blocks the
  * retry. The `departure_offered` line goes on the departure's trail only on a
  * sent delivery. `unavailable` covers every reason there is nothing to offer:

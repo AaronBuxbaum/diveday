@@ -1,12 +1,13 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bookings, preDepartureChecklistItems, tripStageEvents, trips } from "@/db/schema";
+import { bookings, preDepartureChecklistItems, trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 /**
  * **A form posted with another shop's slug bound into it**, for each of the
- * six action files that bind one (the manifest binds it inside a context object).
+ * action files that bind one; the manifest's declared actions bind none and
+ * build every path from the session's shop.
  *
  * Every write these actions make is scoped by `session.user.shopId`, so no
  * other tenant's row was ever at risk. The slug steered the rest: the
@@ -131,23 +132,12 @@ describe("a form posted with another shop's slug bound into it", () => {
     expect(after?.status).toBe(booking.status);
   });
 
-  it("manifest: a stage posted with the slug inside its bound context is a 404 and records nothing", async () => {
+  it("manifest: binds no slug, so a stage revalidates the session's own manifest", async () => {
     const trip = await aLiveTrip();
-    const stages = () =>
-      ctx.db
-        .select({ id: tripStageEvents.id })
-        .from(tripStageEvents)
-        .where(eq(tripStageEvents.tripId, trip.id));
-    const before = (await stages()).length;
-    await expect(
-      setTripStageAction(
-        { shopSlug: FOREIGN, tripId: trip.id },
-        { ok: false, reason: "error" },
-        form({ stage: "boarding" }),
-      ),
-    ).rejects.toThrow("NOT_FOUND");
-    expect((await stages()).length).toBe(before);
-    expect(revalidatePath).not.toHaveBeenCalled();
+    const answer = await setTripStageAction({ tripId: trip.id }, null, form({ stage: "boarding" }));
+    expect(answer).toMatchObject({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith(`/shop/${ctx.shop.slug}/trips/${trip.id}/manifest`);
+    expect(vi.mocked(revalidatePath).mock.calls.flat().join(" ")).not.toContain(FOREIGN);
   });
 
   it("safety checklist: adding an item is a 404 and adds nothing", async () => {

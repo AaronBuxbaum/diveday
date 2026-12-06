@@ -4,7 +4,7 @@ import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
-import type { ManifestActionContext } from "../actions";
+import type { ManifestActionContext } from "../manifest-bound";
 import { bindManifestActions } from "./bound-actions";
 import { buddyBuilderView } from "./buddy-builder-view";
 import { emergencyReferenceCopy } from "./manifest-copy";
@@ -75,7 +75,7 @@ export async function readManifestView({
   const { checkpoint, isDeparture, manifest } = opened;
   const todayTrailBySubject = personTrailIndex(completeManifests, locale, shop.timezone, t);
 
-  const actionContext: ManifestActionContext = { shopSlug, tripId, checkpoint };
+  const actionContext: ManifestActionContext = { tripId, checkpoint };
   const actions = bindManifestActions(actionContext, read.reader, printedMedicalAlerts);
   const checklist = preDepartureCheckView({
     ...boatCheck,

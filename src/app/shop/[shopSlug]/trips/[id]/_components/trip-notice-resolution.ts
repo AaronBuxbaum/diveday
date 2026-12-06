@@ -394,8 +394,8 @@ const NOTICE_KEYS: Record<
     tone: "warning",
     key: "trips.notices.identityMedicalHold",
   },
-  // A split refused for what the staffer typed about the new diver (issue
-  // #2081). The seat stays held under the matched diver; nothing was written.
+  // A split refused for what the staffer typed about the new diver. The seat stays held under
+  // the matched diver; nothing was written.
   "identity-split-dob-required": {
     form: "roster",
     tone: "warning",

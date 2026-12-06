@@ -14,7 +14,7 @@ import { log } from "@/lib/platform/log";
  * balance transactions (`GET /v1/balance_transactions?payout=…`), and two facts
  * an owner reconciling a bank statement wants come off that list: the span of
  * days the payout covers ("covering Sep 27 to Oct 1") and Stripe's fees on it.
- * The webhook asks once, after it has answered (`after()`, issue #2464), and
+ * The webhook asks once, after it has answered (`after()`), and
  * stores the answer; Reports and the Orders index only ever read the stored
  * row, so no page waits on Stripe.
  *

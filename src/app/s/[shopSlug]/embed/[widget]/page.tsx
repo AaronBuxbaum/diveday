@@ -201,9 +201,8 @@ export default async function EmbedWidgetPage({
         </div>
         <ReviewLedger
           reviews={reviewPage?.reviews ?? []}
-          // No trip titles on a third-party page: a private charter's name
-          // is not the shop's to publish (the archive hides them too, and
-          // `fetchPublicReviewRows` withholds it anyway, #2318).
+          // No trip titles on a third-party page: a private charter's name is not the shop's to
+          // publish, and `fetchPublicReviewRows` withholds it anyway.
           showTrip={false}
           locale={locale}
           timezone={tz}
@@ -236,8 +235,7 @@ export default async function EmbedWidgetPage({
     );
   } else if (widget === "courses") {
     const active = await activeCourses(showId ? "all" : "primary");
-    // **One course, or the catalogue** (issue #1284, completing ADR
-    // 20260901-diveday-reimagined decision 2's "what it shows"). A slug that
+    // **One course, or the catalogue** (ADR 20260901-diveday-reimagined, decision 2). A slug that
     // names no active course is a 404 rather than a silently empty list, the
     // same call the departure card makes one branch up: a shop that unpublished
     // the course its blog post frames should see the frame say so, not show an

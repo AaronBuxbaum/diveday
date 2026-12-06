@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
  * cannot quietly turn the advisory into a blocker.
  */
 const GATES = [
-  "boarding/readiness.ts",
+  ...readdirSync(new URL("../boarding/readiness/", import.meta.url))
+    .filter((name) => name.endsWith(".ts") && !name.includes(".test."))
+    .map((name) => `boarding/readiness/${name}`),
   "bookings/trip-admission.ts",
   "boarding/roll-call-readiness.ts",
 ];

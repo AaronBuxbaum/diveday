@@ -68,8 +68,8 @@ import { isDiver, type ParticipantType } from "./participant-types";
  * state, not a claim by the person taking the seat. Readiness is what waits for
  * the lookup.
  *
- * **A stated card is taken at its word here, and only here** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip,
- * product owner 2026-08-20). Every certification row is evidence at booking
+ * **A stated card is taken at its word here, and only here** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip).
+ * Every certification row is evidence at booking
  * time, whatever its status and whoever wrote it: staff-typed, imported, or the
  * diver's own declaration from a public form. The rung a diver stands on is a
  * thing they can tell you, and telling you is how the number reaches the verify
@@ -130,7 +130,7 @@ export type TripAdmissionEvidence = {
 
 /**
  * Why the sale was refused: **the ladder's own blockers at the sale threshold**
- * (`standing(…, "sale")` in src/lib/boarding/readiness.ts), never a second shape. Codes,
+ * (`standing(…, "sale")` in src/lib/boarding/readiness/), never a second shape. Codes,
  * not sentences (ADR 20260731-domain-layer-copy-leaks), and only four of them
  * can appear, in the ladder's order (level, then each specialty, then nitrox):
  *
@@ -301,8 +301,8 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // mutation-ok: with nothing demanded the ladder below raises no blocker, so skipping this early admit changes no answer
   if (requirementDemandsNothing(effective)) return ADMITTED;
 
-  // Deliberate, and not the inversion it looks like (security review
-  // 2026-09-11 read this as "the weaker door skips the stricter gate"). The
+  // Deliberate, and not the inversion it looks like ("the weaker door skips
+  // the stricter gate"). The
   // flag means this seat attached itself to an existing person on a guess
   // (H-20260724-one-person-per-email), so that person's cards are evidence about *somebody* and not
   // provably about the booker — `tripAdmissionFor` does not even read them,
@@ -311,15 +311,15 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // fail-open on absence of evidence, not an exemption from the gate.
   //
   // What re-decides: `calculateReadiness` raises `identity_unconfirmed` for
-  // the same booking (src/lib/boarding/readiness.ts) and fails closed on it, so the
+  // the same booking (src/lib/boarding/readiness/) and fails closed on it, so the
   // seat cannot board until a staffer confirms it is the same human — and
   // once they do, the cards are read here on the claimant's own record
   // (src/features/bookings/seat-claims/store.ts) or by readiness at the rail. The roster withholds
   // that person's details until the same confirmation (`RosterSection.tsx`).
   if (input.identityUnconfirmed) return ADMITTED;
 
-  // **Before the boat, a stated card is taken at its word** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip, product
-  // owner 2026-08-20). Everything on the record is evidence here — staff-typed,
+  // **Before the boat, a stated card is taken at its word** (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip).
+  // Everything on the record is evidence here — staff-typed,
   // imported, or the diver's own declaration — because the question this gate
   // asks is "could this diver ever be cleared?", and a diver who says they hold
   // Advanced and gives a number to check has answered it. Readiness is where the
@@ -342,7 +342,7 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
   // words like anyone else.
   if (!shopHasAdjudicated(certifications) && !declaredLevel && !declaredNitrox) return ADMITTED;
 
-  // The ladder at the sale threshold (`standing` in src/lib/boarding/readiness.ts): the
+  // The ladder at the sale threshold (`standing` in src/lib/boarding/readiness/): the
   // same reading of the same rows that decides boarding, with the bar at "a
   // row in any state, or the sentence they just typed". The strongest thing said
   // about this diver, from any direction, is what stops a stale Open Water row

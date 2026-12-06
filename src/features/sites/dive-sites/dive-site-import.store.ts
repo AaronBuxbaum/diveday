@@ -327,7 +327,7 @@ function diveSiteInput(
     forecastLongitude: row.forecastLongitude,
     tideStationId: row.tideStationId,
     // **Claimed by the file; granted only where there is a pairing to compare
-    // against** (and #1771 asked for exactly this).
+    // against**.
     //
     // On an update `confirmedStationWrite` does the work: the tick lands only
     // if the stored row still holds this station id. On an **insert** it does

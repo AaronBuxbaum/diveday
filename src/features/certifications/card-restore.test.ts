@@ -14,8 +14,8 @@ import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-tes
 import { restoreCard } from "./card-restore";
 
 /**
- * **A card's Undo against the number index** (moved from `readiness.test.ts`
- * with issue #3701): the same archived card comes back, and a number re-used
+ * **A card's Undo against the number index**: the same archived card comes
+ * back, and a number re-used
  * since, in any case, refuses the restore rather than being clobbered. The
  * window and who archived it are `undo.action.test.ts`'s.
  */

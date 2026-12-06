@@ -197,7 +197,7 @@ export const waiverRecords = pgTable(
     deliveryProviderStatus: notificationProviderStatus("delivery_provider_status"),
     deliveryProviderStatusAt: timestamp("delivery_provider_status_at", { withTimezone: true }),
     deliveryError: text("delivery_error"),
-    // A release carries no link and no clock of its own (columns dropped by #4006):
+    // A release carries no link and no clock of its own:
     // the capability that opens it does (`release_link`, `waiver_link`).
     startedAt: timestamp("started_at", { withTimezone: true }),
     supersededAt: timestamp("superseded_at", { withTimezone: true }),
@@ -353,7 +353,7 @@ export const waiverRecords = pgTable(
      */
     medicalAlert: text("medical_alert"),
     /**
-     * **The kind of door the signature came through** (`waiverSignedVia`): since #4008 a counter
+     * **The kind of door the signature came through** (`waiverSignedVia`): a counter
      * code and a mailed link can both sign
      * one release, and "at the counter or from the diver's own email" is an
      * evidence question the spent link alone cannot answer once erasure has
@@ -562,8 +562,8 @@ export const waiverDraftDoor = pgEnum("waiver_draft_door", ["thread", "counter",
 export type WaiverDraftDoor = (typeof waiverDraftDoor.enumValues)[number];
 
 /**
- * **What one door typed into a release before signing**. Since
- * #4008 a counter code, a mailed release link and the seat's thread can all
+ * **What one door typed into a release before signing**. A counter code, a
+ * mailed release link and the seat's thread can all
  * be open on one release, so each keeps its own draft: a parent typing at the
  * counter and a diver typing at home never overwrite each other, and each
  * reopens to exactly what it saved. Never two doors' drafts merged into one.

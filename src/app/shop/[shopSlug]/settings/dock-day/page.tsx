@@ -42,7 +42,7 @@ export const metadata: Metadata = { title: "Dock-day rhythm — DiveDay" };
  * one form now, and the Save rides the bottom edge (`StickyFormActions`, as
  * Features does) with the outcome beside it (`saveDockDayAction`).
  *
- * A row on the settings hub until #1854: a form this long is a page wearing a
+ * Its own page: a form this long is a page wearing a
  * disclosure, so the hub lists it as a door and this is what the door opens.
  * The action answers here with a plain `?notice=` (`sub-page-notices.ts`).
  */

@@ -474,9 +474,8 @@ export async function suggestAddressAction(query: string): Promise<AddressLookup
     (await shopSearchAnchor(db, session.user.shopId)) ??
     (shop ? timeZoneAnchor(shop.timezone) : null);
   // Never confined to the saved country: this box is how a shop *changes* its
-  // address, and a country filter taken from the old one hid every place
-  // abroad (Aaron, 2026-10-03: Barefoot Dive Center, Cozumel, from a shop
-  // saved in the US). The bias above still ranks the shop's own region first.
+  // address, and a country filter taken from the old one hid every place abroad (a Cozumel
+  // shop saved in the US). The bias above still ranks the shop's own region first.
 
   // Imported here rather than at module scope so a deployment with no
   // credentials never loads the AWS SDK at all.

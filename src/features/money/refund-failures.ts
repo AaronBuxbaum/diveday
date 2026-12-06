@@ -45,7 +45,7 @@ import { log } from "@/lib/platform/log";
  * brings `refunded_cents` back to where it stood.
  *
  * Not told to the accounting integrations: an `order.refunded` they received
- * stays booked there (out of #2291's scope).
+ * stays booked there.
  */
 
 export type RefundFailureInput = {

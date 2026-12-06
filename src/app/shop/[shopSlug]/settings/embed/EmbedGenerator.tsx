@@ -101,8 +101,7 @@ export function EmbedGenerator({
   /**
    * What the preview frame is told about "the host page" when the look is the
    * site's: the shop's own storefront colour and face, since the generator has
-   * no host page to read. Until 2026-09-02 the preview was pinned to DiveDay's
-   * look whatever was chosen, so the default look was the one never shown.
+   * no host page to read, so the default look is the one shown.
    */
   previewHost: { brand: string | null; font: string | null };
   copy: EmbedGeneratorCopy;

@@ -443,7 +443,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
   });
 
   it("bumps the calendar revision only on the siblings whose dive sites actually moved", async () => {
-    // Issue #1165: `trips.revision` ships as RFC 5545 SEQUENCE, so a bulk apply
+    // `trips.revision` ships as RFC 5545 SEQUENCE, so a bulk apply
     // that bumped every instance would re-alert every diver on a date whose day
     // did not change at all.
     const { db, shop } = ctx;
@@ -554,7 +554,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
   });
 
   it("skips a sibling whose only after-dive history is a crew roll call", async () => {
-    // Batch 6, item 5: the series floor reads crew results too.
+    // The series floor reads crew results too.
     const { db, shop } = ctx;
     const now = at("2030-08-15T00:00:00.000Z");
     const result = await createTripSeries(
@@ -1153,8 +1153,8 @@ describe("recurring trip series (in-memory PGlite)", () => {
  * nobody was looking at, indefinitely.
  *
  * "Covered by construction" is not the same as covered. `duplicateTrip` was
- * covered by construction too, right up until a PR #1041 review found it
- * copying `isPrivate` and not this column at all.
+ * covered by construction too, and still copied `isPrivate` and not this
+ * column.
  *
  * The mark is written behind the writer's back, because that is now the only
  * way to reach the state — which is also the shape a row predating the rule
@@ -1332,5 +1332,5 @@ describe("what materializing a run sends", () => {
   });
 });
 
-// Measured 2026-10-13: 489 statements one departure at a time, 17 batched.
+// Measured: 489 statements one departure at a time, 17 batched.
 const MATERIALIZE_CEILING = 17;

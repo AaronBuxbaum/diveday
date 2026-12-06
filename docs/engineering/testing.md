@@ -14,7 +14,7 @@ every other section stands.
 | Cross-shop sweep | Vitest `db`, `src/db/platform/cross-shop.sweep.test.ts` over `src/test/cross-shop/` | every exported `src/db` function that takes a shop, called as a second shop with the demo shop's ids: none of the demo shop's rows or marked names may come back or change; one that takes no shop is named with its reason in `not-shop-scoped.ts` ([ADR 20261122](../architecture/decisions/20261122-cross-shop-sweep.md)) | a test written per function for tenancy |
 | Real Postgres | Vitest + a `postgres:16` container, `src/db/*.postgres.test.ts` | every lock and race guard; the committed `drizzle/` set applying to a real server ([below](#the-real-postgres-suites)) | anything else |
 | Component | Vitest `ui` + Testing Library, colocated `.test.tsx` | interactive widgets: what a person clicks and sees, by role and label | class names, server pages |
-| Fetch boundary | Vitest + MSW, e.g. `offline-manifest-store.test.ts` | client code calling one of our own `/api/*` routes ([ADR 20260719](../architecture/decisions/20260719-msw-offline-sync-only.md)) | server-side providers |
+| Fetch boundary | Vitest + MSW, e.g. `src/features/boarding/offline/store.test.ts` | client code calling one of our own `/api/*` routes ([ADR 20260719](../architecture/decisions/20260719-msw-offline-sync-only.md)) | server-side providers |
 | Request-level | Playwright's `request` fixture, or a route-handler unit test | redirects, sitemap, feeds, webhooks, status probes, refusals | a browser |
 | Browser | Playwright, `e2e/*.spec.ts` | the [critical journeys](#critical-journeys) and the flows a change touches: the happy path plus the refusals that protect safety or money; found by role and message key | exact wording, layout, edge cases a rules test can carry |
 | Screenshots | reg-suit + S3, `e2e/visual-*.spec.ts` | a surface's populated and trouble states, per [captures.md](../../.claude/skills/e2e-and-visual/captures.md): light at phone and desktop, dark at desktop only, plus print ([ADR 20260729](../architecture/decisions/20260729-reg-suit-visual-regression.md)) | proving behavior |
@@ -479,7 +479,10 @@ safety files plus payments, billing, refunds, checkouts, trip credit, promo code
 deposits and payouts), ci.yml's `mutation-diff` job runs `pnpm mutate --diff <base>`: it breaks
 each changed line a few small ways (flip a comparison, swap and/or, drop a condition, skip a call,
 change a number, negate a check, return nothing) and reruns the tests that import the file for
-each break. A hub that more than 40 test files import (`src/db/bookings/bookings/`) is run against the
+each break. A line counts as changed only when its text did: a line the branch removed
+elsewhere word for word was moved, not changed, and a renamed file is diffed against its old path
+(`git diff -M`, the old path included even when it was outside the scope), so moving a file into
+`src/features` breaks only the lines the move also edited. A hub that more than 40 test files import (`src/db/bookings/bookings/`) is run against the
 tests named after it, since hundreds of database files per break cannot finish. A break no test notices is a survivor, printed as `path:line  <what>: <was> -> <became>  | <line>`.
 While `scripts/mutation/policy.json` sets the file's class to `"block"`, a survivor fails the job.
 
@@ -909,7 +912,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 
 Unit: create `thing.test.ts` next to `thing.ts` — Vitest picks it up. Component: same, `.tsx`,
 setup already imports jest-dom matchers. Fetch boundary: same, using `msw/node`'s `setupServer` —
-see `src/lib/boarding/offline-manifest-store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
+see `src/features/boarding/offline/store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
 from `./fixtures` (not `@playwright/test`) so it gets the per-worker server and per-test reset; the
 config builds and boots the server fleet itself. Request-level: a test in the spec that owns the route, taking
 the `request` fixture instead of `page` (`e2e/seo.spec.ts`), with `maxRedirects: 0` to read a

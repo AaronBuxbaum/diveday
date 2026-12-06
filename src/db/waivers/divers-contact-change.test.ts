@@ -285,7 +285,7 @@ describe("other writes that change a diver's contact revoke the same links (#390
 });
 
 /**
- * **Issue #3950, through the sends staff actually use.** A seat's release now
+ * **A changed contact, through the sends staff actually use.** A seat's release
  * goes out as the holder's thread link (ADR 20261105-waiver-folds-into-the-thread)
  * and a bookingless release as its waiver link; a corrected address must
  * leave neither open for whoever holds the old one, and the next send must

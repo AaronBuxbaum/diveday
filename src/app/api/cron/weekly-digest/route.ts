@@ -11,7 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 export const maxDuration = 300;
 
 /**
- * **The Monday email pass, hourly** (market audit item 51). Its own monitor:
+ * **The Monday email pass, hourly.** Its own monitor:
  * a weekly promise on an hourly cadence, Sunday to Tuesday UTC.
  *
  * Hourly for the trip-reminder pass's reason: one fixed UTC hour is Monday

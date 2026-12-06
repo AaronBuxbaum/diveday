@@ -17,8 +17,7 @@ const COLLECTION_KEYS: Record<(typeof orders.$inferSelect)["collection"], StaffM
 };
 
 /**
- * **What this rental cost, and whether it is paid** (2026-10-09: "it's not totally clear how I
- * charge for it").
+ * **What this rental cost, and whether it is paid.**
  *
  * Read from the order the rental is linked to, never from the rental: the
  * lines and total as billed or recorded, the order's own status word, and how

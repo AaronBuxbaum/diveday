@@ -57,7 +57,7 @@ const NONDETERMINISTIC: Record<string, string> = {
   "course_form_records.integrity_hash": "the seal hashes the record including its own id",
   // Theo Lindqvist signs two course forms, and which of the two takes the
   // earlier of the two stamps varies between two real resets from the same
-  // database (observed 2026-10-24); everything else about both records agrees.
+  // database; everything else about both records agrees.
   "course_form_records.signed_at": "a diver with two forms gets the two stamps in either order",
   "course_form_records.consented_at": "the same stamp as signed_at",
 };

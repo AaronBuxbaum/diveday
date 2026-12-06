@@ -178,7 +178,7 @@ describe("historical crew credentials", () => {
       credentialSnapshot: [
         { kind: "captains_licence", issuedAt: "2024-01-01", renewsAt: "2026-10-02" },
       ],
-      // 2026-10-04 in New York; the trip sailed on 2026-10-03.
+      // 2026-10-04 in New York.
       credentialSnapshotStartedAt: new Date("2026-10-04T14:00:00Z"),
       credentialSnapshotCapturedAt: new Date("2026-10-04T14:00:01Z"),
     };

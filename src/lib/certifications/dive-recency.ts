@@ -3,8 +3,7 @@ import type { diveRecencyBand } from "@/db/schema";
 /**
  * **How long since this diver was last in the water**, in their own words.
  *
- * The question no form in this product asked until 2026-08-21, and the one a
- * `dive-domain-expert` review named as worth more than everything the booking
+ * The question a `dive-domain-expert` review named as worth more than everything the booking
  * gate does catch (ADR 20260821-currency-is-what-catches-people):
  *
  * > The claim that will hurt a Florida shop is not an inflated rung, it's an

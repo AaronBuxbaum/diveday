@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
+
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -7,7 +7,8 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/boarding/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   fetchOfflineManifestIdentity,
   OFFLINE_FALLBACK_PARAM,
@@ -41,7 +42,7 @@ import {
  * `public/manifest-sw.js`). It used to be hand-written static JavaScript that
  * could import nothing, and that one limitation is what forced every
  * background capability to stop at "wake a page and let it do the work". It
- * now imports the real `offline-manifest-store`, so a snapshot written here is
+ * now imports the real offline store (`@/features/boarding/offline`), so a snapshot written here is
  * written by the *same* implementation the page uses — one encrypted format,
  * one AAD, one lock — rather than a hand-kept copy of it.
  *
@@ -284,8 +285,8 @@ self.addEventListener("message", (event) => {
     return;
   }
   if (event.data?.type === "FORGET_READY_PAGE") {
-    // **The cancelled landing asks** (issue #2979, security review finding
-    // 1). A self-cancel is a server action whose redirect a hydrated page
+    // **The cancelled landing asks**. A self-cancel is a server action whose
+    // redirect a hydrated page
     // follows without a navigation, so the fetch listener below never sees
     // the `?cancelled=` load; the cancelled card asks here instead. Only the
     // page that asked, by its own path, so one booking cannot drop another's.
@@ -395,7 +396,7 @@ async function refreshSavedManifests(): Promise<void> {
     // page open, which is the whole reason this function exists — writes shop
     // B's entire 48-hour board in beside shop A's resident records on a shared
     // boat tablet, and nothing on the device ever removes them (security
-    // review, 2026-08-06). No tenant, no round: saving without a purge is the
+    // review). No tenant, no round: saving without a purge is the
     // cross-tenant failure this sequence exists to prevent.
     const shopSlug = offlineManifestShopSlug(body);
     if (!shopSlug) return;
@@ -570,7 +571,7 @@ async function flushPendingRollCall(): Promise<void> {
   // on these anyway; the filter is here so "is there anything to flush?" is
   // answered before "who are we?", not after.
   // Through the shared count rather than a list of arrays spelled out here:
-  // the counter's queue joined the envelope on 2026-09-07, and a flush that
+  // a flush that
   // could not see one of the three would leave that evidence sitting on the
   // device until the purge that cannot see it either deletes the record.
   const pending = envelopes.filter((envelope) => offlineNetworkWorkCount(envelope) > 0);
@@ -813,14 +814,6 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.match(event.request).then(async (cached) => {
         if (cached && immutableAsset(cached)) return cached;
-        // Older workers cached mutable development chunks. Ignore and remove
-        // those copies so a dependency update cannot mix two runtimes.
-        if (cached) {
-          await caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.delete(event.request))
-            .catch(() => {});
-        }
         const response = await fetch(event.request);
         if (response.ok && immutableAsset(response)) {
           // Cache storage is best effort: quota must not break an online page.

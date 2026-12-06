@@ -109,7 +109,7 @@ describe("shopSlugFromPublicPath", () => {
     // one are live storefronts. The matcher here used to be narrower, which
     // cost such a shop the frame around its own 404 — a dead link under it was
     // answered by DiveDay's sales page with a trial button, the first
-    // impression issue #765 exists to prevent. This is `src/app/not-found.tsx`
+    // impression to prevent. This is `src/app/not-found.tsx`
     // reading the header the proxy stamped: it spends the value on
     // `publicSchedulePath` and reads it back out, so the round trip is the
     // check.

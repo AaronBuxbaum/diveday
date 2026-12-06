@@ -283,7 +283,7 @@ export async function recordWaiverTemplate(
  * relationship and the professional liability their agency or the shop carries.
  * A release signed by an employee does not create employer coverage, and asking
  * for one blurs which relationship is which. So DiveDay neither counts crew here
- * nor chases them for a signature (settled 2026-08-27, the glossary's "waiver / release" entry
+ * nor chases them for a signature (the glossary's "waiver / release" entry
  * carries the reasoning, and a shop whose counsel wants otherwise still has the paper/in-person
  * path).
  *

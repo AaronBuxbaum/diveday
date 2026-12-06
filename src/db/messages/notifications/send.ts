@@ -3,20 +3,18 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { shops } from "@/db/schema";
 import {
+  currentSendActor,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
   type NotificationSender,
   notificationSchema,
   notify,
-  shopSenderOf,
-} from "@/lib/messages/notifications";
-import {
-  currentSendActor,
   type SendActor,
   sentByFor,
-} from "@/lib/messages/notifications/send-actor";
-import { shopVoiceOf } from "@/lib/messages/notifications/shop-voice";
+  shopSenderOf,
+  shopVoiceOf,
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import {
   type NotificationRetryPolicy,

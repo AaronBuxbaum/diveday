@@ -4,7 +4,7 @@ import { auth } from "@/lib/accounts/auth";
 import { canImportShopData } from "@/lib/accounts/authz";
 
 /**
- * The other direction of the import/switching link (task 163): a switching
+ * The other direction of the import/switching link: a switching
  * guide's "bring the file into DiveDay" step today only narrates opening
  * Settings → Import — a signed-in owner or manager reading it from their own
  * shop can jump straight there instead. `roles` comes from the stateless

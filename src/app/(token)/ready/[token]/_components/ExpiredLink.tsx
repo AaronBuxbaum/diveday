@@ -38,11 +38,8 @@ const RESCUE_TONE: Record<"success" | "danger" | "neutral", string> = {
 /**
  * The dead-link card, with the one thing it can still do.
  *
- * #801 gave this card the shop's name and contact details; the button is the
- * other half of that issue, split out because it changes what the page can *do*
- * rather than what it says. The rescue hands the caller nothing:
- * the fresh link goes to the address already on the booking, and only a code
- * comes back here.
+ * The rescue hands the caller nothing: the fresh link goes to the address
+ * already on the booking, and only a code comes back here.
  */
 export function ExpiredLink({
   token,

@@ -11,8 +11,8 @@ import { scopedId } from "@/lib/trips/element-id";
  * **The three bans this keeps, because it lives on a manifest** (Budget rule 8
  * of that ADR): *no drawing* — there is no `<svg>` in this file and none may be
  * added; *no coral* — the strip sits in the sunken neutral well
- * (`bg-surface-sunken`), a wash rather than a status. It was lagoon-toned
- * `bg-primary-tint` until UX review 2026-10-10 item 3: boat mode redeclares
+ * (`bg-surface-sunken`), a wash rather than a status, not lagoon-toned
+ * `bg-primary-tint`: boat mode redeclares
  * the primary tint as a pale yellow, so on the boat the strip read as a
  * warning; *no motion* — nothing here transitions, animates,
  * or moves. `CatchUpStrip.test.tsx` pins all three.

@@ -32,7 +32,7 @@ import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
  * fix or a deprecation between 16 and 19 is untested in one direction and
  * unavailable in the other.
  *
- * **Accepted 2026-09-10** as a pre-pilot trade between suite speed, CI
+ * **Accepted** as a pre-pilot trade between suite speed, CI
  * cost and version fidelity. What makes it an accepted risk rather than an
  * unknown one is that it is measured: `src/db/platform/engine-divergence.postgres.test.ts`
  * probes eleven behaviours across both engines, ten of which agree, and its

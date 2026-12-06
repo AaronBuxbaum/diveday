@@ -9,7 +9,7 @@ import { unseededTestDb } from "@/test/db";
 /**
  * Every leading-wildcard `ILIKE` this app runs has a trigram index under it.
  *
- * Not a list of the three columns DATA-L6 (review 20260802) found unindexed —
+ * Not a list of the three columns DATA-L6 found unindexed —
  * that would close those three and let the fourth arrive the same way they did.
  * The set of searched columns is read out of `src/db/**` and `src/features/**` and checked
  * against the indexes the committed migrations actually built, so adding an

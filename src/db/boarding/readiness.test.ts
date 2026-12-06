@@ -794,8 +794,8 @@ describe("site cert gate across the whole itinerary (DOM-C1)", () => {
   it("stops reading a deleted departure's site requirement", async () => {
     // The site-requirement join in `listTripsReadiness` had no `liveTrip()`,
     // and passed `scripts/check-live-trips.mjs` only because the course/age
-    // read twelve lines below it filtered (issue #635 — the checker looked 60
-    // lines from the anchor, so a neighbouring query covered for it).
+    // read twelve lines below it filtered (the checker looks 60
+    // lines from the anchor, so a neighbouring query can cover for it).
     //
     // **Latent, not live.** Every production caller reaches this with ids that
     // came from an already-filtered source, so nothing a user could do surfaced
@@ -921,7 +921,7 @@ describe("tripRequirementSummaries — the gate every card on a page shows", () 
 });
 
 /**
- * Issue #717. The one path from "this shop taught and ran this course" to a
+ * The one path from "this shop taught and ran this course" to a
  * level card (`cards`, kind = level) this shop's own booking gate reads — a per-student tap
  * on a course session's own roster, never automatic.
  */

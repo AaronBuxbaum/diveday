@@ -3,8 +3,7 @@ import { COURSE_DEPTHS } from "@/lib/training/courses";
 import { type DepthUnit, depthToMeters, metersToFeet } from "./depth-units";
 
 /**
- * **A catalog briefing's measures, in the shop's own unit** (fourth review,
- * item 46).
+ * **A catalog briefing's measures, in the shop's own unit**.
  *
  * DiveDay's dive-site catalog is written in metres, the unit its sources
  * publish, and a shop copies it into its own row at import

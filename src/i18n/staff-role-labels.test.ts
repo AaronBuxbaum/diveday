@@ -50,7 +50,7 @@ describe("staff role labels", () => {
 });
 
 /**
- * Issue #1852: the departure log and the boat's crew rows answer "what rating
+ * The departure log and the boat's crew rows answer "what rating
  * did each professional hold" beside "what job did they do".
  */
 describe("a job with the rating beside it", () => {

@@ -2,13 +2,8 @@ import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  CAPABILITY_ROUTE_PREFIXES,
-  redactBreadcrumb,
-  redactCapabilityUrl,
-  redactEvent,
-  SENTRY_DATA_COLLECTION,
-} from "./observability";
+import { CAPABILITY_ROUTE_PREFIXES, redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { redactBreadcrumb, redactEvent, SENTRY_DATA_COLLECTION } from "./observability";
 
 const APP_DIR = dirname(fileURLToPath(import.meta.url));
 

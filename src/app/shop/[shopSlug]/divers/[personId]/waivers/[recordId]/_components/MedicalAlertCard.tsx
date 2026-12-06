@@ -1,5 +1,8 @@
-import { type MedicalAlertResult, MedicalAlertReveal } from "@/components/MedicalAlertReveal";
 import { SectionCard } from "@/components/ui/card";
+import {
+  type MedicalAlertResult,
+  MedicalAlertReveal,
+} from "@/features/boarding/medical-alert-reveal";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 

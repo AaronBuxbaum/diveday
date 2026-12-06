@@ -153,7 +153,7 @@ describe("listFeedTrips", () => {
   });
 
   /**
-   * Issue #704 slice 2. A dive site out on the water is not a place a
+   * A dive site out on the water is not a place a
    * calendar app can point anyone toward — a departure with its own meeting
    * point is exactly the case where the site's name would send a captain to
    * the wrong parking lot.

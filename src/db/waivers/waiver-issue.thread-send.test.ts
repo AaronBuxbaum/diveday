@@ -10,7 +10,7 @@ import { deliverWaiverBatch, issueAndDeliverWaiver } from "./waiver-issue";
 import { getWaiverForToken, issueWaiverRequest } from "./waivers";
 
 /**
- * Issue #2743, layer 2 (ADR 20261105-waiver-folds-into-the-thread): staff
+ * ADR 20261105-waiver-folds-into-the-thread: staff
  * "Send waiver" for a seat hands the holder their own thread link, on the
  * contact on file, and never puts a seat's credential in a staff browser:
  * no Copy link, and no fallback link when a send did not land (security
@@ -238,7 +238,7 @@ describe("deliverWaiverBatch for seats", () => {
   it("says whether the seat's record holds a number a text can reach (issue 3984)", async () => {
     configureMail();
     vi.stubEnv("SES_FROM_EMAIL", "");
-    // A shop that can text (issue #4039: a number alone is not enough).
+    // A shop that can text (a number alone is not enough).
     vi.stubEnv("SNS_AWS_REGION", "us-east-1");
     vi.stubEnv("SNS_AWS_ACCESS_KEY_ID", "AKIA_TEST");
     vi.stubEnv("SNS_AWS_SECRET_ACCESS_KEY", "test-secret");
