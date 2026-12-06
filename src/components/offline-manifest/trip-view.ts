@@ -197,13 +197,10 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
   // online disagreeing about whether everyone is out of the water is worse than
   // either being wrong on its own, so both read the same predicate (DOM-H3).
   const notBackAboard = localStates.filter((state) => isNotBackAboard(checkpoint, state)).length;
-  // Both halves now come from this device's own events, read through the two
+  // Both halves come from this device's own events, read through the two
   // sibling functions in `offline-manifests.ts`: a crew member's result is
   // local-first with the snapshot's saved result behind it, exactly as a
-  // diver's is. Before H-20260814-where-diveday-sit-between the crew half could only ever be the save-time
-  // answer, because there was no id on this copy to write an event against —
-  // which is still the case for a copy saved before that change, and is why
-  // this falls back to `member.rollCall` rather than assuming an id.
+  // diver's is.
   //
   // Absence is "nobody has said", never "accounted for", on both routes. A
   // checkpoint with every diver counted and a crew member uncalled reads *open*
@@ -211,25 +208,10 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
   // online, which is the one direction that matters — a head count that looks
   // finished while somebody is still in the water.
   const crewAssigned = manifest.crew.length;
-  const crewWithState = manifest.crew.map((member) => {
-    const saved = member.rollCall;
-    const state = member.id
-      ? latestOfflineCrewRollCall(envelope.snapshot, envelope.events, member.id, checkpoint)
-      : saved
-        ? {
-            state: saved.state,
-            occurredAt: saved.occurredAt,
-            pending: false,
-            implied: saved.implied ?? false,
-            // Straight off the snapshot — nobody recorded this here, so there
-            // is nothing on this copy to retract (see `OfflineRollCallResult.local`).
-            // A crew member with no id has no subject to write an event
-            // against anyway, which is why this branch exists at all.
-            local: false,
-          }
-        : undefined;
-    return { ...member, state };
-  });
+  const crewWithState = manifest.crew.map((member) => ({
+    ...member,
+    state: latestOfflineCrewRollCall(envelope.snapshot, envelope.events, member.id, checkpoint),
+  }));
   // The live count uses this same certificate predicate. Count every passenger
   // kind and only crew actually aboard, including changes queued on this device.
   const overTotalPersons = personsAboveTotalPersonsAboard(
