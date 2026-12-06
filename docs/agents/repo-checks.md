@@ -61,6 +61,8 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [unknown-casts](repo-checks/unknown-casts.md)
 - [declared-actions](repo-checks/declared-actions.md)
 - [page-length](repo-checks/page-length.md)
+- [comment-history](repo-checks/comment-history.md)
+- [surface-size](repo-checks/surface-size.md)
 - [form-controls](repo-checks/form-controls.md)
 - [voice](repo-checks/voice.md)
 - [logical-property](repo-checks/logical-properties.md)

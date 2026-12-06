@@ -29,6 +29,7 @@ export const GUARDS = [
   ["declared-actions", "check-declared-actions.mjs"],
   ["page-length", "check-page-length.mjs"],
   ["comment-history", "check-comment-history.mjs"],
+  ["surface-size", "check-surface-size.mjs"],
   ["form-controls", "check-form-controls.mjs"],
   ["voice", "check-voice.mjs"],
   ["logical-properties", "check-logical-properties.mjs"],

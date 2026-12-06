@@ -50,6 +50,7 @@
     "check:declared-actions": "node scripts/check-declared-actions.mjs",
     "check:page-length": "node scripts/check-page-length.mjs",
     "check:comment-history": "node scripts/check-comment-history.mjs",
+    "check:surface-size": "node scripts/check-surface-size.mjs",
     "check:form-controls": "node scripts/check-form-controls.mjs",
     "check:voice": "node scripts/check-voice.mjs",
     "check:logical-properties": "node scripts/check-logical-properties.mjs",
