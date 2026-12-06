@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
 import { StatusMark, type StatusMarkVariant } from "@/components/ui/StatusMark";
+import type { OfflineStatement } from "@/features/boarding/manifest-deck";
 import type { DiscardedOfflineRecord } from "@/features/boarding/offline";
 import { matchLocale } from "@/i18n/negotiate";
 import {
@@ -12,7 +13,6 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
 import {
   OFFLINE_MANIFEST_SIGN_IN_PATH,
-  type OfflineRollCallEvent,
   type OfflineRollCallResult,
   offlineManifestAge,
 } from "@/lib/boarding/offline-manifests";
@@ -151,20 +151,6 @@ export function translatorForThisDevice() {
     : DEFAULT_DIVER_LOCALE;
   return { t: offlineManifestTranslator(resolved), locale: resolved };
 }
-
-/**
- * What one tap queues: a status, plus — on a retraction — the statement it takes
- * back.
- *
- * The two travel together because they are one decision. A `cleared` that does
- * not name its target is a blind newest-wins write against a row that may be
- * "did this diver come back from the dive", and the pair being separable is how
- * one of the four controls below would end up sending the retraction without it.
- */
-export type OfflineStatement = Pick<
-  OfflineRollCallEvent,
-  "status" | "retractsClientEventId" | "reconcilesEvidence" | "physicalPresenceOnly"
-> & { occurredAt?: string };
 
 /**
  * What re-tapping a control that already carries its own state should queue: the

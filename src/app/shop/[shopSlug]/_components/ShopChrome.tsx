@@ -12,7 +12,7 @@ import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";
-import { OfflineManifestAutoSave } from "@/features/boarding/offline-manifest";
+import { OfflineManifestAutoSave } from "@/features/boarding/offline-auto-save";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   countBlockedDiversNextBoatDay,

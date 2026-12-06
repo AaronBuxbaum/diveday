@@ -8,13 +8,13 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { identityResponse } from "@/features/boarding/offline-manifest/view-fixtures";
 import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
-import { identityResponse } from "./view-fixtures";
 
 const copy: OfflineManifestManagerCopy = {
   checkingDevice: "Checking this device…",

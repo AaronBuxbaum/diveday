@@ -9,7 +9,7 @@ import {
   TOUCH_REFUSED_CUE_MS,
   TOUCH_REFUSED_EVENT,
 } from "@/components/roll-call-touch-guard";
-import { useDeckMutation } from "@/features/boarding/offline-manifest/DeckFlow";
+import { useDeckMutation } from "@/features/boarding/manifest-deck/DeckFlow";
 import {
   clientRollCallEvidenceId,
   type RollCallCausalContext,
@@ -18,7 +18,7 @@ import type { RollCallAction, RollCallButtonCopy, RollCallResult } from "./RollC
 import { RollCallButton } from "./RollCallButton";
 import { RollCallCausalProvider } from "./roll-call-causal-context";
 
-vi.mock("@/features/boarding/offline-manifest/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
+vi.mock("@/features/boarding/manifest-deck/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
 beforeEach(() => vi.mocked(useDeckMutation).mockReturnValue(null));
 
 afterEach(() => {

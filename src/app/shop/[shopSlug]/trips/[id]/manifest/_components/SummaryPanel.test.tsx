@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DeckFlow } from "@/features/boarding/offline-manifest/DeckFlow";
-import { deckCopy } from "@/features/boarding/offline-manifest/deck-copy";
+import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
+import { deckCopy } from "@/features/boarding/manifest-deck/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifests";
 import { DiverRollCall } from "./DiverRollCall";

@@ -9,7 +9,7 @@ import {
 } from "@/components/roll-call-touch-guard";
 import { ErrorToast, SAFETY_TOAST_MS, Toast } from "@/components/Toast";
 import { textareaClassFor } from "@/components/ui/form";
-import { queueRollCallOnPhone, useDeckMutation } from "@/features/boarding/offline-manifest";
+import { queueRollCallOnPhone, useDeckMutation } from "@/features/boarding/manifest-deck";
 import { rollCallNoteAllowed } from "@/lib/boarding/manifests";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { useLiveRollCallTrip, useRollCallCausalContext } from "./roll-call-causal-context";

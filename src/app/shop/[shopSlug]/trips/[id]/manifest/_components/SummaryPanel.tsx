@@ -1,7 +1,7 @@
 import { groupLabelClass } from "@/components/ui/group-label";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { DeckPersonChip } from "@/features/boarding/offline-manifest";
+import { DeckPersonChip } from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";

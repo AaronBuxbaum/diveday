@@ -9,7 +9,20 @@ import type {
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
-import type { OfflineStatement } from "./shared";
+
+/**
+ * What one tap queues: a status, plus — on a retraction — the statement it takes
+ * back.
+ *
+ * The two travel together because they are one decision. A `cleared` that does
+ * not name its target is a blind newest-wins write against a row that may be
+ * "did this diver come back from the dive", and the pair being separable is how
+ * one of the four controls below would end up sending the retraction without it.
+ */
+export type OfflineStatement = Pick<
+  OfflineRollCallEvent,
+  "status" | "retractsClientEventId" | "reconcilesEvidence" | "physicalPresenceOnly"
+> & { occurredAt?: string };
 
 type Subject = { bookingId: string } | { crewPersonId: string };
 

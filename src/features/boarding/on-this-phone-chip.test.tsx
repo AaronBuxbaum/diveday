@@ -2,8 +2,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadOfflineManifest } from "@/features/boarding/offline";
-import { OnThisPhoneChip } from "./OnThisPhoneChip";
-import { envelope, FROZEN_MS } from "./view-fixtures";
+import { envelope, FROZEN_MS } from "@/features/boarding/offline-manifest/view-fixtures";
+import { OnThisPhoneChip } from "./on-this-phone-chip";
 
 vi.mock("@/features/boarding/offline", () => ({
   loadOfflineManifest: vi.fn(),

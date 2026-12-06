@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { useOnline } from "@/components/use-online";
+import { freshnessInkClass, OfflineFreshnessPill } from "@/features/boarding/manifest-deck";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import {
   isOfflineManifestExpired,
@@ -14,7 +15,6 @@ import {
   offlineTripHref,
 } from "@/lib/boarding/offline-manifests";
 import { cachedFormatter } from "@/lib/time/intl-cache";
-import { freshnessInkClass, OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
 import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";

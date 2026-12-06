@@ -15,7 +15,7 @@
   "src/lib/certifications/agency-check-queue.ts": "Pure batch-check state transitions shared by AgencyCheckAll and the extension host client. Concrete consumer: src/app/shop/[shopSlug]/_components/agency-check/AgencyCheckAll.tsx.",
   "src/lib/ai/assists/import-mapping.ts": "Column-mapping request and result contract shared by the import wizard client and its assist action. Concrete consumer: src/app/shop/[shopSlug]/settings/import/ImportWizard.tsx.",
   "src/lib/ai/assists/inbox.ts": "Reply-draft input and outcome contract shared by the inbox row client and reply-notes editor. Concrete consumer: src/app/shop/[shopSlug]/inbox/_components/InboxRow.tsx.",
-  "src/lib/boarding/background-flush.ts": "Flush coordination shared by the browser offline-sync hook and separately compiled manifest service worker. Concrete consumer: src/features/boarding/offline-manifest/use-offline-manifest-sync.ts.",
+  "src/lib/boarding/background-flush.ts": "Flush coordination shared by the browser offline-sync hook and separately compiled manifest service worker. Concrete consumer: src/features/boarding/manifest-deck/use-offline-manifest-sync.ts.",
   "src/lib/sites/basemap.ts": "Map source configuration shared by the reusable MapEmbed and RouteFrameMap components. Concrete consumer: src/components/MapEmbed.tsx.",
   "src/lib/boarding/blockers.ts": "Shared readiness blocker codes and destinations keep the counter, course preparation and Today speaking one vocabulary; localized labels consume its type contract. Concrete consumer: src/i18n/today-labels.ts.",
   "src/lib/platform/boat-mode.ts": "Browser boat-mode preference primitives shared by the root shell and reusable touch-cue component. Concrete consumer: src/app/layout.tsx.",

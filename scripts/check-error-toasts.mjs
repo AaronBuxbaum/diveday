@@ -41,7 +41,7 @@ export const ALLOWED = new Map([
     "the send-everyone-home confirmation the crew must answer",
   ],
   [
-    "src/features/boarding/offline-manifest/OfflineManifestManager.tsx",
+    "src/features/boarding/manifest-deck/OfflineManifestManager.tsx",
     "already a fixed, auto-leaving notice",
   ],
   [

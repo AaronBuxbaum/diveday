@@ -10,7 +10,7 @@ and cannot see: **Neon direct (unpooled) connections.**
 
 Code: `src/db/boarding/manifest-events.ts` (the connection and the dispatcher),
 `src/app/api/trips/[id]/manifest-events/route.ts` (the stream),
-`src/features/boarding/offline-manifest/OfflineManifestManager.tsx` (the viewer and its fallbacks).
+`src/features/boarding/manifest-deck/OfflineManifestManager.tsx` (the viewer and its fallbacks).
 
 ## How many connections a warm instance holds
 

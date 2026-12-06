@@ -485,7 +485,7 @@ describe("the hidden bar's height", () => {
    * spelling is the one left behind when the first moves.
    */
   it("moves the offline notice with it, which needs no rule of its own", async () => {
-    const manager = await read("src/features/boarding/offline-manifest/OfflineManifestManager.tsx");
+    const manager = await read("src/features/boarding/manifest-deck/OfflineManifestManager.tsx");
     expect(manager).toMatch(
       /data-offline-rejected-notice="true"\s+className="[^"]*\btop-\(--chrome-h\)/,
     );

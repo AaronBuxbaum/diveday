@@ -6,14 +6,14 @@ import { RollCallCausalProvider } from "@/app/shop/[shopSlug]/trips/[id]/_compon
 import { diver } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/diver-roll-call-test-fixtures";
 import { LiveRollCallConflicts } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/LiveRollCallConflicts";
 import { tripManifest } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-page-test-fixtures";
+import { OfflineCausalConflicts } from "@/features/boarding/offline-manifest/CausalConflicts";
+import { OfflineDeckRollCall } from "@/features/boarding/offline-manifest/DeckRollCall";
+import { controls, savedCopy } from "@/features/boarding/offline-manifest/section-fixtures";
+import { offlineTripView } from "@/features/boarding/offline-manifest/trip-view";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
-import { OfflineCausalConflicts } from "./CausalConflicts";
 import { DeckFlow } from "./DeckFlow";
-import { OfflineDeckRollCall } from "./DeckRollCall";
 import { deckCopy } from "./deck-copy";
-import { controls, savedCopy } from "./section-fixtures";
-import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 const t = staffTranslator("en-US");

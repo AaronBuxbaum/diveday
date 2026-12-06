@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import type { OfflineStatement } from "@/features/boarding/manifest-deck";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { ArrivalStatus } from "@/lib/boarding/arrival";
@@ -8,7 +9,6 @@ import type {
   OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
-import type { OfflineStatement } from "./shared";
 
 export type OfflineRecordReceipt =
   | { ok: true; observedAt: string; eventId: string; pending: boolean }

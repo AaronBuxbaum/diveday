@@ -2,6 +2,13 @@ import { type ReactNode, useState } from "react";
 import { refusePress, wasMultiTouch } from "@/components/roll-call-touch-guard";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import {
+  DeckFlow,
+  type DeckPerson,
+  deckCopy,
+  type OfflineStatement,
+  useDeckMutation,
+} from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";
@@ -9,7 +16,6 @@ import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality
 import { formatDateTimeTz } from "@/lib/time/format";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import type { OfflineTripControls } from "./controls";
-import { DeckFlow, type DeckPerson, useDeckMutation } from "./DeckFlow";
 import {
   OfflineDeckDelivery,
   OfflineDeckReference,
@@ -17,10 +23,8 @@ import {
   OfflineStorageNotice,
 } from "./DeckNotices";
 import { OfflineDiverRow } from "./DiverRollCall";
-import { deckCopy } from "./deck-copy";
 import { offlineDiverRowFacts } from "./diver-row-facts";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";
-import type { OfflineStatement } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
 function receiptEvidenceId(state: OfflineTripView["localStates"][number]): string | undefined {

@@ -2,12 +2,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestManagerCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
+import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { DeckFlow } from "./DeckFlow";
 import { deckCopy } from "./deck-copy";
 import { OfflineManifestManager } from "./OfflineManifestManager";
-import { savedCopy } from "./section-fixtures";
 
 const sync = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock("./use-offline-manifest-sync", () => ({ useOfflineManifestSync: () => sync.state }));

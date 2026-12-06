@@ -8,7 +8,7 @@ import { SectionCard } from "@/components/ui/card";
 import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { INLINE_LINE_BOX } from "@/components/ui/StatusMark";
 import { FIGURE_INLINE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
-import { OnThisPhoneChip } from "@/features/boarding/offline-manifest";
+import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import type { DayStation as DayStationData } from "@/features/day/today";
 import { staffDiveIntentLine } from "@/features/trips/dive-intent";
 import { STAGE_TONE } from "@/features/trips/trip-stage-tone";

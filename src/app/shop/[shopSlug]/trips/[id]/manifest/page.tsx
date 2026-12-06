@@ -7,7 +7,7 @@ import { BoatSafetyNotices } from "@/components/BoatSafetyNotices";
 import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import { buttonClass } from "@/components/ui/button";
 import { requireShopSurface } from "@/features/accounts/session";
-import { OfflineManifestManager } from "@/features/boarding/offline-manifest";
+import { OfflineManifestManager } from "@/features/boarding/manifest-deck";
 import { recordManifestRead } from "@/features/platform/e2e-test-routes";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

@@ -1,9 +1,9 @@
 import { ConnectivityStatus } from "@/components/ConnectivityStatus";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { useOnline } from "@/components/use-online";
+import { OfflineFreshnessPill } from "@/features/boarding/manifest-deck";
 import type { OfflineTripControls } from "./controls";
 import { offlineHeaderChip } from "./header-chip";
-import { OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
 import { StatusMessage } from "./StatusMessage";
 import type { OfflineTripView } from "./trip-view";

@@ -10,7 +10,7 @@ import {
 } from "@/features/boarding/offline";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowDate, nowMs } from "@/lib/time/clock";
-import { MIN_TRIGGERED_GAP_MS, OfflineManifestAutoSave } from "./OfflineManifestAutoSave";
+import { MIN_TRIGGERED_GAP_MS, OfflineManifestAutoSave } from "./offline-auto-save";
 
 vi.mock("@/lib/time/clock", async (importOriginal) => {
   const clock = await importOriginal<typeof import("@/lib/time/clock")>();

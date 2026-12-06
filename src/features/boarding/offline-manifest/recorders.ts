@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { type OfflineStatement, offlineRollCallInput } from "@/features/boarding/manifest-deck";
 import {
   appendOfflineArrival,
   appendOfflineChecklistCheck,
@@ -15,9 +16,7 @@ import {
   type OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
-import { offlineRollCallInput } from "./queue-roll-call";
 import type { SavedCopyAction } from "./saved-copy";
-import type { OfflineStatement } from "./shared";
 
 /** The words for a tap the store refused, the same for all three taps. */
 function refusalMessage(t: OfflineManifestTranslator, error: unknown): string {
