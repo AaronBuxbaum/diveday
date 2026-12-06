@@ -112,6 +112,13 @@ describe("defineAction", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
   });
 
+  it("lands a quiet gate on its page with no notice", async () => {
+    const off: ActionGate = { allow: deny, refusal: { landing: ["gear"] } };
+    const action = defineAction({ gate: [off], run: async () => land("/x", "saved") });
+
+    expect(await redirectedTo(() => action())).toBe("/shop/reef%20life/gear");
+  });
+
   it("refuses a staffer the session gate refuses before any gate or read", async () => {
     mocks.requireStaffSession.mockRejectedValueOnce(new Error("REDIRECT:/sign-in"));
     const run = vi.fn(async () => land("/x", "saved"));

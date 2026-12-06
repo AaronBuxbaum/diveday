@@ -64,8 +64,14 @@ import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platfo
 /** The session `requireStaffSession` resolves. */
 export type StaffSession = Awaited<ReturnType<typeof requireStaffSession>>;
 
-/** Where a refused gate lands, typed exactly as `requireShopSurface`'s refusal is. */
-export type ActionRefusal = Extract<ShopSurfaceOptions, { allow: ShopSurfaceGate }>["refusal"];
+/**
+ * Where a refused gate lands, typed as `requireShopSurface`'s refusal is, or
+ * with no notice at all: a switched-off feature's post lands on the page that
+ * stands in for it, as its pages do, with nothing to explain.
+ */
+export type ActionRefusal =
+  | Extract<ShopSurfaceOptions, { allow: ShopSurfaceGate }>["refusal"]
+  | { notice?: undefined; landing: (string | number)[] };
 
 /**
  * A live permission gate and the refusal it lands on. A gate with nowhere to
@@ -357,7 +363,7 @@ async function openContext(gate: PipelineSpec<z.ZodType, undefined>["gate"]): Pr
   const demand = async ({ allow, refusal }: ActionGate): Promise<void> => {
     if (await allow(db, shopId, personId)) return;
     const to = path(...(refusal.landing ?? []));
-    revalidateAndRedirect(to, noticeUrl(to, refusal.notice));
+    revalidateAndRedirect(to, refusal.notice === undefined ? to : noticeUrl(to, refusal.notice));
   };
   if (gate !== "staff") {
     for (const each of gate) await demand(each);

@@ -875,8 +875,6 @@
     "src/app/shop/[shopSlug]/divers/[personId]/waivers/[recordId]/actions.ts": 2,
     "src/app/shop/[shopSlug]/divers/add-diver-actions.ts": 1,
     "src/app/shop/[shopSlug]/gear/rentals/actions.ts": 7,
-    "src/app/shop/[shopSlug]/gear/work-orders/actions.ts": 11,
-    "src/app/shop/[shopSlug]/gear/work-orders/follow-up-actions.ts": 4,
     "src/app/shop/[shopSlug]/inbox/actions.ts": 3,
     "src/app/shop/[shopSlug]/inbox/assist-actions.ts": 1,
     "src/app/shop/[shopSlug]/me/calendar/actions.ts": 1,

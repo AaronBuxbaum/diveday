@@ -1,9 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   addCustomerGearItem,
   addWorkOrderLine,
@@ -18,8 +15,13 @@ import {
   setWorkOrderStatus,
   type WorkOrderCareInput,
 } from "@/features/gear/work-orders";
-import { parseForm, single } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { allValues, single } from "@/features/platform/form-parse";
+import {
+  type ActionContext,
+  defineAction,
+  land,
+  reasonNotice,
+} from "@/features/platform/server-action";
 import {
   GEAR_KIND_ORDER,
   GEAR_SERVICE_KINDS,
@@ -35,18 +37,19 @@ import {
 } from "@/lib/gear/work-orders";
 import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money/money";
 import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { announceReady } from "./_lib/announce-ready";
+import { BENCH_GATE } from "./bench-gate";
 
 /**
  * Every write the bench makes (ADR 20261008-gear-work-orders).
  *
- * Ungated like the rest of gear: handing equipment over the counter and
- * working it are day jobs, and a technician is staff (H-20260724-initial-gear-policy-sizing). Tenancy is the
- * session's shop in every call — never a slug, never a form field — so a stale
- * tab cannot move another shop's ticket.
+ * Ungated by role like the rest of gear: handing equipment over the counter
+ * and working it are day jobs, and a technician is staff
+ * (H-20260724-initial-gear-policy-sizing). Tenancy is the session's shop in
+ * every call — never a slug, never a form field — so a stale tab cannot move
+ * another shop's ticket.
  */
 
 // Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear
@@ -54,79 +57,76 @@ import { announceReady } from "./_lib/announce-ready";
 // tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
-async function requireWorkOrderSurface() {
-  const session = await requireStaffSession();
-  // Gear servicing switched off (the Features page): every bench page lands on
-  // the gear register, and so does a hand-built post, having written nothing.
-  if (!(await shopHasFeatureOn(await getDb(), session.user.shopId, "workOrders"))) {
-    revalidateAndRedirect(shopPath(session.user.shopSlug, "gear"));
-  }
+/** The bench's pages, under the session's shop. */
+function bench({ path }: ActionContext) {
   return {
-    session,
-    board: shopPath(session.user.shopSlug, "gear", "work-orders"),
-    order: (workOrderId: string) =>
-      shopPath(session.user.shopSlug, "gear", "work-orders", workOrderId),
-    diver: (personId: string) => shopPath(session.user.shopSlug, "divers", personId),
+    board: path("gear", "work-orders"),
+    order: (workOrderId: string) => path("gear", "work-orders", workOrderId),
+    diver: (personId: string) => path("divers", personId),
   };
 }
 
+/** A malformed post lands on the board. */
+function onBoard(ctx: ActionContext) {
+  return land(bench(ctx).board, "invalid");
+}
+
 const pieceSchema = z.object({
-  personId: z.uuid(),
-  kind: z.enum(kindValues),
-  brandModel: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.brandModel),
-  serialNumber: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.serialNumber),
-  note: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.itemNote),
+  personId: single(z.uuid()),
+  kind: single(z.enum(kindValues)),
+  brandModel: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.brandModel)),
+  serialNumber: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.serialNumber)),
+  note: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.itemNote)),
   /** Where to land afterwards: the bench's add panel, or the diver's record. */
-  returnTo: z.enum(["add", "diver"]).optional(),
+  returnTo: single(z.enum(["add", "diver"]).optional()),
 });
 
 /** Record a piece of a diver's own gear, from the bench's add panel or their record. */
-export async function addCustomerGearItemAction(formData: FormData) {
-  const { session, board, diver } = await requireWorkOrderSurface();
-  const parsed = pieceSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
+export const addCustomerGearItemAction = defineAction({
+  gate: [BENCH_GATE],
+  input: pieceSchema,
+  invalid: onBoard,
+  async run(ctx, { returnTo, ...input }) {
+    const { board, diver } = bench(ctx);
+    const back =
+      returnTo === "diver"
+        ? diver(input.personId)
+        : addPanelHref(board, ADD_ONE, { personId: input.personId });
+    const outcome = await addCustomerGearItem(ctx.db, { shopId: ctx.shopId, ...input });
+    return outcome.ok ? land(back, "piece-added") : land(back, reasonNotice(outcome.reason));
+  },
+});
 
-  const { returnTo, ...input } = parsed.data;
-  const back =
-    returnTo === "diver"
-      ? diver(input.personId)
-      : addPanelHref(board, ADD_ONE, { personId: input.personId });
-  const outcome = await addCustomerGearItem(await getDb(), {
-    shopId: session.user.shopId,
-    ...input,
-  });
-  revalidateAndRedirect(back, noticeUrl(back, outcome.ok ? "piece-added" : outcome.reason));
-}
-
-const pieceActionSchema = z.object({ customerGearItemId: z.uuid(), personId: z.uuid() });
+const pieceActionSchema = z.object({
+  customerGearItemId: single(z.uuid()),
+  personId: single(z.uuid()),
+});
 
 /** Take a piece off a diver's record — soft, and refused while it is on an open ticket. */
-export async function deleteCustomerGearItemAction(formData: FormData) {
-  const { session, board, diver } = await requireWorkOrderSurface();
-  const parsed = pieceActionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
-
-  const back = diver(parsed.data.personId);
-  const outcome = await deleteCustomerGearItem(await getDb(), {
-    shopId: session.user.shopId,
-    customerGearItemId: parsed.data.customerGearItemId,
-    deletedByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(
-    back,
-    outcome.ok
-      ? noticeUrl(back, "piece-deleted", { undoPieceId: parsed.data.customerGearItemId })
-      : noticeUrl(back, outcome.reason),
-  );
-}
+export const deleteCustomerGearItemAction = defineAction({
+  gate: [BENCH_GATE],
+  input: pieceActionSchema,
+  invalid: onBoard,
+  async run(ctx, { customerGearItemId, personId }) {
+    const back = bench(ctx).diver(personId);
+    const outcome = await deleteCustomerGearItem(ctx.db, {
+      shopId: ctx.shopId,
+      customerGearItemId,
+      deletedByPersonId: ctx.personId,
+    });
+    return outcome.ok
+      ? land(back, "piece-deleted", { extra: { undoPieceId: customerGearItemId } })
+      : land(back, reasonNotice(outcome.reason));
+  },
+});
 
 const newOrderSchema = z.object({
-  personId: z.uuid().optional(),
-  gearItemId: z.uuid().optional(),
-  customerGearItemIds: z.array(z.uuid()).optional(),
-  reportedProblem: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.reportedProblem),
-  promisedOn: z.string().trim().max(10),
-  technicianPersonId: z.union([z.uuid(), z.literal("")]),
+  personId: single(z.uuid().optional()),
+  gearItemId: single(z.uuid().optional()),
+  customerGearItemIds: allValues().pipe(z.array(z.uuid())),
+  reportedProblem: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.reportedProblem)),
+  promisedOn: single(z.string().trim().max(10)),
+  technicianPersonId: single(z.union([z.uuid(), z.literal("")])),
 });
 
 /**
@@ -134,115 +134,111 @@ const newOrderSchema = z.object({
  * refusal does not send them back to pick the customer or the unit again.
  * Only an id that parses rides along.
  */
-function newOrderPath(board: string, formData: FormData): string {
-  const personId = z.uuid().safeParse(formData.get("personId"));
+function newOrderPath(board: string, subject: { personId?: unknown; gearItemId?: unknown }) {
+  const personId = z.uuid().safeParse(subject.personId);
   if (personId.success) return addPanelHref(board, ADD_ONE, { personId: personId.data });
-  const unitId = z.uuid().safeParse(formData.get("gearItemId"));
+  const unitId = z.uuid().safeParse(subject.gearItemId);
   if (unitId.success) return addPanelHref(board, ADD_ONE, { unitId: unitId.data });
   return addPanelHref(board);
 }
 
 /** Open a ticket. The one door that creates one. */
-export async function createWorkOrderAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = newOrderSchema.safeParse({
-    ...Object.fromEntries(formData),
-    customerGearItemIds: formData.getAll("customerGearItemIds").map(String),
-  });
-  if (!parsed.success) {
-    // Named for its box where one is to blame, and back on the same subject,
-    // so the refusal lands beside the field with the paragraph still typed
-    const field = parsed.error.issues[0]?.path[0];
-    const code =
-      field === "promisedOn"
+export const createWorkOrderAction = defineAction({
+  gate: [BENCH_GATE],
+  input: newOrderSchema,
+  // Named for its box where one is to blame, and back on the same subject, so
+  // the refusal lands beside the field with the paragraph still typed.
+  invalid: (ctx, { fields, form }) =>
+    land(
+      newOrderPath(bench(ctx).board, {
+        personId: form.get("personId"),
+        gearItemId: form.get("gearItemId"),
+      }),
+      fields[0] === "promisedOn"
         ? "invalid-date"
-        : field === "technicianPersonId"
+        : fields[0] === "technicianPersonId"
           ? "unknown-technician"
-          : "invalid";
-    const back = newOrderPath(board, formData);
-    revalidateAndRedirect(back, noticeUrl(back, code));
-  }
+          : "invalid",
+    ),
+  async run(ctx, input) {
+    const { board, order } = bench(ctx);
+    const outcome = await createWorkOrder(ctx.db, {
+      shopId: ctx.shopId,
+      personId: input.personId,
+      gearItemId: input.gearItemId,
+      customerGearItemIds: input.customerGearItemIds,
+      reportedProblem: input.reportedProblem,
+      promisedOn: input.promisedOn,
+      technicianPersonId: input.technicianPersonId || undefined,
+      actorPersonId: ctx.personId,
+    });
+    if (!outcome.ok) {
+      // The refusal belongs beside the form that earned it, with the subject
+      // still chosen — a staffer who typed a paragraph into "what the customer
+      // reports" should not get an empty form back.
+      return land(newOrderPath(board, input), reasonNotice(outcome.reason));
+    }
+    return land(order(outcome.workOrder.id), "opened");
+  },
+});
 
-  const outcome = await createWorkOrder(await getDb(), {
-    shopId: session.user.shopId,
-    personId: parsed.data.personId,
-    gearItemId: parsed.data.gearItemId,
-    customerGearItemIds: parsed.data.customerGearItemIds,
-    reportedProblem: parsed.data.reportedProblem,
-    promisedOn: parsed.data.promisedOn,
-    technicianPersonId: parsed.data.technicianPersonId || undefined,
-    actorPersonId: session.user.personId,
-  });
-  if (!outcome.ok) {
-    // The refusal belongs beside the form that earned it, with the subject
-    // still chosen — a staffer who typed a paragraph into "what the customer
-    // reports" should not get an empty form back.
-    const back = newOrderPath(board, formData);
-    revalidateAndRedirect(back, noticeUrl(back, outcome.reason));
-  }
-  const landing = order(outcome.workOrder.id);
-  revalidateAndRedirect(landing, noticeUrl(landing, "opened"));
-}
-
-const orderActionSchema = z.object({ workOrderId: z.uuid() });
+const orderActionSchema = z.object({ workOrderId: single(z.uuid()) });
 
 /**
  * Move a ticket. Only that: no move, pickup included, writes a service clock
  * or touches a unit's register status; the Work done record does that.
  */
-export async function setWorkOrderStatusAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = orderActionSchema
-    .extend({ status: z.string() })
-    .safeParse(Object.fromEntries(formData));
-  if (!parsed.success || !isWorkOrderStatus(parsed.data.status)) {
-    revalidateAndRedirect(board, noticeUrl(board, "invalid"));
-  }
-  const landing = order(parsed.data.workOrderId);
-  const db = await getDb();
-  const outcome = await setWorkOrderStatus(db, {
-    shopId: session.user.shopId,
-    workOrderId: parsed.data.workOrderId,
-    status: parsed.data.status as WorkOrderStatus,
-    actorPersonId: session.user.personId,
-  });
-  // The customer hears it is ready, once per move (ADR 20261008-work-order-follow-up).
-  if (outcome.ok && outcome.workOrder.status === "ready") {
-    await announceReady(db, { shopId: session.user.shopId, workOrderId: outcome.workOrder.id });
-  }
-  revalidateAndRedirect(landing, noticeUrl(landing, outcome.ok ? "moved" : outcome.reason));
-}
+export const setWorkOrderStatusAction = defineAction({
+  gate: [BENCH_GATE],
+  input: orderActionSchema.extend({
+    status: single(z.string().refine(isWorkOrderStatus)),
+  }),
+  invalid: onBoard,
+  async run(ctx, { workOrderId, status }) {
+    const landing = bench(ctx).order(workOrderId);
+    const outcome = await setWorkOrderStatus(ctx.db, {
+      shopId: ctx.shopId,
+      workOrderId,
+      status: status as WorkOrderStatus,
+      actorPersonId: ctx.personId,
+    });
+    // The customer hears it is ready, once per move (ADR 20261008-work-order-follow-up).
+    if (outcome.ok && outcome.workOrder.status === "ready") {
+      await announceReady(ctx.db, { shopId: ctx.shopId, workOrderId: outcome.workOrder.id });
+    }
+    return outcome.ok ? land(landing, "moved") : land(landing, reasonNotice(outcome.reason));
+  },
+});
 
 /**
  * The ticket's record, one form and one Save: what came in, the day promised,
  * who has it, the bench notes and what the customer is told.
  */
-export async function saveWorkOrderAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = orderActionSchema
-    .extend({
-      reportedProblem: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.reportedProblem),
-      promisedOn: z.string().trim().max(10),
-      technicianPersonId: z.union([z.uuid(), z.literal("")]),
-      technicianNotes: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.technicianNotes),
-      workPerformed: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.workPerformed),
-    })
-    .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
-
-  const landing = order(parsed.data.workOrderId);
-  const outcome = await recordWorkOrder(await getDb(), {
-    shopId: session.user.shopId,
-    workOrderId: parsed.data.workOrderId,
-    reportedProblem: parsed.data.reportedProblem,
-    promisedOn: parsed.data.promisedOn,
-    technicianPersonId: parsed.data.technicianPersonId || null,
-    technicianNotes: parsed.data.technicianNotes,
-    workPerformed: parsed.data.workPerformed,
-    actorPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(landing, noticeUrl(landing, outcome.ok ? "saved" : outcome.reason));
-}
+export const saveWorkOrderAction = defineAction({
+  gate: [BENCH_GATE],
+  input: orderActionSchema.extend({
+    reportedProblem: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.reportedProblem)),
+    promisedOn: single(z.string().trim().max(10)),
+    technicianPersonId: single(z.union([z.uuid(), z.literal("")])),
+    technicianNotes: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.technicianNotes)),
+    workPerformed: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.workPerformed)),
+  }),
+  invalid: onBoard,
+  async run(ctx, input) {
+    const landing = bench(ctx).order(input.workOrderId);
+    const outcome = await recordWorkOrder(ctx.db, {
+      shopId: ctx.shopId,
+      workOrderId: input.workOrderId,
+      reportedProblem: input.reportedProblem,
+      promisedOn: input.promisedOn,
+      technicianPersonId: input.technicianPersonId || null,
+      technicianNotes: input.technicianNotes,
+      workPerformed: input.workPerformed,
+      actorPersonId: ctx.personId,
+    });
+    return outcome.ok ? land(landing, "saved") : land(landing, reasonNotice(outcome.reason));
+  },
+});
 
 // The register's care kinds, as its own unit page parses them.
 const careKindValues: [GearServiceKind, ...GearServiceKind[]] = [...GEAR_SERVICE_KINDS];
@@ -262,9 +258,9 @@ const careRowSchema = z.object({
  * grid of checks per piece, so a row is only recorded once the technician has
  * said passed or failed on it.
  */
-function careRowsFrom(formData: FormData): Record<string, Record<string, string>> {
+function careRowsFrom(fields: Record<string, unknown>): Record<string, Record<string, string>> {
   const rows: Record<string, Record<string, string>> = {};
-  for (const [name, value] of formData.entries()) {
+  for (const [name, value] of Object.entries(fields)) {
     const match = /^care\.(\d{1,3})\.([a-zA-Z]+)$/.exec(name);
     if (!match || typeof value !== "string") continue;
     const index = match[1] as string;
@@ -280,75 +276,71 @@ function careRowsFrom(formData: FormData): Record<string, Record<string, string>
  * only act on a ticket that ever writes a clock, and only with the values the
  * technician confirmed on this form.
  */
-export async function recordWorkOrderWorkAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = parseForm(
-    z.object({
+export const recordWorkOrderWorkAction = defineAction({
+  gate: [BENCH_GATE],
+  // The grid's `care.<n>.<field>` rows ride on the catch-all, each read as
+  // `FormData.get` read it, and are parsed row by row below.
+  input: z
+    .object({
       workOrderId: single(z.uuid()),
       outcome: single(z.string(), ""),
       outcomeNote: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.outcomeNote), ""),
       performedOn: single(z.string().trim().max(10), ""),
-    }),
-    formData,
-  );
-  if (!parsed.ok) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
-  const landing = order(parsed.data.workOrderId);
-  const outcome = parsed.data.outcome;
-  if (!isWorkOrderOutcome(outcome)) {
-    revalidateAndRedirect(landing, noticeUrl(landing, "no-outcome"));
-  }
+    })
+    .catchall(z.unknown().transform((value) => (Array.isArray(value) ? value.at(-1) : value))),
+  invalid: onBoard,
+  async run(ctx, input) {
+    const landing = bench(ctx).order(input.workOrderId);
+    const outcome = input.outcome;
+    if (!isWorkOrderOutcome(outcome)) return land(landing, "no-outcome");
 
-  const care: WorkOrderCareInput[] = [];
-  // Checks only count toward a job that was done; a declined or condemned job
-  // records no care, whatever the grid still holds.
-  if (outcome === "done") {
-    for (const raw of Object.values(careRowsFrom(formData))) {
-      const row = careRowSchema.safeParse(raw);
-      if (!row.success) revalidateAndRedirect(landing, noticeUrl(landing, "invalid-care"));
-      if (row.data.result === "") continue;
-      const passed = row.data.result === "passed";
-      const dives = row.data.nextDueDives ?? "";
-      if (dives !== "" && !/^\d{1,5}$/.test(dives)) {
-        revalidateAndRedirect(landing, noticeUrl(landing, "invalid-dives"));
+    const care: WorkOrderCareInput[] = [];
+    // Checks only count toward a job that was done; a declined or condemned job
+    // records no care, whatever the grid still holds.
+    if (outcome === "done") {
+      for (const raw of Object.values(careRowsFrom(input))) {
+        const row = careRowSchema.safeParse(raw);
+        if (!row.success) return land(landing, "invalid-care");
+        if (row.data.result === "") continue;
+        const passed = row.data.result === "passed";
+        const dives = row.data.nextDueDives ?? "";
+        if (dives !== "" && !/^\d{1,5}$/.test(dives)) return land(landing, "invalid-dives");
+        care.push({
+          customerGearItemId: row.data.customerGearItemId || null,
+          kind: row.data.kind,
+          passed,
+          performedOn: input.performedOn,
+          // A failed check carries no next date, whatever was prefilled beside it.
+          nextDueOn: passed ? row.data.nextDueOn || undefined : undefined,
+          nextDueDives: passed && dives !== "" ? Number(dives) : undefined,
+        });
       }
-      care.push({
-        customerGearItemId: row.data.customerGearItemId || null,
-        kind: row.data.kind,
-        passed,
-        performedOn: parsed.data.performedOn,
-        // A failed check carries no next date, whatever was prefilled beside it.
-        nextDueOn: passed ? row.data.nextDueOn || undefined : undefined,
-        nextDueDives: passed && dives !== "" ? Number(dives) : undefined,
-      });
     }
-  }
 
-  const db = await getDb();
-  // The shop's own calendar day, which "not in the future" is measured in.
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) revalidateAndRedirect(landing, noticeUrl(landing, "invalid"));
-  const recorded = await recordWorkOrderWork(db, {
-    shopId: session.user.shopId,
-    workOrderId: parsed.data.workOrderId,
-    outcome,
-    outcomeNote: parsed.data.outcomeNote,
-    care,
-    todayLocal: calendarDateInTimezone(nowDate(), shop.timezone),
-    actorPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(
-    landing,
-    noticeUrl(landing, recorded.ok ? "work-recorded" : recorded.reason),
-  );
-}
-
-const lineSchema = z.object({
-  workOrderId: z.uuid(),
-  kind: z.enum(["part", "labor"]),
-  description: z.string().trim().max(WORK_ORDER_TEXT_LIMITS.lineDescription),
-  quantity: z.string().trim().max(10),
-  unitAmount: z.string().trim().max(12),
+    // The shop's own calendar day, which "not in the future" is measured in.
+    const shop = await ctx.shop();
+    const recorded = await recordWorkOrderWork(ctx.db, {
+      shopId: ctx.shopId,
+      workOrderId: input.workOrderId,
+      outcome,
+      outcomeNote: input.outcomeNote,
+      care,
+      todayLocal: calendarDateInTimezone(nowDate(), shop.timezone),
+      actorPersonId: ctx.personId,
+    });
+    return recorded.ok
+      ? land(landing, "work-recorded")
+      : land(landing, reasonNotice(recorded.reason));
+  },
 });
+
+const lineFields = {
+  workOrderId: single(z.uuid()),
+  kind: single(z.enum(["part", "labor"])),
+  description: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.lineDescription)),
+  quantity: single(z.string().trim().max(10)),
+  unitAmount: single(z.string().trim().max(12)),
+};
 
 /**
  * A typed price in the shop's own currency, as minor units.
@@ -367,137 +359,100 @@ function parseAmountMinorUnits(value: string, currency: string): number | null {
   return minorUnits > maxPriceMinor(currency) ? null : minorUnits;
 }
 
-export async function addWorkOrderLineAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = lineSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
+export const addWorkOrderLineAction = defineAction({
+  gate: [BENCH_GATE],
+  input: z.object(lineFields),
+  invalid: onBoard,
+  async run(ctx, input) {
+    const landing = bench(ctx).order(input.workOrderId);
+    const form = { form: "line-add" };
+    const quantityHundredths = parseWorkOrderQuantity(input.quantity);
+    if (quantityHundredths === null) return land(landing, "invalid-quantity", { extra: form });
+    const shop = await ctx.shop();
+    const unitAmountCents = parseAmountMinorUnits(input.unitAmount, shop.currency);
+    if (unitAmountCents === null) return land(landing, "invalid-amount", { extra: form });
 
-  const landing = order(parsed.data.workOrderId);
-  const quantityHundredths = parseWorkOrderQuantity(parsed.data.quantity);
-  if (quantityHundredths === null) {
-    revalidateAndRedirect(landing, noticeUrl(landing, "invalid-quantity", { form: "line-add" }));
-  }
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) revalidateAndRedirect(landing, noticeUrl(landing, "invalid"));
-  const unitAmountCents = parseAmountMinorUnits(parsed.data.unitAmount, shop.currency);
-  if (unitAmountCents === null) {
-    revalidateAndRedirect(landing, noticeUrl(landing, "invalid-amount", { form: "line-add" }));
-  }
+    const outcome = await addWorkOrderLine(ctx.db, {
+      shopId: ctx.shopId,
+      workOrderId: input.workOrderId,
+      kind: input.kind,
+      description: input.description,
+      quantityHundredths,
+      unitAmountCents,
+    });
+    if (outcome.ok) return land(landing, "line-added");
+    return land(landing, reasonNotice(outcome.reason), {
+      extra: outcome.reason === "empty_description" ? form : undefined,
+    });
+  },
+});
 
-  const outcome = await addWorkOrderLine(db, {
-    shopId: session.user.shopId,
-    workOrderId: parsed.data.workOrderId,
-    kind: parsed.data.kind,
-    description: parsed.data.description,
-    quantityHundredths,
-    unitAmountCents,
-  });
-  revalidateAndRedirect(
-    landing,
-    noticeUrl(
-      landing,
-      outcome.ok ? "line-added" : outcome.reason,
-      !outcome.ok && outcome.reason === "empty_description" ? { form: "line-add" } : undefined,
-    ),
-  );
-}
+export const updateWorkOrderLineAction = defineAction({
+  gate: [BENCH_GATE],
+  input: z.object({ ...lineFields, workOrderLineId: single(z.uuid()) }),
+  invalid: onBoard,
+  async run(ctx, input) {
+    const landing = bench(ctx).order(input.workOrderId);
+    const form = { form: "line-edit", line: input.workOrderLineId };
+    const quantityHundredths = parseWorkOrderQuantity(input.quantity);
+    if (quantityHundredths === null) return land(landing, "invalid-quantity", { extra: form });
+    const shop = await ctx.shop();
+    const unitAmountCents = parseAmountMinorUnits(input.unitAmount, shop.currency);
+    if (unitAmountCents === null) return land(landing, "invalid-amount", { extra: form });
 
-export async function updateWorkOrderLineAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = lineSchema
-    .extend({ workOrderLineId: z.uuid() })
-    .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
+    const outcome = await editWorkOrderLine(ctx.db, {
+      shopId: ctx.shopId,
+      workOrderLineId: input.workOrderLineId,
+      kind: input.kind,
+      description: input.description,
+      quantityHundredths,
+      unitAmountCents,
+    });
+    if (outcome.ok) return land(landing, "line-saved", { extra: form });
+    return land(landing, reasonNotice(outcome.reason), {
+      extra: outcome.reason === "empty_description" ? form : undefined,
+    });
+  },
+});
 
-  const landing = order(parsed.data.workOrderId);
-  const quantityHundredths = parseWorkOrderQuantity(parsed.data.quantity);
-  if (quantityHundredths === null) {
-    revalidateAndRedirect(
-      landing,
-      noticeUrl(landing, "invalid-quantity", {
-        form: "line-edit",
-        line: parsed.data.workOrderLineId,
-      }),
-    );
-  }
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) revalidateAndRedirect(landing, noticeUrl(landing, "invalid"));
-  const unitAmountCents = parseAmountMinorUnits(parsed.data.unitAmount, shop.currency);
-  if (unitAmountCents === null) {
-    revalidateAndRedirect(
-      landing,
-      noticeUrl(landing, "invalid-amount", {
-        form: "line-edit",
-        line: parsed.data.workOrderLineId,
-      }),
-    );
-  }
-
-  const outcome = await editWorkOrderLine(db, {
-    shopId: session.user.shopId,
-    workOrderLineId: parsed.data.workOrderLineId,
-    kind: parsed.data.kind,
-    description: parsed.data.description,
-    quantityHundredths,
-    unitAmountCents,
-  });
-  revalidateAndRedirect(
-    landing,
-    noticeUrl(
-      landing,
-      outcome.ok ? "line-saved" : outcome.reason,
-      outcome.ok || outcome.reason === "empty_description"
-        ? { form: "line-edit", line: parsed.data.workOrderLineId }
-        : undefined,
-    ),
-  );
-}
-
-export async function deleteWorkOrderLineAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = orderActionSchema
-    .extend({ workOrderLineId: z.uuid() })
-    .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
-
-  const landing = order(parsed.data.workOrderId);
-  const outcome = await deleteWorkOrderLine(await getDb(), {
-    shopId: session.user.shopId,
-    workOrderLineId: parsed.data.workOrderLineId,
-  });
-  revalidateAndRedirect(landing, noticeUrl(landing, outcome.ok ? "line-deleted" : outcome.reason));
-}
+export const deleteWorkOrderLineAction = defineAction({
+  gate: [BENCH_GATE],
+  input: orderActionSchema.extend({ workOrderLineId: single(z.uuid()) }),
+  invalid: onBoard,
+  async run(ctx, { workOrderId, workOrderLineId }) {
+    const landing = bench(ctx).order(workOrderId);
+    const outcome = await deleteWorkOrderLine(ctx.db, { shopId: ctx.shopId, workOrderLineId });
+    return outcome.ok ? land(landing, "line-deleted") : land(landing, reasonNotice(outcome.reason));
+  },
+});
 
 /** Delete a ticket raised in error. The board's Deleted view is the way back. */
-export async function deleteWorkOrderAction(formData: FormData) {
-  const { session, board } = await requireWorkOrderSurface();
-  const parsed = orderActionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
+export const deleteWorkOrderAction = defineAction({
+  gate: [BENCH_GATE],
+  input: orderActionSchema,
+  invalid: onBoard,
+  async run(ctx, { workOrderId }) {
+    const { board } = bench(ctx);
+    const outcome = await deleteWorkOrder(ctx.db, {
+      shopId: ctx.shopId,
+      workOrderId,
+      deletedByPersonId: ctx.personId,
+    });
+    return outcome.ok
+      ? land(board, "deleted", { extra: { undoId: workOrderId } })
+      : land(board, reasonNotice(outcome.reason));
+  },
+});
 
-  const outcome = await deleteWorkOrder(await getDb(), {
-    shopId: session.user.shopId,
-    workOrderId: parsed.data.workOrderId,
-    deletedByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(
-    board,
-    outcome.ok
-      ? noticeUrl(board, "deleted", { undoId: parsed.data.workOrderId })
-      : noticeUrl(board, outcome.reason),
-  );
-}
-
-export async function restoreWorkOrderAction(formData: FormData) {
-  const { session, board, order } = await requireWorkOrderSurface();
-  const parsed = orderActionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(board, noticeUrl(board, "invalid"));
-
-  const outcome = await restoreWorkOrder(await getDb(), {
-    shopId: session.user.shopId,
-    workOrderId: parsed.data.workOrderId,
-  });
-  const landing = outcome.ok ? order(parsed.data.workOrderId) : board;
-  revalidateAndRedirect(landing, noticeUrl(landing, outcome.ok ? "restored" : outcome.reason));
-}
+export const restoreWorkOrderAction = defineAction({
+  gate: [BENCH_GATE],
+  input: orderActionSchema,
+  invalid: onBoard,
+  async run(ctx, { workOrderId }) {
+    const { board, order } = bench(ctx);
+    const outcome = await restoreWorkOrder(ctx.db, { shopId: ctx.shopId, workOrderId });
+    return outcome.ok
+      ? land(order(workOrderId), "restored")
+      : land(board, reasonNotice(outcome.reason));
+  },
+});
