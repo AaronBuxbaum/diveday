@@ -467,6 +467,20 @@ describe("OfflineManifestAutoSave", () => {
       expect(request.mock.calls[0]?.[1]).toEqual({ ifAvailable: true });
       expect(fetch).not.toHaveBeenCalled();
     });
+
+    it("saves when this tab holds the save lock", async () => {
+      setOnline(true);
+      vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+      const request = vi.fn(
+        async (_name: string, _options: unknown, callback: (lock: unknown) => Promise<void>) =>
+          callback({ name: "held" }),
+      );
+      Object.defineProperty(navigator, "locks", { configurable: true, value: { request } });
+
+      render(<OfflineManifestAutoSave />);
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    });
   });
 
   describe("the first launch of the installed app", () => {

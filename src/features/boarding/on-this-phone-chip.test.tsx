@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadOfflineManifest } from "@/features/boarding/offline";
+import { loadOfflineManifest, subscribeOfflineManifestChanges } from "@/features/boarding/offline";
 import { envelope, FROZEN_MS } from "@/features/boarding/offline-manifest/view-fixtures";
 import { OnThisPhoneChip } from "./on-this-phone-chip";
 
@@ -99,6 +99,52 @@ describe("OnThisPhoneChip (mobile-dock-06)", () => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(null);
     render(<OnThisPhoneChip tripId="trip-1" locale="en-US" timeZone="UTC" words={words} />);
     expect(await screen.findByText("Not on this phone yet")).toBeInTheDocument();
+  });
+
+  it("warns when the phone's store cannot be read", async () => {
+    vi.mocked(loadOfflineManifest).mockRejectedValue(new Error("storage refused"));
+    render(<OnThisPhoneChip tripId="trip-1" locale="en-US" timeZone="UTC" words={words} />);
+    expect(await screen.findByText("Not on this phone yet")).toBeInTheDocument();
+  });
+
+  it("re-reads when this boat's copy changes, and only this boat's", async () => {
+    let notify: (tripId: string) => void = () => {};
+    vi.mocked(subscribeOfflineManifestChanges).mockImplementation((listener) => {
+      notify = (tripId) => listener(tripId, { origin: "same-document", reason: "snapshot" });
+      return () => {};
+    });
+    vi.mocked(loadOfflineManifest).mockResolvedValue(null);
+    render(
+      <OnThisPhoneChip tripId="trip-1" locale="en-US" timeZone="America/New_York" words={words} />,
+    );
+    await screen.findByText("Not on this phone yet");
+    expect(loadOfflineManifest).toHaveBeenCalledTimes(1);
+
+    notify("trip-2");
+    expect(loadOfflineManifest).toHaveBeenCalledTimes(1);
+
+    vi.mocked(loadOfflineManifest).mockResolvedValue(
+      envelope("trip-1", "Two-Tank Reef", { savedAt: "2026-07-21T13:20:00.000Z" }),
+    );
+    notify("trip-1");
+    expect(await screen.findByText(/^On this phone · 9:20\sAM$/)).toBeInTheDocument();
+    expect(loadOfflineManifest).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops a read that lands after the chip has gone", async () => {
+    let finish: (value: null) => void = () => {};
+    vi.mocked(loadOfflineManifest).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const { unmount } = render(
+      <OnThisPhoneChip tripId="trip-1" locale="en-US" timeZone="UTC" words={words} />,
+    );
+    unmount();
+    finish(null);
+    await Promise.resolve();
+    expect(screen.queryByText("Not on this phone yet")).toBeNull();
   });
 
   it("says nothing on a desk computer", async () => {

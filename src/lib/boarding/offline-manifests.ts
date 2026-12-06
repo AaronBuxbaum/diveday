@@ -576,9 +576,8 @@ export function offlineRollCallSubject(
   const hasBooking = typeof bookingId === "string" && bookingId.length > 0;
   const hasCrew = typeof crewPersonId === "string" && crewPersonId.length > 0;
   // Neither or both: no safe reading, so no reading at all.
-  if (hasBooking === hasCrew) return null;
-  if (hasBooking) return { kind: "diver", bookingId };
-  if (hasCrew) return { kind: "crew", crewPersonId };
+  if (hasBooking && !hasCrew) return { kind: "diver", bookingId };
+  if (hasCrew && !hasBooking) return { kind: "crew", crewPersonId };
   return null;
 }
 

@@ -423,6 +423,26 @@ describe("OfflineDiverRow", () => {
     }
   });
 
+  it("shows the saved advisory, fit, nitrox, lunch note and training dive on the row", () => {
+    const copy = savedCopy();
+    const [first] = copy.snapshot.manifests[0]?.divers ?? [];
+    if (!first) throw new Error("fixture diver missing");
+    first.safetyAdvisoryText = "Ear trouble last week; equalize early.";
+    first.rentalFit = { state: "own_kit" };
+    first.nitroxRequested = true;
+    first.dietaryNote = "No shellfish";
+    first.trainingDive = { courseTitle: "Open Water", instructorAboard: true };
+    const trip = offlineTripView(copy, "departure");
+    if (!trip) throw new Error("the fixture carries a manifest");
+    const { container } = render(<OfflineDiverRollCall view={trip} controls={controls()} />);
+    const row = container.querySelector("#offline-roll-call-b-priya")?.textContent ?? "";
+    expect(row).toContain("Ear trouble last week; equalize early.");
+    expect(row).toContain("Own kit");
+    expect(row).toContain("Nitrox requested");
+    expect(row).toContain("No shellfish");
+    expect(row).toContain("Training dive for Open Water");
+  });
+
   it("shows no medical alert on a held seat", () => {
     const copy = savedCopy();
     const [first] = copy.snapshot.manifests[0]?.divers ?? [];

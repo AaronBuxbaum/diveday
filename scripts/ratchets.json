@@ -627,7 +627,7 @@
     "src/lib/boarding/manifests.test.ts": 1019,
     "src/lib/boarding/manifests.ts": 1267,
     "src/lib/boarding/offline-manifests.test.ts": 2049,
-    "src/lib/boarding/offline-manifests.ts": 1834,
+    "src/lib/boarding/offline-manifests.ts": 1833,
     "src/lib/boarding/readiness.test.ts": 1557,
     "src/lib/certifications/agency-check.test.ts": 925,
     "src/lib/messages/notifications/email.test.ts": 1095,

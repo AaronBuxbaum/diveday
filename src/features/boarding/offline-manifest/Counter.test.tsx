@@ -349,6 +349,35 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     expect(within(counter).queryByText(/readiness stopped clearing them/)).toBeNull();
   });
 
+  it("says a refused undo left the seat checked in because the crew boarded them", async () => {
+    vi.mocked(loadOfflineManifest).mockResolvedValue(
+      richEnvelope(
+        "trip-1",
+        {},
+        { arrivalEvents: [{ ...rejected("boarded"), status: "cleared" as const }] },
+      ),
+    );
+    render(<OfflineManifestView />);
+    await openDeckDetails();
+
+    const counter = screen.getByRole("region", { name: "At the counter" });
+    expect(within(counter).getByText(/the crew recorded them aboard/)).toBeInTheDocument();
+  });
+
+  it("sends a refusal it has no words for to the live counter", async () => {
+    vi.mocked(loadOfflineManifest).mockResolvedValue(
+      richEnvelope("trip-1", {}, { arrivalEvents: [rejected("trip_departed")] }),
+    );
+    render(<OfflineManifestView />);
+    await openDeckDetails();
+
+    const counter = screen.getByRole("region", { name: "At the counter" });
+    expect(
+      within(counter).getByText("DiveDay did not apply this tap. Open the live counter."),
+    ).toBeInTheDocument();
+    expect(within(counter).queryByText(/readiness stopped clearing them/)).toBeNull();
+  });
+
   /**
    * A reading that came off the saved copy is the copy talking. The page's
    * banner says once that this is a saved copy and when it was saved, so the

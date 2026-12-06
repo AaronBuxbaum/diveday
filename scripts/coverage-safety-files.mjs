@@ -46,6 +46,10 @@ const EXPLICIT = [
   "src/features/boarding/offline/storage.ts",
   "src/features/boarding/offline/queue.ts",
   "src/features/boarding/offline/review.ts",
+  // The shop layout's background save of today's manifests, and the chip that says whether a
+  // boat's copy is on this phone: their paths name no manifest, but crew sail on what they say.
+  "src/features/boarding/offline-auto-save.tsx",
+  "src/features/boarding/on-this-phone-chip.tsx",
   "src/test/shop-facts/manifest-overcapacity-state.ts",
   "src/test/shop-facts/mark-mixed-waiver-delivery.ts",
   "src/test/shop-facts/party-waiver-capacity-state.ts",

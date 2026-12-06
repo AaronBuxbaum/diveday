@@ -12,6 +12,7 @@ import { expect, signedInAs, test } from "./fixtures";
  * their own (`privateShop`).
  */
 const settingsFor = (shopSlug: string) => `/shop/${shopSlug}/settings`;
+const emailFor = (shopSlug: string) => `/shop/${shopSlug}/me/email`;
 
 test.describe("the after-hours ping, on a shop of the test's own", () => {
   test("an owner hears by default and can turn it off and back on", async ({
@@ -19,7 +20,7 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
     privateShop,
   }) => {
     test.setTimeout(60_000);
-    await page.goto(`${settingsFor(privateShop.slug)}/email`);
+    await page.goto(emailFor(privateShop.slug));
     const card = page.getByRole("region", { name: "After-hours messages" });
     await expect(card.getByText(/outside desk hours, 8:00\s?AM to 6:00\s?PM/)).toBeVisible();
     await expect(card.getByRole("switch")).toBeChecked();
@@ -57,7 +58,7 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
     await expect(page.getByText("Pick an opening time before the closing time.")).toBeVisible();
 
     // The staffer's own Email settings read the shop's hours back.
-    await page.goto(`${settingsFor(privateShop.slug)}/email`);
+    await page.goto(emailFor(privateShop.slug));
     await expect(
       page
         .getByRole("region", { name: "After-hours messages" })
@@ -70,7 +71,7 @@ test.describe("the after-hours ping for a staffer who is not an owner", () => {
   signedInAs("divemaster");
 
   test("is off by default", async ({ page }) => {
-    await page.goto(`${settingsFor("blue-mantis")}/email`);
+    await page.goto(emailFor("blue-mantis"));
     const card = page.getByRole("region", { name: "After-hours messages" });
     await expect(card.getByRole("switch")).not.toBeChecked();
   });
