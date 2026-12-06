@@ -4,6 +4,7 @@ import { boats, trips } from "@/db/schema";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { freeHull } from "./hulls";
+import { DEMO_BOAT_IDS } from "./identifiers";
 
 const ctx = fileScopedShopContext();
 
@@ -90,5 +91,15 @@ describe("freeHull", () => {
         .set({ deletedAt: null })
         .where(eq(boats.id, first as string));
     }
+  });
+});
+
+describe("the demo fleet", () => {
+  it("keeps the pinned ids, so the boat tags it prints are the same on every seed", async () => {
+    const fleet = await ctx.db
+      .select({ id: boats.id, name: boats.name })
+      .from(boats)
+      .where(eq(boats.shopId, ctx.shop.id));
+    expect(Object.fromEntries(fleet.map((boat) => [boat.name, boat.id]))).toEqual(DEMO_BOAT_IDS);
   });
 });

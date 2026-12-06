@@ -496,6 +496,7 @@ for (const scheme of ["light", "dark"] as const) {
             throw new Error("the fact could not create both manifest capacity warnings");
           }
 
+          const confirmed = liveRosterConfirmation(page);
           await page.goto(`/shop/blue-mantis/trips/${manifestOverCapacity.tripId}/manifest`);
           await page
             .getByRole("button", { name: staffCopy("manifest.deck.attention"), exact: true })
@@ -506,6 +507,7 @@ for (const scheme of ["light", "dark"] as const) {
           await expect(
             page.getByText(/beyond the total capacity set for this boat, crew included/),
           ).toBeVisible();
+          await confirmed;
           await capture(page, "manifest-over-capacity-warnings", scheme);
         });
       }
