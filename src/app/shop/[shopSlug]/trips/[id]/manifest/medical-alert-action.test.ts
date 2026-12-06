@@ -104,7 +104,9 @@ describe("showSeatMedicalAlertAction", () => {
   it("hands the owner the words and puts the read on the diver's trail", async () => {
     const { db, shop, trip, booking, person, owner } = await alerted();
     signIn(shop, owner);
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: true,
       text: ALERT,
     });
@@ -114,7 +116,9 @@ describe("showSeatMedicalAlertAction", () => {
   it("hands them to a captain a manager put on this departure, and refuses them off it or self-rostered", async () => {
     const { db, shop, trip, booking, person, captain, owner } = await alerted();
     signIn(shop, captain);
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(await readLines(db, person.id)).toEqual([]);
@@ -122,14 +126,18 @@ describe("showSeatMedicalAlertAction", () => {
     await db
       .insert(tripAssignments)
       .values({ tripId: trip.id, personId: captain, assignedByPersonId: captain });
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     await db
       .update(tripAssignments)
       .set({ assignedByPersonId: owner })
       .where(and(eq(tripAssignments.tripId, trip.id), eq(tripAssignments.personId, captain)));
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: true,
       text: ALERT,
     });
@@ -151,7 +159,9 @@ describe("showSeatMedicalAlertAction", () => {
       .onConflictDoNothing();
     signIn(shop, captain);
     // Crewing another departure and naming it with this seat reads nothing.
-    await expect(showSeatMedicalAlertAction(shop.slug, elsewhere, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: elsewhere, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(await readLines(db, person.id)).toEqual([]);
@@ -161,7 +171,9 @@ describe("showSeatMedicalAlertAction", () => {
     const { db, shop, trip, booking, person, owner } = await alerted();
     signIn(shop, owner);
     for (let tap = 0; tap < 3; tap++) {
-      await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+      await expect(
+        showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+      ).resolves.toEqual({
         ok: true,
         text: ALERT,
       });
@@ -170,7 +182,9 @@ describe("showSeatMedicalAlertAction", () => {
     expect(await readLines(db, person.id)).toHaveLength(1);
     // Past ten minutes after the first line, the next tap is a new read.
     advanceClock(2 * MINUTE_MS);
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: true,
       text: ALERT,
     });
@@ -181,7 +195,9 @@ describe("showSeatMedicalAlertAction", () => {
     const { db, shop, trip, booking, person, owner } = await alerted();
     signIn(shop, owner);
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(await readLines(db, person.id)).toEqual([]);
@@ -194,21 +210,16 @@ describe("showSeatMedicalAlertAction", () => {
       .set({ medicalAlert: null })
       .where(eq(waiverRecords.personId, person.id));
     signIn(shop, owner);
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: false,
     });
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, "not-a-uuid")).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: "not-a-uuid" }),
+    ).resolves.toEqual({
       ok: false,
     });
-    expect(await readLines(db, person.id)).toEqual([]);
-  });
-
-  it("refuses another shop's slug before reading anything", async () => {
-    const { db, shop, trip, booking, person, owner } = await alerted();
-    signIn(shop, owner);
-    await expect(showSeatMedicalAlertAction("another-shop", trip.id, booking.id)).rejects.toThrow(
-      "NOT_FOUND",
-    );
     expect(await readLines(db, person.id)).toEqual([]);
   });
 });
@@ -238,7 +249,7 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
     signIn(shop, captain);
     for (let read = 0; read < 2; read++) {
       await expect(
-        emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+        emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
       ).resolves.toEqual({ ok: true, text: ALERT });
     }
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([
@@ -246,7 +257,9 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
       { actor: captain },
     ]);
     // The ordinary read is still refused, and wrote nothing.
-    await expect(showSeatMedicalAlertAction(shop.slug, trip.id, booking.id)).resolves.toEqual({
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(await readLines(db, person.id)).toEqual([]);
@@ -258,11 +271,11 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
     signIn(shop, captain);
     await leavingAt(db, trip.id, new Date(nowDate().getTime() + DAY_MS));
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false, reason: "not_yet" });
     await leavingAt(db, trip.id, new Date(nowDate().getTime() - DAY_MS));
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false, reason: "closed" });
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
   });
@@ -279,7 +292,7 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
       .where(eq(userAccounts.personId, outsider));
     signIn(shop, outsider);
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false });
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
   });
@@ -295,18 +308,18 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
     ]) {
       request.headers = headers;
       await expect(
-        emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+        emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
       ).resolves.toEqual({ ok: false });
     }
     // The same call from the app's own origin goes through, and so does one
     // from DiveDay's public origin behind a proxy that rewrote Host (L1).
     request.headers = new Headers({ origin: "https://app.diveday.test", host: "app.diveday.test" });
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
     request.headers = new Headers({ origin: publicAppUrl() ?? "", host: "internal:3000" });
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toHaveLength(2);
     request.headers = new Headers();
@@ -314,29 +327,26 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
 
   it("refuses a caller with no staff session, as a bearer page has none", async () => {
     request.headers = new Headers();
-    const { db, shop, trip, booking, person } = await alerted();
+    const { db, trip, booking, person } = await alerted();
     await leavingAt(db, trip.id, nowDate());
     vi.mocked(requireStaffSession).mockRejectedValueOnce(new Error("REDIRECT:/sign-in"));
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).rejects.toThrow("REDIRECT:/sign-in");
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
   });
 
-  it("refuses another shop's slug, a junk id and a trail that cannot take the line", async () => {
+  it("refuses a junk id and a trail that cannot take the line", async () => {
     request.headers = new Headers();
     const { db, shop, trip, booking, person, captain } = await alerted();
     await leavingAt(db, trip.id, nowDate());
     signIn(shop, captain);
     await expect(
-      emergencyShowSeatMedicalAlertAction("another-shop", trip.id, booking.id),
-    ).rejects.toThrow("NOT_FOUND");
-    await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, "not-a-uuid"),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: "not-a-uuid" }),
     ).resolves.toEqual({ ok: false });
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
     await expect(
-      emergencyShowSeatMedicalAlertAction(shop.slug, trip.id, booking.id),
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false });
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
   });

@@ -11,7 +11,6 @@ import {
   crewRollCallAction,
   dissolveBuddyTeamAction,
   formBuddyTeamAction,
-  type ManifestActionContext,
   markTripCaughtUpAction,
   noteSnagAction,
   preDepartureCheckAction,
@@ -22,6 +21,7 @@ import {
 } from "../actions";
 import { recordDeckCountAction } from "../deck-count-action";
 import { recordDiveParticipationAction } from "../dive-participation-action";
+import type { ManifestActionContext } from "../manifest-bound";
 import {
   emergencyShowSeatMedicalAlertAction,
   showSeatMedicalAlertAction,
@@ -29,15 +29,8 @@ import {
 
 /**
  * **Every mutation on this page, bound once to the departure and checkpoint it
- * is about.** The actions live in `../actions.ts` at module scope. That
- * context used to be captured from the render by inline `"use server"`
- * closures — the same sealed channel, said out loud — and each action
- * re-proves what it is handed rather than believing it (see that file's own
- * note).
- *
- * One named context object — `shopSlug` and `tripId` are both opaque ids of
- * the same shape, and as positional arguments swapping them was a silent,
- * well-typed mistake that revalidated another shop's route.
+ * is about** (`../manifest-bound.ts`). Each action re-proves what it is handed
+ * rather than believing it, and builds every path from the session's shop.
  */
 export function bindManifestActions(
   actionContext: ManifestActionContext,
@@ -57,7 +50,7 @@ export function bindManifestActions(
    */
   printedMedicalAlerts?: PrintedMedicalAlerts,
 ) {
-  const { shopSlug, tripId } = actionContext;
+  const { tripId } = actionContext;
   return {
     rollCall: rollCallAction.bind(null, actionContext),
     crewRollCall: crewRollCallAction.bind(null, actionContext),
@@ -67,17 +60,17 @@ export function bindManifestActions(
     recordDiveParticipation: recordDiveParticipationAction.bind(null, actionContext),
     // The note carries its own checkpoint and the action re-proves it, so this
     // one takes the narrower context that has none.
-    addPrivateNote: addManifestPrivateNoteAction.bind(null, { shopSlug, tripId }),
+    addPrivateNote: addManifestPrivateNoteAction.bind(null, { tripId }),
     // *Got it* is checkpoint-independent — the strip is about the departure,
     // not about which list is open — so it takes the narrower context.
-    markTripCaughtUp: markTripCaughtUpAction.bind(null, { shopSlug, tripId }),
+    markTripCaughtUp: markTripCaughtUpAction.bind(null, { tripId }),
     // Same narrower context as the note above: the checklist is checkpoint-
     // independent, so its action re-proves nothing about which one was open.
-    preDepartureCheck: preDepartureCheckAction.bind(null, { shopSlug, tripId }),
+    preDepartureCheck: preDepartureCheckAction.bind(null, { tripId }),
     // A snag is about the boat, not the checkpoint: the same narrower context.
-    noteSnag: noteSnagAction.bind(null, { shopSlug, tripId }),
-    answerSnag: answerSnagAction.bind(null, { shopSlug, tripId }),
-    setTripStage: setTripStageAction.bind(null, { shopSlug, tripId }),
+    noteSnag: noteSnagAction.bind(null, { tripId }),
+    answerSnag: answerSnagAction.bind(null, { tripId }),
+    setTripStage: setTripStageAction.bind(null, { tripId }),
     // A row's two missing-diver controls, the row binding its own seat; none
     // for a reader who may not start a report. Each write re-checks.
     missingDiver: {
@@ -101,14 +94,14 @@ export function bindManifestActions(
       // One seat's "Show the alert", only for a reader allowed the words here;
       // the action re-checks and records the read before it answers.
       showMedicalAlert: reader.mayReadMedicalAlerts
-        ? (bookingId: string) => showSeatMedicalAlertAction.bind(null, shopSlug, tripId, bookingId)
+        ? (bookingId: string) => showSeatMedicalAlertAction.bind(null, { tripId, bookingId })
         : undefined,
       // One seat's "Emergency: show the alert", only for a reader the crew rule
       // refuses until the trip's days end; the action decides and records every confirm.
       emergencyShowMedicalAlert:
         !reader.mayReadMedicalAlerts && reader.mayEmergencyReadMedicalAlerts
           ? (bookingId: string) =>
-              emergencyShowSeatMedicalAlertAction.bind(null, shopSlug, tripId, bookingId)
+              emergencyShowSeatMedicalAlertAction.bind(null, { tripId, bookingId })
           : undefined,
       // The words, only when "Print with medical alerts" composed the sheet.
       printedMedicalAlerts,

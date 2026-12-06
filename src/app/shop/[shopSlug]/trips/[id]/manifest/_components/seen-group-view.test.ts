@@ -19,7 +19,7 @@ const sailed = new Date("2026-07-21T11:00:00.000Z");
 function view(overrides: Partial<Parameters<typeof seenGroupView>[0]> = {}) {
   return seenGroupView({
     checkpoint: "after_dive_1",
-    actionContext: { shopSlug: "blue-mantis", tripId: "trip-1", checkpoint: "after_dive_1" },
+    actionContext: { tripId: "trip-1", checkpoint: "after_dive_1" },
     departureStartsAt: sailed,
     executedDives: [],
     plannedDives: [{ dive: { diveNumber: 1 }, diveSite: reef }] as never,

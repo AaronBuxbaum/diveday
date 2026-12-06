@@ -343,6 +343,12 @@ describe("the person sheet notes whether a diver went in on the dive just counte
     );
     return action;
   };
+  /** What the last tap posted. */
+  const posted = (action: ReturnType<typeof panel>) => {
+    const call: unknown[] = action.mock.lastCall ?? [];
+    const form = call[0];
+    return form instanceof FormData ? Object.fromEntries(form) : null;
+  };
   const answer = (label: "manifest.participation.dived" | "manifest.participation.satOut") =>
     within(group() as HTMLElement).getByRole("button", { name: t(label) });
 
@@ -352,7 +358,7 @@ describe("the person sheet notes whether a diver went in on the dive just counte
     expect(answer("manifest.participation.satOut")).toHaveAttribute("aria-pressed", "false");
     expect(answer("manifest.participation.dived")).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(answer("manifest.participation.satOut"));
-    expect(action).toHaveBeenCalledWith("b-1", "sat_out");
+    expect(posted(action)).toEqual({ bookingId: "b-1", participation: "sat_out" });
   });
 
   it("takes a pressed answer back to unknown, never to the other answer", () => {
@@ -360,7 +366,7 @@ describe("the person sheet notes whether a diver went in on the dive just counte
     const action = panel(seat, {}, "sat_out");
     expect(answer("manifest.participation.satOut")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(answer("manifest.participation.satOut"));
-    expect(action).toHaveBeenCalledWith("b-1", "unknown");
+    expect(posted(action)).toEqual({ bookingId: "b-1", participation: "unknown" });
   });
 
   it("is not offered at the dock, to a rider, on paper, or on a closed cancelled departure", () => {

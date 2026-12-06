@@ -40,7 +40,7 @@ vi.mock("../../incidents/actions", () => {
   };
 });
 
-const context = { shopSlug: "blue-mantis", tripId: "trip-1", checkpoint: "after_dive_1" } as const;
+const context = { tripId: "trip-1", checkpoint: "after_dive_1" } as const;
 
 describe("bindManifestActions", () => {
   it("binds the roll call and the buddy teams to the open checkpoint", () => {
@@ -60,7 +60,7 @@ describe("bindManifestActions", () => {
 
   it("binds the checkpoint-independent actions to the departure alone", () => {
     const actions = bindManifestActions(context);
-    const narrow = { shopSlug: "blue-mantis", tripId: "trip-1" };
+    const narrow = { tripId: "trip-1" };
     for (const action of [
       actions.addPrivateNote,
       actions.markTripCaughtUp,

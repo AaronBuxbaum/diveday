@@ -100,6 +100,12 @@ export type ActionContext = {
    * whose shop row is gone is a 404, as `requireShopSurface` answers it.
    */
   readonly shop: () => Promise<ActionShop>;
+  /**
+   * The form as posted, for the reading no schema says: a repeated field whose
+   * entries are each a JSON value, a marker a helper reads off the form. Every
+   * other field comes through `input`.
+   */
+  readonly form: FormData;
   /** Marks a page stale once the action has answered (a thrown refusal marks nothing). */
   readonly revalidate: (path: string, type?: "layout" | "page") => void;
 };
@@ -263,8 +269,8 @@ export type AnswerAction<
   T extends Takes = "form",
 > = T extends "state"
   ? Bound extends z.ZodType
-    ? (bound: z.input<Bound>, previous: Answer, formData: FormData) => Promise<Answer>
-    : (previous: Answer, formData: FormData) => Promise<Answer>
+    ? (bound: z.input<Bound>, previous: Answer | undefined, formData: FormData) => Promise<Answer>
+    : (previous: Answer | undefined, formData: FormData) => Promise<Answer>
   : Bound extends z.ZodType
     ? (bound: z.input<Bound>, formData?: FormData) => Promise<Answer>
     : (formData?: FormData) => Promise<Answer>;
@@ -329,7 +335,7 @@ async function openPipeline<Bound extends BoundSchema>(
   args: unknown[],
   posted: unknown,
 ): Promise<Pipeline<Bound>> {
-  const ctx = await openContext(spec.gate);
+  const opened = await openContext(spec.gate);
   let bound: unknown;
   if (spec.bound) {
     const read = spec.bound.safeParse(args[0]);
@@ -337,7 +343,7 @@ async function openPipeline<Bound extends BoundSchema>(
     bound = read.data;
   }
   const form = posted instanceof FormData ? posted : new FormData();
-  return { ctx, bound: bound as BoundValue<Bound>, form };
+  return { ctx: { ...opened, form }, bound: bound as BoundValue<Bound>, form };
 }
 
 /**
@@ -377,11 +383,26 @@ async function openContext(gate: PipelineSpec<z.ZodType, undefined>["gate"]): Pr
   const revalidate = (page: string, type?: "layout" | "page") => {
     stale.push(type ? [page, type] : [page]);
   };
-  return { session, db, shopId, personId, shopSlug, path, demand, shop, revalidate, stale };
+  return {
+    session,
+    db,
+    shopId,
+    personId,
+    shopSlug,
+    path,
+    demand,
+    shop,
+    form: new FormData(),
+    revalidate,
+    stale,
+  };
 }
 
 function flush(ctx: OpenContext): void {
-  for (const [page, type] of ctx.stale.splice(0)) revalidatePath(page, type);
+  for (const [page, type] of ctx.stale.splice(0)) {
+    if (type) revalidatePath(page, type);
+    else revalidatePath(page);
+  }
 }
 
 function settle<Code extends string>(ctx: OpenContext, landing: Landing<Code>): never {
