@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { noShowSalvage } from "./no-show";
 
-// Review 2026-10-23, item 5: a wait list switched off on the Features page is
+// A wait list switched off on the Features page is
 // no salvage for the desk, since none of its offers could be sent; the desk is
 // offered the other day instead.
 

@@ -83,8 +83,8 @@ function OfflineManifestScreen() {
     reviewTenant,
     onReviewEnvelope,
   } = useSavedManifest(t);
-  // A marker for the tools that photograph this page (`scripts/screenshot.mjs`,
-  // issue #2235): set on the document once the store has been read, so a
+  // A marker for the tools that photograph this page (`scripts/screenshot.mjs`):
+  // set on the document once the store has been read, so a
   // capture waits for the real branch rather than the "Opening…" one.
   // It changes nothing anyone sees.
   useEffect(() => {

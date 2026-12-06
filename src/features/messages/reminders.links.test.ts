@@ -45,8 +45,7 @@ const emailsFor = (email: ReturnType<typeof fakeEmail>, bookingId: string) =>
   email.sent.filter((n) => "bookingId" in n && n.bookingId === bookingId);
 
 /**
- * Issue #2451 minted nothing for a reminder that cannot go. Since #2711 the
- * link a reminder carries is the booking's one live delivered link, so a send
+ * The link a reminder carries is the booking's one live delivered link, so a send
  * that fails takes nothing back: the diver may hold that link already.
  */
 describe("the trip-prep link on a reminder that does not go", () => {

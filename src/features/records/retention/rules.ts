@@ -38,8 +38,8 @@
  *
  * **`dive_not_made_events` is deliberately unbounded.** The crew's record
  * that a planned dive was not made, and its undo, is roll-call evidence an
- * incident review reads beside the counts (Aaron's safety contract of 2026-11-19: the record and
- * the undo both stay on the trail).
+ * incident review reads beside the counts: the record and the undo both stay
+ * on the trail.
  *
  * **`buddy_team_events`, `roll_call_events`, and
  * `booking_arrival_events` are deliberately unbounded.** Desk arrivals,
@@ -462,7 +462,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
    * single-use setup link is deleted with it (`on delete cascade`), and is long
    * expired by then. This reverses that ADR's "kept until someone asks" for
    * this one table; `people` and
-   * `interests` keep the product owner's 2026-08-14 decision above.
+   * `interests` keep the product owner's decision above.
    */
   setup_requests: 365,
   /**
@@ -549,7 +549,7 @@ export function dietaryNoteCutoff(now: Date): Date {
  * `src/lib/records/activity.ts`) is a same-day handoff: a unit swapped, a pickup set,
  * a diver asking the crew for a hand. Nothing reads one after the boat is
  * home, and a per-person catch-up that could still be replayed a season later
- * is precisely the surveillance feed #1202's boundary refuses. The row carries
+ * is precisely the surveillance feed the catch-up boundary refuses. The row carries
  * no prose and no name — only a code and a `people` reference resolved live —
  * so what a month of these can tell anyone is already bounded; this bounds how
  * long.

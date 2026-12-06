@@ -148,8 +148,8 @@ export async function recordStripeDispute(
   };
 
   if (target.kind === "tip") {
-    // A tip lost in a dispute stops counting toward the crew's split (issue
-    // #3736), once: the lock on the tip, then the dispute's own first reversal.
+    // A tip lost in a dispute stops counting toward the crew's split, once:
+    // the lock on the tip, then the dispute's own first reversal.
     const written = await db.transaction(async (tx) => {
       const tip = await lockedTipFor(tx, target.checkout.id);
       if (!tip) return undefined;

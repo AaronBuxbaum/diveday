@@ -148,7 +148,7 @@ describe("two departures at the same minute (issue #2788)", () => {
     expect(reading.count).not.toBe(reading.dueBeforeNext);
   });
 
-  // Aaron 2026-10-23: the blank emergency reference files under the desk but is
+  // The blank emergency reference files under the desk but is
   // due when the boat it names sails, so the sentence still counts it.
   it("counts a desk row due at the next boat's minute", () => {
     const card = action({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCharterQuote } from "./charter-quote";
 
-/** Loop 5, row 11: the whole-boat quote a reply to a charter request carries. */
+/** The whole-boat quote a reply to a charter request carries. */
 describe("parseCharterQuote", () => {
   it("reads a blank box as no quote", () => {
     expect(parseCharterQuote("", "usd")).toEqual({ ok: true, cents: null });

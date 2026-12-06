@@ -364,7 +364,7 @@ export function buildDiverStatus(
     // reason the hold has none: "Send the waiver" is the one offer that is
     // actively wrong here. Another link lets a diver whose physician said no
     // answer the questionnaire again and board on a fresh clean signature
-    // (issue #1282's hole), which is the last thing this row should invite.
+    // which is the last thing this row should invite.
     rows.push({
       kind: "waiver",
       tone: "danger",
@@ -459,7 +459,7 @@ export function buildDiverStatus(
   // order, the act is `#the-story`, and the *only* act in that section is the
   // "New invoice" link, which `canRaiseInvoiceFor` removes for a reader without
   // `canPersonManageOrders` or at a shop whose payments are not
-  // connected — the second half true for everyone, and true long before #1920.
+  // connected — the second half true for everyone.
   //
   // So on the record, "Collect" could scroll a staffer to a section offering
   // them nothing and call it a fix. The **row stays**: that money is owed is

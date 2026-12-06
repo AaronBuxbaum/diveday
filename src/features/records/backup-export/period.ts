@@ -17,7 +17,7 @@ export function backupPeriodKey(now: Date): string {
   return isoWeekKeyUTC(now);
 }
 
-/** "2026-08-12" — the UTC calendar date, which is what a platform run is filed under. */
+/** "1999-08-12" — the UTC calendar date, which is what a platform run is filed under. */
 export function backupRunDate(now: Date): string {
   return calendarDateInTimezone(now, "UTC");
 }

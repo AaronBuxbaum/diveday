@@ -39,7 +39,7 @@ export type StaffMember = {
    * It is on the *team* page rather than a new hiring flow because the boat
    * manifest prints it: the printed sheet a coastguard reads used to answer
    * "who do we call?" for every paying diver and for neither of the two staff
-   * most reliably in the water (dive-domain review 20260810), and a fact that
+   * most reliably in the water, and a fact that
    * has to reach paper needs somewhere a human can put it.
    */
   emergencyContactName: string | null;
@@ -359,8 +359,8 @@ export async function inviteStaffMember(
       // raw constraint error.
       //
       // **The words for this refusal say what to do, not what was found.** The
-      // condition is a fact about *another tenant*, and until 2026-08-27 the
-      // message stated it outright ("That email is already registered to a
+      // condition is a fact about *another tenant*, so the message must not
+      // state it outright ("That email is already registered to a
       // different shop"). It is a narrow oracle — the caller must already be
       // authenticated staff and already know the address — but it is a fact
       // about a shop this one has no relationship with, crossing a boundary the
@@ -612,7 +612,7 @@ export async function setStaffAccountStatus(
       .delete(accountSignInChallenges)
       .where(eq(accountSignInChallenges.userAccountId, input.userAccountId));
     // A disabled login stops following manifests too, as a removal does
-    // (security review 20261014): the device keeps no subscription a push
+    // the device keeps no subscription a push
     // about a boat could still reach. Re-enabling does not restore them; the
     // staffer follows again from the manifest.
     if (input.status === "disabled") {

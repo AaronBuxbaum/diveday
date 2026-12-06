@@ -2,8 +2,8 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import type { StationClose } from "./closeout";
 
 /**
- * **What a past day's station adds to the evening's reading** (issue #2662's
- * review). The home's evening speaks about today, so it can leave three facts
+ * **What a past day's station adds to the evening's reading**. The home's
+ * evening speaks about today, so it can leave three facts
  * unsaid that a day read days later cannot:
  *
  * - `crewNotCounted`: crew sailed and the closing count never took them.

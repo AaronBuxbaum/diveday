@@ -52,8 +52,8 @@ export async function countDeparturesByTripLens(
   db: AppDb,
   shopId: string,
 ): Promise<Map<string, number>> {
-  // One read for the vocabulary, grouped by word (code review 2026-10-13b,
-  // item 36). A word nothing carries is absent, and reads as 0.
+  // One read for the vocabulary, grouped by word. A word nothing carries is
+  // absent, and reads as 0.
   const rows = await db
     .select({ lensId: trips.lensId, departures: count(trips.id) })
     .from(trips)

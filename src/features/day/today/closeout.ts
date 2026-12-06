@@ -36,7 +36,7 @@ const CLOSEOUT_STATUS_RANK: Record<CloseoutDepartureStatus, number> = {
 
 /**
  * Tone only — the words live in `src/i18n/closeout-labels.ts`, so colour never
- * carries the meaning alone (design/principles.md #6). `positive` exists here
+ * carries the meaning alone (design/principles.md §6). `positive` exists here
  * and not in `ACTION_KIND_META` because "all home" is the earned state this
  * surface is *for*, not the absence of a row.
  */
@@ -102,7 +102,7 @@ export type CloseoutTripInput = {
   /**
    * The trip's **assigned** crew — `trip_assignments` — each carrying their
    * result at the closing checkpoint. Not "whoever already has a result": that
-   * distinction is the whole of issue #1346, and `crewIsAccountedFor`'s
+   * distinction is the whole point, and `crewIsAccountedFor`'s
    * docblock has the reasoning. Absence of a result is *awaiting*, never
    * accounted for, so an empty list withholds the moment rather than granting
    * it.
@@ -181,7 +181,7 @@ export type CloseoutRollCallGap = {
 
 /**
  * **How long an open count may sit with no new mark and still read as being
- * taken** (Aaron's decision of 2026-10-22). Past this, nobody is
+ * taken**. Past this, nobody is
  * counting, and an open count on a boat at sea is an unreconciled count. A
  * false alarm costs the desk a glance; a false calm costs a missing diver.
  */
@@ -253,8 +253,7 @@ export type DayCloseoutState = {
   carryover?: StationClose;
   /**
    * Tomorrow's tanks and rental pieces (`dayLoadOut`), read only once every
-   * departure today has settled; absent or null otherwise (fifth-loop ideas,
-   * item 2).
+   * departure today has settled; absent or null otherwise.
    */
   tomorrow?: DayLoadOut | null;
 };
@@ -273,7 +272,7 @@ function departureStatus(
 ): Pick<CloseoutDeparture, "status" | "gapReason" | "diveNumber" | "uncounted" | "openCount"> {
   if (gap) {
     // **A count still being taken at sea is not a count never closed**
-    // (item 1b), within the narrow window
+    // within the narrow window
     // `countStillBeingTaken` names. The open checkpoint and its count stay on
     // the departure, so the station says so and links to it.
     if (countStillBeingTaken(trip, gap, tripGaps, now, timeZone, historical)) {
@@ -334,8 +333,7 @@ const NOT_BACK_ABOARD_REASONS: ReadonlySet<RollCallGapReason> = new Set([
 ]);
 
 /**
- * **Whether an open after-dive count is a count still being taken** (item 1b, dive-domain review of
- * 56ba7c1). Every check
+ * **Whether an open after-dive count is a count still being taken**. Every check
  * must pass; any doubt reads the gap loud, which is the safe direction.
  *
  * Why, at length: `docs/engineering/code-notes/features-day-today-closeout.md`, "countStillBeingTaken".
@@ -531,7 +529,7 @@ export type StationClose = {
    * safe rather than correct: such a station is `unreconciled`, `allHome` is
    * false, and the sentence on screen is the gap reason's own rather than these
    * numbers. Widening it would mean a second gap reader, which is the thing
-   * this file exists not to have (issue #1689's review).
+   * this file exists not to have.
    */
   back: number;
   /**
@@ -591,7 +589,7 @@ export type EveningClose = {
    * (ADR 20260904-reef-all-the-way-down, slice 16h). Tabular
    * figures.
    *
-   * It counted seats until 2026-09-05: a sum of non-cancelled bookings, which
+   * Not a count of seats: a sum of non-cancelled bookings would
    * put the crew in neither number on a sentence whose whole subject is who
    * came home. The people most reliably still in the water at the end of a day
    * are the crew, and the homecoming line was the one sentence in the product

@@ -11,7 +11,7 @@ const HOUR = 60 * 60 * 1000;
 const shared = fileScopedShopContext();
 
 it("settles a departure the return buffer still calls still out, once the crew tap Home", async () => {
-  // **Issue #1480, through the plumbing.** The promotion is decided in
+  // **The Home promotion, through the plumbing.** The promotion is decided in
   // `src/features/day/today/closeout.ts`, but it only ever fires if the db half actually
   // carries the crew's last tap onto the departure — this is the test that
   // catches that being forgotten.

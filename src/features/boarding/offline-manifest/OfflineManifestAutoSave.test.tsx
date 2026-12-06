@@ -132,7 +132,7 @@ describe("OfflineManifestAutoSave", () => {
     );
     // Exactly one request for the round. This caller wants the board *and* the
     // tenant, and gets both from the one response — the identity route
-    // (review 20260802, action item 12) is for the offline shell, which wants
+    // is for the offline shell, which wants
     // the tenant alone; calling it here would be a second round trip for a
     // string already in hand.
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -231,7 +231,7 @@ describe("OfflineManifestAutoSave", () => {
     expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
 
-  // Security review, 2026-08-06. This round used to read the board with
+  // This round used to read the board with
   // `(await response.json()) as OfflineManifestUpcomingResponse` — an
   // assertion about a body nobody checked. A body of `{}` satisfies it, and
   // `body.shop.slug` then reads `undefined` without throwing on the way past,

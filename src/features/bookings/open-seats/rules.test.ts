@@ -33,11 +33,11 @@ describe("openSeatsDebrief", () => {
   });
 
   it("counts seats that never sold, not seats the boat sailed without", () => {
-    // Issue #1760. `booked` is every non-cancelled booking, so a diver who
+    // `booked` is every non-cancelled booking, so a diver who
     // bought a seat and did not turn up is still counted against capacity —
     // the seat sold. A twelve-seat boat with ten sold and one no-show sails
     // with three empty seats and this number is two, on purpose: every other
-    // clause on the debrief asks about selling, and #1209's no-show release is
+    // clause on the debrief asks about selling, and the no-show release is
     // where the seat-not-turned-up-for failure is answered.
     //
     // This is the assertion to change if that reading is ever revisited —
@@ -122,7 +122,7 @@ describe("openSeatsDebrief", () => {
   });
 
   it("never carries a crew figure or a rank", () => {
-    // #1207's own boundary, kept structurally: there is nothing on this shape
+    // There is nothing on this shape
     // that a leaderboard could be built from.
     const debrief = openSeatsDebrief(input({ dealSent: false }), now);
     expect(Object.keys(debrief ?? {}).sort()).toEqual([

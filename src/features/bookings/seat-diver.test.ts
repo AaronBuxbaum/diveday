@@ -606,7 +606,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
    * held seat and an extra tap on every ordinary search-and-seat. It stays so
    * when the search is the kind most likely to have found the wrong row: a
    * namesake on file, which on the name prompt would hold the seat, and a
-   * phone-arm match since #1765 widened it. The db cannot see which arm
+   * phone-arm match. The db cannot see which arm
    * matched, which is the point: the door decides, by carrying no
    * `fromNameMatch`, and this pins what that door gets.
    */

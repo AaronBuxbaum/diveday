@@ -10,8 +10,8 @@ import {
 } from "@/lib/messages/notifications";
 
 /**
- * **The copy a co-signing parent gets of the release they just signed** (owner decision 2026-09-10:
- * "send a copy where there is an address, and stop refusing a family that has none").
+ * **The copy a co-signing parent gets of the release they just signed**: sent
+ * where there is an address, and a family that has none is not refused.
  *
  * The guardian's address was collected on every minor's release and read by
  * nothing but the export bundle and the erasure path. That is the wrong end of

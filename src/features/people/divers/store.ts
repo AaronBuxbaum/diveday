@@ -195,8 +195,7 @@ export async function editDiver(
      */
     adultAttestedByPersonId?: string;
     /**
-     * Staff-entered directly on the diver record (task 144 — Today used to say
-     * "ask at the counter" with no field to type it into). Undefined leaves it
+     * Staff-entered directly on the diver record. Undefined leaves it
      * untouched; "" clears it — unlike `recordBookingEmergencyContact`'s
      * blanks-never-overwrite rule for the diver-facing capture on /ready and
      * /waivers, a staffer correcting a wrong entry here must be able to blank it.
@@ -239,8 +238,8 @@ export async function editDiver(
         .limit(1)
         .for("no key update");
       if (!current) return { ok: false, reason: "not_found" };
-      // **Emptying a date asks for an age** (Aaron, 2026-10-13, issue #2167,
-      // option a). With neither a date nor an answer, the guardian rule and
+      // **Emptying a date asks for an age**. With neither a date nor an
+      // answer, the guardian rule and
       // the minimum-age gate fail open and read the diver as an adult, so a
       // known minor would become one by a blanked field. The answer is filed
       // with its staffer, as the held-seat split files it (H-20261007-held-seat-split-into).
@@ -437,11 +436,11 @@ export const DIVER_FILTERS = [
   "diving_today",
   "needs_attention",
   "missing_contact",
-  // Dived with the shop, and not in the last twelve months (fourth UX review,
-  // item 27): the list a shop pulls to fill a quiet week.
+  // Dived with the shop, and not in the last twelve months: the list a shop
+  // pulls to fill a quiet week.
   "not_back",
-  // Three or more dive days with the shop and none in twelve months (issue
-  // #4246): the regulars a shop may want to call. Staff decide; nothing is sent.
+  // Three or more dive days with the shop and none in twelve months: the
+  // regulars a shop may want to call. Staff decide; nothing is sent.
   "lapsed_regulars",
   // The one view that leaves the active roster behind. Removal is reversible
   // by design (`restoreDiver`), but until this existed nothing in the UI could
@@ -1017,8 +1016,8 @@ export async function getDiverProfile(
       .limit(1),
     db
       // The diver's own stars for each seat, if they left any: one of the
-      // things the story says was notable about a trip (UX review 2026-10-10,
-      // item 28). One review per booking, so the join never multiplies a row.
+      // things the story says was notable about a trip. One review per
+      // booking, so the join never multiplies a row.
       .select({
         booking: bookings,
         trip: trips,

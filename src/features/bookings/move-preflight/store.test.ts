@@ -31,7 +31,7 @@ async function busiestTrip() {
 /**
  * Everything the preview reads, as it stands right now. Compared before and
  * after a call to prove the preflight path writes nothing — the boundary this
- * feature's ticket is actually about (#1203: "no writes at all in the
+ * feature is actually about ("no writes at all in the
  * preflight path"), and the one a comment saying "read-only" cannot establish.
  */
 async function writableState(shopId: string, tripId: string) {
@@ -356,8 +356,8 @@ describe("getMovePreflight", () => {
 });
 
 /**
- * **A tight turnaround, on the Move panel only** (issue #2141, Aaron's
- * decision (b)): a shop setting with a default of 30 minutes, advice and never
+ * **A tight turnaround, on the Move panel only**: a shop setting with a
+ * default of 30 minutes, advice and never
  * a refusal, crew only when the two departures meet in different places.
  * H-20260916-may-one-hull-carry's half-open overlap is untouched: nose to tail is still no clash.
  */

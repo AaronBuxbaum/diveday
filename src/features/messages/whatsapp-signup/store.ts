@@ -70,7 +70,7 @@ function registerMayHaveBound(failure: { step: SignupStep; errorCode?: string })
  *    junk code, a token whose business cannot see the WABA, or a number that is
  *    not that WABA's fails here as `signup_failed_exchange` — before anyone
  *    learns whether another DiveDay shop holds that number. That is what
- *    closes #1766's existence oracle: the answer now costs access, at Meta, to
+ *    closes the existence oracle: the answer costs access, at Meta, to
  *    the account being asked about.
  * 2. **Claim** the shop, the WABA and the number (`claimWhatsAppNumber`): a
  *    Connect already in flight for any of them is refused as `signup_busy`

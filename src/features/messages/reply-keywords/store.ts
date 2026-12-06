@@ -428,7 +428,7 @@ export async function handleInboundReplyKeyword(
   }
 
   // A lead's unclaimed seats go with them, the same rule `/ready` applies
-  // (batch 6 item 10): a lead who cancels by reply must not leave seats they
+  // a lead who cancels by reply must not leave seats they
   // booked held under nobody.
   const cancelled = await selfCancelBooking(db, {
     shopId: input.shopId,

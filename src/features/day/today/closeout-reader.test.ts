@@ -139,7 +139,7 @@ describe("day close-out (in-memory PGlite)", () => {
       })
       .returning();
     if (!booking) throw new Error("fixture booking insert returned no row");
-    await markArrived(db, booking.id, { recordedByPersonId: staff.person.id }); // the trail, #2702
+    await markArrived(db, booking.id, { recordedByPersonId: staff.person.id }); // the arrival trail
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -581,12 +581,12 @@ describe("day close-out (in-memory PGlite)", () => {
 
     it("keeps a checked-in diver out of the count once the desk says they never came", async () => {
       // **The adversarial case, and it lands the opposite way round from the
-      // one #1558 imagined.** This booking has a standing `arrived` row: a
+      // obvious one.** This booking has a standing `arrived` row: a
       // staffer tapped them in at the desk, and `markBookingNoShow` leaves
       // that trail alone on purpose. The mark is still the later human
       // statement — made by somebody looking at the empty space — so it is
-      // the one the count follows, exactly as the dive-day readers were
-      // changed to do on 2026-09-11 (`standingArrivalStatus`,
+      // the one the count follows, exactly as the dive-day readers do
+      // (`standingArrivalStatus`,
       // src/db/boarding/arrival-provenance.ts). A sighting at the desk at 06:40 is not
       // a body on the boat at 06:50.
       //
@@ -635,7 +635,7 @@ describe("day close-out (in-memory PGlite)", () => {
     });
 
     /**
-     * **The load-bearing case, and the one the first fix of #1689 missed**.
+     * **The load-bearing case, and the easy one to miss**.
      *
      * This is what closing the dock count looks like at a busy dock: the crew
      * tap "Not boarded" for the diver who never showed, and nobody at the desk

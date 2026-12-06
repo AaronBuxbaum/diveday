@@ -16,7 +16,7 @@ import { createWorkOrder } from "./work-orders";
  *
  * The second test pins the lock's strength: an insert elsewhere in the shop
  * holds `KEY SHARE` on the row, and a ticket must not wait for it. With the
- * lock taken `for update`, as it was until 2026-10-13, it parks.
+ * lock taken `for update`, it parks.
  */
 
 async function benchUnit(db: AppDb, shopId: string, label: string) {

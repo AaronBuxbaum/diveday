@@ -74,8 +74,8 @@ import { unionRequirements } from "@/lib/waivers/requirement";
 import { fixListFacts } from "./fix-list-facts";
 
 /**
- * Everything the trip's Guests page is about, in one call — the last of the
- * three surfaces #632 names, after `getTripPrep` and `getTripOverview`.
+ * Everything the trip's Guests page is about, in one call, beside
+ * `getTripPrep` and `getTripOverview`.
  *
  * Guests ran the largest fan-out of the five trip pages and then re-keyed its
  * results into four booking-keyed Maps, merged two note scopes into a third, and
@@ -257,7 +257,7 @@ export async function getTripGuests(
     // The returning-diver picker books an open boat and wait-lists a full one.
     diverQuery === "" ? [] : listBookableDivers(db, shop.id, tripId, { query: diverQuery }),
     // The roster with what each seat's Paid mark recorded and still owes
-    // (batch 6 item 1), so the amount field opens on the usual figure: one
+    // so the amount field opens on the usual figure: one
     // statement over the seats, not a second beside it.
     getTripRosterWithPaymentMarks(db, shop.id, tripId),
     shared ? shared.requirement : getTripRequirements(db, shop.id, tripId),

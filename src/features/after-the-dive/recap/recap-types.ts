@@ -177,7 +177,7 @@ export type RecapPageData = {
   /**
    * When this diver may fly, or null when nothing on the record can honestly
    * say (a boat not yet home by the buffer, no exit recorded for the last
-   * dive) — `src/lib/safety/fly-safe.ts`, issue #1425. Read here, beside the same
+   * dive) — `src/lib/safety/fly-safe.ts`. Read here, beside the same
    * `executed_dives` rows `diveRecord` compares, so both routes rendering the
    * after-state and the recap email all get the one answer. Informs; the page
    * gates nothing on it.
@@ -228,8 +228,8 @@ export type RecapPageData = {
   canTip: boolean;
   /**
    * The shop's own currency (`shops.currency`, e.g. "usd"), for the tip
-   * presets' label/symbol. Task 60 read the connected Stripe account's
-   * `default_currency` here; task 35 moved it to the shop setting so the tip
+   * presets' label/symbol. The shop setting, not the connected Stripe
+   * account's `default_currency`, so the tip
    * is quoted in the same currency as the trip the diver just paid for
    * (docs ADR 20260731-shop-currency).
    */

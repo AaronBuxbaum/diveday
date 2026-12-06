@@ -258,7 +258,7 @@ function planFits(plan: DemoResetPlan, shopId: string): boolean {
  * triggers would have made are made by set instead. That is most of the saving:
  * Postgres checks every deleted row against every table that references it,
  * and every inserted row against every table it references, one row at a time,
- * mostly through columns with no index. Measured on 2026-10-24 on a loaded box:
+ * mostly through columns with no index. Measured on a loaded box:
  * the clear half took 1.2s with its triggers and 0.12s without, and the inserts
  * 0.4s with and 0.14s without. What stands in for the triggers:
  *

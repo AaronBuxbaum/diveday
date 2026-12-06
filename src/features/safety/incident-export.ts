@@ -90,7 +90,7 @@ function standingCertificationCaptures(
  * caller's name on it as its generator, and read-only-looking helpers acquire
  * callers: a PDF endpoint, a cron, an "email the insurer" action. "The route
  * forgot to check" must not be the thing standing between a captain and the
- * document (security review 20260804).
+ * document.
  */
 async function assembleIncidentExport(
   db: AppDb,
@@ -212,7 +212,7 @@ async function assembleIncidentExport(
   );
 
   // A seat left behind on a record merged away (a cancelled seat the merge did
-  // not move, issue #2177) still joins to that record, whose name no longer
+  // not move) still joins to that record, whose name no longer
   // appears anywhere else in the shop. It is named as the record it lives on
   // now; the row itself is not rewritten.
   const survivorNames = await survivingPersonNames(
@@ -225,8 +225,8 @@ async function assembleIncidentExport(
   const events: IncidentTimelineEventInput[] = [
     ...diverEventRows.map(({ event, subject, recorder, heldAt, bookedAs }) => ({
       subjectKind: "diver" as const,
-      // A held seat is named as booked, the same as its roster row (issue
-      // #2128): the matched person's name is a fact about somebody else.
+      // A held seat is named as booked, the same as its roster row: the
+      // matched person's name is a fact about somebody else.
       subjectName: heldAt
         ? bookedAs?.trim() || subject.fullName
         : (survivorNames.get(subject.id) ?? subject.fullName),
@@ -281,8 +281,8 @@ async function assembleIncidentExport(
     // recorded them; the builder keeps
     // those from the boat being due out (`rosterCutoff`), which can be
     // before the scheduled start. An erased line that named someone by
-    // record comes too, as a line naming nobody (auditor review 2026-10-16,
-    // item 12). `seq` breaks a tie on the instant: this document is hashed,
+    // record comes too, as a line naming nobody. `seq` breaks a tie on the
+    // instant: this document is hashed,
     // so its order cannot be a coin toss.
     db
       .select({
@@ -313,7 +313,7 @@ async function assembleIncidentExport(
   ]);
   // Everyone the export gate above admits may read this list; this is a second
   // lock, so a gate that drifted wider fails closed rather than printing "no
-  // reports" (auditor review 2026-10-16).
+  // reports".
   if (reportRows === null) return null;
   // The crew's checklist answer at the snapshot's own instant,
   // read from the taps as they happened, so a tap synced after the count

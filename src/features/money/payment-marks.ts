@@ -1,5 +1,5 @@
 /**
- * **What the roster's Paid mark shows and starts from** (batch 6 item 1), one
+ * **What the roster's Paid mark shows and starts from**, one
  * read per departure: per seat, the amount a hand mark recorded, how it was
  * paid and who marked it, and what the seat still owes — the figure the
  * amount field opens holding, so taking the usual fare is one tap.

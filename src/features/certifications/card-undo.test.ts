@@ -4,7 +4,7 @@ import { CARD_UNDO_WINDOW_MS, cardUndoCutoff, cardUndoRefusal } from "./card-und
 const now = new Date("2031-06-14T09:00:00.000Z");
 const ago = (ms: number) => new Date(now.getTime() - ms);
 
-/** Issue #3701: only a staffer's own delete, and only for 15 minutes. */
+/** Only a staffer's own delete, and only for 15 minutes. */
 describe("cardUndoRefusal", () => {
   it("allows a staff delete up to and including the window's edge", () => {
     expect(cardUndoRefusal({ deletedAt: ago(0), deletionKind: "staff" }, now)).toBeNull();

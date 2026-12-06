@@ -97,7 +97,7 @@ export async function getRecapPageState(
   const byRow = recapClosedByRow(row);
   if (byRow) return closedRecapState(byRow, shop);
   // **The page's reads go out beside the seat checks** (code review
-  // 2026-10-13b, item 32). Every one of them is a read and none is shown until
+  // 2026-10-13b). Every one of them is a read and none is shown until
   // the gate below has said the recap is open, so a closed recap costs the
   // reads and discloses nothing; an open one, the common shape, no longer
   // waits for the gate first. Stripe is the exception and waits: it is asked
@@ -221,7 +221,7 @@ type RecapRow = NonNullable<Awaited<ReturnType<typeof readRecapRow>>>;
  * on a called-off departure once took the departure branch and told the two
  * apart. A called-off departure is next,
  * because it is not a fact about the diver. Then the causes that are facts
- * about *this seat*: a held seat (#2082 — whoever holds the link may not be
+ * about *this seat*: a held seat (whoever holds the link may not be
  * the diver) and a diver the crew left at the dock are both `dead`,
  * and are decided **before** the wait, so neither ever reads "your recap isn't
  * ready yet" — a promise that correcting somebody else's roll call would not
@@ -473,7 +473,7 @@ export async function bookingsWaitingOnAMissingPerson(
  * removed the only guard, so the guard moves here — one answer to "was there a
  * day" for the send path and both reading paths alike.
  *
- * A fourth arrived with issue #2105: a diver the crew **left at the dock**
+ * A fourth: a diver the crew **left at the dock**
  * (`bookingsLeftAtTheDock`), whose booking stays active because they turned up.
  * The send path and this reader ask the same helper.
  */

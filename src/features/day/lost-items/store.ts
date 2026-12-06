@@ -353,8 +353,8 @@ export async function openLostItemsByPerson(
 export const UNCLAIMED_LOST_ITEM_COUNTED_MS = 30 * DAY_MS;
 
 /**
- * How many found items are still waiting to go home (Today's row, fifth loop
- * item 7): every open item the crew tied to a diver, plus an unclaimed one
+ * How many found items are still waiting to go home (Today's row): every
+ * open item the crew tied to a diver, plus an unclaimed one
  * from the last thirty days. Most boxes never empty, and an unclaimed towel
  * from March is nobody's job this morning (review fixes, dive-domain N3);
  * Lost and found itself still lists everything open.

@@ -45,7 +45,7 @@ vi.mock("@/features/boarding/offline", async () => ({
   // default for every test that isn't about one.
   readDiscardedOfflineRecords: vi.fn().mockResolvedValue([]),
   acknowledgeDiscardedOfflineRecords: vi.fn().mockResolvedValue(undefined),
-  // The version-mismatch banner (task 124) resolves this on mount; no active
+  // The version-mismatch banner resolves this on mount; no active
   // worker in jsdom, so "nothing to warn about" is the correct default here.
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
@@ -260,7 +260,7 @@ describe("OfflineManifestView — crew are part of the head count offline too", 
 });
 
 /**
- * Review 20260803, D6, re-read after H-20260814-where-diveday-sit-between. "A crew member is still to call"
+ * "A crew member is still to call"
  * and "a crew member is unaccounted for" are different facts, and a crew
  * seeing warning-yellow on every single dive stops reading it at all. What
  * changed is which of the two an ordinary out-of-signal trip produces: the

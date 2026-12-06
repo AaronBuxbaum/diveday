@@ -504,7 +504,7 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * The opening moved off the shop's dock call on 2026-09-11: a diver who is
+   * The opening is not the shop's dock call: a diver who is
    * late for the arrival time the shop asked for has not missed the boat, and
    * this tap writes the second fact rather than the first.
    */

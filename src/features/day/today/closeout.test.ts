@@ -410,8 +410,8 @@ describe("assembleEveningClose", () => {
       ["t1", true],
     ]);
     // **Souls, not seats**: ten divers and the two crew who took
-    // them out. The crew were in neither number until 2026-09-05, on the one
-    // sentence in the product about who came home.
+    // them out: the crew count, on the one sentence in the product about who
+    // came home.
     expect([evening.divers, evening.crew]).toEqual([10, 2]);
     expect([evening.out, evening.back]).toEqual([12, 12]);
     expect(evening.closing).toBe(true);
@@ -444,7 +444,7 @@ describe("assembleEveningClose", () => {
   });
 
   it("withholds the moment when nobody counted the crew, and says so the way the manifest does", () => {
-    // **The #1346 invariant, asserted on both surfaces at once.** A departure
+    // **The crew-accounted invariant, asserted on both surfaces at once.** A departure
     // whose divers are all counted back and whose two assigned crew have no
     // result at all: the home said "all boats are home" while the same boat's
     // manifest said `crew_awaiting`, because `listRollCallGaps` counts only
@@ -678,7 +678,7 @@ describe("assembleEveningClose", () => {
 
 /**
  * The glossary said every departure's end state is read off the same roll-call
- * evidence Today chases. Since issue #1480 it is read off that evidence, then
+ * evidence Today chases. It is read off that evidence, then
  * the clock, then the crew's own stage — and the stage only ever promotes
  * (`dive-domain-expert`, the RFH-07 layer). A reader who takes the old sentence
  * at its word cannot tell why a departure the clock calls still-out reads home.

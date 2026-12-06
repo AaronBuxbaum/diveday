@@ -182,8 +182,8 @@ describe("commitContactImport", () => {
     expect(profile).toMatchObject({ bcdSize: "M", wetsuitSize: "3mm/M", finSize: "L" });
     // **And claims nothing.** Five of the eleven `rents_*` columns are `not
     // null default true`, so a row created by the importer with no flags at
-    // all stated a fit claiming six pieces nobody ticked (`security-reviewer`,
-    // issue #1754). A size says what fits, never what the diver asked for.
+    // all stated a fit claiming six pieces nobody ticked. A size says what
+    // fits, never what the diver asked for.
     expect(profile).toMatchObject({
       rentsBcd: false,
       rentsRegulator: false,

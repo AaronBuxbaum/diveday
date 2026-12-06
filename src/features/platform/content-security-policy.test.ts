@@ -231,9 +231,8 @@ describe("the policy", () => {
     // against img-src rather than style-src.
     expect(imgSrc).toContain("data:");
     // Media image hosts: AWS S3 and CloudFront. The regional bucket form is a
-    // function of `mediaRegion` rather than a second wildcard — this assertion
-    // pinned `https://*.s3.*.amazonaws.com` until 2026-09-02, which is a source
-    // expression every browser drops.
+    // function of `mediaRegion` rather than a second wildcard —
+    // `https://*.s3.*.amazonaws.com` is a source expression every browser drops.
     expect(imgSrc).toContain("https://*.s3.amazonaws.com");
     expect(imgSrc).toContain("https://*.cloudfront.net");
     // The route maps' reachability read.
@@ -257,8 +256,8 @@ describe("the policy", () => {
  * source means the hosts it was meant to admit are blocked in production while
  * the policy still reads as if it covers them.
  *
- * It had already happened once. `img-src` carried `https://*.s3.*.amazonaws.com`
- * until 2026-09-02, so every regional bucket URL — the shape
+ * It had already happened once. With `img-src` carrying `https://*.s3.*.amazonaws.com`,
+ * every regional bucket URL — the shape
  * `managedStorageOrigins` produces whenever `MEDIA_AWS_REGION` is set — was
  * admitted by nothing, while the legacy global-endpoint form kept matching the
  * neighbouring entry and hid it. `rumConnectHosts` had the rule
@@ -368,7 +367,7 @@ describe("every source is a legal source expression", () => {
    * The regional bucket endpoint is the pre-verification fallback
    * (`infra/lib/infra-stack.ts` S11, when `cloudfrontVerified` is false), and it
    * is **not** covered by `https://*.s3.amazonaws.com` -- a CSP source wildcards
-   * exactly one leftmost label, which is issue #1263's whole lesson. The only
+   * exactly one leftmost label. The only
    * other thing that admits it is `mediaRegionalImageHosts`, gated on a
    * *different* variable. Deduplicating it away here, as this function did when
    * it was first written, deletes the one source that admits it whenever

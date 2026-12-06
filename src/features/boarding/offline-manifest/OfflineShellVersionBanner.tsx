@@ -20,8 +20,7 @@ export type OfflineShellVersionBannerCopy = {
  * matters for: the *currently active* worker already predates this page's
  * own build (a stale saved copy — compared against
  * `OFFLINE_MANIFEST_SHELL_VERSION`), and a *new* worker taking over
- * mid-session (an update just landed; refreshing picks it up). Task 124 /
- * persona 15 (Leo).
+ * mid-session (an update just landed; refreshing picks it up).
  */
 export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionBannerCopy }) {
   const [stale, setStale] = useState(false);

@@ -278,8 +278,8 @@ export async function rollSailedSeriesInterests(
       )
       // diveday:allow-time-id-order: the order invites go out in, shown to nobody; the id only breaks a tie between two interests who asked in the same instant.
       .orderBy(asc(interests.askedAt), asc(interests.id));
-    // A party is invited only when the whole party fits (fourth review,
-    // item 34): two divers are never split across dates. A party too big for
+    // A party is invited only when the whole party fits: two divers are never
+    // split across dates. A party too big for
     // what is free waits, and a smaller interest behind it may still fit, since a
     // wait list is a set of interests, not a queue (ADR 20260813).
     for (const interest of queue) {

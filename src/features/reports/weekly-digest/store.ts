@@ -6,8 +6,8 @@ import { isStaff, type Role } from "@/lib/accounts/authz";
 import { weeklyDigestWanted } from "@/lib/reports/weekly-digest";
 
 /**
- * **The Monday email's recipients and each staffer's answer** (market audit
- * item 51): who gets it, the per-person on/off choice, and the one-click
+ * **The Monday email's recipients and each staffer's answer**: who gets it,
+ * the per-person on/off choice, and the one-click
  * opt-out. The email's facts and its send path read Today's queue, so they
  * live above Today in `src/features/reports/weekly-digest`.
  */

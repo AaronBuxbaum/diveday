@@ -64,7 +64,7 @@ export function OfflineTripFoot({
       </footer>
 
       {/*
-       * Dive-domain-expert review (task 72, invariant 3): none of these three
+       * None of these three
        * react to an attempted board/not-board tap — only to the envelope's
        * own boarded/awaiting counts, which cannot change while `expired` is
        * true (record() above refuses before ever calling
@@ -84,7 +84,7 @@ export function OfflineTripFoot({
       <MilestoneHaptics total={totalDivers} boarded={boarded} />
       {/*
        * Gated on `allBoarded` (the true boarded count), not `rollCallComplete`
-       * (awaiting === 0) — task 72, invariant 4. A checkpoint with a
+       * (awaiting === 0). A checkpoint with a
        * carried-forward not-boarded diver reaches awaiting === 0 without
        * everyone being aboard; the celebration must not read as "everyone's
        * aboard" for that manifest.

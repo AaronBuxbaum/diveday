@@ -48,7 +48,7 @@ import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
  * The sameness is the one similar departures already apply to a site
  * (`src/lib/bookings/similar-departures.ts`); a course is not suggested here, since a
  * diver who took the course has no reason to take it again (the course ladder
- * on the Courses page is that list, item 45). Left out: anyone holding a seat
+ * on the Courses page is that list). Left out: anyone holding a seat
  * on this departure, anyone already invited to it, anyone contacted with an
  * invite inside the cooldown (`INVITE_COOLDOWN_DAYS`), anyone erased, deleted
  * or merged, anyone with no email, and anyone who turned off courtesy email.

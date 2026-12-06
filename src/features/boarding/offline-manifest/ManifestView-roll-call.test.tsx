@@ -53,7 +53,7 @@ vi.mock("@/features/boarding/offline", async () => ({
   // default for every test that isn't about one.
   readDiscardedOfflineRecords: vi.fn().mockResolvedValue([]),
   acknowledgeDiscardedOfflineRecords: vi.fn().mockResolvedValue(undefined),
-  // The version-mismatch banner (task 124) resolves this on mount; no active
+  // The version-mismatch banner resolves this on mount; no active
   // worker in jsdom, so "nothing to warn about" is the correct default here.
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
@@ -111,8 +111,7 @@ function openException() {
   if (!panel.open) fireEvent.click(panel.querySelector("summary") as HTMLElement);
 }
 
-// Task 72 — dive-domain-expert review invariants (persona 10 Sal,
-// docs/product/archive/ux-personas-20260730-findings.md), exercised at the UI
+// Roll-call invariants, exercised at the UI
 // level. The pure-function guarantees these depend on are covered directly
 // in src/lib/boarding/offline-manifests.test.ts and src/features/boarding/offline/store.test.ts;
 // these confirm the ported UI honors them rather than adding its own gate.
@@ -149,7 +148,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     expect(screen.getByRole("button", { name: "Mark boarded" })).toBeVisible();
   });
 
-  // Review of #1840: the circle takes the tap away from a blocked diver at the
+  // The circle takes the tap away from a blocked diver at the
   // dock, never the fact. Boarded-and-blocked drew the empty dashed ring
   // beside a "Boarded" pill.
   for (const [status, drawn] of [

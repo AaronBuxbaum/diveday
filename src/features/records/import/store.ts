@@ -309,8 +309,8 @@ export async function commitContactImport(
       currency: shops.currency,
       country: shops.addressCountry,
       // The shop's own language. `commitContactImport` takes no locale — it is
-      // not a request — and the one line it words through the caller's function (a declined size,
-      // issue #1801) lands in a note a staffer reads later, so the shop's
+      // not a request — and the one line it words through the caller's function (a declined size)
+      // lands in a note a staffer reads later, so the shop's
       // default is the only honest answer. Same reading `push-subscriptions.ts`
       // takes for a message with no reader in front of it.
       defaultLocale: shops.defaultLocale,
@@ -758,9 +758,8 @@ async function writeEvidence(
     };
     await tx
       .insert(rentalFitProfiles)
-      // **A new profile claims nothing**, and only on the insert path —
-      // issue #1755's rule, reached through the importer, which the
-      // `security-reviewer` pass over both changes found still open here.
+      // **A new profile claims nothing**, and only on the insert path — the
+      // same rule as every other writer, reached through the importer.
       //
       // Five of the eleven `rents_*` columns were `not null default true` when
       // this landed, so a row created here with sizes and no flags stated a fit

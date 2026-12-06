@@ -33,7 +33,7 @@ async function confirmedAt(
   return row;
 }
 
-// Issue #1288: a typed front-desk address becomes Reply-To on diver mail only
+// A typed front-desk address becomes Reply-To on diver mail only
 // once the shop has opened the link sent to it.
 describe("confirming a shop's contact email", () => {
   it("starts unconfirmed, resolves the link to the shop and address, and confirms on consume", async () => {

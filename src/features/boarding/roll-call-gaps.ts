@@ -125,7 +125,7 @@ export type OpenRollCall = {
   stale: boolean;
   /**
    * When the owners were alerted that this departure's count was still open
-   * after the boat was due back (batch 6, item 6; src/features/boarding/roll-call-alerts/store.ts),
+   * after the boat was due back (src/features/boarding/roll-call-alerts/store.ts),
    * or null. Optional so a gap assembled by hand says nothing about it.
    */
   alertedAt?: Date | null;
@@ -234,7 +234,7 @@ export type OpenRollCall = {
  * `crew_not_back_aboard` — "the loudest thing on this list" — and Today showed
  * nothing, the board badged nothing, and none of the 48-hour dock-work chase or
  * the 30-day residue a *diver* gets applied to the people most reliably in the
- * water (review 20260803, D1). Crew rows are built by the same rules, in the
+ * water. Crew rows are built by the same rules, in the
  * same pass, and age on the same schedule; only the words differ.
  *
  * "Not closed" is defined the same way the manifest defines it, except for the
@@ -1042,7 +1042,7 @@ function dayGaps(input: {
  * **The departures Today is raising a missing-diver or missing-crew row on**,
  * out of the trips asked about — `listRollCallGaps` itself, narrowed to those
  * trips, so a caller that must stay quiet while somebody may be in the water
- * (issue #2123: the post-trip recap) reads the alarm rather than a second
+ * (the post-trip recap) reads the alarm rather than a second
  * opinion of it. Same checkpoints (the trip's planned dives), same window
  * (sailed, and home no longer than `ROLL_CALL_RESIDUE_MS`), same roster rules.
  */

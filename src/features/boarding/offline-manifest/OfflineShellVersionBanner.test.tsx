@@ -36,7 +36,7 @@ function takeOver(worker: EventTarget & { controller: object | null }, next: obj
 }
 
 /**
- * Issue #1971. `controllerchange` also fires when the very first worker
+ * `controllerchange` also fires when the very first worker
  * takes control of a page that had none, which is a fresh install rather
  * than a newer version, and "A newer version is ready" said otherwise on a
  * phone's first visit. Only a change from one controller to another is an

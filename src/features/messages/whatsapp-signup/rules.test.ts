@@ -261,7 +261,7 @@ describe("completeEmbeddedSignup", () => {
     });
   });
 
-  // Issue #2334: neither Meta's free-text message nor a thrown one comes back
+  // Neither Meta's free-text message nor a thrown one comes back
   // in the failure; the step, the status and Meta's code say what happened.
   it("keeps Meta's free-text message out of a failed step", async () => {
     const fetchImpl = fetchSequence({

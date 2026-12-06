@@ -720,7 +720,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
     });
 
     /**
-     * Issue #2251. The roll call counts every seat aboard, snorkelers and
+     * The roll call counts every seat aboard, snorkelers and
      * riders included (ADR 20261007-participant-types), so its sentences say
      * people: a rider not accounted for is not "a diver not back aboard".
      */

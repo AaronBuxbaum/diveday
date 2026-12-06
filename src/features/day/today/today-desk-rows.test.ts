@@ -65,7 +65,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
   });
 
   /**
-   * **A boat at sea keeps the row** (Aaron's option b). The desk
+   * **A boat at sea keeps the row**. The desk
    * can still radio her a number, so the row must not drop off the moment
    * she leaves; it names her, ahead of the next boat to sail.
    */

@@ -54,7 +54,7 @@ async function signUp(
 
 const off = { EMAIL_INBOUND_DOMAIN: "" };
 
-/** Issue #2450: a sign-up name that could pass for a brand is held, and a human clears it. */
+/** A sign-up name that could pass for a brand is held, and a human clears it. */
 describe("a shop name held for review at sign-up", () => {
   it("flags a name that reads as a brand, and mails as plain DiveDay until cleared", async () => {
     const db = await unseededTestDb();

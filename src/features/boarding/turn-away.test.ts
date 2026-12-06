@@ -678,8 +678,8 @@ describe("turnBookingAway, second review", () => {
   });
 
   /**
-   * #2: turned away at 07:40, Undo at 09:30 used to put the diver back as
-   * checked in from the arrival trail (since issue #2702: `booked` with the
+   * Second: turned away at 07:40, Undo at 09:30 must not put the diver back as
+   * checked in from the arrival trail (`booked` with the
    * `arrived` row still standing): a diver ashore shown aboard, and missing at
    * the rail.
    */

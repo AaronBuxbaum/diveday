@@ -230,8 +230,8 @@ export function MedicalAlertReveal({
 }
 
 /**
- * **"Emergency: show the alert", then a confirm step** (H-20261023-medical-alert-for-the amendment
- * of 2026-10-24). The first tap only asks: it says this is for
+ * **"Emergency: show the alert", then a confirm step** (H-20261023-medical-alert-for-the
+ * amendment). The first tap only asks: it says this is for
  * emergencies, that it goes on the diver's record and that the owner will see
  * it. The confirm calls the server, which checks the reader again and records
  * the read before it answers. The server decides: before the trip's days it

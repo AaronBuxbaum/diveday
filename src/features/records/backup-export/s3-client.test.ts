@@ -271,7 +271,7 @@ describe("putS3Object — virtual-hosted addressing", () => {
 });
 
 /**
- * Issue #3267: the endpoint's hostname is checked when it is saved, but what it
+ * The endpoint's hostname is checked when it is saved, but what it
  * resolves to is the DNS owner's choice on every upload. The default transport
  * checks the address it actually connects to. Each test listens on 127.0.0.1
  * and counts TCP connections, so "refused" means no socket was ever opened —

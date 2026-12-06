@@ -14,7 +14,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { resolveUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 
 /**
- * Issue #3659, security-sensitive (bearer tokens): one resolver for the five
+ * Security-sensitive (bearer tokens): one resolver for the five
  * kinds of unsubscribe link. A real database, a rolled-back transaction per
  * test. The adversarial rows are the point: a token names one kind and only
  * that kind's state moves; a guess, a stored hash or a spent link moves nothing.

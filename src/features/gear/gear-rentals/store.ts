@@ -191,8 +191,8 @@ async function listOpenRentalUnits(db: AppDb, shopId: string): Promise<GearRenta
         isNull(gearItems.deletedAt),
       ),
     )
-    // Both holder shapes (ADR 20260815-minimal-gear-register, amended
-    // 2026-08-25): the booking's diver, or the person a counter rental names.
+    // Both holder shapes (ADR 20260815-minimal-gear-register): the booking's
+    // diver, or the person a counter rental names.
     // Every joined row carries the shop condition as defense-in-depth, so a
     // mismatched row can never put another tenant's name on this page.
     .leftJoin(

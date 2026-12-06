@@ -137,7 +137,7 @@ const otherShopPayload: OfflineManifestPayload = {
 
 // A trip with a diver who is not ready at departure (an uncleared medical,
 // say), saved with both a "departure" and an "after_dive_1" checkpoint — for
-// the dive-domain-expert regression below (task 72, invariant 2).
+// the dive-domain-expert regression below (invariant 2).
 const blockedDiverPayload: OfflineManifestPayload = {
   shop: payload.shop,
   manifests: [
@@ -271,7 +271,7 @@ describe("loadOfflineManifest", () => {
     expect(reloaded?.events[0].syncStatus).toBe("pending");
   });
 
-  // Security review, 2026-08-06 (F3). The exception above had no end to it: a
+  // The exception above needs an end: a
   // pending event can only reconcile under the shop that recorded it, so a
   // record whose shop never signs into this tablet again was kept forever —
   // and `/offline-manifest` has no auth gate, so "forever" means anyone
@@ -491,7 +491,7 @@ describe("purgeOfflineManifestsExceptShop", () => {
     expect(remaining).toHaveLength(2);
   });
 
-  // Security review, 2026-08-06. This is the delete pass, and a slug that
+  // This is the delete pass, and a slug that
   // matches *no* saved record is a slug that matches every one of them — so
   // `""`/`undefined`/`null` wiped the device, the signed-in shop's own copies
   // included, on a boat, with no page open to say so. The guard lives here
@@ -737,8 +737,7 @@ describe("appendOfflineRollCall", () => {
     ).rejects.toMatchObject({ code: "unavailable" });
   });
 
-  // Dive-domain-expert review (docs/product/archive/ux-personas-20260730-findings.md,
-  // persona 10 Sal, task 72, invariant 2): readiness gates boarding at
+  // Readiness gates boarding at
   // departure only. OfflineManifestView renders a live "Board" button after
   // any numbered dive regardless of the saved readiness snapshot
   // (`ready || !isDeparture`) — this is the store-level guarantee that

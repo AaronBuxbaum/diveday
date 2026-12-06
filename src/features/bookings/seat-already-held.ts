@@ -107,7 +107,7 @@ export async function heldSeatOnTrip(
 }
 
 /**
- * **Tell a party's lead that the party did not book** (Aaron's 2026-10-24 decision).
+ * **Tell a party's lead that the party did not book**.
  * `createBookingParty` rolls back every seat when one
  * member already holds one, and the form answers with a neutral page that
  * names nobody, so the outcome goes to the lead's typed address instead, in

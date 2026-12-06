@@ -735,8 +735,8 @@ export async function getReadyPageData(
   bookingId: string,
   now: Date = nowDate(),
 ): Promise<ReadyPageData | null> {
-  // **Two chains side by side, not one after the other** (code review
-  // 2026-10-11, item 3). The readiness detail — the fail-closed engine's answer
+  // **Two chains side by side, not one after the other**. The readiness
+  // detail — the fail-closed engine's answer
   // for this seat — and everything else this page reads both start from the
   // booking id alone, so neither waits on the other: the page used to read the
   // detail, then the booking row, then the trip, then the refresher flag, then

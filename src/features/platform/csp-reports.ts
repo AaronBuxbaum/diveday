@@ -50,7 +50,7 @@ import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
  * normalized against that set rather than merely bounded: an unrecognized
  * value becomes `"unknown"`, never passed through. That is what keeps the
  * shape of a genuine browser report and a forged one apart on the pages a
- * dashboard groups by, security-review finding on issue #718.
+ * dashboard groups by.
  */
 
 /** The classic `application/csp-report` body: `{"csp-report": {…}}`. */

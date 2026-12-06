@@ -11,8 +11,7 @@ import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
  * card processing on top. FareHarbor adds a 2% OTA booking fee on top of the booking price
  * for the share of bookings that come through online travel agencies (37%, Arival, linked beside
  * the figures); DiveDay adds nothing there. Three of four write-ups say FareHarbor's percent is charged
- * with card processing on top (CaptainBook 2026-04-09, TrekkSoft 2026-06-30, Levy 2026),
- * and Aaron agrees. Amounts are USD cents.
+ * with card processing on top (CaptainBook, TrekkSoft, Levy). Amounts are USD cents.
  */
 export const FEE_ASSUMPTIONS = {
   /** An average sale, which only the card processor's fixed part depends on. */

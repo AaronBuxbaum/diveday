@@ -322,7 +322,7 @@ describe("staffWeek", () => {
   });
 
   /**
-   * UX review 2026-10-13, item 21: the second day's chip printed the whole
+   * The second day's chip printed the whole
    * "11:30 PM – 3:00 AM" window above that morning's dawn boat, which read as
    * a second night boat. Each placement now says whether it is the day the
    * window began, and whether it ends there.
@@ -482,7 +482,7 @@ describe("blackouts and requests", () => {
     note: "Family",
   };
   const BEFORE = new Date("2026-08-20T00:00:00.000Z");
-  /** One ask on `GAP`. A divemaster by default — the #1339 case. */
+  /** One ask on `GAP`. A divemaster by default. */
   const askOn = (overrides: Partial<CrewAssignmentRequest> = {}): CrewAssignmentRequest => ({
     id: "r1",
     tripId: GAP.tripId,
@@ -630,7 +630,7 @@ describe("blackouts and requests", () => {
   });
 
   /**
-   * Issue #1339. A divemaster could press "Ask for this one" on an intro/DSD
+   * A divemaster could press "Ask for this one" on an intro/DSD
    * session that was over its ratio, and nothing on the roster said that their
    * being aboard raises an instructor-to-student cap by zero seats. The fix is
    * a word beside the ask, never a refusal of it: the owner chose warn, and a
@@ -669,7 +669,7 @@ describe("blackouts and requests", () => {
   });
 
   /**
-   * The half of #1339 that the first fix moved rather than closed: the line was
+   * The half that is easy to move rather than close: the line was
    * computed alongside `viewerMayRequest`, so it lived exactly as long as the
    * button did. A blackout taking it away is right — the ask is not theirs to
    * make, so there is no belief to correct. Having *asked* taking it away is
@@ -732,7 +732,7 @@ describe("blackouts and requests", () => {
   });
 
   /**
-   * The other half of #1339: the person who can actually close the gap. The
+   * The other half: the person who can actually close the gap. The
    * owner or manager working the queue saw "{person} asked" and two buttons,
    * approved, and read "Approved, and they're on the crew" about a session
    * still over ratio. `inWaterRole` rides on the request so the same sentence
@@ -955,7 +955,7 @@ describe("a standing crew clash", () => {
    * `trip_status` stays `scheduled` after a boat comes back, so a Friday
    * afternoon was drawing a full warning about Thursday morning's double
    * booking: permanent, unfixable and true, which is exactly the saturation
-   * failure #757 and #1203 paid for. The gap row below already drops a sailed
+   * failure. The gap row below already drops a sailed
    * departure by the same rule (`src/features/crew-and-boats/staffing/store.ts`) — the chips did not.
    *
    * Asked **per meeting** rather than per run, so a course still mid-week keeps

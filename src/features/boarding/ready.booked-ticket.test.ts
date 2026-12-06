@@ -29,7 +29,7 @@ async function unpaidBooking() {
 }
 
 describe("getBookedCard's ticket", () => {
-  // Issue #4386: the card is a ticket, with the day's first photo and one line
+  // The card is a ticket, with the day's first photo and one line
   // from the crews' public sightings log, or neither.
   it("carries the day's first site photo and its latest sighting, and nothing when sightings are off", async () => {
     const { db, shop, open, bookingId } = await unpaidBooking();

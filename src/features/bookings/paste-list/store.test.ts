@@ -52,7 +52,7 @@ async function seatsOn(tripId: string, personIds: string[]) {
 }
 
 /**
- * **A pasted trip list** ("Try it Saturday", item 1): who on the list is
+ * **A pasted trip list** ("Try it Saturday"): who on the list is
  * already on file, with a default per row, and everybody seated on a booking
  * of their own, the ones who cannot be seated named and skipped.
  */

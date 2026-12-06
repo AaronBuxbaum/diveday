@@ -583,7 +583,7 @@ describe("splitting the status between the ledger and the file", () => {
 });
 
 /**
- * Issue #2073: the record showed a diver as clear while a departure would not
+ * The record showed a diver as clear while a departure would not
  * take them, for three blockers it never looked at.
  */
 describe("the blockers the record used to miss", () => {

@@ -9,7 +9,7 @@ import { getDayCloseout } from "./closeout-reader";
 import { todayNextDepartureTripId, todaysDepartures } from "./today-departure-reads";
 
 /**
- * **The two days a year the shop's day is not 24 hours long** (A§4 item 11).
+ * **The two days a year the shop's day is not 24 hours long**.
  *
  * The suite's frozen clock (`TEST_FROZEN_CLOCK`) keeps every other
  * db test in summer time, so nothing else here ever crosses a clock change.

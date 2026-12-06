@@ -22,7 +22,7 @@ import { attributeUnattributedRefund, listUnattributedRefunds } from "./unattrib
 
 /**
  * A refund made in the Stripe dashboard on a party checkout names an amount,
- * never a seat. Aaron, 2026-10-13: hold it as an unattributed
+ * never a seat. Hold it as an unattributed
  * amount and raise it on the Orders index so staff pick the seat; never a
  * silent proportional split.
  */

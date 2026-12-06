@@ -3,8 +3,8 @@ import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
 /**
  * Site-level crawl policy, rendered by `src/app/robots.txt/route.ts`.
  *
- * This used to be Next's `robots.ts` metadata convention. It became a plain
- * text renderer on 2026-09-07 for one line: `robots.txt` is the first thing
+ * A plain text renderer rather than Next's `robots.ts` metadata convention,
+ * for one line: `robots.txt` is the first thing
  * an agent fetches from a host it has never seen, and the convention's typed
  * shape (`rules`, `sitemap`, `host`) has no slot for a comment pointing it at
  * `/llms.txt`. The format below is byte-for-byte what the

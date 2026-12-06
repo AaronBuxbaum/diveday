@@ -114,7 +114,7 @@ export function OfflineChecklist({
 
 /**
  * One item. **Checking is one tap; clearing is two**, as on the live
- * checklist since #2481: a wet hand brushing the phone on a moving deck must
+ * checklist: a wet hand brushing the phone on a moving deck must
  * not quietly undo "Emergency oxygen kit aboard", so the first tap on a
  * checked item only asks. A blur, Escape, or a few seconds untouched stand it
  * down, and a bounced double tap (two taps ~50ms apart) is one tap: the ask

@@ -11,7 +11,7 @@ import {
 const END = new Date("2026-10-14T16:00:00Z");
 const past = (ms: number) => new Date(END.getTime() + ms);
 
-/** Batch 6, item 6: an after-dive count still open after the boat should be home. */
+/** An after-dive count still open after the boat should be home. */
 describe("staleRollCallAlertDue", () => {
   it("waits half an hour past the end, then is due", () => {
     expect(staleRollCallAlertDue({ endsAt: END, alertedAt: null, now: past(29 * MINUTE_MS) })).toBe(

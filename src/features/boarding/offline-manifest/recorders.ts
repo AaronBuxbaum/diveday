@@ -94,8 +94,7 @@ export function offlineRecorders({
      * rule the server does (`rollCallNoteAllowed`). Without it the shared
      * per-row draft would ride whichever control was tapped, including an
      * ordinary "aboard" — one surface writing observations onto the safety
-     * trail that the other refuses is the divergence issue #1058 was
-     * reacting to.
+     * trail that the other refuses is the divergence to avoid.
      */
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
   ) {

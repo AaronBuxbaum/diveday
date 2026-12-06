@@ -673,7 +673,7 @@ describe("useSavedManifest and the copy's roll-call caveat", () => {
     expect(result.current.copyCaveat).toBe("offline");
   });
 
-  /** Re-review 2026-10-24: any saved copy may be short, a copy opened with signal too. */
+  /** Any saved copy may be short, a copy opened with signal too. */
   it("names a copy the captain opened with signal as well", async () => {
     setOnline(true);
     load.mockResolvedValue(withEvents("trip-1", {}));

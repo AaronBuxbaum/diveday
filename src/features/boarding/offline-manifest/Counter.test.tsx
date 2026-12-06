@@ -41,7 +41,7 @@ vi.mock("@/features/boarding/offline", async () => ({
   // default for every test that isn't about one.
   readDiscardedOfflineRecords: vi.fn().mockResolvedValue([]),
   acknowledgeDiscardedOfflineRecords: vi.fn().mockResolvedValue(undefined),
-  // The version-mismatch banner (task 124) resolves this on mount; no active
+  // The version-mismatch banner resolves this on mount; no active
   // worker in jsdom, so "nothing to warn about" is the correct default here.
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));

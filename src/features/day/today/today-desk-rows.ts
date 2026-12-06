@@ -26,19 +26,19 @@ export type DeskFacts = { emergencyCardHasNumbers: boolean; lostItemsWaiting: nu
 /**
  * **The desk's two quiet facts** (fifth loop):
  *
- * - **Item 3, a blank emergency reference.** When a departure sails inside
+ * - **A blank emergency reference.** When a departure sails inside
  *   the next 48 hours and the shop's emergency reference has no number to dial,
  *   the owner hears it the day before, not the captain at sea. One row for the
  *   shop, under "The desk", naming the first boat that would carry the blank
  *   card and ranked by that boat's urgency. A boat already out and not back
  *   is named first: the row stays while she is at sea.
- * - **Item 7, found items waiting to go home.** One counting row while anything
+ * - **Found items waiting to go home.** One counting row while anything
  *   is open, which is also Lost and found's door from Today.
  */
 export function pushDeskRows(actions: TodayAction[], ctx: TodayRowsContext, facts: DeskFacts) {
   const { inWindow, now, timeZone, locale, t, shopSlug } = ctx;
   if (!facts.emergencyCardHasNumbers) {
-    // **A boat at sea comes first** (Aaron's option b): she is
+    // **A boat at sea comes first**: she is
     // carrying the blank card now, and the desk can still radio her a number.
     // `boatsOut.out` is every departure past the sailing hour and not back by
     // the stage pill's own rule, so the row lets go when she is home. It leaves

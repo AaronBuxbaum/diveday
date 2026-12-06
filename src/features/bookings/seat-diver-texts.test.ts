@@ -99,7 +99,7 @@ afterEach(() => {
 });
 
 /**
- * **The ready link goes by text too** ("Try it Saturday", item 3). A diver a
+ * **The ready link goes by text too** ("Try it Saturday"). A diver a
  * shop seats with a phone gets their readiness link (the waiver, the cert card
  * and the sizes are all on it) by text, beside the email when they have one;
  * a phone-only diver is no longer `not_sent`. Failure paths: no SMS set up, a

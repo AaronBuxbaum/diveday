@@ -65,7 +65,7 @@ describe("pushRollCallRows", () => {
   });
 });
 
-/** Batch 6, item 6: the row for a count the owners were alerted about says so. */
+/** The row for a count the owners were alerted about says so. */
 describe("pushRollCallRows after the stale-roll-call alert", () => {
   const gap = {
     tripId: "t-1",
@@ -123,7 +123,7 @@ describe("pushRollCallRows after the stale-roll-call alert", () => {
     );
   });
 
-  // #2557 review M1: a course puts out one row per meeting day, so two days
+  // A course puts out one row per meeting day, so two days
   // with the same open checkpoint are two rows, never one id twice.
   it("gives each meeting day's row of a course its own id", () => {
     const actions: TodayAction[] = [];
@@ -358,8 +358,8 @@ describe("unclosed roll call (DOM-H3)", () => {
     });
 
     /**
-     * The two surfaces must not disagree about who is still in the water, and
-     * until 2026-08-15 nothing made that a property of the data. Both readers
+     * The two surfaces must not disagree about who is still in the water, so
+     * that is a property of the data. Both readers
      * order by `occurred_at` then `created_at` and keep the last row; both of
      * those tie exactly when two events are written inside one transaction
      * (`created_at` is `defaultNow()` — *transaction* time), so the winner was
@@ -440,7 +440,7 @@ describe("unclosed roll call (DOM-H3)", () => {
   });
 
   /**
-   * Review 20260803, D1. The per-person crew half reached this function not at
+   * The per-person crew half reached this function not at
    * all: a crew member tapped "not back aboard" against a divemaster, the
    * manifest went red with `crew_not_back_aboard` — its own comment calls it
    * "the loudest thing on this list" — and Today showed nothing, the schedule

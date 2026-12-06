@@ -34,9 +34,9 @@ import { addCalendarDays, toDateInputValue, utcToWallTime } from "@/lib/time/zon
  * `ShopChrome`, and the shop home and the roster each run it again in the
  * `page.tsx` beside it - about ten round trips a time on the seeded fixture.
  *
- * Issue #1121 measured on 2026-09-02 that React's `cache()` could not bridge
- * that gap: the shell and the page rendered in separate passes, so a memo in
- * one never reached the other. Re-measured on 2026-10-07 against `pnpm dev`
+ * React's `cache()` cannot bridge
+ * that gap: the shell and the page render in separate passes, so a memo in
+ * one never reaches the other. Measured against `pnpm dev`
  * (Next 16.4) with the `render.db_queries` line and a probe on the shared
  * slot, it now does: one load of `/shop/blue-mantis` ran the pass **once**
  * for the badge and the page together, and the whole render logged one line,

@@ -72,8 +72,8 @@ export async function applyPayoutEvent(
     },
   });
   if (outcome.status === "recorded") {
-    // What the payout carried is asked of Stripe after this answers (issue
-    // #2464): a page walk of up to twenty GETs never holds the delivery open.
+    // What the payout carried is asked of Stripe after this answers: a page
+    // walk of up to twenty GETs never holds the delivery open.
     if (outcome.needsSummary) {
       const stripeAccountId = event.account;
       after(() =>

@@ -13,7 +13,7 @@ import { phoneForStorage } from "@/lib/people/phone";
 import type { PastedPerson } from "./read";
 
 /**
- * **Seating a pasted trip list** ("Try it Saturday", item 1): who on the
+ * **Seating a pasted trip list** ("Try it Saturday"): who on the
  * list is already on file, and then everybody seated, each on a booking of
  * their own.
  *

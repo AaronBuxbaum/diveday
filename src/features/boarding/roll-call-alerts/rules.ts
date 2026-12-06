@@ -3,7 +3,7 @@ import { AFTER_DIVE_GAP_REASONS } from "@/lib/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 
 /**
- * **A roll call still open after the boat should be home** (batch 6, item 6).
+ * **A roll call still open after the boat should be home**.
  *
  * Once an after-dive count is still open after the boat was due back, the
  * owner hears about it — by email, and by a push to every device following

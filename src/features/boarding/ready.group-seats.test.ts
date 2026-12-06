@@ -31,7 +31,7 @@ async function unpaidBooking() {
 }
 
 describe("getReadyPageData", () => {
-  /** UX review 2026-10-11, item 13: the page draws "Add a seat" only where it can work. */
+  /** The page draws "Add a seat" only where it can work. */
   it("offers a seat to add on a booking that may lead one, never on a party member's seat", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.canAddSeat).toBe(true);

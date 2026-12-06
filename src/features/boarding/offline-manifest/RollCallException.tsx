@@ -102,7 +102,7 @@ export function OfflineRollCallException({
               // only over a statement **this device** queued
               // (`state.local`). Aiming one at a snapshot result could take
               // another crew member's missing-diver mark off the boat on the
-              // strength of an old copy (security review, 2026-08-15; ADR
+              // strength of an old copy (security review; ADR
               // 20260815-an-offline-retraction-names-its-target).
               reTap(state, recordedNotBoarded, "not_boarded"),
               state,

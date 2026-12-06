@@ -135,7 +135,7 @@ export type OutstandingLastMinutePromoPage = {
  * Every `active`, unexpired last-minute code across the whole shop, soonest to
  * expire first — the shop-wide counterpart to `listTripLastMinutePromos`'s
  * one-trip history. Backs the read-only "Trip deals" section on `/promos`
- * (task 148, UX-persona Lens 17): before this, a live trip-scoped code was
+ *before this, a live trip-scoped code was
  * only ever visible from the one departure it was sent on, so a code nobody
  * remembered sending kept discounting quietly. `pending`/`failed` rows are
  * excluded — they were never redeemable and showing them here would just be

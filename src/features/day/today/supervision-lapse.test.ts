@@ -28,7 +28,7 @@ import { getTodayWork } from "./index";
 const ctx = fileScopedShopContext();
 
 /**
- * Issue #1853: an expired instructor rating still counted toward the course
+ * An expired instructor rating still counted toward the course
  * supervision ratio, so the staffing line could say a course was supervised
  * when its only instructor was out of teaching status.
  *
@@ -448,7 +448,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
 });
 
 /**
- * Dive-domain review of #1853: a lapse is named only on the gap it opened.
+ * A lapse is named only on the gap it opened.
  * Somebody aboard holding a card that isn't current is not, by itself, why a
  * session has no instructor rostered — and the shop's own divemaster target,
  * on a fun dive, reads the same narrowed count.

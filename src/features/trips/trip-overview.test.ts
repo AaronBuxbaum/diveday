@@ -44,7 +44,7 @@ describe("getTripOverview", () => {
   });
 
   /**
-   * The join issue #632 names: `countInWaterCrew` and `courseCrewGap` are each
+   * The join: `countInWaterCrew` and `courseCrewGap` are each
    * well unit-tested, and the four statements that build their arguments by
    * joining `listStaff` against `getTripCrewAssignments` had no test at all.
    */
@@ -211,7 +211,7 @@ describe("getTripOverview", () => {
   });
 
   /**
-   * The staff-side half of issue #708: a quiet, non-gating note when a
+   * The staff side of crew languages: a quiet, non-gating note when a
    * booked diver's stated language isn't covered by the assigned crew's
    * recorded languages.
    */

@@ -15,7 +15,7 @@ function deferred<T>() {
 describe("settleWithLimit", () => {
   it("never has more than the limit in flight, at a day's worth of departures", async () => {
     // Twenty boats, which is the shape the demo shop never has and a busy shop
-    // in season does — the count issue #1598 is about.
+    // in season does.
     const gates = Array.from({ length: 20 }, () => deferred<string>());
     let inFlight = 0;
     let peak = 0;

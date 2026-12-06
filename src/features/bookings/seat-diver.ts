@@ -144,8 +144,8 @@ export type SeatDiverInput = {
 export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed";
 
 /**
- * Whether the diver was sent the booking confirmation (fourth UX review,
- * item 3), so the door can say "Their confirmation is on its way."
+ * Whether the diver was sent the booking confirmation, so the door can say
+ * "Their confirmation is on its way."
  *
  * - `sent` — the departure has not sailed, and the confirmation (with the waiver
  *   riding in it when one was owed) went out by at least one channel
@@ -160,7 +160,7 @@ export type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
 
 /**
  * A way the seat's confirmation and ready link reached the diver ("Try it
- * Saturday", item 3): their email, and a text by SMS or the shop's own
+ * Saturday"): their email, and a text by SMS or the shop's own
  * WhatsApp. A door names them ("links went out by email and text to …").
  */
 export type SeatDiverChannel = "email" | "sms" | "whatsapp";
@@ -424,21 +424,21 @@ async function seatConsequences(
   const takeWaiver = (issued: IssueAndDeliverWaiverResult | null) => {
     waiver = waiverOutcome(issued);
     // A seat's own release has no token to hand over (its link is the
-    // holder's thread link, issue #2743): the counter QR is the way to sign it.
+    // holder's thread link): the counter QR is the way to sign it.
     if (issued?.ok && issued.delivery !== "sent") {
       waiverPath = issued.path ?? (issued.token ? `/waivers/${issued.token}` : undefined);
     }
   };
 
   // **A staff seating gets the confirmation an online booking gets** (fourth
-  // UX review, item 3): a phone booking (the 1:30 booked at 9 AM included), a
+  // UX review): a phone booking (the 1:30 booked at 9 AM included), a
   // seat from a date request, a regular put on next Saturday. The waiver
   // rides in it as its first step, the way `bookSpot`'s does, so one seating
   // is still one email; when the confirmation cannot go, the waiver goes on
   // its own the old way. The counter confirms too: inside the arrivals window
   // the door cannot tell a diver at the desk from a same-day phone booking, and
   // a diver with no address is simply not mailed. A diver with a phone is
-  // also texted their ready link ("Try it Saturday", item 3), so a phone-only
+  // also texted their ready link ("Try it Saturday"), so a phone-only
   // seat is no longer owed a QR at the desk. A held seat is owed nothing until
   // its identity is confirmed.
   const confirms =
@@ -522,8 +522,8 @@ async function seatConsequences(
   }
 
   // Named off the seat rather than whatever was typed: the identity path
-  // submits no name at all, and a held seat reads as it was booked (issue
-  // #2128). After the seat commits, not inside it: `createBooking` is every
+  // submits no name at all, and a held seat reads as it was booked. After
+  // the seat commits, not inside it: `createBooking` is every
   // door's insert, and this is the one consequence path for staff seating.
   //
   // The same line is "Lina Costa took a seat." on the manifest's catch-up

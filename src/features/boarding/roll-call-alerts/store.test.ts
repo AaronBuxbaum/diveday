@@ -37,7 +37,7 @@ import { createTrip, listStaff } from "@/db/trips/trips";
 import { resolveShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 
 /**
- * Batch 6, item 6: an after-dive roll call still open half an hour after the
+ * An after-dive roll call still open half an hour after the
  * boat was due back tells the owners, once per departure. Failure paths first:
  * the alert must never fire on a closed count, a boat not yet due, a demo, a
  * rehearsal, or twice.
@@ -383,7 +383,7 @@ describe("sendStaleRollCallAlerts", () => {
       expect(toShore(sent)).toEqual([]);
     });
 
-    // #4060: the confirmation link is a badge, not a gate; the consent tick is the gate.
+    // The confirmation link is a badge, not a gate; the consent tick is the gate.
     it("emails an address saved with consent before its inbox has confirmed it, with the stop link", async () => {
       await consentedShore(false);
       const { db, trip } = await departure(2 * HOUR);

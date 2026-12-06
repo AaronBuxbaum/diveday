@@ -15,8 +15,8 @@ import {
 } from "@/lib/records/import";
 
 /**
- * **A trip's passenger list, pasted onto one departure** ("Try it Saturday",
- * item 1): rows copied out of a spreadsheet or a booking tool's manifest
+ * **A trip's passenger list, pasted onto one departure**: rows copied out of
+ * a spreadsheet or a booking tool's manifest
  * download, or a CSV file's text, read into the people to seat.
  *
  * Name, email and phone in any column order, with a header row or without.

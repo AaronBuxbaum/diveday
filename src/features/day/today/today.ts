@@ -97,7 +97,7 @@ export function filterActionsForRoles(
 /**
  * The chip that labels each row. Tone only — the word itself lives in
  * `src/i18n/today-labels.ts`'s `ACTION_KIND_KEYS`, so colour never carries the
- * meaning on its own (design/principles.md #6) and the label always comes
+ * meaning on its own (design/principles.md §6) and the label always comes
  * through `t()`.
  */
 export const ACTION_KIND_META = {
@@ -256,7 +256,7 @@ export type TodayAction = {
    * The boat this work hangs off, when there is one. The queue groups rows
    * under one departure header per boat and drops each row's own copy of the
    * trip name — a fact shared by every row belongs to the group, not the rows
-   * (design/principles.md #9). `label` is the header line, already composed
+   * (design/principles.md §9). `label` is the header line, already composed
    * with the departure's local time. Rows with no boat (a stuck payment
    * operation, a media chore) leave this unset and stand alone.
    */
@@ -539,7 +539,7 @@ export function diverBlockerAction(
 }
 
 /**
- * **Every blocked diver is a row of their own** (Aaron's call 4). The queue used to fold a boat's
+ * **Every blocked diver is a row of their own**. The queue used to fold a boat's
  * divers with the
  * same headline blocker into one counted row ("3 waivers not signed"), so the
  * desk tapped through to the roster to find out who. Now each blocked diver
@@ -616,7 +616,7 @@ export function waiverBatchActions(
  * becomes every item open for that diver — "waiver, emergency contact". A
  * diver with one gap keeps the row they had, sentence and all.
  *
- * Grouped **by diver inside each boat** (Aaron's call 4): a diver on two boats
+ * Grouped **by diver inside each boat**: a diver on two boats
  * is a row under each, because the fix for one departure is not the other's.
  * Rows that cannot name a person (orders, open seats, crew) pass through.
  *
@@ -728,8 +728,8 @@ export function collapseEmailDeliveries(
   const actions: TodayAction[] = [];
   for (const [key, batch] of batches) {
     // Departure, then its label, then the ids, so a batch over two boats at the
-    // same minute points at the same one whatever order it arrived in (issue
-    // #2176). Code-unit comparison: the key is a tiebreak, not a reading order.
+    // same minute points at the same one whatever order it arrived in.
+    // Code-unit comparison: the key is a tiebreak, not a reading order.
     const sorted = [...batch].sort(
       (a, b) =>
         a.trip.startsAt.getTime() - b.trip.startsAt.getTime() ||

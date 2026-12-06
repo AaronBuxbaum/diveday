@@ -117,7 +117,7 @@ export async function nextDiveForBooking(
      * them itself.
      */
     booked?: Promise<readonly BookedDeparture[]>;
-    /** No pick at all for a person who holds a later seat (item 37). */
+    /** No pick at all for a person who holds a later seat. */
     noneIfBooked?: boolean;
     now?: Date;
   },

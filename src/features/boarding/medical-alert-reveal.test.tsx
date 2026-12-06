@@ -47,7 +47,7 @@ function savedCopyWith(text: string | undefined): OfflineManifestEnvelope {
   } as unknown as OfflineManifestEnvelope;
 }
 
-/** Issue #2960: the words are read on purpose, never at rest. */
+/** The words are read on purpose, never at rest. */
 describe("MedicalAlertReveal", () => {
   it("repeats an offline emergency refusal after its safety toast expires without calling the server", async () => {
     vi.useFakeTimers();

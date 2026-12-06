@@ -102,7 +102,7 @@ describe("booking handoff", () => {
   });
 
   it("reads nothing behind a held seat's handoff until staff confirm who it is", async () => {
-    // Issue #2082: the matched diver record may not be whoever holds the link.
+    // The matched diver record may not be whoever holds the link.
     const { db, shop, bookingId } = await fixture();
     const issued = await issueBookingHandoff(db, { shopId: shop.id, bookingId, now: NOW });
     if (!issued) throw new Error("expected a handoff");

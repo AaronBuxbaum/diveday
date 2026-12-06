@@ -464,9 +464,9 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       // date of birth rather than a free-typed guess, so the age gate applies
       // outright instead of the fail-open readiness-blocker path an anonymous
       // public booking gets. Written originally against `rescheduleBooking`,
-      // whose destination booking took this same path; that function was
-      // deleted 2026-08-21 (ADR 20260821-the-diver-may-release-their-own-seat)
-      // and `createBooking` is now the only way to reach the property.
+      // whose destination booking took this same path; the diver has no move
+      // (ADR 20260821-the-diver-may-release-their-own-seat)
+      // and `createBooking` is the only way to reach the property.
       const startsAt = new Date(nowMs() + OPEN_TEST_SESSION_OFFSET_MS);
       const { db, shop, trip } = await ageContext(15, startsAt);
       const tenYearsAgo = new Date(nowMs() - 10 * 365.25 * 24 * 60 * 60 * 1000)
@@ -1623,8 +1623,8 @@ describe("course template updates", () => {
 
     // **A pull is a second writer of the prose the editor owns**, so it moves
     // the edit generation like any other. If it did not, an editor opened
-    // before the pull would silently revert it on its next save — issue #820
-    // again, with the template pull as the second tab. It did not until a
+    // before the pull would silently revert it on its next save — the
+    // two-tab overwrite, with the template pull as the second tab. It did not until a
     // `security-reviewer` pass named it.
     expect(updated?.rowVersion).toBe((beforePull?.rowVersion ?? 0) + 1);
     expect(

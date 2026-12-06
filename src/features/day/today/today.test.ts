@@ -115,7 +115,7 @@ describe("roll-call gap ranking (DOM-H3)", () => {
       action({ id: "med", kind: "medical_review", urgency: "imminent", dueAt: at }),
     ]);
     // The four after-dive kinds lead — a crew member who did not come back sits
-    // beside the diver row, not below the clerical ones (review 20260803, D1) —
+    // beside the diver row, not below the clerical ones —
     // then the diver blocker, and the two dock-count kinds ride last.
     expect(sorted.map((entry) => entry.id)).toEqual([
       "missing",
@@ -135,7 +135,7 @@ describe("roll-call gap ranking (DOM-H3)", () => {
     expect(rollCallGapUrgency("missing_diver", false)).toBe("imminent");
     expect(rollCallGapUrgency("after_dive_uncounted", false)).toBe("imminent");
     // Crew ride the identical schedule: a crew member is not less findable
-    // than a customer (review 20260803, D1).
+    // than a customer.
     expect(rollCallGapUrgency("missing_crew", false)).toBe("imminent");
     expect(rollCallGapUrgency("crew_uncounted", false)).toBe("imminent");
     expect(rollCallGapUrgency("departure_uncounted", false)).toBe("now");
@@ -510,9 +510,8 @@ describe("saying hello", () => {
 });
 
 /**
- * **A waiting diver reaches everyone**. The inbox carried
- * an owner/manager gate until 2026-09-10, and this row was narrowed to match
- * it; the owner opened both, so the row follows. Pinned per role rather than
+ * **A waiting diver reaches everyone**. The inbox has no owner/manager gate,
+ * so the row follows. Pinned per role rather than
  * left to the registry literal, because the failure this guards against is
  * quiet: a narrowed row does not error, it just stops telling the person at
  * the dock that a diver is waiting.

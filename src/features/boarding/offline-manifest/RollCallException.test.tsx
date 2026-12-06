@@ -60,7 +60,7 @@ vi.mock("@/features/boarding/offline", async () => ({
   // default for every test that isn't about one.
   readDiscardedOfflineRecords: vi.fn().mockResolvedValue([]),
   acknowledgeDiscardedOfflineRecords: vi.fn().mockResolvedValue(undefined),
-  // The version-mismatch banner (task 124) resolves this on mount; no active
+  // The version-mismatch banner resolves this on mount; no active
   // worker in jsdom, so "nothing to warn about" is the correct default here.
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
@@ -111,8 +111,7 @@ function openDeckDetails() {
   if (!summary.closest("details")?.open) fireEvent.click(summary);
 }
 
-// Task 72 — dive-domain-expert review invariants (persona 10 Sal,
-// docs/product/archive/ux-personas-20260730-findings.md), exercised at the UI
+// Roll-call invariants, exercised at the UI
 // level. The pure-function guarantees these depend on are covered directly
 // in src/lib/boarding/offline-manifests.test.ts and src/features/boarding/offline/store.test.ts;
 // these confirm the ported UI honors them rather than adding its own gate.
@@ -252,7 +251,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       );
     });
 
-    // Review of #1840: inside the panel the retraction and the sighting are
+    // Inside the panel the retraction and the sighting are
     // opposite acts, and a slip from one onto the other must not write
     // "aboard". The retraction comes first, the sighting below a rule in a
     // group of its own, never the next button down.
@@ -278,7 +277,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       expect(within(sighting).getByRole("textbox")).toBeInTheDocument();
     });
 
-    // Review of #1840: the panel closes when the checkpoint changes, and the
+    // The panel closes when the checkpoint changes, and the
     // draft typed into it must not leak. It waits in the box, rides no mark
     // the rule refuses a sentence on (her own, at the dock), and goes with
     // her next mark that the rule allows one on.

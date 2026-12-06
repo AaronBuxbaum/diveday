@@ -718,7 +718,6 @@ describe("listShopStaff", () => {
   });
 });
 
-/** Issue #708. */
 describe("setStaffLanguages", () => {
   it("records a staff member's languages, deduplicated", async () => {
     const { db, shop } = ctx;

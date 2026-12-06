@@ -97,8 +97,7 @@ export type CheckInQueueRow = {
    * "boarded". Check-in and boarding are two different questions — arrived
    * vs. aboard — and arrival used to have exactly one reader in the app
    * (this queue itself never showed boarding). See `checkedIn` on
-   * `ManifestDiverInput` for the manifest's half of the same fix (task 149,
-   * UX persona lens 17).
+   * `ManifestDiverInput` for the manifest's half of the same fix.
    */
   boarded: boolean;
   /**
@@ -276,8 +275,8 @@ export async function listCheckInQueue(
  * organizer typed, resolved to its own `people` row (ADR
  * 20260804-seat-claim-links) — and never several rows riding under the
  * organizer's id. So a family of four on their first day is four divers with one
- * booking each, and every one of them is greeted. A 2026-08-28 review read the
- * count the other way and proposed a distinct-departure count to fix it; that is
+ * booking each, and every one of them is greeted. Reading the
+ * count the other way suggests a distinct-departure count; that is
  * the same number, and `check-in.test.ts` pins the constraint it rests on.
  *
  * **Deliberately looser than `src/features/after-the-dive/recap/store.ts` in one direction only.** Recap
@@ -723,8 +722,8 @@ export async function checkInBooking(
       };
     }
 
-    // The seat word is not touched: arrival is not a seat status (issue
-    // #2702). An arrived diver is no longer late (J3), so that statement
+    // The seat word is not touched: arrival is not a seat status. An arrived
+    // diver is no longer late (J3), so that statement
     // clears with the tap and an undo does not bring back a "running late"
     // from this morning.
     const [updated] = await tx

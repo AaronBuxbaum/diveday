@@ -130,7 +130,7 @@ describe("OfflineChecklist", () => {
 
 /**
  * **Checking is one tap; clearing is two**, the same rule the live
- * checklist keeps since #2481: on the boat, a wet hand brushing the phone must
+ * checklist keeps: on the boat, a wet hand brushing the phone must
  * not quietly undo "Emergency oxygen kit aboard".
  */
 describe("OfflineChecklist: clearing a checked item asks first", () => {

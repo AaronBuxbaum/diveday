@@ -278,7 +278,7 @@ describe("latestTripStagesByTrip", () => {
 });
 
 /**
- * Batch 6, item 4: "Heading in" and "Home" while the last after-dive roll call
+ * "Heading in" and "Home" while the last after-dive roll call
  * still has somebody unmarked. Recorded all the same — a stage is what the
  * crew said, never refused — and the writer reports the open count, so the
  * warning is the server's and not the screen's alone.

@@ -107,7 +107,7 @@ export async function settleSelfCancelledSeat(
 }
 
 /**
- * **Each party seat that went with its lead's cancel** (batch 6 item 10),
+ * **Each party seat that went with its lead's cancel**,
  * refunded under the same policy and named on the trail as the lead's act.
  * A seat with an address of its own is that diver's to hear about, so it gets
  * its own cancellation notice (glossary "Cancellation notice"); a seat on the

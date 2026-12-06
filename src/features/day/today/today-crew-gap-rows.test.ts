@@ -58,7 +58,7 @@ describe("pushCrewGapRows", () => {
     expect(actions).toEqual([]);
   });
 
-  // Issue #4633: the sentence quotes the figure the session was measured at.
+  // The sentence quotes the figure the session was measured at.
   it("words an over-ratio pool intro session at 4 per instructor, a boat one at 2", () => {
     const intro = { agency: "PADI", minimumCertificationLevel: null, isIntroCourse: true };
     const crew = { instructorCount: 1, assistantCount: 0 };
@@ -187,7 +187,7 @@ describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
 });
 
 /**
- * Issue #732. `divemasterRatioGap` (src/lib/crew-and-boats/divemaster-ratio.ts) "applies to
+ * `divemasterRatioGap` (src/lib/crew-and-boats/divemaster-ratio.ts) "applies to
  * every dive the shop runs, fun dives and course sessions alike", but before
  * this it reached Today nowhere — a fun dive with divers booked and nobody
  * rostered raised no row at all, while a missing rental size did. These
@@ -379,7 +379,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
   /**
    * The crew-gap rows one departure raised, in the order Today ranked them.
    *
-   * Three ids, because #732's rule is about these three and nothing else: a
+   * Three ids, because the one-row rule is about these three and nothing else: a
    * departure legitimately carries `dive_prep`, waiver and payment rows beside
    * whichever of these fires.
    */
@@ -392,17 +392,17 @@ describe("uncrewed and below-target departures (issue #732)", () => {
    * **One row per departure, and which one wins when both rules hold.**
    *
    * A course session with divers aboard and nobody in the water satisfies
-   * `courseCrewGap` and `divemasterRatioGap` at once. Issue #732 established
-   * that it gets one row, never two — two rows naming one gap in two
+   * `courseCrewGap` and `divemasterRatioGap` at once. It gets one row, never
+   * two — two rows naming one gap in two
    * vocabularies is the wallpaper failure `KIND_SEVERITY`'s own comments
    * design against — and this fixture is the shape that produces it: an
    * instructor rostered, the session books out, and the instructor is then
    * reassigned to `crew`, which contributes nothing in the water
    * (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
    *
-   * The row it gets is `uncrewed_departure`, not `instructor_missing`, as of
-   * issue #1338. #732's rule is about the *count*, and the count is unchanged;
-   * what moved is that `instructor_missing`'s sentence mentions no divemaster,
+   * The row it gets is `uncrewed_departure`, not `instructor_missing`. The
+   * one-row rule is about the *count*; the choice of row is because
+   * `instructor_missing`'s sentence mentions no divemaster,
    * so a manager reading it on an empty boat concludes one is already aboard
    * and only the instructor is outstanding. The bigger fact goes first, and
    * the Crew panel one tap away holds the detail.
@@ -462,7 +462,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
       staffTranslator("en-US"),
     );
 
-    // Exactly one *crew-gap* row for this departure — #732's rule, asserted
+    // Exactly one *crew-gap* row for this departure — the one-row rule, asserted
     // over all three ids rather than as the absence of the two the old
     // assertion happened to name. Other kinds (`dive_prep` and friends) fire
     // for the same departure and are not what that rule is about.

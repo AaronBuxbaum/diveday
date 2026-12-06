@@ -31,8 +31,8 @@ import { nowDate } from "@/lib/time/clock";
  * refuses such a completion (the price it
  * quoted no longer describes any seat) and writes `paid_after_close_*` instead
  * of dropping it; this module is the staff side: the queue on the Orders index
- * and the refund it offers. No automatic refund: Aaron's call in the issue's
- * triage, so a human sees the money before it moves back.
+ * and the refund it offers. No automatic refund, so a human sees the money
+ * before it moves back.
  *
  * The money stays owed until `refunded_cents` reaches what was captured, by
  * the refund here or by one made in the Stripe dashboard (`charge.refunded`,

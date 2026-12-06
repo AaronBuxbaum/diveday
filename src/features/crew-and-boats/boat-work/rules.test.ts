@@ -54,7 +54,7 @@ describe("boatWorkItems", () => {
     }
   });
 
-  // Fourth review, item 36: "4 people missing rental sizes" was one diver with
+  // "4 people missing rental sizes" was one diver with
   // a blank size and three nobody had asked about kit, two different jobs.
   it("keeps the two halves of the sizes job apart, and says either alone", () => {
     expect(boatWorkItems({ ...none, kitUnasked: 2 }, { startsAt: tonight, now })).toEqual([

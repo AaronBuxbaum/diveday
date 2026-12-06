@@ -1,5 +1,5 @@
 /**
- * **Who a just-seated party's links reached** ("Try it Saturday", item 5): the
+ * **Who a just-seated party's links reached** ("Try it Saturday"): the
  * channels each seat's confirmation and ready link went out on, carried from
  * the party add to its landing ("Party waivers") in one query parameter, so
  * the landing can say who got a link and by what, and offer the counter's QR

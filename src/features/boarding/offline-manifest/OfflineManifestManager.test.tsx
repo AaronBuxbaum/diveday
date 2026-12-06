@@ -488,7 +488,7 @@ describe("OfflineManifestManager", () => {
     expect(screen.queryByText("Nora Quinn · After dive 1 · mark kept")).not.toBeInTheDocument();
   });
 
-  // Task 76: the "Saved …" timestamp used to call the bare `toLocaleString()`
+  // The "Saved …" timestamp used to call the bare `toLocaleString()`
   // (the JS runtime's default locale, no shop timezone) — the one date on
   // this whole surface that ignored both the negotiated staff locale and
   // AGENTS.md's "never hard-code a locale" rule. It must render through the

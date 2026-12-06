@@ -14,15 +14,15 @@ describe("seatSailed", () => {
     // evidence held about where a person is, and `reclaimReleasedSeat` makes
     // the booking agree by taking it back to what it was before the release
     // (`booked`; the arrival trail it never touched still says whether the desk
-    // saw them, issue #2702). A row that somehow
+    // saw them). A row that somehow
     // still read `no_show` under a boarding must not drop a counted body.
     expect(seatSailed({ noShow: true, dockResult: "boarded", afterDiveResultStands: false })).toBe(
       true,
     );
     // And the commoner half: the crew closed the dock count by marking the two
     // who never showed, and nobody at the desk ever did the "Not here?" tap.
-    // Booking status is still `booked`, and this is the case the first fix of
-    // #1689 counted out *and* home.
+    // Booking status is still `booked`, and this is the case easy to count
+    // out *and* home.
     expect(
       seatSailed({ noShow: false, dockResult: "not_boarded", afterDiveResultStands: false }),
     ).toBe(false);

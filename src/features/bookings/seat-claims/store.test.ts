@@ -253,7 +253,7 @@ describe("issuePartySeatClaims", () => {
   });
 
   /**
-   * **The one reader on issue #1753's list production reaches.** Every row
+   * **The one party reader production reaches.** Every row
    * this query returns is one party, and `createBookingParty` writes the whole
    * party in a single transaction with `createBooking` stamping `nowDate()`
    * per seat at millisecond resolution — so two seats typed into one form
@@ -1493,7 +1493,7 @@ describe("a parent signs a minor seat's release", () => {
   });
 
   /**
-   * Issue #2743: the lead's key to a child's release is the panel's door, re-read every
+   * The lead's key to a child's release is the panel's door, re-read every
    * time; another lead's, an adult's or the lead's own seat reaches nothing.
    */
   it("keys only the lead's own open door, and only the receipt once referred", async () => {

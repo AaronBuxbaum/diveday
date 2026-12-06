@@ -65,7 +65,7 @@ export type DepartureSummary = {
   /**
    * Who each of the two blocked groups holds, in roster order. The card's
    * caption names a lone blocked diver outright — the answer, not a door to
-   * the list that holds it (design/principles.md #10) — and falls back to the
+   * the list that holds it (design/principles.md §10) — and falls back to the
    * count once naming everyone would be a paragraph.
    *
    * **Split, because the counts are.** This was one flat list while
@@ -160,8 +160,8 @@ export type CrewedSessionSummary = {
   ready: number;
   blocked: number;
   /**
-   * The reader's own days away that this session meets on (fourth review,
-   * item 12; `crewAwayByTrip`). Empty when they are not away. Optional so a
+   * The reader's own days away that this session meets on
+   * (`crewAwayByTrip`). Empty when they are not away. Optional so a
    * summary built elsewhere reads as "not away".
    */
   away?: AvailabilityBlock[];
@@ -322,8 +322,8 @@ export async function seatWantedByTrip(db: AppDb, shopId: string, tripIds: strin
     })
     .from(interests)
     .innerJoin(people, eq(people.id, interests.personId))
-    // **Read whatever the wait list's switch says** (review 2026-10-23, item
-    // 8): a diver already waiting when the shop turned it off stays on Today
+    // **Read whatever the wait list's switch says**: a diver already waiting
+    // when the shop turned it off stays on Today
     // until someone handles them. The one tap's email is the wait list's own
     // send, so off it falls back to the composer and staff write by hand.
     .where(
@@ -608,7 +608,7 @@ export async function departureCardFacts(
   // What each person is doing on *this* boat when the roster says so, otherwise
   // their standing roles — `effectiveCrewRoles` (src/lib/crew-and-boats/crew-roles.ts), the one
   // definition. This used to be re-implemented inline right here, a sixth copy
-  // of a rule that already had a home (review 20260803, D8); the standing role
+  // of a rule that already had a home; the standing role
   // list is true and misleading at once on a board whose whole question is "who
   // is doing what today", so it is worth exactly one implementation.
   const namesByPerson = new Map(assignments.map((row) => [row.personId, row.fullName] as const));
@@ -685,7 +685,7 @@ export function summarizeDepartures(
     // "isn't aboard yet", not "isn't coming". This card lives from the moment a
     // trip is scheduled until about an hour after it sails, so silencing on the
     // tap alone took the prompt off the front desk 25 minutes before it stopped
-    // being fixable (found by `dive-domain-expert` after #698 shipped). The
+    // being fixable. The
     // same 1-hour buffer every other "has it sailed" question in this app uses.
     const ashoreBlocked = blockedRows.filter((row) => {
       const result = rollCall.get(row.booking.id);

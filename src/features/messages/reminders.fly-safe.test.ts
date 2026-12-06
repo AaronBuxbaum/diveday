@@ -12,8 +12,8 @@ import { fakeEmail } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 /**
- * **The night-before email says when it's safe to fly** (ux-delight sheet 2026-10-22,
- * H-20261022-reminder-fly-safe-in): the sender hands the renderer the fly-safe
+ * **The night-before email says when it's safe to fly**
+ * (H-20261022-reminder-fly-safe-in): the sender hands the renderer the fly-safe
  * hours only on the reminder before a diver's last boat with the shop. The
  * rule itself is `readReminderFlySafeHours`'s (`fly-safe-plan.test.ts`); the
  * words are `diver-state-email.test.ts`'s.

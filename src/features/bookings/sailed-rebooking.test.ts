@@ -44,7 +44,7 @@ async function seat(db: AppDb, shopId: string, tripId: string, fullName: string)
   return booking;
 }
 
-/** Fifth-loop ideas, item 4: the sailed list becomes the rebooking list. */
+/** The sailed list becomes the rebooking list. */
 describe("sailedRebooking (in-memory PGlite)", () => {
   it("names a later seat when the diver holds one, and an open day when not", async () => {
     const { db, shop } = await gearShopContext(ctx);

@@ -752,9 +752,8 @@ export async function getMonthlyReport(
   // numbers that happen to sit on one page. The referral is on the seat, so a
   // party of four booked through a hotel's link counts four.
   //
-  // **The slug never leaves this function** (issue #1294, owner ruling
-  // 2026-09-02: "show unrecognised partner links as a count; never render the
-  // stranger's text"). `partnerLinkUrl` is stateless — it turns a name a
+  // **The slug never leaves this function**: unrecognised partner links show
+  // as a count, never the stranger's text. `partnerLinkUrl` is stateless — it turns a name a
   // manager typed into a URL and writes no row — so there is no list of
   // partners a shop generated, and nothing anywhere can tell a hotel's slug
   // from one an anonymous visitor invented by hand-editing the storefront URL

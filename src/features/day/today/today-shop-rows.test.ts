@@ -151,7 +151,7 @@ describe("pushShopRows", () => {
     });
   });
 
-  // Issue #2658: one unanswered count on Today, date requests included.
+  // One unanswered count on Today, date requests included.
   it("counts open date requests into the same row, opening Requests when no message waits", () => {
     const [onlyRequests] = rows({ openDateRequests: 2 });
     expect(onlyRequests).toMatchObject({

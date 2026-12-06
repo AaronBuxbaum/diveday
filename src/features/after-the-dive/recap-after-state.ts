@@ -415,7 +415,7 @@ export async function buildAfterStateProps(input: {
   const personWide = input.mintHandoff && input.delivered;
   const { shop, trip } = data;
   // On a delivered `/ready` link alone: a diver who already holds a later seat
-  // is offered nothing new (item 37) and is told which seat it is. Anywhere
+  // is offered nothing new and is told which seat it is. Anywhere
   // else the card does not depend on it. One read, beside the pick, for both.
   const bookedRead = personWide
     ? bookedDepartures(db, {

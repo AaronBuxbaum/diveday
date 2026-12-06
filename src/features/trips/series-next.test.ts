@@ -90,7 +90,7 @@ describe("nextPublicTripInSeries", () => {
 });
 
 /**
- * Fourth UX review, item 35: a date in a weekly run says the boat runs every
+ * A date in a weekly run says the boat runs every
  * week, and names the run's next date after this one.
  */
 describe("publicRunOf", () => {

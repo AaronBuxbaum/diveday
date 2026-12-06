@@ -6,8 +6,7 @@ import { HOUR_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * **What a NOAA station id actually names, and whether it is anywhere near the
- * site that claims it** — ADR 20260907-noaa-tide-predictions, amended
- * 2026-09-10.
+ * site that claims it** — ADR 20260907-noaa-tide-predictions.
  *
  * `tides.ts`'s `isTideStationId` is `/^\d{7}$/` and that is the whole of the
  * validation a station id has ever had. Every seven-digit id answers, and a

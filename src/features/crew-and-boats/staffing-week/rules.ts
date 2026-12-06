@@ -245,7 +245,7 @@ export type CrewClash = { tripId: string; title: string };
  * **The window, not the day**, and the same half-open predicate
  * `setTripCrew` refuses on (`src/db/trips/trips-crew.ts`): a morning two-tank and an
  * afternoon single are an ordinary double shift for a divemaster, and calling
- * that a clash is the saturation failure #757 and #1203 already paid for once.
+ * that a clash is the saturation failure: a mark on every chip means nothing.
  * A departure that ties up exactly as the next one sails is not a clash either.
  *
  * Asked per **placed meeting** rather than once per run, unlike the blackout
@@ -259,7 +259,7 @@ export type CrewClash = { tripId: string; title: string };
  * comes back, so without this bound a Friday afternoon carries a full warning
  * about two hulls that both came home on Monday. A *past* clash is permanent —
  * nobody moves last Monday's boat — which makes it exactly the saturation
- * failure #757 and #1203 paid for, re-entered by a side door. Asked of the
+ * failure, re-entered by a side door. Asked of the
  * chip's own meeting, not of the run: a course still mid-week keeps the mark on
  * the legs that are still ahead.
  */
@@ -313,9 +313,8 @@ export function clashingDepartures(
  * `clashes` are the other departures this same person crews at these very
  * hours — a state `setTripCrew` refuses to write and three doors
  * manufacture anyway, of which `moveTrip` is only the loudest (they are named
- * on `crewClashes`, src/db/trips/trips-crew.ts). Until now nothing said so outside
- * the Move panel that made it. Informs, never gates, for the reason #1345
- * settled: the owner assigns crew. Empty for every honest chip, and empty
+ * on `crewClashes`, src/db/trips/trips-crew.ts). Informs, never gates: the
+ * owner assigns crew. Empty for every honest chip, and empty
  * again once the meeting is home.
  */
 export type PlacedTrip = {
@@ -339,8 +338,8 @@ export type PlacedTrip = {
 };
 
 /**
- * A placed gap: the departure, the day's hours, why it is short, and — since
- * #1235 — who has asked to work it.
+ * A placed gap: the departure, the day's hours, why it is short, and who has
+ * asked to work it.
  *
  * `viewerMayRequest` is the same rule `crewRequestRefusal` gives the write, so
  * the affordance is never offered for something the transaction will turn down;
@@ -401,7 +400,7 @@ export type StaffWeekDay = { date: CalendarDate; isToday: boolean; isPast: boole
  * One cell of a person's row. **Shifts and crewed departures are kept apart**
  * rather than merged into one list of "things on this day": a person crewing a
  * boat they have no shift for is exactly the state the cross-link exists to
- * make visible (task 165), and merging them would hide it behind a chip that
+ * make visible, and merging them would hide it behind a chip that
  * looks like every other chip.
  */
 export type StaffWeekPersonDay = {
@@ -608,8 +607,7 @@ export function staffWeek(input: {
   requests?: readonly CrewAssignmentRequest[];
   /**
    * Who is reading, and what the page will let them do. Absent on a caller
-   * that has no viewer to speak of — every test written before #1235, and the
-   * assembly's own unit tests.
+   * that has no viewer to speak of, such as the assembly's own unit tests.
    */
   viewer?: {
     personId: string;

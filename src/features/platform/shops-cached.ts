@@ -36,7 +36,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
  * which is the same rule the edge check already keeps: positive results may be
  * reused within a request and never across one.
  *
- * **What it does and does not collapse.** Measured on 2026-09-12 by rendering
+ * **What it does and does not collapse.** Measured by rendering
  * three sibling async components — each behind its own `<Suspense>`, one of
  * them nested two boundaries deep — through React 19.3's own Flight server:
  * one read, not three. A boundary is not a new scope; a *render* is. Two

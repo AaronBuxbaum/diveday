@@ -276,7 +276,7 @@ describe("OfflineDiverRow", () => {
   });
 
   it("shows the live roll call's two medical warnings, in its words", () => {
-    // Issue #2163: a crew at the rail with no signal saw neither warning.
+    // A crew at the rail with no signal saw neither warning.
     const copy = savedCopy();
     const [first, second] = copy.snapshot.manifests[0]?.divers ?? [];
     if (!first || !second) throw new Error("fixture divers missing");
@@ -387,7 +387,7 @@ describe("OfflineDiverRow", () => {
   });
 
   /**
-   * Issue #2960, H-20261023-medical-alert-for-the amendment: the words only on a copy a permitted reader
+   * The words only on a copy a permitted reader
    * saved with them, with who saved it and that nobody reviewed it; any other
    * copy says it was saved without them and who can save one that has them.
    */

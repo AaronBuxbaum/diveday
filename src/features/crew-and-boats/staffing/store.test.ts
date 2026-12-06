@@ -80,7 +80,7 @@ describe("staffing view", () => {
     expect(working?.shifts).toHaveLength(1);
     // The shift and the boat, both against the one person: the week places
     // them in the same day cell, and a boat somebody crews with no shift
-    // against it is exactly what that cross-link exists to show (task 165).
+    // against it is exactly what that cross-link exists to show.
     expect(working?.crewingTrips.map((entry) => entry.tripId)).toContain(trip.id);
     expect(view.crewGaps.departures).toBeGreaterThanOrEqual(1);
   });
@@ -152,7 +152,7 @@ describe("staffing view", () => {
     expect(person?.shopId).toBe(shop.id);
   });
 
-  // The one "course crew gap" computation (Lens 17 task 151): an entry-level
+  // The one "course crew gap" computation: an entry-level
   // PADI session with an instructor but no assistant, booked past the 8-seat
   // solo-instructor ratio, still needs crew — the old boolean
   // "has an instructor?" check would have called this trip covered.
@@ -167,8 +167,8 @@ describe("staffing view", () => {
    * push it over — see the note above for why the extra seat bypasses
    * `createBooking`. Returns the whole staffing view for a window holding that
    * one session and nothing else: the summary is the count, and `gapTrips`
-   * carries the *code* the week's chip renders, which is a separate fact since
-   * issue #1339 split the intro cap off from the entry-level one.
+   * carries the *code* the week's chip renders, a separate fact because the
+   * intro cap is apart from the entry-level one.
    */
   async function overRatioSessionView(courseTitle: string, withinRatio: number, tag: string) {
     const { db, shop } = ctx;
@@ -248,7 +248,7 @@ describe("staffing view", () => {
   });
 
   /**
-   * Issue #1339. Both sessions reached the staffing week as `over_ratio`,
+   * Both sessions reached the staffing week as `over_ratio`,
    * because this walk placed `courseCrewGap`'s bare `code` and dropped the
    * `ratio` beside it. On the week's chip that reads "Over student ratio",
    * which sends a manager — or a divemaster pressing "Ask for this one" — after
@@ -507,15 +507,14 @@ describe("staffing view", () => {
    * **Which of two true facts a course session shows when both hold.**
    *
    * A course session with nobody in the water satisfies `courseCrewGap` (no
-   * instructor) and `divemasterRatioGap` (nobody supervising) at once. Issue
-   * #732 settled that a departure carries one row for one underlying fact, and
-   * the course gap won outright — so an empty boat read "Course needs
+   * instructor) and `divemasterRatioGap` (nobody supervising) at once. A
+   * departure carries one row for one underlying fact; if the course gap won
+   * outright, an empty boat would read "Course needs
    * instructor", which a manager takes to mean a divemaster is already on it
-   * and only the instructor is outstanding. Since issue #1125 shortened the
-   * chip to those three words there is no sentence beside it to correct the
-   * inference. Issue #1338.
+   * and only the instructor is outstanding. The chip is three words, with no
+   * sentence beside it to correct the inference.
    *
-   * #732's rule survives: still exactly one row, still never both.
+   * Still exactly one row, still never both.
    */
   describe("a course session with nobody in the water", () => {
     /** A course session on `Open Water Diver`, crewed by the given people. */
@@ -583,7 +582,7 @@ describe("staffing view", () => {
       // both words. "No crew" alone sends a manager to phone any divemaster,
       // and only an instructor can run a training dive or sign anybody off.
       expect(view.gapTrips.map((gap) => gap.gap)).toEqual(["uncrewed_course"]);
-      // #732's rule, restated where it could regress: the fix places a
+      // The fix places a
       // different code, never a second row.
       expect(view.crewGaps).toEqual({ departures: 1, needCrew: 1 });
     });
@@ -840,7 +839,7 @@ describe("staffing view", () => {
     };
 
     // Written straight to the row: `setTripCrew` now refuses to leave a course
-    // session with nobody on the ratio (review 20260803, D8), and the staffing
+    // session with nobody on the ratio, and the staffing
     // view still has to read such a row truthfully — it can arrive from an
     // import, or from a qualification revoked after the roster was set.
     expect(await setTripCrew(db, shop.id, trip.id, [instructor.person.id])).toBe(true);

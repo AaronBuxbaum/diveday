@@ -44,7 +44,7 @@ vi.mock("@/features/boarding/offline", async () => ({
   // default for every test that isn't about one.
   readDiscardedOfflineRecords: vi.fn().mockResolvedValue([]),
   acknowledgeDiscardedOfflineRecords: vi.fn().mockResolvedValue(undefined),
-  // The version-mismatch banner (task 124) resolves this on mount; no active
+  // The version-mismatch banner resolves this on mount; no active
   // worker in jsdom, so "nothing to warn about" is the correct default here.
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
   subscribeOfflineManifestChanges: vi.fn(() => () => {}),
@@ -318,7 +318,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     expect(syncOfflineManifest).not.toHaveBeenCalled();
   });
 
-  // SEC-D3 (review 20260802). The purge used to fire only from
+  // SEC-D3. The purge used to fire only from
   // OfflineManifestAutoSave, which mounts in the staff shop layout — so a
   // captain who only ever opens this shell on a shared or reassigned boat
   // tablet kept the previous shop's roster decryptable indefinitely. This
@@ -342,7 +342,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     );
   });
 
-  // Review 20260802, action item 12. This shell needs one string — which shop
+  // This shell needs one string — which shop
   // this browser is signed in as — and used to get it by asking for the shop's
   // whole 48-hour roster: every diver's name, emergency contact and readiness
   // blocker, pulled onto a shared boat tablet and then thrown away unread.
@@ -363,8 +363,8 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     }
   });
 
-  // The 2026-08-06 deduplication, still holding after the endpoint changed
-  // shape. Two independent consumers want the tenant on every mount and every
+  // The deduplication. Two independent consumers want the tenant on every
+  // mount and every
   // reconnect — the purge effect and the branch effect that gates reconcile —
   // and each request can sit for the full ten-second timeout on a marina
   // connection. Two of them can also come back disagreeing, which would have
@@ -420,7 +420,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     await waitFor(() => expect(purgedFor("reef-runners")).toBe(true));
   });
 
-  // Security review, 2026-08-06: `?trip=<id>` is the URL the list itself links
+  // `?trip=<id>` is the URL the list itself links
   // to and the one `manifest-sw.js` replays after a failed reload, so it is what
   // a captain actually bookmarks — a purge that ran only on the list branch
   // would miss exactly the person SEC-D3 exists for.
@@ -548,7 +548,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
 
     render(<OfflineManifestView />);
 
-    // UX review 2026-10-10, item 33: says what is true and how to change it,
+    // Says what is true and how to change it,
     // once, with a door back to the day rather than a dead end.
     expect(
       await screen.findByRole("heading", { name: "No saved manifest on this phone" }),
@@ -694,7 +694,7 @@ describe("OfflineManifestView — single-trip mode (?trip=)", () => {
   });
 });
 
-// Security review, 2026-08-06 (F5). The purge repainted only the list branch —
+// The purge must repaint more than the list branch —
 // `setList((current) => (current === null ? current : saved))` is what confined
 // it there — so on `?trip=<id>` the component kept rendering the in-memory
 // envelope of a record that had just been deleted, and every Board /

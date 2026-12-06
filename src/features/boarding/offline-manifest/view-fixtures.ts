@@ -107,8 +107,7 @@ export type DiverFixture = OfflineManifestPayload["manifests"][number]["divers"]
 /**
  * A payload with a real roster (unlike `payload()` above, whose `divers: []`
  * suits the list-mode tests but can't exercise roll-call rendering) across
- * "departure" and "after_dive_1" — for the dive-domain-expert invariants on
- * task 72 (docs/product/archive/ux-personas-20260730-findings.md, persona 10 Sal).
+ * "departure" and "after_dive_1" — for the roll-call invariants.
  */
 export function richPayload(
   tripId: string,
@@ -312,7 +311,7 @@ export function setOnline(online: boolean) {
  * What `GET /api/offline-manifests/identity` answers: the tenant slug, and
  * nothing else. This shell asks a one-word question and now gets a one-word
  * answer — it used to call `/upcoming`, which replies with the shop's entire
- * 48-hour board (review 20260802, action item 12).
+ * 48-hour board.
  */
 export function identityResponse(shopSlug: string) {
   return new Response(JSON.stringify({ shop: { slug: shopSlug } }), { status: 200 });

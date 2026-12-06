@@ -41,10 +41,9 @@ export type DepartureTideWindow = {
    * **Whose water this is** — NOAA's own name for the station, or `null`.
    *
    * The number beside it is a height turn rather than slack (ADR
-   * 20260907's 2026-09-07 amendment), so a captain who knows the water applies
+   * 20260907-noaa-tide-predictions), so a captain who knows the water applies
    * their own lag to it — and cannot, without knowing which station it came
-   * from. Until issue #1732 the station's name reached exactly one surface,
-   * the dive-site editor, which is the page the shop that typed a wrong id
+   * from. The dive-site editor alone is not enough: it is the page the shop that typed a wrong id
    * never opens again; the divemaster reading a turn on the morning of the
    * trip had no way to ask whose tide it was.
    *

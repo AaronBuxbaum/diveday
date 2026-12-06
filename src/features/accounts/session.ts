@@ -207,7 +207,7 @@ export async function requireShopSurface(
     const allowed = await options.allow(db, shop.id, session.user.personId);
     if (!allowed) {
       // Bounced with an explanatory notice rather than teleported silently
-      // (task 82, UX persona 11 "Kai"): a refusal that says nothing is
+      // (UX persona 11 "Kai"): a refusal that says nothing is
       // indistinguishable from a dead link.
       redirect(
         noticeUrl(shopPath(shop.slug, ...(options.refusal.landing ?? [])), options.refusal.notice),

@@ -82,7 +82,7 @@ describe("boat clashes on Today (H-20260916-may-one-hull-carry, issue #2135)", (
     expect(row?.detail).toContain(other);
   });
 
-  // Issue #2788: two departures on one hull at the same minute put the row on
+  // Two departures on one hull at the same minute put the row on
   // whichever trip id sorted first — fresh per seed, so it swapped boats
   // between runs. Titles are chosen against the ids so an id tiebreak fails.
   it("puts a same-minute clash on the departure whose title reads first, whatever the ids", async () => {

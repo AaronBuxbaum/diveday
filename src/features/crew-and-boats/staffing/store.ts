@@ -82,7 +82,7 @@ export type StaffingCrewGaps = {
 };
 
 /**
- * A trip a staff member crews, shown in their day cells (task 165).
+ * A trip a staff member crews, shown in their day cells.
  *
  * `meetings` rather than one `startsAt`/`endsAt` pair, because
  * `trips.starts_at`/`ends_at` bound the **whole run** of a multi-day
@@ -149,7 +149,7 @@ export type StaffingView = {
     shifts: (typeof staffShifts.$inferSelect)[];
     /** Trips in this window this person is on the crew of — a shift with no
      * boat and a boat with no shift are otherwise invisible to each other
-     * (Lens 17 task 165). */
+     *. */
     crewingTrips: StaffCrewingTrip[];
   }[];
   /** The summary; see {@link StaffingCrewGaps}. */

@@ -11,7 +11,7 @@ import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **Tell the owner that Stripe turned card payments off** (batch 6 item 8).
+ * **Tell the owner that Stripe turned card payments off**.
  *
  * Called by the Stripe webhook after `applyStripeAccountStatus` claimed the
  * change of state, so it runs once per restriction, not once per delivery.

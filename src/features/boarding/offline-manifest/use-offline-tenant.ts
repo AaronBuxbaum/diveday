@@ -18,7 +18,7 @@ export function useOfflineTenant() {
    * The in-flight lookup, so the purge effect and the branch effect below share
    * one request instead of racing two on every mount and every reconnect.
    * The endpoint is now identity-only rather
-   * than the whole 48-hour roster (review 20260802, action item 12), so a
+   * than the whole 48-hour roster, so a
    * duplicate costs far less than it did — but the dedupe stays: on a marina
    * connection each of these can sit for the full ten-second timeout, and two
    * of them can disagree, which would have the purge and the reconcile pass

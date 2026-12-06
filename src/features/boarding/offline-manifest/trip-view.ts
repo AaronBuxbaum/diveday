@@ -173,7 +173,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
   // is current**: the desk can put the diver back on the list after the save,
   // and a phone with no signal never hears it, so an aging or stale copy
   // counts her as awaiting again. One tap too many, never "all aboard" with
-  // her uncounted (independent domain review of #2907).
+  // her uncounted.
   const turnAwayStands = freshness === "current";
   const offBoat = manifest.divers.map(
     (diver, index) =>
@@ -238,7 +238,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
   // `manifest.summary.totalDivers`. Feeds MilestoneHaptics and the
   // roll-call-complete celebration below.
   const totalDivers = countedDivers;
-  // Dive-domain-expert review (task 72, invariant 4): "not boarded" carries
+  // Dive-domain-expert review (invariant 4): "not boarded" carries
   // forward at later checkpoints and never resets to awaiting, so
   // `rollCallComplete` (awaiting === 0) goes true for a checkpoint with
   // carried-forward not-boarded divers on it — that's correct for the

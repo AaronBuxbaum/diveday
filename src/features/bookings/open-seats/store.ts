@@ -34,7 +34,7 @@ const COMPARABLE_HORIZON_MS = 90 * 24 * HOUR_MS;
  * One query, one `where`, one `having`: the capacity comparison rides inside
  * the same grouped read that produces the row, so the count and the row can
  * never disagree about which departures qualify. Splitting them is the classic
- * bug on exactly this kind of view, and #1207's triage names it.
+ * bug on exactly this kind of view.
  *
  * **It carries no crew, no rank and no rate**, and it must not grow any. D47's
  * boundary is that the evening states facts about seats, never a scoreboard

@@ -25,7 +25,7 @@ function build(input: { people?: WeekPerson[] } = {}) {
   });
 }
 
-/** Fifth-loop ideas, item 52: one figure under each name. */
+/** One figure under each name. */
 describe("personWeekTotals", () => {
   const at = (iso: string) => new Date(iso);
   it("counts working days, distinct boats, and the union of shifts and crewed hours", () => {

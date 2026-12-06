@@ -14,7 +14,7 @@ import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { SavedCopyAction } from "./saved-copy";
 
 /**
- * SEC-D3 (review 20260802). The cross-shop purge used to run only from
+ * SEC-D3. The cross-shop purge used to run only from
  * `OfflineManifestAutoSave`, which mounts in the *staff shop layout*. A
  * captain who lives on this shell — bookmarks it, opens it at the dock, never
  * navigates into `/shop/**` on that device — therefore never ran one, so a
@@ -104,9 +104,9 @@ export function useCrossShopPurge({
       // Re-read so a record the purge removed stops being displayed in this
       // round rather than at the next visit.
       //
-      // **Both branches repaint, and the trip branch says why** (security
-      // review, 2026-08-06, F5). This used to re-read only the list — the
-      // `current === null ? current : saved` guard below is what confined it to
+      // **Both branches repaint, and the trip branch says why**. Re-reading
+      // only the list is not enough — the
+      // `current === null ? current : saved` guard below would confine it to
       // that branch — so on `?trip=<id>` the component kept rendering the
       // in-memory envelope of a record that no longer existed, and every Board
       // / Not-boarded button then raised `OfflineManifestError("unavailable")`:

@@ -26,7 +26,7 @@ import {
 } from "./rules";
 
 /**
- * **The stale-roll-call alert's one pass** (batch 6, item 6; the rule is
+ * **The stale-roll-call alert's one pass** (batch 6; the rule is
  * `src/features/boarding/roll-call-alerts/rules.ts`). Hourly at `:06`, from the crew-notices cron:
  * no new schedule. A departure is asked from half an hour past its end, but
  * Today's detector raises a count nobody started only once the boat is due
@@ -45,7 +45,7 @@ import {
  * reached none of them gives the claim back, so the next one tries again, and
  * so does one whose send path threw: the claim is released in `finally`, the
  * pass goes on to the next departure, and the first throw is rethrown at the
- * end for the cron's error report (security review 20261014). No failure
+ * end for the cron's error report. No failure
  * leaves a boat marked alerted with nothing sent.
  *
  * The message carries two counts, summed across the departure's diver and

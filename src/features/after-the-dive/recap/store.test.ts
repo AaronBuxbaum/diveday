@@ -184,8 +184,8 @@ describe("getRecapPageData", () => {
     // phantom day does not blur a milestone — it skips it permanently.
     expect((await getRecapPageData(db, bookingId))?.visitCount).toBe(1);
 
-    // …unless the crew logged a dive on it before the call (H-20260916-may-diveday-assert-about, issue
-    // #1694): a logged dive is the same affirmative evidence the counter's
+    // …unless the crew logged a dive on it before the call (H-20260916-may-diveday-assert-about):
+    // a logged dive is the same affirmative evidence the counter's
     // name-match prompt and the fly-safe advisory already trust, so the
     // diver's own count may not refuse a day the counter names.
     const [logged] = await db
@@ -212,8 +212,8 @@ describe("getRecapPageData", () => {
   });
 
   it("still counts a day the roll call left them ashore while the seat stayed booked", async () => {
-    // **Pinned as it stands, not as settled** (domain review of issue #1694,
-    // 2026-10-10). `diveDay()` reads the seat's status and the departure's,
+    // **Pinned as it stands, not as settled**. `diveDay()` reads the seat's
+    // status and the departure's,
     // never the roll call: a seat the crew recorded `not_boarded` at the dock
     // and nobody then marked `no_show` is still `booked`, so the day counts.
     // Only the fly-safe reader consults the roll call, and only to *add* a
@@ -291,8 +291,8 @@ describe("getRecapPageData", () => {
 
     // Stripe reporting something else for the connected account is advisory
     // (`stripeCurrencyMismatch` surfaces it in settings) and never overrides
-    // what the shop declared — task 60 read `default_currency` here, which
-    // let one booking be quoted in two currencies across its own pages.
+    // what the shop declared — reading `default_currency` here would let one
+    // booking be quoted in two currencies across its own pages.
     await upsertShopStripeAccount(db, shop.id, "acct_usd");
     await setShopStripeAccountStatus(db, "acct_usd", {
       chargesEnabled: true,
@@ -654,7 +654,7 @@ describe("a diver who never left the dock", () => {
     await sendDueRecaps(db, sendOptions(afterTrip, email));
 
     expect(recapsTo(email, boarded)).toHaveLength(1);
-    expect(recapsTo(email, noRollCall)).toHaveLength(0); // issue #3822: never counted, so never owed
+    expect(recapsTo(email, noRollCall)).toHaveLength(0); // Never counted, so never owed
     expect(recapsTo(email, ashore)).toHaveLength(0);
     expect(await rowsFor(db, ashore)).toHaveLength(0);
   });
@@ -964,7 +964,7 @@ describe("a departure with somebody not back aboard", () => {
     expect(recapsTo(email, boatmate)).toHaveLength(1);
   });
 
-  // Security review of #2123: "your recap isn't ready yet" is a promise that
+  // "your recap isn't ready yet" is a promise that
   // correcting somebody else's roll call keeps. For a seat whose own recap is
   // dead it would be a lie, and it would tell a held seat's bearer the boat had
   // somebody missing.
@@ -1004,7 +1004,7 @@ describe("a departure with somebody not back aboard", () => {
     expect(await isRecapOpen(db, boatmate, afterTrip)).toBe(true);
   });
 
-  // Domain review of #2123: the hold and Today's alarm are one reading, so a
+  // The hold and Today's alarm are one reading, so a
   // departure whose plan shrinks below the checkpoint the word was spoken at
   // stops raising the row — and stops holding the recap — together.
   it("stops waiting with Today's row when the planned dive count shrinks", async () => {
@@ -1019,7 +1019,7 @@ describe("a departure with somebody not back aboard", () => {
     expect(await isRecapOpen(db, missing, afterTrip)).toBe(true);
   });
 
-  // Domain review of #2123: a "not back aboard" that was corrected may still
+  // A "not back aboard" that was corrected may still
   // have been an incident. The automatic send stops the moment it is said, and
   // only a staffer releases it — the hold above lifts on the correction alone.
   describe("pauses the automatic send", () => {
@@ -1095,7 +1095,7 @@ describe("a departure with somebody not back aboard", () => {
     });
   });
 
-  // Domain review of #2123: a hold that outlives the cron's 48-hour lookback
+  // A hold that outlives the cron's 48-hour lookback
   // must not lose the recap. Once a staffer releases it, it goes.
   it("still sends once released, days after the boat came home", async () => {
     const { db, shop, reef, missing, boatmate, staffId, afterTrip } = await missingContext();
@@ -1138,7 +1138,7 @@ describe("a departure with somebody not back aboard", () => {
 });
 
 describe("a held seat's recap", () => {
-  // Issue #2082: the recap is about the matched diver record and goes to its
+  // The recap is about the matched diver record and goes to its
   // address, and whoever took the seat may be someone else.
   it("waits for staff to confirm who it is, and is not owed meanwhile", async () => {
     const { db, shop, reef, bookingId, afterTrip } = await recapContext();
@@ -1223,7 +1223,7 @@ describe("getRecapPageData tip reconciliation", () => {
   });
 
   // The page's reads now go out before the gate answers (code review
-  // 2026-10-13b, item 32); Stripe is the one read that waits for it, so a
+  // 2026-10-13b); Stripe is the one read that waits for it, so a
   // closed recap never reaches out to reconcile a tip nobody will be shown.
   it("never asks Stripe about a tip on a recap the gate closed", async () => {
     const { db, bookingId, shop } = await pendingTipContext();

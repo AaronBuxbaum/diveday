@@ -27,7 +27,7 @@ import { nowDate } from "@/lib/time/clock";
  * party's checkout it counts the money on the checkout and parks the rest here
  * (`parkStripeReversal`, `src/db/money/refunds/cancellation.ts`), and no automatic refund of that
  * checkout's seats runs until it is matched (`checkoutHasUnreconciledReversal`).
- * Aaron, 2026-10-13: staff pick the seat from the Orders index; there is no
+ * Staff pick the seat from the Orders index; there is no
  * proportional split and no oldest-first rule.
  *
  * Each match takes what the chosen seat still holds, up to the amount left:

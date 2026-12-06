@@ -91,7 +91,7 @@ describe("diverBlockerAction", () => {
 
   it("says the headline blocker in a few words, and nothing about the rest", () => {
     // The record the row opens lists every blocker in full; the row names the
-    // one the tap fixes (2026-10-05: "reduce the amount of copy").
+    // one the tap fixes ("reduce the amount of copy").
     const result = diverBlockerAction(
       {
         ...input,
@@ -104,7 +104,7 @@ describe("diverBlockerAction", () => {
     expect(result?.detail).toBe("Medical answer needs a doctor’s sign-off.");
   });
 
-  // Issue #2124: held seats get no readiness reminder until staff confirm who it is.
+  // Held seats get no readiness reminder until staff confirm who it is.
   it("says a held seat's reminders wait on the confirm", () => {
     const result = diverBlockerAction(
       { ...input, blockers: [blocker("identity_unconfirmed")] },
