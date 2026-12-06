@@ -11,8 +11,8 @@ import type { DiverMessageKey, DiverTranslator } from "./messages";
  * why this reef is easy or hard is its own prose, in `fit_note` and
  * `current_note`, which render exactly as typed.
  *
- * Until 2026-08-13 this was free text, and it was the one untranslated word on
- * a translated briefing: a Spanish page rendered "EXPERIENCIA / Beginner"
+ * Not free text: free text is the one untranslated word on
+ * a translated briefing: a Spanish page renders "EXPERIENCIA / Beginner"
  * because the shop that typed it worked in English. `fit_tone` beside it had
  * been a code with a translated label since the day it shipped.
  */

@@ -44,7 +44,7 @@ export const DB_TEST_TIMEOUT_MS = 60_000;
  * beside its feature.** `src/app/api/test/shop/evening.test.ts` hydrates
  * six times and is not under `src/db`, so it kept the 20s ceiling and timed out
  * on a contended runner — inside `seededShopContext()` on a test's first line,
- * the identical signature #1306 recorded.
+ * the identical signature.
  *
  * Reading the file settles it exactly. The original rationale for a path-only
  * answer was that this runs before the test file's own imports are evaluated —

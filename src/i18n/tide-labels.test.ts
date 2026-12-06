@@ -8,8 +8,8 @@ import { staffTideWindowText } from "./tide-labels";
  * MLLW: **water level**, which is what a tide chart prints. Slack water is a
  * property of the *current*, NOAA publishes it separately in
  * `currents_predictions`, and at a real station the two differ by tens of
- * minutes to hours. The sentence said "Slack at 6:45 AM" over a height turn
- * until 2026-09-07, on a wreck where a crew times the descent by that word.
+ * minutes to hours. "Slack at 6:45 AM" over a height turn would mislead on a
+ * wreck where a crew times the descent by that word.
  *
  * It also named `nearestTurn`, which is nearest by absolute distance and so on
  * most arrivals is the turn already behind the boat, with nothing in the words

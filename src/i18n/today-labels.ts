@@ -566,7 +566,7 @@ export function overRatioIntroDetailText(
 
 /**
  * The unclosed head count (DOM-H3), one whole ICU message per case rather than
- * a sentence stitched from fragments (task 34's rule).
+ * a sentence stitched from fragments.
  *
  * There is deliberately **no shared string** across the reasons — including
  * between a diver's and a crew member's. A diver marked not back aboard after
@@ -722,7 +722,7 @@ export function mediaDeletionKindText(t: StaffTranslator, mediaKind: MediaDeleti
 }
 
 /**
- * A stuck Stripe operation's detail line (task 157) — the chore the Orders
+ * A stuck Stripe operation's detail line — the chore the Orders
  * index's payment-ops panel owns, surfaced here as an `urgency: "now"` row.
  *
  * **No Stripe object id.** It used to end in "(Stripe: cs_e2e_stuck)", which
@@ -743,7 +743,7 @@ export function stuckPaymentOperationDetailText(
 }
 
 /**
- * A failed/stuck photo-deletion's detail line (task 157), mirroring Settings'
+ * A failed/stuck photo-deletion's detail line, mirroring Settings'
  * media-deletions queue. The media kind is the row's own `subject` and the
  * queued-at date is bookkeeping, so neither is repeated here: what a staffer
  * cannot see without the sentence is that the file outlived the record.
@@ -951,7 +951,7 @@ export function paymentDisputeSubjectText(t: StaffTranslator): string {
   return t("today.opsAlert.disputeSubject");
 }
 
-/** Stripe turned card payments off (batch 6 item 8): the row's subject. */
+/** Stripe turned card payments off: the row's subject. */
 export function paymentsRestrictedSubjectText(t: StaffTranslator): string {
   return t("today.opsAlert.restrictedSubject");
 }
@@ -1267,8 +1267,8 @@ export function daySpineSummaryText(
   },
 ): string | null {
   if (summary.boats === 0) return null;
-  // **The blocked figures add up to the Today row's badge** (UX audit
-  // 2026-10-07, item 1; `blockedOnNextBoatDay`). `blocked` is today's: the
+  // **The blocked figures add up to the Today row's badge**
+  // (`blockedOnNextBoatDay`). `blocked` is today's: the
   // cards' "N blocked" while a boat is still to sail, plus divers blocked
   // aboard a boat still out. `blockedTomorrow` is set once today's boats are
   // all away, when the badge has moved on to tomorrow's departures, so the

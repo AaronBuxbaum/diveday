@@ -9,7 +9,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * doors that render the prompt — the walk-in panel, the trip's Add-diver
  * section, and `/divers?add=1`, which shows it with no booking in hand at all.
  *
- * Until 2026-09-11 it taught the opposite of what the tap does: "Picking one
+ * It must not teach the opposite of what the tap does: "Picking one
  * gives this booking that diver's certifications and waiver." That stopped
  * being true the day the prompt's own tap started carrying `fromNameMatch`.
  * The flag makes the seat identity-unconfirmed, and such a
@@ -69,8 +69,8 @@ describe("the counter's name-match prompt", () => {
  * shop's bookings and trips), so an unscoped "Last dived 3 Jan" invites a
  * staffer to rule out a diver who dives every weekend somewhere else — the
  * opposite of what the prompt is for. **Unit**: a date is a dive day, which for
- * a two-tank morning is two dives. Spanish said `Última inmersión` until
- * 2026-09-11, which states one dive on a day that was not, and reaches for the
+ * a two-tank morning is two dives. Spanish `Última inmersión` would state one
+ * dive on a day that was not, and reaches for the
  * one noun `src/i18n/locales/es-ES/README.md` reserves for a single tank in the
  * water; the product's settled unit is `día de buceo` (`dive day`).
  */

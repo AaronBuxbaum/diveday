@@ -61,7 +61,7 @@ describe("readyPagePath", () => {
     expect(readyPagePath(new URL(`https://evil.example/ready/${TOKEN}`), ORIGIN)).toBeNull();
     expect(readyPagePath(new URL(`${ORIGIN}/ready/${TOKEN}/forms`), ORIGIN)).toBeNull();
     expect(readyPagePath(new URL(`${ORIGIN}/ready/short`), ORIGIN)).toBeNull();
-    // The pre-#2711 shape: a bare 43-character random token is no longer a link.
+    // A bare 43-character random token is not a link.
     expect(readyPagePath(new URL(`${ORIGIN}/ready/${"A".repeat(43)}`), ORIGIN)).toBeNull();
     expect(readyPagePath(new URL(`${ORIGIN}/shop/blue-mantis`), ORIGIN)).toBeNull();
   });
@@ -328,7 +328,7 @@ describe("saveReadyPage and readyPageFallback", () => {
   });
 
   /**
-   * Security review 2026-10-24: on a slow link a keep
+   * On a slow link a keep
    * request's fetch can start before the cancel and answer after it. What it
    * brings back is the pre-cancel page, and it must not revive the copy.
    */

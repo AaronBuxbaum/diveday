@@ -182,9 +182,8 @@ export function rentalFitLineText(t: StaffTranslator, locale: string, line: Rent
         // Wrapped rather than substituted, so the piece keeps whatever it
         // already said and gains the contradiction. A staffer reading the rail
         // is about to go and fetch this: "Drysuit ML" with nothing on it sends
-        // them looking for a suit the shop stopped renting, which is the
-        // disagreement between the rail and the packing list that issue #1804
-        // opened on.
+        // them looking for a suit the shop stopped renting: the rail and the
+        // packing list would disagree.
         return item.notOffered ? t("shared.rentalFit.itemNoLongerRented", { item: piece }) : piece;
       });
       return cachedListFormat(locale, { style: "long", type: "unit" }).format(parts);

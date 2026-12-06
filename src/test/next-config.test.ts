@@ -177,7 +177,7 @@ describe("next.config.ts isVercelPreviewBuild", () => {
  * "37.2 MB off every traced function" in `next.config.ts` was measured against.
  * Without that key an install matches its machine, so on the Linux x64 boxes CI
  * and Vercel build on, `@img/*-darwin-*` is never installed and never traced.
- * Re-measured 2026-09-06: zero darwin paths in any of 147 closures.
+ * Measured: zero darwin paths in any of 147 closures.
  *
  * That makes the four darwin globs look like dead configuration, and deleting
  * dead configuration is the correct instinct almost everywhere. Here it is the

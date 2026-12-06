@@ -50,7 +50,7 @@ import { notificationProcessorColumns } from "@/test/notification-processor-cove
  * - `elsewhere` — an object at a system the ledger deliberately does not reach:
  *   a messaging provider, an accounting integration, the shop's previous
  *   software. Each entry says why, and what happens to the column instead;
- *   ADR 20260803-processor-erasure-obligations, "Widened 2026-10-17".
+ *   ADR 20260803-processor-erasure-obligations.
  * - `none` — the net's over-reach. Caught by a segment, not a handle.
  *
  * A `person` entry must also name the ledger target it raises, and that target

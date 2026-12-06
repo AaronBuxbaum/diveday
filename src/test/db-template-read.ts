@@ -6,8 +6,8 @@ import { inputsFingerprint } from "./db-template-inputs";
 /**
  * The reader's half of the template snapshots, apart from the builder
  * (`./db-template`) so a test of the read path does not import the app's whole
- * seed graph to get at a function that reads a file (#2568: that import, cold
- * under CPU contention, was the 20 seconds `templateBytes`' first test spent).
+ * seed graph to get at a function that reads a file (that import, cold
+ * under CPU contention, costs a first test 20 seconds).
  */
 
 /**

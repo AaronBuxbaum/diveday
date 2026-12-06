@@ -35,7 +35,7 @@ export const OUTSIDE_CLOSURE_REASONS: Record<string, string> = {
   // Reached by text rather than by a key, and swept that way: the worked
   // example of limit 3. No foreign key ties it to a person, and the erasure
   // finds it anyway because someone knew to look. (`notification_send_queue`
-  // was the second until its held rows gained `actor_person_id`, issue #2730.)
+  // was the second until its held rows gained `actor_person_id`)
   auth_verifications:
     "better-auth's `verification` model: no foreign key at all, names its person as text in `identifier`. The erasure sweeps it by that column, because a pending row holds an address in clear and a live bearer token in `value`",
 

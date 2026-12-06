@@ -187,8 +187,7 @@ import {
  *
  * ## Every map, not most of them
  *
- * Every map in the directory has a row (issue #1756 retired the deferral list
- * that left three of `gear-labels.ts`'s four maps unproved). The scan at the
+ * Every map in the directory has a row, with no deferral list. The scan at the
  * bottom has no allowlist, and holds the table to the map count as well as the
  * names, so a row left behind by a deleted map fails too. A map keyed by
  * `string` is keyed on its closed source instead: `today-labels.ts`'s two
@@ -586,8 +585,7 @@ const CASES: readonly LabelMapCase[] = [
   {
     module: "incident-labels.ts",
     map: "INCIDENT_KIND_KEYS",
-    // `injury` reads "Injury or illness", and `fatality` is its own kind
-    // (dive-domain review 20261014).
+    // `injury` reads "Injury or illness", and `fatality` is its own kind.
     rows: codeRows(INCIDENT_KINDS, (locale, kind) =>
       staffTranslator(locale)(INCIDENT_KIND_KEYS[kind]),
     ),
