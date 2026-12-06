@@ -204,7 +204,7 @@ export async function listWaiverIntegrityAudit(
         .where(scope)
         .orderBy(
           // In the "Unsealed or changed" view a failed seal leads: it is the
-          // one to stop for, and legacy unsealed records would bury it.
+          // one to stop for, and imported records, unsealed by design, would bury it.
           ...(options.view === "unchecked"
             ? [sql`coalesce(${waiverRecords.integrityValid} = false, false) desc`]
             : []),

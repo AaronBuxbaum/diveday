@@ -30,11 +30,8 @@ import { at, withinDeskHours } from "./clock";
  *     verifies. A seeded record never went through either, so *every* row read
  *     "Can’t be checked for changes" and the integrity column had exactly one value.
  *
- * This scenario fixes both, and the fix is itself the story a demo should tell:
- * releases signed since the shop's account got the evidence seal carry a
- * verifiable seal; everything signed before it is an unsealed import from
- * the shop's paper archive. The cutoff sits close enough to today that the
- * audit trail's first page shows both.
+ * This scenario fixes both: every release is re-dated, then sealed as
+ * `completeWaiver` would have sealed it.
  *
  * **Runs last in `seedDemoSchedule`, and only ever updates.** It inserts
  * nothing and deletes nothing, so no row seeded before it moves and no
@@ -44,25 +41,9 @@ import { at, withinDeskHours } from "./clock";
  * anything that still had a waiver row to write must already have written it.
  *
  * The re-dated signatures stay inside `WAIVER_SIGNATURE_VALIDITY_MS` and name
- * the template in force at signing. Referrals stay native and sealed; paper imports
- * carry no questionnaire answers. A changed sealed release still fails the
+ * the template in force at signing. A changed sealed release still fails the
  * real seal check.
  */
-
-/**
- * The instant the demo shop's account got the evidence seal. Records signed at
- * or after it are sealed; everything older is an unsealed paper import.
- *
- * Yesterday morning, and the recency is the whole reason for the number. The
- * audit trail pages twenty rows at a time ordered by signature, and the spread
- * below lays roughly eight signatures on each of the last three weeks' days —
- * so page one covers about two and a half days. A cutoff further back would
- * make every row on the first page sealed and bury the legacy state nine pages
- * down; this one puts both states on the screen a reader actually opens. It
- * also means "sealed" is a modest slice of the shop's evidence rather than most
- * of it, which is exactly what a shop that has just been switched on looks like.
- */
-const SEAL_ENABLED_AT = () => at(-1, 9);
 
 /**
  * How many days back the same-instant signatures get spread over. Three weeks:
@@ -169,7 +150,6 @@ export async function seedWaiverEvidence(db: DbExecutor, shopId: string): Promis
   // scenario that took the trouble to date a signature is not something this
   // one should overwrite.
   const todayStart = at(0, 0).getTime();
-  const sealFrom = SEAL_ENABLED_AT().getTime();
 
   const departsAt = await earliestDepartureByPerson(db, shopId);
   const versions = await db
@@ -194,10 +174,6 @@ export async function seedWaiverEvidence(db: DbExecutor, shopId: string): Promis
       ? [...versions].reverse().find((version) => version.createdAt <= signedAt)
       : undefined;
     if (stampedNow) spreadIndex += 1;
-    const sealed =
-      Boolean(record.integrityHash && record.integrityVersion) ||
-      record.medicalReviewRequired ||
-      (signedAt?.getTime() ?? 0) >= sealFrom;
     // The seal covers the record exactly as it will be stored, so the metadata
     // is built from the row *after* the re-date, never before it — a seal over
     // the old timestamps would verify as `invalid`, which is the one thing a
@@ -229,19 +205,11 @@ export async function seedWaiverEvidence(db: DbExecutor, shopId: string): Promis
       createdAt: stampedNow && signedAt ? signedAt : record.createdAt,
       integrityHash: null,
       integrityVersion: null,
-      // The older, unsealed half came from the shop's paper archive. It must
-      // be an import: a recent signature taken by DiveDay always has a seal,
-      // so the nightly check rightly treats an unsealed native signature as
-      // a removed seal.
-      signatureMethod: sealed ? record.signatureMethod : "imported",
-      importedFromLabel: sealed ? record.importedFromLabel : "Paper archive",
-      medicalAnswers: sealed ? record.medicalAnswers : null,
     };
-    const hash = sealed ? computeWaiverIntegrityHash(next, WAIVER_INTEGRITY_VERSION_SIGNED) : null;
     const resealed: WaiverRecord = {
       ...next,
-      integrityHash: hash,
-      integrityVersion: hash ? WAIVER_INTEGRITY_VERSION_SIGNED : null,
+      integrityHash: computeWaiverIntegrityHash(next, WAIVER_INTEGRITY_VERSION_SIGNED),
+      integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
     };
     // Checked when it was sealed, as `completeWaiver` stamps it.
     const checkedAt = resealed.completedAt ?? resealed.signedAt ?? resealed.createdAt;
