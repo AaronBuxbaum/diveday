@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { redactCapabilityUrl } from "./observability";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { WebVitals } from "./web-vitals-client";
 
 type MutationSettledDetail = { action: string; durationMs: number };

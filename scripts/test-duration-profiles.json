@@ -3126,7 +3126,6 @@
         "src/lib/time/zoned.test.ts": 17,
         "src/proxy-booking-confirmation.test.ts": 224,
         "src/proxy-csp.test.ts": 185,
-        "src/proxy-moved-pages.test.ts": 143,
         "src/proxy-pricing.test.ts": 162,
         "src/proxy-staff-gate.test.ts": 152,
         "src/proxy.test.ts": 354,

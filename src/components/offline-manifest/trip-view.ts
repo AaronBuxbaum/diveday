@@ -247,18 +247,9 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     crew: crewWithState.map((member) => ({ rollCall: member.state })),
   });
   const crewCounts = completeness.crewCounts;
-  // `id` is the list key now that the dock copy carries one (H-20260814-where-diveday-sit-between) — the same
-  // stable identity the live manifest uses, and what keeps two crew who share
-  // a name *and* a role apart (review 20260803, D6). A copy saved before that
-  // change has no ids, so the old namesake-disambiguating key stays behind it:
-  // those rows still have to render.
-  const crewSeen = new Map<string, number>();
-  const crewWithKeys = crewWithState.map((member) => {
-    const base = `${member.fullName}\u0000${member.roles.join(",")}`;
-    const nth = crewSeen.get(base) ?? 0;
-    crewSeen.set(base, nth + 1);
-    return { ...member, key: member.id ?? `${base}\u0000${nth}` };
-  });
+  // `id` is the list key: the same stable identity the live manifest uses, and
+  // what keeps two crew who share a name *and* a role apart.
+  const crewWithKeys = crewWithState.map((member) => ({ ...member, key: member.id }));
   // A named crew member recorded not back aboard is an emergency, wherever the divers are.
   const crewMissing = completeness.crewReason === "crew_not_back_aboard";
   const unresolvedSaved =
@@ -348,7 +339,6 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     crewWithState,
     completeness,
     crewCounts,
-    crewSeen,
     crewWithKeys,
     crewMissing,
     rollCallComplete,

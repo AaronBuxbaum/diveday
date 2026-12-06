@@ -125,8 +125,7 @@ export default async function WhatsAppSettingsPage({
           }`}
           // A refused connection has to interrupt rather than queue behind
           // whatever a screen reader is already reading — same tone→role rule
-          // as `noticeRole` (src/lib/platform/staff-notices.ts), which this hand-rolled
-          // banner predates.
+          // as `noticeRole` (src/lib/platform/staff-notices.ts).
           role={NOTICE_TONE[banner] === "danger" ? "alert" : "status"}
         >
           {banner === "not-authorized"

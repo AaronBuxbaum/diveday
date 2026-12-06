@@ -321,7 +321,7 @@ export type PersonWaiverResult =
 
 /** Which channel to hand the link over on, plus test seams for the text one. */
 export type WaiverDeliveryOptions = {
-  /** Defaults to `email`, which is every caller that predates the channel. */
+  /** Defaults to `email`. */
   channel?: WaiverSendChannel;
   /** Injected text senders, so a test never needs AWS or Meta credentials. */
   textProviders?: CourtesyProviders;

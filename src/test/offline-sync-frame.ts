@@ -175,10 +175,10 @@ export function refreshedSyncFrame(
         endsAt: new Date(manifest.trip.endsAt),
       },
       checkpoint: manifest.checkpoint,
-      crew: manifest.crew.map((row, index) => ({
+      crew: manifest.crew.map((row) => ({
         fullName: row.fullName,
         roles: row.roles,
-        id: row.id ?? `legacy-crew:${index}`,
+        id: row.id,
         standingRatings: [],
         emergencyContactName: null,
         emergencyContactPhone: null,

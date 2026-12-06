@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { redactCapabilityUrl } from "@/app/observability";
 import { flushLogs } from "@/features/platform/log-shipping";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { log } from "@/lib/platform/log";
 import {
   mutationDurationLogContext,

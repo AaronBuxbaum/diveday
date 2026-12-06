@@ -287,7 +287,7 @@ export function OfflineDeckRollCall({
   });
   const crewPeople: DeckPerson[] = view.crewWithKeys.map((member, index) => {
     const state = member.state;
-    const subject = { crewPersonId: member.id ?? "" };
+    const subject = { crewPersonId: member.id };
     const problem =
       isNotBackAboard(view.checkpoint, state) ||
       Boolean(
@@ -306,7 +306,7 @@ export function OfflineDeckRollCall({
     ) : (
       <SavedPersonButton
         key={member.key}
-        id={member.id ?? member.key}
+        id={member.id}
         subject={subject}
         statement={{ status: "boarded" }}
         controls={controls}
@@ -317,7 +317,7 @@ export function OfflineDeckRollCall({
     const undo = !problem ? (
       <SavedPersonButton
         key={member.key}
-        id={member.id ?? member.key}
+        id={member.id}
         subject={subject}
         statement={{
           status: "cleared",
@@ -333,7 +333,7 @@ export function OfflineDeckRollCall({
       <OfflineDeckDetails key={member.key} view={view} controls={controls} index={index} crew />
     );
     return {
-      id: member.id ?? member.key,
+      id: member.id,
       name: member.fullName,
       role: t("manifest.deck.crew"),
       outstanding: !state || problem,
