@@ -80,6 +80,7 @@ export {
   type PublicHostCheck,
   publicAppUrl,
 } from "./app-url";
+export { confirmationExtras } from "./confirmation-extras";
 export { courseCertifiedText } from "./course-certified";
 export {
   type CourtesyChannel,
@@ -87,6 +88,7 @@ export {
   type CourtesyProvider,
   type CourtesyProviders,
   type CourtesyResult,
+  type PlainTextProvider,
   sendCourtesyMessage,
 } from "./courtesy";
 export {
@@ -96,6 +98,7 @@ export {
   departureCallText,
 } from "./departure-call-text";
 export { departureNoteText, lostItemText } from "./desk-notes";
+export { wrapEmailHtml } from "./email";
 export {
   ACTIONABLE_PROVIDER_STATUSES,
   type ProviderEmailStatus,
@@ -128,7 +131,15 @@ export {
   replyKeywordText,
 } from "./reply-keyword-text";
 export { type RescheduledTextInput, rescheduledText } from "./rescheduled-text";
+export { reviveDates } from "./revive-dates";
 export { seatConfirmationText } from "./seat-confirmation-text";
+export {
+  currentSendActor,
+  type SendActor,
+  scopedSendActor,
+  sentByFor,
+  withSendActor,
+} from "./send-actor";
 export {
   deliverableShopContactEmail,
   type ShopSenderSource,
@@ -136,6 +147,7 @@ export {
 } from "./sender";
 export { type SesEmailClient, type SesProviderOptions, sesNotificationProvider } from "./ses";
 export { SES_KIND_TAG, SES_PURPOSE_TAG, SES_SENDER_TAG, SES_SHOP_TAG } from "./ses-tags";
+export { fromAddressFor, shopVoiceOf } from "./shop-voice";
 export { type SmsProvider, smsProviderFromEnvironment, smsRecipient } from "./sms";
 export {
   diverPingPush,
@@ -152,6 +164,24 @@ export {
   whatsAppReopenText,
 } from "./staff-reply-text";
 export { type WaiverLinkTextInput, waiverLinkText } from "./waiver-text";
-export { isAllowedPushEndpoint, webPushPublicKey } from "./web-push";
-export { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "./whatsapp";
+export {
+  isAllowedPushEndpoint,
+  sendWebPush,
+  type WebPushTarget,
+  webPushConfig,
+  webPushPublicKey,
+} from "./web-push";
+export { weeklyDigestQuietWeekEmail } from "./weekly-digest-email";
+export {
+  DEFAULT_WHATSAPP_TEMPLATE_NAME,
+  GRAPH_API_ORIGIN,
+  GRAPH_API_VERSION,
+  metaLanguageCode,
+  type WhatsAppCredentials,
+  type WhatsAppProviderOptions,
+  type WhatsAppTextSender,
+  whatsAppProvider,
+  whatsAppRecipient,
+  whatsAppTextSender,
+} from "./whatsapp";
 export { gearServiceDueText, workOrderReadyText } from "./work-order-emails";

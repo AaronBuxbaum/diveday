@@ -6,11 +6,7 @@ import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, people, shops } from "@/db/schema";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { livePerson } from "@/db/trips/trips-live";
-import {
-  currentSendActor,
-  scopedSendActor,
-  withSendActor,
-} from "@/lib/messages/notifications/send-actor";
+import { currentSendActor, scopedSendActor, withSendActor } from "@/lib/messages/notifications";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 
 /**

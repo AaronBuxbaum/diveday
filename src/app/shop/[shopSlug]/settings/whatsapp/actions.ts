@@ -24,7 +24,7 @@ import {
   DEFAULT_WHATSAPP_TEMPLATE_NAME,
   metaLanguageCode,
   whatsAppRecipient,
-} from "@/lib/messages/notifications/whatsapp";
+} from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 

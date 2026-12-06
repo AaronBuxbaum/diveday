@@ -6,8 +6,7 @@ import { fareCheckout } from "@/db/money/checkout-purpose";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
 import { bookingCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
-import { type Notification, notificationSchema } from "@/lib/messages/notifications";
-import { reviveDates } from "@/lib/messages/notifications/revive-dates";
+import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { LOCK_GRACE_MS, UNREADABLE_RETRY_MAX_ATTEMPTS } from "./queue";
 

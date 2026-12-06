@@ -15,7 +15,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 // layout, so that edge put the SES SDK in the module graph of every page in
 // the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
 // one type, and nothing else.
-import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
 import { fontVariables } from "./_fonts/fonts";
 import { Observability } from "./observability-client";

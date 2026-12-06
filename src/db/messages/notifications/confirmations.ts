@@ -13,13 +13,13 @@ import {
   seatAddressIsLeadTyped,
 } from "@/lib/bookings/booking-capabilities";
 import {
+  confirmationExtras,
   type Notification,
   type NotificationProvider,
   notificationProviderSignal,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
-import { confirmationExtras } from "@/lib/messages/notifications/confirmation-extras";
 import { nowDate } from "@/lib/time/clock";
 import { readLearningMaterials } from "@/lib/training/courses";
 import { sendAndRecordNotification } from "./delivery";

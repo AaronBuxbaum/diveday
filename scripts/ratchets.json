@@ -15,70 +15,13 @@
       {
         "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
         "files": {
-          "src/app/(token)/waivers/[token]/GuardianCard.tsx": "0 -> 1",
-          "src/app/layout.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1",
-          "src/app/sign-in/page.tsx": "0 -> 1",
-          "src/db/boarding/erasure-coordinated-send.ts": "0 -> 1",
-          "src/db/messages/push-subscriptions.ts": "0 -> 2",
-          "src/db/messages/sms-opt-outs.ts": "0 -> 1",
-          "src/db/messages/whatsapp-accounts.ts": "0 -> 2",
-          "src/lib/accounts/auth.ts": "3 -> 4",
-          "src/lib/messages/send-window.ts": "0 -> 1",
-          "src/lib/shop-setup/setup-request-receipts.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/(token)/waivers/[token]/GuardianCard.tsx": "0 -> 1",
-          "src/app/layout.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": "0 -> 1",
-          "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1",
-          "src/app/shop/[shopSlug]/me/email/preview/route.ts": "0 -> 4",
-          "src/app/sign-in/page.tsx": "0 -> 1",
-          "src/db/boarding/erasure-coordinated-send.ts": "0 -> 1",
-          "src/db/messages/push-subscriptions.ts": "0 -> 2",
-          "src/db/messages/sms-opt-outs.ts": "0 -> 1",
-          "src/db/messages/whatsapp-accounts.ts": "0 -> 2",
-          "src/lib/accounts/auth.ts": "3 -> 4",
-          "src/lib/messages/send-window.ts": "0 -> 1",
-          "src/lib/shop-setup/setup-request-receipts.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "split of src/db/messages/notifications.ts into src/db/messages/notifications/: its five deep imports into src/lib/messages/notifications moved with the code, none added",
-        "files": {
-          "src/db/messages/notifications/confirmations.ts": "0 -> 1",
-          "src/db/messages/notifications/dispatch.ts": "0 -> 1",
-          "src/db/messages/notifications/drain-checks.ts": "0 -> 1",
-          "src/db/messages/notifications/send.ts": "0 -> 2"
+          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1"
         }
       }
     ],
-    "src/app/(token)/waivers/[token]/GuardianCard.tsx": 1,
-    "src/app/layout.tsx": 1,
-    "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverGroup.tsx": 1,
-    "src/app/shop/[shopSlug]/me/email/preview/route.ts": 4,
     "src/app/shop/[shopSlug]/page.tsx": 1,
-    "src/app/shop/[shopSlug]/settings/whatsapp/actions.ts": 1,
-    "src/app/sign-in/page.tsx": 1,
-    "src/db/boarding/erasure-coordinated-send.ts": 1,
-    "src/db/messages/notifications/confirmations.ts": 1,
-    "src/db/messages/notifications/dispatch.ts": 1,
-    "src/db/messages/notifications/drain-checks.ts": 1,
-    "src/db/messages/notifications/send.ts": 2,
-    "src/db/messages/push-subscriptions.ts": 2,
-    "src/db/messages/sms-opt-outs.ts": 1,
-    "src/db/messages/whatsapp-accounts.ts": 2,
-    "src/lib/accounts/auth.ts": 4,
+    "src/lib/accounts/auth.ts": 3,
     "src/lib/certifications/dive-declaration.ts": 1,
-    "src/lib/messages/send-window.ts": 1,
-    "src/lib/shop-setup/setup-request-receipts.ts": 1,
     "src/lib/sites/dive-site-field-guide.ts": 1,
     "src/lib/sites/dive-site-template-sync.ts": 1
   },

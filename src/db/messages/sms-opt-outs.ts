@@ -1,7 +1,7 @@
 import { and, eq, inArray, lt } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { smsOptOuts } from "@/db/schema";
-import type { PlainTextProvider } from "@/lib/messages/notifications/courtesy";
+import type { PlainTextProvider } from "@/lib/messages/notifications";
 
 /**
  * The STOP list for DiveDay's texting number (ADR 20261007-sms-stop-and-help).

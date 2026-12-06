@@ -12,7 +12,7 @@ import type { DiverStatusRow } from "@/features/people/diver-status";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "@/i18n/waiver-labels";
-import { smsRecipient } from "@/lib/messages/notifications/sms";
+import { smsRecipient } from "@/lib/messages/notifications";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";

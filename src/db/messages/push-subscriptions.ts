@@ -12,13 +12,14 @@ import {
 } from "@/db/schema";
 import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { manifestChangedPush, type StaffPushWords } from "@/lib/messages/notifications";
-import { recipientLocale } from "@/lib/messages/notifications/kind-fields";
 import {
+  manifestChangedPush,
+  recipientLocale,
+  type StaffPushWords,
   sendWebPush,
   type WebPushTarget,
   webPushConfig,
-} from "@/lib/messages/notifications/web-push";
+} from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { pushIsLive } from "@/lib/trips/departure-clock";
 

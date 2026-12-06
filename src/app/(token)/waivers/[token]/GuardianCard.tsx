@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
-import type { DraftGuardian } from "@/db/schema/waivers";
+import type { DraftGuardian } from "@/db/schema";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { SectionHeading } from "./SectionHeading";

@@ -33,7 +33,7 @@ import {
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { withHashedSessionTokens } from "@/lib/accounts/session-token-hash";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import {

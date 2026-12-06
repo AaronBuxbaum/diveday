@@ -15,7 +15,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/accounts/pending-sign-in";
 import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath, shopSlugFromStaffUrl } from "@/lib/public-site/public-routes";
 import { setUpHref } from "@/lib/reports/funnel";
