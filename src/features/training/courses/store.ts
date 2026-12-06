@@ -557,13 +557,12 @@ export async function editCourse(db: AppDb, shopId: string, courseId: string, in
 
 export type CourseTemplateUpdate = {
   course: Course;
-  baseline: CourseTemplateSnapshot | null;
+  baseline: CourseTemplateSnapshot;
   current: CourseTemplateSnapshot;
   latest: CourseTemplateSnapshot;
   diff: CourseTemplateDiff[];
   latestVersion: number;
   currentVersion: number;
-  baselineUnavailable: boolean;
   sourceTemplateSlug: string;
 };
 
@@ -574,7 +573,7 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
   if (!template) return null;
   const currentVersion = course.sourceTemplateVersion ?? 1;
   const baseline = parseCourseTemplateSnapshot(course.sourceTemplateSnapshot);
-  if (template.version <= currentVersion) return null;
+  if (!baseline || template.version <= currentVersion) return null;
 
   const current = courseTemplateSnapshotFromCourse(course);
   const latest = courseTemplateSnapshot(template);
@@ -586,7 +585,6 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
     diff: courseTemplateDiff(current, baseline, latest),
     latestVersion: template.version,
     currentVersion,
-    baselineUnavailable: baseline === null,
     sourceTemplateSlug: template.slug,
   };
 }

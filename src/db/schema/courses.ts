@@ -59,8 +59,8 @@ export const courses = pgTable(
     description: text("description"),
     /**
      * Provenance for the code-owned DiveDay template this course started from.
-     * These are nullable because courses created before template syncing, or
-     * made entirely by a shop, have no safe baseline for a three-way merge.
+     * Null for a course the shop made itself; a template course writes all three
+     * together, the snapshot being the three-way merge's baseline.
      */
     sourceTemplateSlug: text("source_template_slug"),
     sourceTemplateVersion: integer("source_template_version"),

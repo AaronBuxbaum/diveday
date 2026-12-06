@@ -189,7 +189,7 @@ export function parseCourseTemplateSnapshot(value: unknown): CourseTemplateSnaps
 /** Show only fields whose current shop value differs from the latest template. */
 export function courseTemplateDiff(
   current: CourseTemplateSnapshot,
-  baseline: CourseTemplateSnapshot | null,
+  baseline: CourseTemplateSnapshot,
   latest: CourseTemplateSnapshot,
 ): CourseTemplateDiff[] {
   return COURSE_TEMPLATE_SYNC_FIELDS.flatMap((field) => {
@@ -199,14 +199,7 @@ export function courseTemplateDiff(
     return [
       {
         field,
-        // A legacy course has no trustworthy baseline. The safe interpretation
-        // is that every editable prose field belongs to the shop; source facts
-        // remain source-owned and are still allowed to update explicitly.
-        shopChanged: baseline
-          ? !sameTemplateValue(currentValue, baseline[field])
-          : COURSE_TEMPLATE_SHOP_EDITABLE_FIELDS.includes(
-              field as (typeof COURSE_TEMPLATE_SHOP_EDITABLE_FIELDS)[number],
-            ),
+        shopChanged: !sameTemplateValue(currentValue, baseline[field]),
         current: currentValue,
         latest: latestValue,
       },
@@ -221,7 +214,7 @@ export function courseTemplateDiff(
  */
 export function mergedCourseTemplateSnapshot(
   current: CourseTemplateSnapshot,
-  baseline: CourseTemplateSnapshot | null,
+  baseline: CourseTemplateSnapshot,
   latest: CourseTemplateSnapshot,
   mode: CourseTemplateUpdateMode,
 ): CourseTemplateSnapshot {
@@ -229,7 +222,7 @@ export function mergedCourseTemplateSnapshot(
 
   const next = { ...latest };
   for (const field of COURSE_TEMPLATE_SHOP_EDITABLE_FIELDS) {
-    if (!baseline || !sameTemplateValue(current[field], baseline[field])) {
+    if (!sameTemplateValue(current[field], baseline[field])) {
       next[field] = current[field] as never;
     }
   }
