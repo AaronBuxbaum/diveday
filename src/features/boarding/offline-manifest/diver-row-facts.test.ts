@@ -89,3 +89,66 @@ describe("offlineDiverFactLines, the paper's gear line", () => {
     ]);
   });
 });
+
+describe("offlineDiverRowFacts, readiness at the rail", () => {
+  const blocked = {
+    readiness: {
+      status: "blocked",
+      blockers: [{ code: "waiver_not_sent", text: "Waiver not signed" }],
+    },
+  } as Partial<Diver>;
+
+  it("holds a blocked diver at departure and names the blocker", () => {
+    const { facts } = firstRow(blocked);
+    expect(facts.blockedAtDock).toBe(true);
+    expect(facts.showBoardControl).toBe(false);
+    expect(facts.statusLine).toContain("Waiver not signed");
+  });
+
+  it("lets a ready diver board with no blocker on the line", () => {
+    const { facts } = firstRow({});
+    expect(facts.blockedAtDock).toBe(false);
+    expect(facts.showBoardControl).toBe(true);
+    expect(facts.statusLine).not.toContain(t("shared.offlineManifest.single.blockedBadge"));
+  });
+
+  /** The first seat's facts against a view whose rail answer is `rail`. */
+  function againstRail(change: Partial<Diver>, rail: boolean[]) {
+    const copy = savedCopy();
+    const manifest = copy.snapshot.manifests[0];
+    if (!manifest?.divers[0]) throw new Error("fixture lost its seats");
+    Object.assign(manifest.divers[0], change);
+    const view = offlineTripView(copy, "departure");
+    if (!view?.manifest.divers[0]) throw new Error("fixture lost its view");
+    const { t, locale } = controls();
+    return offlineDiverRowFacts(
+      view.manifest.divers[0],
+      0,
+      { ...view, blockedAtRail: rail },
+      { t, locale },
+    );
+  }
+
+  it("takes the rail's answer over readiness when there is one", () => {
+    expect(againstRail(blocked, [false]).blockedAtDock).toBe(false);
+    expect(againstRail({}, [true]).blockedAtDock).toBe(true);
+  });
+
+  it("falls back to readiness when the rail has no answer for the seat", () => {
+    expect(againstRail(blocked, []).blockedAtDock).toBe(true);
+    expect(againstRail({}, []).blockedAtDock).toBe(false);
+  });
+});
+
+describe("offlineDiverRowFacts, running late", () => {
+  const late = { runningLateAt: "2026-08-01T12:50:00.000Z" } as Partial<Diver>;
+  const lateWord = (statusLine: string) => statusLine.includes("8:50");
+
+  it("says a diver nobody has checked in is running late", () => {
+    expect(lateWord(firstRow(late).facts.statusLine)).toBe(true);
+  });
+
+  it("drops it once the counter has them", () => {
+    expect(lateWord(firstRow({ ...late, checkedIn: true }).facts.statusLine)).toBe(false);
+  });
+});
