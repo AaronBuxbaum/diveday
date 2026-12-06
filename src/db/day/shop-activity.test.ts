@@ -477,7 +477,7 @@ describe("erasure", () => {
   });
 
   /**
-   * Issue #2315: an `order_refunded` line is about the staffer who refunded,
+   * An `order_refunded` line is about the staffer who refunded,
    * and names the customer only by `subject_person_id`. Erasing the customer
    * takes that pointer and nothing else, so the log still says who refunded.
    */

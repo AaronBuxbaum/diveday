@@ -74,7 +74,7 @@ export type RentalFitInput = {
  * nobody would act on.
  *
  * The offered set is re-derived **here**, not asked of the caller, for the
- * reason issue #1754 is filed about its twin: a rule the forms each have to
+ * reason that a rule the forms each have to
  * remember is a rule one of them forgets, and there are four of them. It is the
  * same shape `setBookingNitrox` already keeps in `src/db/gear/nitrox.ts`, which
  * re-reads the catalog rather than trusting a post that claims a fill the shop
@@ -201,7 +201,7 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
   const values = {
     // Only the pieces this shop currently rents are written; an item its
     // catalog has dropped keeps whatever the diver last said (`flagUpdates`,
-    // issue #1755 -- the mirror of the absent-size rule below).
+    // the mirror of the absent-size rule below).
     //
     // A `NOTHING_RENTED` base used to sit here, for a row that had never stated
     // a fit: a column nobody had answered must not arrive as its
@@ -277,8 +277,8 @@ export async function recordRentalFitNote(
   const [profile] = await db
     .insert(rentalFitProfiles)
     // **The row this writer creates is the one every later writer inherits**,
-    // so it starts claiming nothing (`NOTHING_RENTED`, `security-reviewer`
-    // issue #1755). Five `rents_*` columns default to `true`, and while
+    // so it starts claiming nothing (`NOTHING_RENTED`). Five `rents_*` columns
+    // default to `true`, and while
     // `fit_stated_at` is null nothing reads them -- but the next writer to
     // stamp it hands those defaults to the packing list, which is how a note
     // about a titanium hip turned into a BCD, a regulator, a wetsuit, a mask,
@@ -367,8 +367,8 @@ export async function confirmRentalFitSize(
     // Same baseline as its two siblings above, for the same reason: the
     // evening's one tap stamps `fit_stated_at`, so a diver with no fit on file
     // would get a stated fit claiming the five `default(true)` pieces
-    // alongside the one size a staffer actually confirmed (`NOTHING_RENTED`,
-    // `security-reviewer` issue #1755). Insert path only.
+    // alongside the one size a staffer actually confirmed (`NOTHING_RENTED`).
+    // Insert path only.
     .values({ shopId: input.shopId, personId: input.personId, ...NOTHING_RENTED, ...values })
     .onConflictDoUpdate({
       target: [rentalFitProfiles.shopId, rentalFitProfiles.personId],

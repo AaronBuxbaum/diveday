@@ -138,8 +138,7 @@ const ORDER_PLANS: SeedOrderPlan[] = [
   // Partly refunded — a boat cut short by weather, half the dives done, half
   // the money back. The commonest partial there is, and the one a shop most
   // needs to see modelled: the order still shows money held, the diver is
-  // still boardable, and the month's revenue counts what was kept (issue
-  // #699).
+  // still boardable, and the month's revenue counts what was kept.
   {
     customer: 14,
     status: "partly_refunded",

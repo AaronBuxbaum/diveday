@@ -128,8 +128,8 @@ export const customerGearNotices = pgTable(
 );
 
 /**
- * The order that billed a ticket (owner decision 2026-10-08: billing goes
- * through Stripe orders, never a parallel path). A row per bill, because a
+ * The order that billed a ticket (billing goes through Stripe orders, never a
+ * parallel path). A row per bill, because a
  * voided bill can be followed by a second one; the newest row is the ticket's
  * bill, and `order_id` is unique so one order never bills two tickets.
  */
@@ -159,8 +159,8 @@ export const workOrderBills = pgTable(
 );
 
 /**
- * A piece's service reminders switch. No row means on (owner decision
- * 2026-10-08: reminders send automatically, with an opt-out per piece);
+ * A piece's service reminders switch. No row means on (reminders send
+ * automatically, with an opt-out per piece);
  * `reminders_off_at` set means the customer asked not to hear about this one.
  * Turning them back on clears the stamp rather than deleting the row.
  */

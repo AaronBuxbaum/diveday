@@ -425,7 +425,7 @@ export async function pushManifestChanged(
 
 /**
  * **One push about one departure to every device following its manifest,
- * now** — the stale-roll-call alert (batch 6, item 6;
+ * now** — the stale-roll-call alert (batch 6;
  * src/features/boarding/roll-call-alerts/store.ts). Unlike {@link pushManifestChanged} it neither
  * coalesces nor asks the departure window: it is sent once per departure, by
  * a pass that has already claimed it. Same ceilings, same allowlist (inside

@@ -218,10 +218,10 @@ describe("deliverSeatOffer", () => {
   });
 
   /**
-   * Issue #2133: every re-send stamped a fresh `invitedAt`, and with it a new
+   * Every re-send stamped a fresh `invitedAt`, and with it a new
    * unsubscribe token and idempotency key, so any staff role could mail the
-   * same diver a cold (commercial) invitation over and over. Aaron,
-   * 2026-10-13: a repeat within 24 hours of the last stamp is refused with
+   * same diver a cold (commercial) invitation over and over. A repeat within
+   * 24 hours of the last stamp is refused with
    * the composer fallback; roles are not narrowed.
    */
   describe("re-sending a cold offer", () => {

@@ -291,7 +291,7 @@ export type RestoreGearItemOutcome =
  * Put a deleted unit back on the register — the undo toast's action, and the
  * deleted list's. The tag freed up when the unit went, so another unit may be
  * wearing it now: the partial unique index refuses that, and so does this,
- * rather than putting two "BCD #14"s on one wall.
+ * rather than putting two "BCD 14"s on one wall.
  */
 export async function restoreGearItem(
   db: DbExecutor,
@@ -300,7 +300,7 @@ export async function restoreGearItem(
   try {
     // In its own savepoint (a transaction when `db` is not one), so a taken
     // tag rolls back only this update and a caller's transaction stays usable:
-    // a bare 23505 there aborts it (the #1769 pattern).
+    // a bare 23505 there aborts it.
     const [item] = await db.transaction((savepoint) =>
       savepoint
         .update(gearItems)

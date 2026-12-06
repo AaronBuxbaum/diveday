@@ -1077,7 +1077,7 @@ describe("the anti-displacement rule reaches every table", () => {
 
 describe("self-declared cards and the booking gate", () => {
   /**
-   * **Reversed 2026-08-20 (H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip).** These three tests used to pin the
+   * **H-20260803-booking-time-trip-admission/H-20260820-shophasadjudicated-src-lib-trip.** Not the
    * opposite rule — that a claim lifts nothing and clears nothing at booking.
    * The product owner's call is that before a trip an attested card is taken at
    * its word, and the sighting is required at *boarding* instead
@@ -1686,7 +1686,7 @@ describe("clearNoCertificationDeclaration", () => {
    * fact it is writing next to is one a member of staff authored. If a fresh
    * declaration cleared *both* columns, an anonymous poster who knows a diver's
    * name and email could loop the stamp back on with nothing left saying a
-   * staffer had ever disagreed — the same shape as the 2026-08-14 anonymous
+   * staffer had ever disagreed — the same shape as the anonymous
    * mutation of a staff-authored field this ADR records, one column over.
    */
   it("a later declaration cannot erase who corrected it", async () => {

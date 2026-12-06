@@ -170,7 +170,7 @@ export async function claimStaffInvite(
 
 /**
  * Whether this person's account already dismissed the first-visit role
- * orientation card on Today (task 79, UX persona 11 "Kai"). `personId` is
+ * orientation card on Today (UX persona 11 "Kai"). `personId` is
  * unique in `user_accounts`, so this resolves straight from the session's
  * person id without a separate account-id lookup. An account with no row at
  * all (should not happen for a signed-in staff session, but the query stays

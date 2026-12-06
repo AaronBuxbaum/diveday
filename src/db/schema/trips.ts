@@ -253,7 +253,7 @@ export const boats = pgTable(
      * shop-local calendar window, both ends inclusive, and the shop's one-line
      * reason ("Hull repaint"). The builder's add and the trip's details refuse
      * to put a departure on the hull for a day inside it (`tripDetailsPatch`;
-     * move, duplicate and series weeks are #3915), and the board warns about a
+     * move), and the board warns about a
      * departure already on it. One window per boat, typed
      * over the last like the paper dates; null is in service.
      */
@@ -394,7 +394,7 @@ export const trips = pgTable(
     description: text("description"),
     /**
      * Where this specific departure meets, when it isn't the shop's own front
-     * door (issue #704 slice 2). Both null (every trip until this shipped)
+     * door. Both null (every trip until this shipped)
      * means "the shop" everywhere this renders — a marina three miles from
      * the storefront, a shore dive's beach car park, a second dock. A label
      * alone with no address is a real, legitimate state ("North Jetty") for a
@@ -641,7 +641,7 @@ export const trips = pgTable(
     isRehearsal: boolean("is_rehearsal").notNull().default(false),
     /**
      * **When the stale-roll-call alert went out for this departure** (batch
-     * 6, item 6; `sendStaleRollCallAlerts`, src/features/boarding/roll-call-alerts/store.ts): an
+     * 6; `sendStaleRollCallAlerts`, src/features/boarding/roll-call-alerts/store.ts): an
      * after-dive roll call still open half an hour after the boat was due
      * back. The hourly pass claims it with a conditional update, so the alert
      * goes once per departure however many passes see the count still open.

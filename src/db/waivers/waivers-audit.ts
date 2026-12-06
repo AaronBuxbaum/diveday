@@ -273,8 +273,7 @@ export async function getSignedWaiverRecordForShop(
 }
 
 /**
- * **One signed release, whole** — what "View signed record" opens (2026-10-06: "you actually can't
- * even view the signed record!").
+ * **One signed release, whole** — what "View signed record" opens.
  *
  * The signature log's row says a release exists; this is the release: what
  * the diver signed, how, when, the questionnaire they answered, and what a

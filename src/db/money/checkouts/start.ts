@@ -271,8 +271,7 @@ export async function startBookingCheckout(
   // now the only thing standing between a diver and a second full charge was
   // `canPay` on the /ready page — a UI boolean, on a page reached by a
   // capability URL that is shared by design. `partly_refunded` is the state
-  // that made that gap reachable (it settles, but was absent from `canPay`
-  // until issue #699's security review), and `paid` was one forgotten
+  // that made that gap reachable, and `paid` is one forgotten
   // condition away from the same thing. This is the boundary that actually
   // charges money, so it asks for itself.
   const settledRows = await db

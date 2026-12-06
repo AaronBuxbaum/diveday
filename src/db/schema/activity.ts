@@ -75,7 +75,7 @@ export const internalNotes = pgTable(
 );
 
 /**
- * **Who may read a line** (the #1202 disclosure boundary): `staff`
+ * **Who may read a line**: `staff`
  * is every staff-facing trail line and every desk line the crew's catch-up
  * strip reads; `diver` is a line a diver-facing surface may print. Set by the
  * recorder from the code (`activityAudience` in `src/lib/records/activity.ts`), and
@@ -195,7 +195,8 @@ export const activityEvents = pgTable(
      * **Who may read this line**. Every line written today is
      * `staff`; a diver-facing reader filters on `diver` and on nothing else.
      * A desk line is always `staff` (the check below), because what the desk
-     * did about one diver is exactly what #1202 keeps from every other.
+     * did about one diver is exactly what the handoff boundary keeps from
+     * every other.
      */
     audience: activityAudience("audience").notNull().default("staff"),
   },
@@ -354,7 +355,7 @@ export const tripStageEvents = pgTable(
 export const diveNotMadeWord = pgEnum("dive_not_made_word", ["not_made", "undone"]);
 
 /**
- * **A planned dive the crew recorded as not made** (the safety contract Aaron accepted 2026-11-19),
+ * **A planned dive the crew recorded as not made**,
  * append-only like the stage ledger
  * beside it. Any active crew member on the departure writes it, once the boat
  * has left and before anybody began that dive's count (`recordDiveNotMade`,

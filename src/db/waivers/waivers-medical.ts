@@ -527,8 +527,8 @@ export async function recordMedicalEvaluation(
     if (!covering) {
       return { ok: true, recordId: written.id, outcome: input.outcome, alreadyRecorded: false };
     }
-    // **Which earlier referral covered this answer**, on the trail (issue
-    // #2616): a clearance that rests on a letter older than the release it
+    // **Which earlier referral covered this answer**, on the trail: a
+    // clearance that rests on a letter older than the release it
     // clears must say so wherever the record is read, and the audit is the
     // referral's id, not a guess from dates.
     const names = await tx
@@ -607,8 +607,8 @@ export type RetireMedicalRefusalResult =
 
 /**
  * **A seat whose physician said no is given a fresh release** — the supersede
- * act the glossary's *Physician clearance* entry describes (2026-10-06: "a way for people who don't
- * clear a waiver to be able to supply a new waiver").
+ * act the glossary's *Physician clearance* entry describes, so a diver who
+ * did not clear can supply a new waiver.
  *
  * Why, at length: `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "retireMedicalRefusal".
  */
@@ -679,8 +679,7 @@ export async function getMedicalClearanceDocument(
         // evaluation like any other — the `..._attributed` check lets a
         // document hang off either stamp, and a read narrowed to clearances
         // would leave the refusal's own evidence unreachable, which is the
-        // retention-liability-with-no-retrieval-value shape issue #1283 exists
-        // to close.
+        // retention liability with no retrieval value.
         or(
           isNotNull(waiverRecords.medicalClearedAt),
           isNotNull(waiverRecords.medicalClearanceDeclinedAt),

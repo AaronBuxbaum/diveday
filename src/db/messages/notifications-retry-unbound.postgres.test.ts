@@ -13,7 +13,7 @@ import { drainNotificationRetries, sendNotification } from "./notifications";
 afterEach(() => vi.unstubAllEnvs());
 
 /**
- * Issue #3312, the booking-bound half (the person-scoped half is in
+ * The booking-bound half (the person-scoped half is in
  * person-waiver-erasure.postgres.test.ts). A queued retry whose `booking_id`
  * no longer matches the booking its sealed payload names is finished unsent
  * and scrubbed, so the 90-day prune takes it. A correctly bound row in the

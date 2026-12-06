@@ -310,8 +310,8 @@ export async function seedBookings(
   // A course seat for a session in a later month than this one is not paid
   // yet: money taken this month on a course that sails next month put
   // "Courses $340" under Money in by line beside "Courses $195" by kind of
-  // trip, two figures for one month's courses (market sheet 2026-10-22,
-  // item 2). The demo's course seats are paid in the month their session
+  // trip, two figures for one month's courses. The demo's course seats are
+  // paid in the month their session
   // runs, so the two agree.
   const thisMonth = calendarDateInTimezone(nowDate(), DEMO_SHOP_TIMEZONE).slice(0, 7);
   const paidThisMonth = (booking: { tripId: string } | undefined) => {

@@ -22,8 +22,8 @@ import { demoEmail } from "@/lib/messages/simulator-email";
  * head count moves, no readiness blocker reads it, no money changes. Reports'
  * five figures are identical either way; one quiet line appears beneath them.
  *
- * **Two partners, not one — and the report no longer says so.** Issue #1294
- * replaced the per-partner group with a count, because `partnerLinkUrl` writes
+ * **Two partners, not one — and the report does not say so.** The report
+ * shows a count rather than a per-partner group, because `partnerLinkUrl` writes
  * no row and nothing can tell a hotel's slug from one an anonymous visitor
  * invented. So the second partner no longer makes an ordering visible; what
  * these rows still earn is a non-zero number on the `reports` visual capture,

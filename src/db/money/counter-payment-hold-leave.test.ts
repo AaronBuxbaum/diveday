@@ -12,7 +12,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { commitCounterPaymentHold, holdCounterPayment } from "./counter-payment-hold";
 
 /**
- * **The counter payment hold, review of #3061** (dde-a F2, security 2):
+ * **The counter payment hold**:
  *
  * - A screen that leaves inside the hold commits it then, not at the hourly
  *   sweep, so the order stops reading Open within seconds.

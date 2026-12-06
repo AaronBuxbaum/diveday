@@ -169,14 +169,13 @@ export async function startTipCheckout(
   if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
   const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
   // The shop's own declared currency, not the connected account's
-  // `default_currency` (which task 60 read here) and not a hardcoded "usd":
+  // `default_currency` and not a hardcoded "usd":
   // one source of truth for every amount this shop charges, so a tip is
   // quoted in the same currency as the trip the diver just paid for
   // (docs ADR 20260731-shop-currency). The account's reported currency stays
   // advisory and surfaces as a settings warning (`stripeCurrencyMismatch`).
   const currency = await getShopCurrency(db, row.shopId);
-  // Bounds in this currency's own minor units — the zero-decimal gap task 60
-  // deferred to task 35 is closed here: nothing on this path multiplies or
+  // Bounds in this currency's own minor units: nothing on this path multiplies or
   // divides by a literal 100, so a ¥ tip is bounded in whole yen and a $ tip
   // in cents, both meaning roughly the same amount of money.
   const { minCents, maxCents } = tipBoundsCents(currency);

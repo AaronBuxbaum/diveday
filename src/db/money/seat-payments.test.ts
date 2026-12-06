@@ -18,7 +18,7 @@ import { listSeatPaymentsForExport, owedSeatsAfterSailing } from "./seat-payment
 /**
  * The seats divers paid for online, on the Money ledger and in its file,
  * and the seats that sailed owing money with no
- * order behind them (item 23).
+ * order behind them.
  */
 
 const PAID_AT = new Date("2031-06-15T15:00:00Z");

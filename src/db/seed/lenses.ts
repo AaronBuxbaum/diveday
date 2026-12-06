@@ -66,7 +66,7 @@ const LENS_BY_TRIP_TITLE: Record<string, (typeof DEMO_LENSES)[number]> = {
   "Peak Performance Buoyancy — weekend": "Small life & cameras",
   // Every other departure that takes money in the demo's month, so Reports'
   // "By kind of trip" adds up to the departures rather than to "Other"
-  // (market sheet 2026-10-22). The sailed back-fill takes its word
+  // . The sailed back-fill takes its word
   // from `sailedTripShape` (`history.ts`).
   "Dawn Two-Tank — Molasses Reef": "Easygoing reef",
   "Two-Tank Reef — Benwood & Elbow": "Easygoing reef",

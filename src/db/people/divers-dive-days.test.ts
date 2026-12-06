@@ -12,7 +12,7 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 describe("getDiverProfile's dive-day and day-out flags", () => {
-  // Issue 2809: the standing line counts dive days by the one rule, asked here.
+  // The standing line counts dive days by the one rule, asked here.
   it("says which seats are numbered dive days: not a no-show, not a ride-along", async () => {
     const { db, shop } = ctx;
     const [seat] = await db

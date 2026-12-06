@@ -44,7 +44,7 @@ describe("setStaffEmergencyContact", () => {
   // Why this exists at all: the printed boat manifest carries every diver's
   // emergency contact and carried none for crew, so the paper a coastguard
   // reads answered "who do we call?" for the paying passengers and for neither
-  // of the two staff most reliably in the water (dive-domain review 20260810).
+  // of the two staff most reliably in the water.
   it("stores both halves and reads them back through listShopStaff", async () => {
     const { db, shop } = ctx;
     const { personId } = await makeStaff(db, shop.id, ["captain"]);

@@ -787,7 +787,7 @@ export const blowoutMessageStatus = pgEnum("blowout_message_status", [
  * `run_ended` is a repeating trip's "Cancel every upcoming date", which sends
  * each of those dates through the same cascade (refunds, one message each, the
  * record) but must not tell anybody it was the weather (ADR
- * 20260810-open-ended-recurring-trips, addendum 2026-10-12).
+ * 20260810-open-ended-recurring-trips).
  */
 export const blowoutCause = pgEnum("trip_blowout_cause", ["weather", "run_ended"]);
 
@@ -971,7 +971,7 @@ export const departureBoatSafetySnapshots = pgTable(
     papers: jsonb("papers").$type<BoatPaperRecord>().notNull(),
     /**
      * The radio identity the emergency card printed for this departure (call
-     * sign, MMSI, working channel; records review S1 of #2672), written at the
+     * sign, MMSI, working channel), written at the
      * same checkpoint as `papers`. A snapshot kept before it existed reads
      * every fact as not recorded.
      */

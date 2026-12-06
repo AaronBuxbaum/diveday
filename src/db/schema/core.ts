@@ -170,7 +170,7 @@ export const shops = pgTable(
      * Off by default: a two-person shop where the owner skippers every boat
      * has no roster to keep, and a page of empty rows and "No crew" warnings
      * is noise it would have to learn to ignore (ADR 20261005-crew-schedule-is-a-setting).
-     * **Amended 2026-10-23 (Aaron): on for a new shop**, like every switch on
+     * **On for a new shop**, like every switch on
      * the Features page; a shop that keeps no roster turns it off there.
      *
      * Off never loosens a safety cap. A course session still names its
@@ -212,9 +212,8 @@ export const shops = pgTable(
     /**
      * **"Our year" on the public schedule**: the Reports year card's counts
      * (divers, boats out, sites) at the foot of the shopfront. Counts only,
-     * never money (`src/db/public-year.ts`). It defaulted off from 2026-10-11
-     * (the shop opted in to publishing its own counts); since 2026-10-23 every
-     * feature starts on for a new shop (Aaron), and the shop turns it off on
+     * never money (`src/db/public-year.ts`). Every feature starts on for a new
+     * shop, and the shop turns it off on
      * the Features page.
      */
     publicYearEnabled: boolean("public_year_enabled").notNull().default(true),
@@ -222,8 +221,7 @@ export const shops = pgTable(
      * **PADI checks (beta)**: "Check with PADI" (DiveChek) on a pending PADI
      * card and the PADI eLearning check on a course roster, both run by the
      * DiveDay extension in a staffer's browser signed in to the PADI Pros'
-     * Site under the shop's own membership (H-20261014-padi-divechek, H-20261008-padi-elearning-check). On for a new shop
-     * since 2026-10-23 (Aaron, amending H-20261014-padi-divechek's opt-in): a shop whose Pros do
+     * Site under the shop's own membership (H-20261014-padi-divechek, H-20261008-padi-elearning-check). On for a new shop: a shop whose Pros do
      * not want it turns it off on the Features page. Off keeps the "(member
      * sign-in)" link (`src/lib/certifications/agency-check/`).
      */
@@ -239,7 +237,7 @@ export const shops = pgTable(
      * **Recap highlights without a tap** (the `recap` assist): when a
      * departure's recap goes out and the crew left its note empty, Claude's
      * two-sentence highlight from the logged sightings fills it. On for a new
-     * shop since 2026-10-23 (Aaron: every feature starts on); off, a crew
+     * shop (every feature starts on); off, a crew
      * approves each one by saving it.
      */
     recapAssistAutoApprove: boolean("recap_assist_auto_approve").notNull().default(true),
@@ -648,8 +646,8 @@ export const shops = pgTable(
     /**
      * Whether the shop runs hotel pickups: `/ready`
      * asks each diver whether they want a pickup and where they are staying,
-     * and the manifest lists who to collect. A Features-page switch since
-     * 2026-10-23 (`hotelPickup`), on for a new shop like every feature; a shop that runs no pickups
+     * and the manifest lists who to collect. A Features-page switch
+     * (`hotelPickup`), on for a new shop like every feature; a shop that runs no pickups
      * turns it off, and off nobody is
      * asked. Existing shops keep what they chose.
      */
@@ -682,14 +680,14 @@ export const shops = pgTable(
      * The shortest gap the shop wants between one departure due back and the
      * next leaving on the same hull, or with a crew member who leaves from a
      * different meeting point — the time to unload, rinse, refill, refuel and
-     * board the next group (issue #2141, Aaron's decision (b), 2026-10-13).
+     * board the next group.
      * The schedule builder's Move panel names a closer departure as advice; it
      * never refuses a move and never changes H-20260916-may-one-hull-carry's clash. Zero turns it off.
      */
     minTurnaroundMinutes: integer("min_turnaround_minutes").notNull().default(30),
     /**
      * How many minutes before the divers' dock call the crew are asked to be
-     * at the dock (ux-delight sheet 2026-10-22, H-20261022-crew-arrive-before-divers: shop-wide,
+     * at the dock (H-20261022-crew-arrive-before-divers: shop-wide,
      * default 30). Crew who arrive with the customers leave tanks unloaded and
      * the O2 unchecked. A crew member's own shift covering the departure still
      * wins; null means the shop set none, and crew read the divers' time,
@@ -821,7 +819,7 @@ export const shops = pgTable(
      * never words or logo files: a code arrives in every language. DiveDay
      * writes the words, and shows the organization's own official logo beside
      * them where `BADGE_LOGOS` (`src/features/public-site/badge-logos.ts`) has a file taken
-     * from that organization's site (H-20261123-badge-logos-shipped, legal review #4938); a mark
+     * from that organization's site (H-20261123-badge-logos-shipped); a mark
      * not cleared falls back to the text badge. This
      * reverses the earlier text-only rule. Like every badge, these are shop claims.
      */
@@ -852,7 +850,7 @@ export const shops = pgTable(
         or (${table.shoreAlertEmail} is not null and ${table.shoreAlertConsentAt} is not null
         and ${table.shoreAlertConsentByPersonId} is not null)`,
     ),
-    // Item 35: the bookkeeper's address exists only with who set it and when.
+    // The bookkeeper's address exists only with who set it and when.
     check(
       "shops_bookkeeper_email_provenance",
       sql`(${table.bookkeeperEmail} is null and ${table.bookkeeperEmailSetAt} is null
@@ -1081,7 +1079,7 @@ export const people = pgTable(
     adultAttestedByPersonId: uuid("adult_attested_by_person_id"),
     /**
      * Dive-accident insurance the diver carries — DAN or another provider, as
-     * free text ("DAN #12345"). A safety detail the crew wants on hand in an
+     * free text ("DAN 12345"). A safety detail the crew wants on hand in an
      * incident, never a gate; null until the diver or staff records it
      * (docs/product/glossary.md — "DAN").
      */
@@ -1484,7 +1482,7 @@ export const userAccounts = pgTable(
     image: text("image"),
     /**
      * Null until this account dismisses its first-visit role orientation card
-     * on Today (UX-persona task 79 — Kai, the day-one seasonal hire).
+     * on Today (the day-one seasonal hire).
      * Per-account, not per-browser/device, so dismissing on the shop's shared
      * tablet also clears it on the same person's own phone.
      */

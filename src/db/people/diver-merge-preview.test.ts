@@ -162,8 +162,8 @@ function merge(
 describe("likely duplicates", () => {
   it("never reads plus-tagged addresses as one mailbox, so the seeded roster is not one family", async () => {
     // Every seeded diver is `success+<name>@simulator.amazonses.com`. With the
-    // tag folded away every diver was a duplicate of every other (visual
-    // triage of #2218): ~140 candidates on one record, every roster row badged.
+    // tag folded away every diver was a duplicate of every other: ~140
+    // candidates on one record, every roster row badged.
     const f = await fixtures();
     const [priya] = await f.db
       .select({ id: people.id })

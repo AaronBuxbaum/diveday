@@ -50,8 +50,7 @@ import { recordSeriesSkip } from "./trips-series";
  * These three share one refusal vocabulary and one invariant: a trip anybody
  * has begun counting heads against has **sailed**, and its date is no longer a
  * schedule edit to make. `countRollCallEvidence` is the whole question — the
- * divers' roll call and the crew roll call — and both guards ask all of it
- * (review 20260803, D3).
+ * divers' roll call and the crew roll call — and both guards ask all of it.
  *
  * Driven by `src/app/shop/[shopSlug]/schedule/board/actions.ts`.
  */
@@ -135,7 +134,7 @@ export type MoveTripOutcome =
  * carried crew — a boat with a divemaster and no paying divers, or one whose
  * only head count was of its crew — walked past the guard, and `deleteTrip`
  * then deleted it straight into a foreign-key violation instead of refusing
- * cleanly (review 20260803, D3).
+ * cleanly.
  *
  * Exported so the schedule builder's move preview asks the *same* question the
  * guard does (`src/features/bookings/move-preflight/store.ts`). A preview with its own

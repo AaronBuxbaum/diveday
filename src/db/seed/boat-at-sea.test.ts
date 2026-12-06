@@ -20,7 +20,7 @@ import { AT_SEA_ABOARD, AT_SEA_DAY_TITLE, AT_SEA_STILL_DOWN } from "./boat-at-se
 import { OWNER_NAME } from "./cast";
 
 /**
- * **The demo has a boat at sea, halfway through her roll call** (market sheet 2026-10-22): at the
+ * **The demo has a boat at sea, halfway through her roll call**: at the
  * frozen 9:30 AM clock she sailed at 6:30, dive 1
  * is counted, and dive 2's count reads nine of eleven back aboard with one
  * buddy pair still down. Every word of the record is behind the clock.

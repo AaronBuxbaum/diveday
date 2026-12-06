@@ -350,7 +350,7 @@ export async function getTripManifests(
       // promised a pickup is still collected.
       hotelPickupLocation: booking.hotelPickupLocation,
       pickupTime: booking.pickupTime,
-      // The lunch note (item 56): where the crew actually look, as well as
+      // The lunch note: where the crew actually look, as well as
       // Prep. A meal preference for the galley, never an allergy record.
       dietaryNote: booking.dietaryNote,
       // The diver's own "running late", cleared from an arrived or

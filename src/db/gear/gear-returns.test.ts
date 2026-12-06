@@ -417,7 +417,7 @@ describe("fitAdjustedReturnTeaching", () => {
     });
 
     // The size comes from the unit, never from the caller: `aSetOut` put out
-    // BCD #21 at M.
+    // BCD 21 at M.
     expect(
       await fitAdjustedReturnTeaching(db, { shopId: shop.id, reservationId: bcdReservation }),
     ).toEqual({ personId, kind: "bcd", size: "M" });

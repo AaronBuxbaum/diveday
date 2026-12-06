@@ -303,7 +303,7 @@ describe("saving the waiver template", () => {
   });
 
   /**
-   * Issue #842. A divemaster who signed the shop's release person-scoped counts
+   * A divemaster who signed the shop's release person-scoped counts
    * in `divers` like anyone else, and must never reach `boardingSoon` on the
    * strength of a crew assignment: the release is the customer's, and joining
    * `trip_crew` into that count is the drive-by this pins against. The
@@ -448,8 +448,7 @@ describe("saving the waiver template", () => {
    * Text pasted back from Word, Pages or an email can arrive Unicode-decomposed
    * — `exención` byte-unequal to the identical-looking stored string, with
    * nothing on screen to distinguish them. A Spanish-language shop is the
-   * likeliest victim, and the cost is the entire forward roster blocked
-   * (after #720 shipped).
+   * likeliest victim, and the cost is the entire forward roster blocked.
    *
    * NFC is *canonical equivalence*, so this is not inferring materiality from a
    * diff: the rendered legal document is the same document.

@@ -244,7 +244,7 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
     });
 
     /**
-     * Review 20260803, D3. `changeTripCrew`'s unassign deleted the
+     * `changeTripCrew`'s unassign deleted the
      * `trip_assignments` row with no check for roll-call history:
      * `listTripCrew` then dropped the person, the assigned count fell, and a
      * checkpoint that was open **because a named crew member had been recorded
@@ -298,7 +298,7 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
     });
 
     /**
-     * Review 20260803, D3, the related half. `deleteTrip` counted only
+     * `deleteTrip` counted only
      * `rollCallEvents`, so a **bookingless** trip that carried crew — a charter
      * with a divemaster and no paying divers, or one whose only head count was
      * of its crew — walked straight past the "already sailed" guard and deleted
@@ -347,7 +347,7 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
     });
 
     /**
-     * Review 20260803, D4. Unassign-then-reassign — the CrewSection flow, and
+     * Unassign-then-reassign — the CrewSection flow, and
      * how staff fix a mis-tap — deletes the row and its role with it, and a
      * re-assign that names no role lands `null`. The captain silently becomes
      * an in-water certified assistant again and the seat cap rises by two.
@@ -1177,7 +1177,7 @@ describe("crewClashes", () => {
   /**
    * **Nothing once the boat is home**:
    * a clash on a departure already back is permanent and unfixable, the
-   * saturation failure #757 and #1203 paid for. `hasReturned` supplies the
+   * saturation failure. `hasReturned` supplies the
    * buffered hour (`.claude/rules/domain.md`), asked of **each departure's own**
    * window, so the 07:00 is home an hour after 20:30 while the reef drift it
    * was slid onto is still out.

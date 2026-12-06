@@ -176,7 +176,7 @@ export async function getBookingReadiness(db: DbExecutor, shopId: string, bookin
 /**
  * `getBookingReadiness` for several seats at once, in one pass of the batched
  * pipeline (`listTripsReadiness`) instead of one whole-roster read per seat
- * (issue #2058: a diver record on a long package). The same `readiness` each
+ * (a diver record on a long package). The same `readiness` each
  * seat's roster row carries, so a page reading this cannot disagree with the
  * boat. A seat that is not this shop's, or not on a live roster, is absent.
  */

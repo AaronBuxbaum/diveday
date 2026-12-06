@@ -32,8 +32,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-ac
 const ctx = fileScopedShopContext();
 
 /**
- * **A turned-away seat after the desk** (layer 3 review, 2026-10-16: dde-1 F2,
- * dde-2 #1, #2 and #4). The desk's writer is proven in `turn-away.test.ts`;
+ * **A turned-away seat after the desk**. The desk's writer is proven in `turn-away.test.ts`;
  * these are the readers downstream of it that treated the released seat as
  * still held (money, the night-before reminder) or forgot it (erasure). Each
  * sets the turned-away state directly, exactly as `turnBookingAway` leaves it.

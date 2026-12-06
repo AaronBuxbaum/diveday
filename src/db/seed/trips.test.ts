@@ -23,7 +23,7 @@ import { DEMO_TODAY_TRIP_ID } from "./identifiers";
 import { DEMO_TODAY_TRIP_TITLE } from "./trips";
 
 /**
- * DOM-M7 (review 20260802). `crew-roles.test.ts` asserts the rule abstractly —
+ * DOM-M7. `crew-roles.test.ts` asserts the rule abstractly —
  * a per-trip role can only narrow what a person is worth to the in-water ratio,
  * never widen it — and the seed showed every (shop role × trip role) pair it
  * produces except the one that matters most for reading the rule: an
@@ -54,7 +54,7 @@ describe("seeded crew — every shop role × trip role combination", () => {
     if (!relief || !lead) throw new Error("expected both seeded instructors");
 
     // She holds the instructor role shop-wide (and captain, for the weekly boat's
-    // relief, issue #2685). If instructor ever narrows to "divemaster" the
+    // relief). If instructor ever narrows to "divemaster" the
     // assignment below stops being the DOM-M7 case and becomes an ordinary
     // divemaster on a boat.
     const reliefRoles = await db
@@ -191,9 +191,9 @@ describe("the seeded board holds no standing crew clash", () => {
 
 /**
  * **Every seeded crew is one `setTripCrew` would write.** The
- * five seed modules insert `trip_assignments` directly, and Aaron ruled that the
- * question of routing them through the product writer be measured before
- * anything was converted. Measured on 2026-10-12: `setTripCrew` accepted all
+ * five seed modules insert `trip_assignments` directly, and routing them
+ * through the product writer is measured before
+ * anything is converted: `setTripCrew` accepts all
  * twelve of `seed-trips`' crews unchanged, at no measurable cost to the
  * template build — but it records a pending crew notice for every assignment
  * (26 rows), flushes the urgent ones and publishes a manifest event per trip,

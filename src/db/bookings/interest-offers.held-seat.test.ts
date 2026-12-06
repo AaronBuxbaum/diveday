@@ -133,7 +133,7 @@ describe("a seat released as the boat loads", () => {
 });
 
 describe("an offer to someone already aboard", () => {
-  // Coordinator's follow-up to the #2656 reviews: the panel hides a seated
+  // The panel hides a seated
   // diver, but a hand-posted id is read on the server, so it is filtered there.
   it("offers nobody who holds a seat on the departure, by their row or by the list", async () => {
     const { db, shop, trip } = await context();

@@ -170,8 +170,7 @@ describe("startTipCheckout", () => {
     await setShopCurrency(db, shop.id, "eur");
     // Stripe reports something else for the connected account. That stays
     // advisory (`stripeCurrencyMismatch` surfaces it in settings) and must
-    // never override what the shop declared (task 35, superseding task 60's
-    // read of `default_currency` here).
+    // never override what the shop declared.
     await setShopStripeAccountStatus(db, "acct_test", {
       chargesEnabled: true,
       payoutsEnabled: true,
@@ -405,7 +404,7 @@ describe("a tip's checkout lifecycle", () => {
   });
 });
 
-// Issue #1621: nothing local knew a tip's Stripe Customer, so diver erasure
+// Nothing local knew a tip's Stripe Customer, so diver erasure
 // could raise no obligation against the one Stripe holds. These three are the
 // whole contract — recorded once, never overwritten, never across accounts.
 describe("recordCheckoutStripeCustomer", () => {

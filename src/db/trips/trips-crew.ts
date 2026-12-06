@@ -519,8 +519,8 @@ function crewInputPersonId(entry: TripCrewMemberInput): string {
  * makes it disappear: `listTripCrew` drops them, the assigned count falls, and
  * a checkpoint that was open *because a named crew member did not come back*
  * flips to complete with their event rows still sitting in the table, read by
- * nothing. One tap, and a stated "did not come back" is gone (review 20260803,
- * D3). Divers have had the analogous guard from the start.
+ * nothing. One tap, and a stated "did not come back" is gone. Divers have
+ * the analogous guard.
  *
  * `cleared` rows count. A clear is an undo of a *result*, not of the fact that
  * this person was part of the count — the audit trail is the thing being
@@ -632,7 +632,7 @@ export async function setTripCrew(
     // whole-crew edit that omitted a person who had been recorded as *not back
     // aboard* deleted their assignment, dropped them off the manifest, and
     // flipped the checkpoint to complete while their event rows sat unread
-    // (review 20260803, D3). They stay on the crew list, and their count stays
+    // . They stay on the crew list, and their count stays
     // open, until a human resolves it.
     const dropped = [...existingRoles.keys()].filter((personId) => !valid.includes(personId));
     if (
@@ -648,8 +648,7 @@ export async function setTripCrew(
       // src/lib/crew-and-boats/crew-roles.ts, ADR 20260803-per-trip-crew-role). Reading
       // `person_roles` here was the sixth copy of a rule that already has one
       // home, and it let the session's only instructor be rostered onto the
-      // deck as its captain while this check happily read "1 instructor"
-      // (review 20260803, D8).
+      // deck as its captain while this check happily read "1 instructor".
       const proposedCrew = requested
         .filter((entry) => assignedIds.has(crewInputPersonId(entry)))
         .map((entry) => ({
@@ -663,7 +662,7 @@ export async function setTripCrew(
       });
       if (review.blocking) return false;
       // The roster's claim: no `lapsedRungs`, so a lapsed rating never refuses
-      // an assignment (H-20260825-staff-credentials-renewal-clock; issue #1853 narrowed only the supervision claim).
+      // an assignment (H-20260825-staff-credentials-renewal-clock).
       const { instructorCount } = countInWaterCrew(proposedCrew);
       if (instructorCount === 0) return false;
       // Deliberately no ratio check here. A crew change that leaves the session
@@ -816,8 +815,8 @@ export async function crewBusyElsewhere(
 
 /**
  * **A repeating trip's standing crew, seated on a date the horizon roll just
- * made** (`trip_series_crew`, ADR 20260810-open-ended-recurring-trips,
- * addendum 2026-10-12). Called inside the roll's transaction, on a departure
+ * made** (`trip_series_crew`, ADR 20260810-open-ended-recurring-trips).
+ * Called inside the roll's transaction, on a departure
  * that has no crew yet.
  *
  * Why, at length: `docs/engineering/code-notes/db-trips-trips-crew.md`, "seatStandingCrew".
@@ -975,7 +974,7 @@ export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefus
  * role go together, and the re-assign lands whatever role the caller names (so
  * `undefined` lands `null`, "unspecified"). That is why the trip's crew section
  * ships a role picker: the fix for a mis-tap is to set the role again, in the
- * UI, rather than a value nobody can reach without SQL (review 20260803, D4/D5).
+ * UI, rather than a value nobody can reach without SQL (D4/D5).
  */
 /**
  * How many departures this person is crew on that are not home yet, in this
@@ -1014,7 +1013,7 @@ export async function countCrewDeparturesNotHome(
  * Whether a course session's crew, as a change would leave it, still has an
  * instructor in the water: the one definition (`countInWaterCrew`,
  * src/lib/crew-and-boats/crew-roles.ts) with the per-trip roles the change leaves in place,
- * never `person_roles` alone (review 20260803, D8). Ratio is deliberately not
+ * never `person_roles` alone. Ratio is deliberately not
  * asked: an over-ratio crew is recorded and surfaced as `over_ratio`.
  */
 async function courseCrewKeepsInstructor(
@@ -1092,8 +1091,7 @@ export async function changeTripCrewOutcome(
       return { ok: false, refusal: "refused" };
     // Nobody with per-person roll-call history on this trip is removable — the
     // same guard `setTripCrew` applies, checked before the course rules so the
-    // refusal reason cannot depend on whether the trip happens to be a course
-    // (review 20260803, D3).
+    // refusal reason cannot depend on whether the trip happens to be a course.
     if (
       change.operation === "unassign" &&
       (await crewWithRollCallHistory(tx, shopId, tripId, [change.personId])).size > 0

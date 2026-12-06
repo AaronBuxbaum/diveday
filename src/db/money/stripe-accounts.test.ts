@@ -219,7 +219,7 @@ describe("shop stripe accounts", () => {
       },
     });
     expect(refreshed).toMatchObject({ chargesEnabled: true, payoutsEnabled: false });
-    expect(refreshed?.defaultCurrency).toBe("eur"); // task 60 — flows through, not hardcoded
+    expect(refreshed?.defaultCurrency).toBe("eur"); // flows through, not hardcoded
 
     const afterFailedLookup = await refreshShopStripeAccountStatus(db, "acct_123", {
       status: "failed",
@@ -422,7 +422,7 @@ describe("the demo and the live platform key", () => {
     vi.unstubAllEnvs();
   });
 
-  // Issue #2296: the webhook's charge-source lookup takes the same per-account key.
+  // The webhook's charge-source lookup takes the same per-account key.
   it("asks Stripe about the canonical demo's charge with the demo's test key", async () => {
     const { db, shop } = await shopContext();
     liveDeploymentWithDemo();

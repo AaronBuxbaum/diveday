@@ -27,8 +27,8 @@ import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
  * were *upcoming* when the seed ran and therefore carry neither.
  *
  * The visible cost is on `/shop/<slug>/reports`, whose default view is the
- * current month. Measured against a demo seeded on 2026-07-21 and read twenty
- * days later, "How's your month" showed 22 trips, 91 bookings, a real revenue
+ * current month. Measured against a demo read twenty days after its seed,
+ * "How's your month" showed 22 trips, 91 bookings, a real revenue
  * figure, a real waiver percentage — and **"Tips $0 · No tips left on this
  * month's trips"**, with the Reviews page's "this month" line at zero beside it.
  * That is the whole of the report "we still have some elements that are not

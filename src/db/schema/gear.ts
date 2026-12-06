@@ -35,8 +35,7 @@ import { boats } from "./trips";
  * naming one of those could not be printed back to a diver against any size
  * the shop actually holds.
  *
- * `drysuit` was in that excluded company until issue 1414 gave it `drysuit_size`
- * below; it is a sized piece now, on a scale of its own, and belongs here.
+ * `drysuit` has `drysuit_size` below: a sized piece on a scale of its own.
  * `hood` and `gloves` joined it when they became two kinds with a size each
  * (H-20261007-hood-glove-sizes).
  */
@@ -81,8 +80,8 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * **Every `rents_*` column defaults to `false`**, these five included, and
        * that is the whole of the column's opinion: a row is a claim about what a
        * diver answered, and a row nobody has answered for claims nothing. These
-       * five defaulted to `true` until issue #1793 — the core kit a shop stocks
-       * for everyone — which put the assumption in the one place it does no work
+       * five default to `false`: a `true` default would put the assumption of
+       * core kit in the one place it does no work
        * and real harm. A form seeds its checkboxes from `defaultRented`
        * (`src/lib/gear/rentals.ts`), which is where that product fact belongs and
        * where it stays; a row that exists *without* a form having run is
@@ -263,9 +262,9 @@ export const gearItemKind = pgEnum("gear_item_kind", [
  * `needs_service` pulls a unit out of the assignable pool without losing it,
  * and the note beside it says why.
  *
- * There is deliberately no third value for the end of a unit's life. That was
- * `retired` until 2026-08-21, and it was a soft delete wearing a banned name
- * (ADR 20260820-every-delete-is-soft): a unit a shop is finished with is
+ * There is deliberately no third value for the end of a unit's life: that
+ * would be a soft delete wearing a banned name
+ * (ADR 20260820-every-delete-is-soft). A unit a shop is finished with is
  * *deleted*, which stamps `deleted_at` below and keeps every service event and
  * rental window attached to the row.
  */
@@ -324,7 +323,7 @@ export const gearServiceKind = pgEnum("gear_service_kind", [
 ]);
 
 /**
- * One physical unit of the shop's own rental fleet — "BCD #14". The gear
+ * One physical unit of the shop's own rental fleet — "BCD 14". The gear
  * register is opt-in by presence: a shop with zero rows sees no gear UI and
  * its prep list is generated exactly as before (ADR
  * 20260815-minimal-gear-register). This never replaces `rental_fit_profiles`:
@@ -340,7 +339,7 @@ export const gearItems = pgTable(
       .references(() => shops.id),
     kind: gearItemKind("kind").notNull(),
     /**
-     * The shop's own tag, exactly as written on the unit ("BCD #14",
+     * The shop's own tag, exactly as written on the unit ("BCD 14",
      * "AL80-023"). Unique per shop because the tag is how a wet hand finds
      * the row — two units sharing a tag is a labeling bug worth refusing.
      *
@@ -421,7 +420,7 @@ export const gearItems = pgTable(
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [
-    // Partial on the live rows, so deleting "BCD #14" frees that tag for the
+    // Partial on the live rows, so deleting "BCD 14" frees that tag for the
     // unit that replaces it on the wall — and `restoreGearItem` refuses rather
     // than resurrecting a second unit wearing the same tape.
     uniqueIndex("gear_items_shop_label_unique")
@@ -577,8 +576,7 @@ export const gearReservations = pgTable(
      *
      * Required by the writer when the outcome is `service_concern` and refused
      * as the whole record on its own: a flag with no words is a note a
-     * technician cannot act on. Written since the register shipped and read by
-     * nothing at all until #1186 — the detail was there and invisible.
+     * technician cannot act on.
      */
     returnNote: text("return_note"),
     /**
@@ -645,8 +643,7 @@ export const gearReservations = pgTable(
     index("gear_reservations_person_idx").on(table.personId),
     index("gear_reservations_order_idx").on(table.orderId),
     index("gear_reservations_shop_until_idx").on(table.shopId, table.reservedUntil),
-    // The counter-rental sweeps read a shop's units still out (code review
-    // 2026-10-11, item 27).
+    // The counter-rental sweeps read a shop's units still out.
     index("gear_reservations_shop_checked_out_idx").on(table.shopId, table.checkedOutAt),
     check("gear_reservations_window", sql`${table.reservedUntil} >= ${table.reservedFrom}`),
     check(

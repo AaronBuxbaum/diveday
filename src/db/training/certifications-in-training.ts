@@ -9,7 +9,7 @@ import type { CourseSeatInTraining } from "@/lib/training/in-training";
  * **Which levels each diver is booked to be certified at, and when.**
  *
  * A seat on a scheduled course session, for a course that issues a rung of
- * the ladder (`courses.certifies_level`, issue #2059 — copied from the
+ * the ladder (`courses.certifies_level` — copied from the
  * course's template and owned by it, so no editor changes it; a course a shop
  * built without a template issues nothing and never counts). One row per session, so
  * a caller measures each against the trip it is deciding: only a session that

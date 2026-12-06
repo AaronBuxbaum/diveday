@@ -1063,8 +1063,7 @@ export async function mergeDiverRecords(input: {
           dateOfBirth,
           // A record that took in another is no longer one a single booking
           // made, whichever way the merge went: the parent's door
-          // (`seatPersonIsThisBookings`) stays shut for it (security review
-          // 2026-10-17, issue #2665).
+          // (`seatPersonIsThisBookings`) stays shut for it.
           createdByBookingId: null,
           // A staffer's "18 or older" (H-20261007-held-seat-split-into) travels as a pair with its author,
           // from whichever record has one, survivor first, and only while no
@@ -1144,8 +1143,8 @@ export async function mergeDiverRecords(input: {
         sql`delete from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${source.id} and "scope" = 'departure' and "trip_id" in (select "trip_id" from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${survivor.id} and "scope" = 'departure')`,
       );
       // The last-minute list is one interest per person: the source's goes. Before
-      // it does, what it carries moves to the kept record's interest (security
-      // review of #2656, minor 5). Both records are one person, so an
+      // it does, what it carries moves to the kept record's interest. Both
+      // records are one person, so an
       // unsubscribe either made is that person's and stands: the kept interest takes
       // the source's `unsubscribed` close unless it is unsubscribed already. The
       // links already mailed, and the offer rows the list made, point at the
@@ -1235,8 +1234,7 @@ export async function mergeDiverRecords(input: {
             : sql``;
         // Moving a card is DiveDay's act, not the deleter's: an archive that was a
         // staffer's Delete becomes a system one, so its Undo cannot put the card
-        // onto the kept record (issue #3701; the merge's card warning reads live
-        // cards only).
+        // onto the kept record (the merge's card warning reads live cards only).
         const systemArchive =
           tableName === "cards"
             ? sql`, "deletion_kind" = case when "deleted_at" is not null then 'system'::card_deletion_kind else "deletion_kind" end`

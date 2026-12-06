@@ -8,8 +8,8 @@ import process from "node:process";
  * PGlite takes no lock of its own — not across processes, not within one. Two
  * openers of the same directory do not error, do not warn and do not block:
  * they fork the database. Each sees only its own writes, and whichever closes
- * last lands its copy on disk over the other's. Verified by experiment on
- * 2026-09-03: two processes, forty committed rows each, neither observing the
+ * last lands its copy on disk over the other's. Verified by experiment: two
+ * processes, forty committed rows each, neither observing the
  * other, one set surviving and no output from anybody.
  *
  * That is a silent data-loss path reachable by ordinary local work — a

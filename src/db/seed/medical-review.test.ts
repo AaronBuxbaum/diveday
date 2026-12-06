@@ -128,7 +128,7 @@ describe("the held divers' waiver rows sort deterministically", () => {
   });
 
   /**
-   * The bug the first version of this fix shipped, caught in review on #1378.
+   * The bug the first version of this fix shipped.
    *
    * A literal primary key can exist once per database, and this seeder runs for
    * every shop — the per-visitor demo shops of ADR 20260724-per-visitor-demo-shops

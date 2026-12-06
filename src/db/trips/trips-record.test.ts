@@ -115,7 +115,7 @@ describe("trip records (in-memory PGlite)", () => {
     expect((await getTripWithBooked(db, shop.id, priced.id))?.priceCents).toBeNull();
   });
 
-  // Issue #2206: the day's wetsuit, set, left alone by a patch that does not
+  // The day's wetsuit, set, left alone by a patch that does not
   // carry it, cleared, and refused by the database outside 1–10 mm.
   it("stores the day's wetsuit thickness, leaves it on a patch that does not say, and clears it", async () => {
     const { db, shop } = ctx;
@@ -375,7 +375,7 @@ describe("trip records (in-memory PGlite)", () => {
   });
 
   it("refuses to drop planned dives below a checkpoint with only a crew roll call recorded", async () => {
-    // Batch 6, item 5. The floor used to read the diver table alone, so a
+    // Batch 6. The floor used to read the diver table alone, so a
     // crew member counted after dive 2 — the divemaster who went back down —
     // could be orphaned by lowering the plan to one dive.
     const { db, shop } = ctx;

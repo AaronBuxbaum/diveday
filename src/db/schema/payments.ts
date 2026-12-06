@@ -314,8 +314,8 @@ export const paymentStatus = pgEnum("payment_status", [
 ]);
 
 /**
- * How money a staffer marked by hand changed hands (batch 6 item 1, H-decision
- * on the roster's Paid mark). Only ever set on a manual mark: a provider's row
+ * How money a staffer marked by hand changed hands (the roster's Paid mark).
+ * Only ever set on a manual mark: a provider's row
  * says what it is through `provider`. A code, never a sentence.
  */
 export const manualPaymentMethod = pgEnum("manual_payment_method", ["cash", "card", "other"]);
@@ -526,8 +526,8 @@ export const shopStripeAccounts = pgTable(
      * flags above. Defaults "usd" for a not-yet-refreshed row so every
      * existing caller keeps working unchanged. Consumers that show a diver a
      * currency symbol (recap tipping) or charge a card must read this instead
-     * of a hardcoded "$"/"usd" (task 60) — full multi-currency support
-     * elsewhere (orders, checkouts, invoicing) is still deferred (task 35).
+     * of a hardcoded "$"/"usd" — full multi-currency support
+     * elsewhere (orders, checkouts, invoicing) is still deferred.
      */
     defaultCurrency: text("default_currency").notNull().default("usd"),
     /**
@@ -1055,7 +1055,7 @@ export const bookingCheckouts = pgTable(
     /**
      * When Stripe reported this session paid after DiveDay had already closed
      * it (`expired`: a stale quote retired, a reschedule, a seat that changed
-     * type) — issue #2335. The diver's card was charged, but the checkout stays
+     * type). The diver's card was charged, but the checkout stays
      * `expired` and no seat is marked paid from it, because the price it quoted
      * no longer describes any seat. Null is the normal state.
      *

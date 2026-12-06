@@ -585,7 +585,7 @@ describe("a shop-asked interest and a diver's own ask are one row", () => {
     expect(after?.askedBy).toBe("diver");
   });
 
-  // Security review of #2656, minor 3: the form is unauthenticated, so a
+  // The form is unauthenticated, so a
   // submit under another name with this diver's address may be a second human.
   // It must not reclassify the shop's invitation or rewrite the party.
   it("leaves a shop-asked row alone when someone asks under another name with the diver's address", async () => {

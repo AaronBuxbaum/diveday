@@ -259,7 +259,7 @@ describe("one diver's own record export (issue #726)", () => {
   });
 
   /**
-   * #3862: the private word a diver sent the shop about their day is theirs,
+   * The private word a diver sent the shop about their day is theirs,
    * and their own bundle carries it; the other diver's word, and the shop's
    * record of who picked it up, stay out.
    */

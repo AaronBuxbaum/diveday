@@ -209,7 +209,7 @@ const DEMO_BOAT_CAPACITIES = {
  * | `./trip-legs.ts` | how far the boat really runs on the three departures where it is not the shop's usual twenty minutes |
  * | `./waiver-evidence.ts` | when releases were really signed, and which of them carry an integrity seal |
  *
- * There is no `seed-reviews.ts`, though this table claimed one until 2026-08-15:
+ * There is no `seed-reviews.ts`:
  * verified diver reviews and the post-trip tips the recap collects are written by
  * `./history.ts` (`reviewRows` and `tipRows`, at the end of the file), because
  * both hang off a booking on a departure that has already sailed. A row here
@@ -559,8 +559,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
   // The shop's own checklist items are settings, not schedule (ADR
   // 20260824-pre-departure-safety-check): seeded once here, never re-seeded by
   // a reset, which is why it is not inside seedDemoSchedule. Before it, so the
-  // finished dawn boat can record its check against them (UX review
-  // 2026-10-13, item 40).
+  // finished dawn boat can record its check against them.
   await seedPreDepartureChecklist(db, shop.id);
   // Stable half: packages are shop configuration a reset leaves standing.
   // Before the schedule, whose regular holds a card from one of them
@@ -1125,7 +1124,7 @@ export async function clearDemoSchedule(
   // sharding ran next in that worker. That surfaced as three visual captures —
   // `close-out`, `nav-more-menu`, `nav-more-sheet` — reporting as changed on a
   // pull request that had touched none of them, with the leaked row visible in
-  // the diff (found while accounting for issue #791's pixels).
+  // the diff.
   await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.shopId, shopId));
   await db.delete(divePackageEntitlements).where(eq(divePackageEntitlements.shopId, shopId));
   await db.delete(packageGifts).where(eq(packageGifts.shopId, shopId));
@@ -1300,7 +1299,7 @@ export async function clearDemoSchedule(
       // name a person as text in `identifier` — so they are cleared by the
       // handles better-auth writes them under rather than by a join. They
       // would not FK-violate; they would simply outlive the person, holding
-      // their address and a live token (issue #1594's security review).
+      // their address and a live token.
       await db
         .delete(authVerifications)
         .where(

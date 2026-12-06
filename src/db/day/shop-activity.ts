@@ -152,8 +152,8 @@ function linesUnion(shopId: string, filter: ShopActivityFilter): SQL | null {
             sql`, `,
           )})`
         : sql``;
-    // Desk-only lines are the crew's same-day handoff, never the log (#1202,
-    // issue #2701): the same rule as `onTheTrail` in `./operations`.
+    // Desk-only lines are the crew's same-day handoff, never the log: the
+    // same rule as `onTheTrail` in `./operations`.
     arms.push(sql`
       select 'activity' as source, ae.id::text as id, ae.code as code, ae.params as params,
         ae.actor_person_id::text as actor_person_id, ae.trip_id::text as trip_id,

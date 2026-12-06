@@ -326,7 +326,7 @@ export type BookingPartyOutcome =
   | (BookingRefusal & {
       /**
        * Which request in the submitted array the rollback happened on
-       * (task 25) — a caller can then point a per-member error at the right
+       * a caller can then point a per-member error at the right
        * fieldset instead of a generic top-of-form banner that reads as if
        * the first diver were the problem when it was a later one. Present
        * for every failure; a caller only has field positions to highlight

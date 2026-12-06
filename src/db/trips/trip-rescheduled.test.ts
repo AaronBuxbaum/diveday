@@ -301,7 +301,7 @@ describe("sendRescheduleNotices", () => {
     expect(outcome.told).toBe(0);
     expect(email.sent).toHaveLength(0);
   });
-  // #2443: the meeting point moved and the time did not. Booked divers
+  // The meeting point moved and the time did not. Booked divers
   // would otherwise turn up at the old dock.
   it("tells each seat where to meet when only the meeting point moved", async () => {
     const { db, shop, reef, kid, moved, now } = await movedTrip();
@@ -635,7 +635,7 @@ describe("holdRescheduleNotice", () => {
 });
 
 /**
- * Issue #2451 minted nothing for a notice that cannot go; since #2711 the link
+ * Nothing is minted for a notice that cannot go; the link
  * is the booking's one live delivered link, so a notice that fails leaves it
  * live for the diver who may already hold it.
  */
@@ -696,7 +696,7 @@ describe("the trip-prep link on a notice that does not go", () => {
 });
 
 /**
- * Issue #2445: a held seat is skipped by the reschedule notice, and nothing
+ * A held seat is skipped by the reschedule notice, and nothing
  * re-sent it when staff confirmed who the diver is, so that diver never learned
  * the departure moved. The skip is remembered on the seat; the confirm sends it.
  */

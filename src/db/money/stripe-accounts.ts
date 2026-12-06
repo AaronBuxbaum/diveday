@@ -239,8 +239,8 @@ export async function setShopStripeAccountStatus(
 
 /**
  * Store Stripe's flags for an account, and say whether this write is the one
- * that turned card payments **off** on an account that had them on (batch 6
- * item 8): `account.updated` with `charges_enabled` false means Stripe has
+ * that turned card payments **off** on an account that had them on:
+ * `account.updated` with `charges_enabled` false means Stripe has
  * restricted the account, and the owner has to hear it from somebody.
  *
  * The claim is one conditional update — it matches only a connected row whose
@@ -345,7 +345,7 @@ export async function disconnectShopStripeAccount(
 
 /**
  * When Stripe turned this shop's card payments off, while they are still off
- * on a connected account (batch 6 item 8); null otherwise. Today's owner row
+ * on a connected account; null otherwise. Today's owner row
  * reads it off the account the render already holds
  * (`shopStripeAccountForRender`), never with a statement of its own.
  */

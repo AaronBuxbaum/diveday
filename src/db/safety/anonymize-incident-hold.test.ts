@@ -17,8 +17,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { removeIncidentPerson } from "./incident-reports";
 
 /**
- * **An erasure waits for an incident's legal hold** (Aaron chose option A on
- * issue #3805). Erasing someone linked to a held incident would clear that
+ * **An erasure waits for an incident's legal hold**. Erasing someone linked
+ * to a held incident would clear that
  * departure's evidence: the boarding certification snapshot, the notes on a
  * seat, a former staffer's crew credential. While any held report links the
  * person (a booking on its departure, a name on the report, a place on its
@@ -176,7 +176,7 @@ describe("erasure and an incident's legal hold", () => {
     expect(await erase(db, shop.id, diver, owner)).toMatchObject({ reason: "incident_hold" });
   });
 
-  // Security review of #3805, blocker: the outsider sweep must not rewrite a
+  // The outsider sweep must not rewrite a
   // held report, so a typed name it would redact is a link.
   it("refuses while a held report lists them by typed name, and leaves that row as written", async () => {
     const { db, shop, owner, diver, elsewhere } = await setting();

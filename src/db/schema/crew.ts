@@ -37,9 +37,9 @@ export const staffCredentialKind = pgEnum("staff_credential_kind", [
 /**
  * Staff-owned evidence; warning-only and never an assignment/booking gate.
  * Decided permanently, not merely unbuilt — see H-20260825-staff-credentials-renewal-clock in
- * docs/product/human-decisions/README.md. Its 2026-10-07 amendment lets
+ * docs/product/human-decisions/README.md. Its amendment lets
  * a lapsed `instructor_rating` / `assistant_instructor_rating` /
- * `divemaster_rating` (the last rung's kind added by issue #1850) narrow the **supervision
+ * `divemaster_rating` narrow the **supervision
  * claim** — Today, the staffing week, the trip page — through `lapsedRungs`
  * (src/lib/crew-and-boats/crew-roles.ts); the booking gate and the crew editor's refusals
  * still never read this table.
@@ -181,8 +181,7 @@ export const tripAssignments = pgTable(
   (table) => [
     primaryKey({ columns: [table.tripId, table.personId] }),
     // The crew-clash reads ask "which departures is this person on?", by
-    // person first; the primary key leads with the trip (code review
-    // 2026-10-11, item 27).
+    // person first; the primary key leads with the trip.
     index("trip_assignments_person_idx").on(table.personId),
     index("trip_assignments_assigned_by_idx").on(table.assignedByPersonId),
     index("trip_assignments_training_plan_instructor_idx").on(table.trainingPlanInstructorPersonId),
@@ -192,8 +191,8 @@ export const tripAssignments = pgTable(
 
 /**
  * **A repeating trip's standing crew** — who sails with the run, and the job
- * each does, as a fact of the run itself (ADR 20260810-open-ended-recurring-trips,
- * addendum 2026-10-12). The rows are the switch: a run with none has no standing
+ * each does, as a fact of the run itself (ADR 20260810-open-ended-recurring-trips).
+ * The rows are the switch: a run with none has no standing
  * crew. Written whole by `setSeriesStandingCrew` from the date staff applied, and
  * read by the horizon roll for every date it adds, which seats each person only
  * if they are still on the staff and free in that date's hours
@@ -255,8 +254,8 @@ export const staffShifts = pgTable(
  * 20260806-staffing-is-the-shift-roster): it shows who is working and which
  * departure has nobody, and every write on it is the owner's. Nobody on the
  * crew could say "I am away that week" or "I want that one" — which is
- * DiveCrewPro's entire product, at $49/month, and the recurring complaint in
- * the 2026-09-01 owner-sentiment sweep. This is the first half:
+ * DiveCrewPro's entire product, at $49/month, and a recurring owner
+ * complaint. This is the first half:
  * the crew member's own statement about their availability.
  *
  * **Calendar dates, not instants.** "I am away the week of the 14th" has no
@@ -386,7 +385,7 @@ export const crewRequestDecision = pgEnum("crew_request_decision", ["approved", 
 /**
  * **A crew member asking to work one departure.**
  *
- * The other half of #1235. It is a *request*, never an assignment: approving
+ * The other half of availability. It is a *request*, never an assignment: approving
  * one runs the ordinary `changeTripCrew` mutation, so the agency training
  * ratio, the course rules and the roll-call guard all apply exactly as they do
  * when the owner assigns somebody directly. Nothing here is a second path onto

@@ -91,7 +91,7 @@ async function leadSignsFor(
 
 describe("a seat's person stamped with the booking that made it (issue #2665)", () => {
   /**
-   * Issue #2665 (dive-domain review N3 of the parent-signs layer): a record the
+   * A record the
    * contact importer made has no email, no date of birth, no booking and no
    * release, so it passed the history test. Merged onto, it is still a record
    * the shop imported, not one this booking made, and the lead signs nothing

@@ -25,9 +25,8 @@ const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
 /**
- * **What the doctor's page reads off a held release** (fifth-loop ideas,
- * item 17; H-20261014-physician-form-for-referral and ADR 20261016-doctor-referral-page, amended by the layer
- * r5-3 reviews): the diver's name and whether there are answers to unlock,
+ * **What the doctor's page reads off a held release** (H-20261014-physician-form-for-referral
+ * and ADR 20261016-doctor-referral-page): the diver's name and whether there are answers to unlock,
  * the answers themselves only for the diver's date of birth, and nothing for a
  * release that is not waiting on one or a departure long over.
  */
@@ -188,7 +187,7 @@ describe("getDoctorReferral", () => {
   });
 
   it("never locks the answers for the rest of the hold, however many dates were wrong", async () => {
-    // Aaron, 2026-11-06: a diver who fumbles their birth date, or shares a
+    // A diver who fumbles their birth date, or shares a
     // phone, still needs this page on the day. The per-diver rate limit paces
     // the guesses; nothing on the record ends them.
     const { db, record } = await signed(medicalReferralAnswers);

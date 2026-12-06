@@ -88,8 +88,8 @@ describe("editDiver and the date of birth", () => {
   });
 
   /**
-   * Issue #2167 (option a): emptying a stored date of
-   * birth used to leave the record with neither a date nor an answer, and the
+   * Emptying a stored date of
+   * birth must not leave the record with neither a date nor an answer, and the
    * guardian rule and the minimum-age gate then read a known minor as an
    * adult. Clearing a date now takes "They're 18 or older" in the same save,
    * filed with the staffer who gave it.

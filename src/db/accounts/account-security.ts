@@ -171,7 +171,7 @@ export async function enableTotp(
  * code cannot open another session. Step-up and turning two-factor off pass
  * `consumeTotpStep: false`: they check the still-current window without
  * spending it, so a staffer is not locked out of the next action right after
- * signing in (Aaron's call). A recovery code is always removed
+ * signing in. A recovery code is always removed
  * atomically from the stored hash list.
  */
 export async function verifyAccountSecondFactor(

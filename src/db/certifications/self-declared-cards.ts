@@ -254,7 +254,7 @@ async function holdsRealCardOutsideLevels(
     .limit(1);
   if (realNitrox) return true;
 
-  // `isRealCard`, not mere presence: since 2026-08-20 a diver can type a
+  // `isRealCard`, not mere presence: a diver can type a
   // specialty card on their own readiness link, and a claim must never count as
   // the shop holding evidence about them — that is what suppresses their own
   // level declaration. Before the column existed, every row here was
@@ -395,7 +395,7 @@ async function recordNoCertification(
       // and the booked diver's capability-bound `/ready` form can write an
       // answer here, but neither is a staff correction. Clearing the staff
       // attribution too would let a diver's later answer erase the shop's audit
-      // of its correction — the same shape as the 2026-08-14 bug this ADR
+      // of its correction — the same shape as the bug this ADR
       // records, one column over — and leave no record that a staffer disagreed
       // A set `clearedByPersonId` with a null `clearedAt` is a real and
       // readable state: *corrected once, and stated again since*.
@@ -484,7 +484,7 @@ async function recordLevel(
   // an anonymous poster could write a level onto their record. Harmless while
   // `decideTripAdmission` ignored the row; not harmless from the moment it
   // started believing it (ADR 20260820-attested-at-booking-verified-at-boarding,
-  // `security-reviewer`, 2026-08-20). It now refuses that diver's *next*
+  // `security-reviewer`). It now refuses that diver's *next*
   // booking on a stranger's typing, which is precisely the exposure the ADR
   // claims cannot happen.
   //

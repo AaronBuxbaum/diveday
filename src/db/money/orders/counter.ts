@@ -488,7 +488,7 @@ export type RecordDemoPaymentOutcome =
   | { ok: false; reason: "not_demo" | "invalid" };
 
 /**
- * **Record payment on a demo order** (market sheet 2026-10-22): cash
+ * **Record payment on a demo order**: cash
  * or the card machine, on an open invoice of a demo shop, settled here and
  * nowhere else. A demo invoice's Stripe ids are made up, so
  * {@link recordPaymentOnOpenOrder}'s mark-paid-out-of-band call has nothing to

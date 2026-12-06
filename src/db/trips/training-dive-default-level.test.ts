@@ -132,7 +132,7 @@ describe("a default trip level a training mark may lower (issue #3872, in-memory
     });
   };
 
-  // Dock review of #3909: ticking payment at 07:10 must not re-raise Open
+  // Ticking payment at 07:10 must not re-raise Open
   // Water on four marked students nobody chose it for.
   it("keeps the default when the form is saved with the level unchanged", async () => {
     const ctx = await defaultLevelCharter();
@@ -142,7 +142,7 @@ describe("a default trip level a training mark may lower (issue #3872, in-memory
     expect(await levelCodes(ctx)).toEqual([]);
   });
 
-  // Issue #3911: "Open Water, and no training mark goes below it", said directly.
+  // "Open Water, and no training mark goes below it", said directly.
   it("makes the level chosen when staff keep Open Water without changing it", async () => {
     const ctx = await defaultLevelCharter();
     const current = await getTripRequirements(ctx.db, ctx.shop.id, ctx.charter.id);
@@ -179,7 +179,7 @@ describe("a default trip level a training mark may lower (issue #3872, in-memory
     expect(await levelCodes(ctx)).toEqual(["certification_missing"]);
   });
 
-  // Dock review of #3910, after Aaron's option B: at a one-dive site with no
+  // At a one-dive site with no
   // recorded level the mark lowers only the default, as on a two-tank day.
   it("lowers only the default where the one site states no level", async () => {
     const ctx = await defaultLevelCharter(true, null);
@@ -255,7 +255,7 @@ describe("a training mark on a two-tank charter (issue #3910, in-memory PGlite)"
     expect(await levelCodes(ctx)).toEqual(["certification_missing"]);
   });
 
-  // Dock review of #3910: with no site entered nobody knows where the boat
+  // With no site entered nobody knows where the boat
   // goes, so the mark lowers nothing, however many dives.
   it("lowers nothing on a two-tank day with no site entered", async () => {
     const ctx = await twoTank(null);
@@ -316,7 +316,7 @@ describe("who writes the default flag (issue #3872)", () => {
     }
   });
 
-  // Both reviews of #3909: a copy carries its source's requirement row, so a
+  // A copy carries its source's requirement row, so a
   // level a person chose stays chosen, and a saved gate is not lost.
   it("copies a duplicated departure's requirements, chosen or default", async () => {
     const { db, shop } = fileCtx;

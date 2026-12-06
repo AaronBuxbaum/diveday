@@ -413,8 +413,8 @@ describePostgres("crew edits and boarding taps", () => {
           status: "boarded",
         }),
       );
-      // Before #4474 the crew edit held the evidence lock exclusively and this
-      // waited the full five seconds, then failed.
+      // With the crew edit holding the evidence lock exclusively, this would
+      // wait the full five seconds, then fail.
       expect(ms).toBeLessThan(2_000);
     } finally {
       await crew.release();

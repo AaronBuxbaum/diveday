@@ -193,7 +193,7 @@ describe("rollSeriesForward at the edges of a yard window", () => {
 
 /**
  * **A departure holds its hull every day from a leg's start through its end**
- * (Aaron's decision of 2026-11-06: held is nights aboard). A
+ * (held is nights aboard). A
  * liveaboard that leaves on Friday is at sea on Saturday; a night leg that
  * comes back after midnight still has the hull on Sunday.
  */

@@ -131,7 +131,7 @@ const DEMO_NEXT_MORNING_SAILING = { hour: 11, minute: 30 } as const;
  * crew both, and a demo seeded in the small hours put them on two boats at
  * once.
  *
- * **Never after the day boats** (market sheet 2026-10-22). Seeded in
+ * **Never after the day boats**. Seeded in
  * the shop's evening, this used to clamp to the last slot before midnight, so
  * the public page led with "Next boat with space · 11:30 PM today" over an
  * "11:30 PM – 3:00 AM" night dive. A shop's next boat after dark is tomorrow
@@ -349,7 +349,7 @@ export type DemoFinishedDuskDeparture = Omit<DemoAtSeaDeparture, "afterDark"> & 
 };
 
 /**
- * **The boat at sea, halfway through her roll call** (market sheet 2026-10-22). Whatever hour the
+ * **The boat at sea, halfway through her roll call**. Whatever hour the
  * demo is opened or reset, one boat is
  * underway with dive 1 counted and dive 2's count open. Every moment is
  * relative to `now`, the instant the demo is seeded, so nothing is written

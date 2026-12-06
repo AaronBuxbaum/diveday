@@ -222,7 +222,7 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
         ),
         boatCapacity: row.boatCapacity,
         assignedCrewCount: row.assignedCrewCount,
-        // The certificate itself, for the manifest's head count (batch 6, item 2).
+        // The certificate itself, for the manifest's head count.
         certifiedPassengers: row.certifiedPassengers,
         // Total persons, crew included, for the same head count.
         certifiedTotalPersons: row.certifiedTotalPersons,
@@ -322,8 +322,8 @@ export type PublicCrewMember = {
   tripRole: TripCrewRole | null;
   languages: SpokenLanguageTag[];
   /**
-   * Away on a day this departure meets (`diverCrewWithAway`, fourth UX review
-   * item 12). Then the diver reads the role and "to be confirmed", never the
+   * Away on a day this departure meets (`diverCrewWithAway`). Then the diver
+   * reads the role and "to be confirmed", never the
    * name: we do not promise a person who will not be there.
    */
   away?: boolean;
@@ -518,7 +518,7 @@ export async function getTripDiveSitesPeek(
 export type TripPatch = {
   title: string;
   description?: string | null;
-  /** Where this departure meets, when it isn't the shop's own front door (issue #704 slice 2). */
+  /** Where this departure meets, when it isn't the shop's own front door. */
   meetingPointLabel?: string | null;
   meetingPointAddress?: string | null;
   arrivalLandmark?: string | null;
@@ -551,7 +551,7 @@ export type TripPatch = {
    * `undefined` when the caller is not changing them, so a form that does not
    * carry a field cannot write a default over the shop's own answer.
    *
-   * They were writable only at creation until 2026-08-22, which made the
+   * They are writable after creation: otherwise the
    * commonest real edit — "the boat that was going to run this is in for
    * service, move it to the other hull" — impossible, with no
    * delete-and-recreate available because `deleteTrip` refuses a departure
@@ -1224,8 +1224,8 @@ async function updateTripRecord(
       });
       // The crew-facing twin of the line above, written in the same
       // transaction so the diver's ledger and the manifest's catch-up strip
-      // cannot disagree about whether the dock moved (#1202: "the dock point
-      // moved"). The diver's ledger is publicly safe and the desk line is
+      // cannot disagree about whether the dock moved. The diver's ledger is
+      // publicly safe and the desk line is
       // staff-only, and this is the only fact written to both.
       await recordDeskLine(tx, {
         shopId,

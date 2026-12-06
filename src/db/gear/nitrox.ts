@@ -82,7 +82,7 @@ export async function createNitroxCertification(db: AppDb, input: NewNitroxCerti
  *
  * Like the specialty confirm beside it, an imported card no longer carries a
  * separate card-sighting attestation: every imported card confirms on one tap
- * (H-20260725-two-findings-dive-domain, revised 2026-08-14 — ADR 20260814-one-tap-imported-card-confirm).
+ * (H-20260725-two-findings-dive-domain, 20260814-one-tap-imported-card-confirm).
  *
  * A **self-declared** card is the one exception, for the reason `CardSighting`
  * spells out: nobody has seen anything, and this tap is what authorizes a gas

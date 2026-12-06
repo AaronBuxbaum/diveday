@@ -65,8 +65,8 @@ export function salesTaxCents(netCents: number): number {
 // and is still waiting on staff, so the moderation queue is demonstrable; the
 // rest are bare ratings, which publish on arrival.
 //
-// **A believable spread, not a wall of fives and fours** (UX review
-// 2026-10-10, item 17): a few four-star days with a short reason and one
+// **A believable spread, not a wall of fives and fours**: a few four-star
+// days with a short reason and one
 // three-star, the way a trading shop's archive reads. A distribution with
 // nothing under four stars reads as fabricated.
 const DEMO_REVIEWS: { rating: number; comment: string }[] = [
@@ -618,7 +618,7 @@ export async function seedHistory(
     },
   ];
   // A thin year before, so Reports has a last year to compare with
-  // (src/db/seed/last-year.ts, market sheet 2026-10-22).
+  // (src/db/seed/last-year.ts).
   tripPlan.push(...LAST_YEAR_SAILINGS);
 
   const histTrips = await seedSailedTrips(db, shopId, tripPlan);
@@ -1048,7 +1048,7 @@ async function equipHistoryBoats(
 
 /**
  * **Where a sailed departure went, on what, and what kind of day it was**
- * (market sheet 2026-10-22). The back-fill sailed with no hull, no
+ *. The back-fill sailed with no hull, no
  * site and no kind, so Reports' "By boat" summed to a fraction of the month,
  * "By kind of trip" put most of it under Other, and a night dive's money sat
  * beside "After dark $0". Read off the title, the way the shop named the day:
@@ -1117,7 +1117,7 @@ async function sailedTripPlaces(
 }
 
 /**
- * **How far ahead a sailed seat was sold** (market sheet 2026-10-22, glossary "Booking lead time").
+ * **How far ahead a sailed seat was sold** (glossary "Booking lead time").
  * Every back-fill seat was booked minutes
  * before its boat left, so Reports said "half the seats sold on the day" of
  * every weekday alike. A weekend boat sells weeks out, a Friday boat the week

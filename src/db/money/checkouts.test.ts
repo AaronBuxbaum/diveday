@@ -791,7 +791,7 @@ describe("startBookingCheckout", () => {
   });
 
   /**
-   * Issue #1019. A pass-through fee is money the shop collects for a third
+   * A pass-through fee is money the shop collects for a third
    * party and remits in full, so a promotion may not touch it — and Stripe
    * offers no way to say so on a Checkout line (a coupon's `applies_to` names
    * Product ids; these lines are inline `price_data`). The discount is
@@ -2100,7 +2100,7 @@ describe("markCheckoutPaymentFailedBySessionId", () => {
   });
 });
 
-// Issue #1621: a booking checkout's Stripe Customer was never recorded, so
+// A booking checkout's Stripe Customer was never recorded, so
 // diver erasure had nothing to raise an obligation against. Write-once, per
 // connected account, and silent when Stripe created no Customer at all.
 describe("recordCheckoutStripeCustomer", () => {
@@ -2801,7 +2801,7 @@ describe("a capped discount on the pass-through path", () => {
 });
 
 /**
- * Issue #2447: the lead who paid for the whole party reads, on the
+ * The lead who paid for the whole party reads, on the
  * confirmation, what Stripe settled for it, not one seat's price. Display
  * only: the figure is Stripe's own `amount_total`, never one DiveDay derives.
  */

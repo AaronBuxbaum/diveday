@@ -68,8 +68,7 @@ describe("an erased diver's seat change on the departure log", () => {
   it("leaves no name when the diver was renamed after the change", async () => {
     const after = await lateRemoval({ renameTo: "Josephine Okafor" });
     expect(JSON.stringify(after)).not.toContain("Jo Smith");
-    // The head count still learns a seat changed then, naming nobody
-    // (auditor review 2026-10-16).
+    // The head count still learns a seat changed then, naming nobody.
     expect(after?.timeline).toContainEqual(
       expect.objectContaining({ kind: "roster_change", action: "erased", subjectName: "" }),
     );
@@ -83,7 +82,7 @@ describe("an erased diver's seat change on the departure log", () => {
 
 describe("a held seat's late lines, once the seat is split off", () => {
   it("leave no name when the person it was split to is erased", async () => {
-    // Security re-review 2026-10-16, item 1: the lines named the matched
+    // The lines named the matched
     // person by record and "Jo Smith" by name. The split moved the seat to a
     // new record; erasing that record reached neither.
     const { db, shop } = ctx;

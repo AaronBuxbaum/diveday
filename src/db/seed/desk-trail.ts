@@ -70,7 +70,7 @@ const NOTE_PLANS: {
 /**
  * What has been done to the boat.
  *
- * Codes, like every other row on this table since issue #1655 — the demo is the
+ * Codes, like every other row on this table — the demo is the
  * surface an evaluating shop reads all day, and a Spanish-speaking one should
  * not have to read its trail in English to decide whether to buy. The sentences
  * live in the `activity` staff namespace beside the product's own, under

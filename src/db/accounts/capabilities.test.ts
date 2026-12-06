@@ -26,7 +26,7 @@ import {
 } from "./capabilities";
 
 /**
- * Issue #2710, security-sensitive (bearer tokens): one table, one verify, the
+ * Security-sensitive (bearer tokens): one table, one verify, the
  * purpose in its predicate. The rows below are adversarial on purpose: a token
  * never crosses purposes, the table refuses a row naming the wrong subject, and
  * the database never holds a usable token.

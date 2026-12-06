@@ -221,7 +221,7 @@ describe("seat offers", () => {
     expect(await listDepartureInterests(db, shop.id, firstTrip.id)).toHaveLength(0);
   });
 
-  /** UX review 2026-10-11, item 14: the no-show's "another day", sent in one tap. */
+  /** The no-show's "another day", sent in one tap. */
   it("offers a departure to a diver, again on a second tap, never seating them", async () => {
     const { db, shop, author, firstTrip } = await invitationContext();
     const [candidate] = await listBookableDivers(db, shop.id, firstTrip.id, {
@@ -245,7 +245,7 @@ describe("seat offers", () => {
   });
 
   /**
-   * Issue #2480: a double tap at a busy counter sent two commercial emails,
+   * A double tap at a busy counter sent two commercial emails,
    * because every send stamps a fresh `offeredAt` and so a fresh idempotency
    * key. Mail that went out under an hour ago answers "already sent".
    */
@@ -297,7 +297,7 @@ describe("seat offers", () => {
     });
 
     /**
-     * Issue #2133: an offer is a cold invitation, so the day's window holds it
+     * An offer is a cold invitation, so the day's window holds it
      * too. Mail that went in the last 24 hours, from the counter or from the
      * guests page, answers "already sent".
      */
@@ -505,7 +505,7 @@ describe("seat offers", () => {
     });
 
     /**
-     * #2484: a `no_show` row on a departure still ahead is booked again the way
+     * A `no_show` row on a departure still ahead is booked again the way
      * a cancelled one is, so the offer is not refused for it. A live booking
      * still is, and so is a no-show once the departure has started.
      */

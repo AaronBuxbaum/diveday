@@ -182,7 +182,7 @@ export async function reserveGearUnit(
         .returning();
       if (!reservation) return { ok: false, reason: "unit_unavailable" } as const;
       // "Ben Okafor has different gear now." on the manifest's catch-up strip
-      // — one of the four arrival facts #1187 names. **Which unit is
+      // one of the four arrival facts. **Which unit is
       // deliberately not in the line**: the strip says the fact, the prep page
       // says the detail, and a size on a boarding list is a detail nobody at
       // the rail is acting on.

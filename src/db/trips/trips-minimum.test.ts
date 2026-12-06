@@ -209,7 +209,7 @@ describe("cancelDeparturesBelowMinimum", () => {
     expect((await getTripWithBooked(db, shop.id, trip.id))?.status).toBe("cancelled");
   });
 
-  // Issue #2284: the call-off is the system's, so its record names no person.
+  // The call-off is the system's, so its record names no person.
   // A staffer named here would be read as the one who called it, and would not
   // be told the boat they crew is off (a crew notice skips its own actor).
   it("records the call-off as the system's, and tells every crew member", async () => {
@@ -227,7 +227,7 @@ describe("cancelDeparturesBelowMinimum", () => {
     for (const notice of notices) expect(notice.actorPersonId).toBeNull();
   });
 
-  // Issue #2539: the staff trail says the system did it, and why, with no
+  // The staff trail says the system did it, and why, with no
   // actor: a null actor and a system reason, held together by a check.
   it("writes the call-off on the activity trail with a system reason and no actor", async () => {
     const { db, shop } = ctx;

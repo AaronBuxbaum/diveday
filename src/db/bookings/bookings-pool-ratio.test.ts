@@ -12,7 +12,7 @@ import { cancelBooking, createBooking, restoreBooking } from "./bookings";
 const ctx = fileScopedShopContext();
 
 /**
- * Issue #4633 (option A). A pool session of an intro course
+ * A pool session of an intro course
  * sells to the Instructor Manual's confined-water DSD figure (HD-6): 4 per
  * instructor, no assistant bonus. A boat intro session keeps 2, and the pool
  * half of an Open Water course keeps its 8/+2/12 cap. Capacity 12 on every

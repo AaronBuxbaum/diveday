@@ -66,8 +66,8 @@ export async function drainNotificationRetries(
   // recovery rather than an autopsy, and it costs nothing — a pass with no key
   // could not have sent anything anyway.
   //
-  // It is still the first line of defence rather than the only one. Since
-  // issue #1340 a parked row is re-offered by `drainableStatus()` until its
+  // It is still the first line of defence rather than the only one. A parked
+  // row is re-offered by `drainableStatus()` until its
   // attempts bound, so the *wrong* key — which gets past this check, because a
   // key is set — is survivable too. Every other terminal write below remains
   // genuinely terminal.
@@ -78,8 +78,8 @@ export async function drainNotificationRetries(
   // A worker that died between claiming a row and writing its outcome left it
   // `processing` with a lock that has since lapsed, and nothing anywhere put it
   // back: the candidate query below only ever looked for `queued`. That is two
-  // losses at once — a notification nobody will ever send again, and, since
-  // #1297 sealed it, a payload that never reaches the `payload_sealed = null`
+  // losses at once — a notification nobody will ever send again, and a sealed
+  // payload that never reaches the `payload_sealed = null`
   // every terminal path writes. Hand it back to the queue before selecting, so
   // the ordinary claim below picks it up and its attempt count still bounds it.
   await requeueExpiredNotificationClaims(db, now);
@@ -165,8 +165,7 @@ export async function drainNotificationRetries(
     //
     // **While the bound still has passes left, it keeps its payload and its
     // handles, and that is the one write here that does.** The value is left in
-    // place so a restored key can still drain it — and since issue #1340
-    // something actually does that: `drainableStatus()` re-offers this exact
+    // place so a restored key can still drain it: `drainableStatus()` re-offers this exact
     // code on the next daily pass, bounded by attempts, so putting the right
     // key back is the whole of the recovery. Keeping the handles is what keeps
     // the row findable meanwhile; erasure's own delete carries no status
@@ -360,7 +359,7 @@ export async function drainNotificationRetries(
           // A `sent` row says nothing about why it once failed. It used to keep
           // whichever code the last failure wrote — most conspicuously
           // `sealed_payload_unreadable`, so a row that recovered exactly as
-          // #1340 intended ended its life looking like one that never did.
+          // intended would end its life looking like one that never did.
           // Nothing reads `error_code` off a sent row today, which made this a
           // trap for the first reader who does rather than a live defect
           //. Cleared here with the rest of the failure state, so

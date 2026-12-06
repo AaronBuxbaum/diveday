@@ -452,8 +452,8 @@ export async function upsertExecutedDive(
     // which degrades to null rather than costing the dive record. The reason is
     // the difference between a decoration and a claim: a note explaining why
     // the boat moved, saved with no reason above it, is exactly the free-text
-    // staff chat #1187's boundary rules out, and silently discarding what a
-    // divemaster typed is the failure issue #1018 was about. The database check
+    // staff chat the handoff boundary rules out, and silently discarding what
+    // a divemaster typed is worse. The database check
     // says the same thing; this says it in words the crew can act on.
     const planChangeNote = input.planChangeNote?.trim() || null;
     const planChangeReasonCode = input.planChangeReason ?? null;

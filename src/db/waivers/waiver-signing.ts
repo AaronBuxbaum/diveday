@@ -19,8 +19,8 @@ import { nowDate } from "@/lib/time/clock";
  * Whether the booker marked the release's diver "Under 18"
  * (`bookings.minor_declared_at`): on the release's own seat, or, for a
  * release with no seat (which covers every seat the diver holds once signed), on a seat of theirs
- * still ahead (`peopleMinorDeclared`, issue
- * #2553: a dive already over says nothing about the person today). A training-mark
+ * still ahead (`peopleMinorDeclared`: a dive already over says nothing about
+ * the person today). A training-mark
  * enrollment declared Under 18 speaks for the seat that carries the mark too.
  * The guardian rule reads it only where no date of birth is on file
  * (`guardianSignatureRequired`), so the signing page, `completeWaiver` and

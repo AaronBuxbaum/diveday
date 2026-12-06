@@ -359,7 +359,7 @@ export type CertificationReviewRefusal =
  *
  * An **imported** card's confirm used to additionally require the staffer to
  * tick a card-sighting attestation, which was recorded in `reviewNote`. That
- * asymmetry is gone (H-20260725-two-findings-dive-domain, revised 2026-08-14): every imported card now
+ * asymmetry is gone (H-20260725-two-findings-dive-domain): every imported card now
  * confirms on the same bare tap, including the *level* card that opens the same
  * depth on every gated boat in the shop. The gate is still per-card and still
  * needs a human act; what it no longer asks for is a second statement of why.
@@ -473,7 +473,7 @@ export async function reviewSpecialtyCertification(
  * review paths so "typed only spaces" and "typed nothing" land the same way —
  * an empty note is absence, never an empty string on the row.
  *
- * Cards reviewed before 2026-08-14 may carry a `CARD_SIGHTING_NOTE` sentence
+ * Older card reviews may carry a `CARD_SIGHTING_NOTE` sentence
  * written by the attestation this replaced. Those rows are left exactly as they
  * are: the note records what a staffer asserted at the time, and rewriting
  * history to match a later policy would be the one thing an audit trail must

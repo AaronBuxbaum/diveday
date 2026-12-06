@@ -7,7 +7,7 @@ import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * Issue #3807: erasing a former staffer keeps the shop's trail of the safety
+ * Erasing a former staffer keeps the shop's trail of the safety
  * acts they did on other divers, without their name. Lines about the erased
  * person themselves are still redacted whole.
  */

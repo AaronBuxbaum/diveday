@@ -265,9 +265,9 @@ export async function sendDepartureNote(
   const senders = providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
   const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
 
-  // **One insert for every seat's link, then the sends** (code review
-  // 2026-10-13, item 35). A 20-seat note used to mint its links one seat at a
-  // time inside the send loop, about sixty serial round trips before the last
+  // **One insert for every seat's link, then the sends**. Minting a 20-seat
+  // note's links one seat at a
+  // time inside the send loop costs about sixty serial round trips before the last
   // diver heard. A failed mint costs the links, never the note: the message
   // still goes, without the readiness link, as it does with no public origin.
   let links = new Map<string, IssuedCapability>();

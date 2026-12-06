@@ -399,8 +399,8 @@ type RosterSeatInput = {
  * the writer refuses.
  *
  * Each mark says whether the course's instructor is aboard
- * (`courseInstructorAboard`), for the warning beside it (dive-domain review
- * item 5) and the level the seat answers to.
+ * (`courseInstructorAboard`), for the warning beside it and the level the
+ * seat answers to.
  */
 export async function trainingMarksForRoster(
   db: DbExecutor,

@@ -23,7 +23,7 @@ import type { DbExecutor } from "@/db/client";
  * `listTripsReadiness` is the other shape: the roster, the manifest and Today
  * all call it on the pool, where the fan-out is worth having, and
  * `checkInBooking` calls it inside its transaction, where it is the warning
- * seen in production on 2026-08-14. This lets one reader be correct in both
+ * seen in production. This lets one reader be correct in both
  * places instead of being written twice.
  */
 export async function queryAll<T extends readonly unknown[] | []>(

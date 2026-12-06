@@ -148,7 +148,7 @@ describe("held sends", () => {
     expect(await heldRows(db, { id: late.id })).toHaveLength(1);
   });
 
-  // Security review of #2656, minor 2: a row held by the release before this
+  // A row held by the release before this
   // one (a `waitlist_invite` or a `last_minute_deal`) no longer parses. It
   // must cost only itself, never another shop's due waiver or reschedule notice.
   it("claims every readable due send when one held by an older release cannot be read", async () => {

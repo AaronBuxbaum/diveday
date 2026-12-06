@@ -107,7 +107,7 @@ export const RETRY_QUEUE_MAX_ATTEMPTS = dailyPassesWithin(RETRY_WINDOW_MS);
  * columns cleared. Why that is the right end for a row nothing will offer again is
  * argued where it happens, at the park in `drainNotificationRetries` below.
  *
- * Counted in `recovery_attempts`, its own column since issue #1719. It used to
+ * Counted in `recovery_attempts`. It used to
  * share `attempts` with the three-pass bound above, which is how a row that
  * waited a week for its key arrived at its first real send with its transient
  * budget already spent.

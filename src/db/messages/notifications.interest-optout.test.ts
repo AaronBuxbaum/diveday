@@ -27,7 +27,7 @@ function flakyProvider() {
   return { provider, sent };
 }
 
-// Security review of #2656, MAJOR 1: an offer made off the last-minute list is
+// An offer made off the last-minute list is
 // stopped by that list's own unsubscribe, even one queued before it. The drain
 // asks again before it retries.
 describe("a list offer waiting in the retry queue", () => {

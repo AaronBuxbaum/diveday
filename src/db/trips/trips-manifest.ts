@@ -64,11 +64,11 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  * `DiverRowTrigger.tsx` and the departure log both render
  * `String(index + 1).padStart(2, "0")` straight off it. "01" deciding itself
  * by coin flip per seed is how six unchanged visual captures came to need a
- * hand review on every pull request (reproduced on #1739), and it
- * is the same defect `arrival-provenance.ts` was reviewed for on 2026-09-11.
+ * hand review on every pull request, and it
+ * is the same defect `arrival-provenance.ts` guards against.
  *
  * **That re-numbering is the accepted cost, by ruling — do not re-raise it.**
- * The product owner decided it on 2026-09-16 (H-20260916-tiebreaker-user-visible-list,
+ * The product owner decided it (H-20260916-tiebreaker-user-visible-list,
  * `docs/product/human-decisions/H-20260916-tiebreaker-user-visible-list.md`): keep the name, add no
  * `bookings.seq`. A name-ordered rail is the
  * one a second caller can check in a single pass down the list; a monotonic
@@ -113,8 +113,8 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  * instant — the one case where no meaningful key is left.
  *
  * `export/index.ts`, `seat-claims.ts`, `season-scale.ts`, `first-booking.ts` and
- * `waivers.ts` still break this tie on `bookings.id`; #1720 left them where
- * they were rather than reordering a CSV and five surfaces in a change about
+ * `waivers.ts` still break this tie on `bookings.id`, rather than reordering
+ * a CSV and five surfaces in a change about
  * the manifest.
  *
  * `checkedIn` is the desk's sighting read from the arrival trail

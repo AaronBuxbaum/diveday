@@ -85,8 +85,8 @@ const JOINERS = [
     phone: "+13055550197",
     availableFromDays: 0,
     /**
-     * The answer the list had no way to give until 2026-08-15, and the one the
-     * whole column exists for: a Discover Scuba customer, a snorkeller, the
+     * The answer the whole column exists for: a Discover Scuba customer, a
+     * snorkeller, the
      * non-diving half of a couple. It lands as a stamp on the person and never
      * as a certification row, and it is below *every* bar there is — so this
      * row is lifted above the ten-name cap on any departure that asks for

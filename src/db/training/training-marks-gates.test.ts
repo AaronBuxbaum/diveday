@@ -29,7 +29,7 @@ import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms"
 import { signCourseForm } from "./course-forms.test-support";
 import { clearTrainingDive } from "./training-marks";
 
-// The review round on #2275's build: each gate a reviewer found open.
+// Each gate a reviewer found open.
 const fileCtx = fileScopedShopContext();
 const charterContext = () => charterContextFor(fileCtx);
 

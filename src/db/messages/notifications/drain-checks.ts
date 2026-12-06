@@ -40,7 +40,7 @@ export type NotificationRetrySummary = {
 /**
  * The rows a pass is allowed to claim.
  *
- * `queued` is the ordinary arm. The second is the one issue #1340 added: a row
+ * `queued` is the ordinary arm. The second: a row
  * parked as `sealed_payload_unreadable` is *waiting for a restored key*, not
  * finished, and until this predicate existed nothing anywhere moved it back.
  * The payload and handles that branch keeps sat there with no path back, and
@@ -54,8 +54,7 @@ export type NotificationRetrySummary = {
  *
  * **The bound is on `recovery_attempts`, not on `attempts`** — the passes this
  * arm has already spent looking for a key, rather than every pass that ever
- * claimed the row. Sharing one column with the transient bound is what issue
- * #1719 was filed on.
+ * claimed the row. It must not share one column with the transient bound.
  *
  * **The attempts bound is in the predicate, not in the loop**, for the reason
  * `retryPendingProcessorErasures` (src/features/records/processor-erasure.ts) writes down: a

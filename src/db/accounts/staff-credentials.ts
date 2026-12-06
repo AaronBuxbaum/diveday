@@ -17,8 +17,8 @@ import { nowDate } from "@/lib/time/clock";
 /**
  * Every kind a staff credential can be filed as, read from the column itself
  * so the save form's validation cannot fall a kind behind the picker that
- * offers it (issue #1850: a hand-written list would have rendered "Assistant
- * Instructor rating" and refused to save it).
+ * offers it (a hand-written list could render "Assistant
+ * Instructor rating" and refuse to save it).
  */
 export const STAFF_CREDENTIAL_KINDS = staffCredentialKind.enumValues;
 
@@ -153,7 +153,7 @@ export async function createStaffCredential(
   try {
     // In its own savepoint (a transaction when `db` is not one), so a refusal
     // rolls back only this insert and a caller's transaction stays usable: a
-    // bare 23505 there aborts it (the #1769 pattern).
+    // bare 23505 there aborts it.
     const [row] = await db.transaction(async (savepoint) => {
       if (!(await lockCredentialOwner(savepoint, input.shopId, input.personId))) return [];
       if (!(await issueDateIsCurrent(savepoint, input.shopId, input.issuedAt ?? null))) return [];

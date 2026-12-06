@@ -469,8 +469,8 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
       // snapshot taken at sign-in rather than a derived fact — a row whose
       // snapshot disagreed with the person's shop would survive it and then
       // FK-violate against `user_accounts` below, stranding the shop past the
-      // reaper's TTL. Keyed on the account, that cannot happen (issue #1594's
-      // security review). The shop-keyed sweep stays: it is the one that
+      // reaper's TTL. Keyed on the account, that cannot happen. The
+      // shop-keyed sweep stays: it is the one that
       // reaches a session belonging to a person this block does not name.
       await db
         .delete(accountSessions)

@@ -9,8 +9,8 @@ import { at, dateAt } from "./clock";
  * pile actually has, which is not "three rows that all look the same".
  *
  * The point of seeding them is the `person_id` column and its three states
- * (ADR 20260802-diver-data-erasure, and the DATA-H1 residue the 2026-08-02
- * review left open). It is resolved at capture time by **exact email match**
+ * (ADR 20260802-diver-data-erasure). It is resolved at capture time by
+ * **exact email match**
  * against a live diver of this shop, never fuzzily and never from a phone
  * number, and it is never back-filled. So an interest can be:
  *

@@ -74,8 +74,8 @@ export type DepartureAsk = {
    */
   declaration?: DiveDeclaration;
   /**
-   * How many seats the joiner waits for, themselves included (fourth review,
-   * item 34). One when absent; held to the public form's own bounds.
+   * How many seats the joiner waits for, themselves included. One when
+   * absent; held to the public form's own bounds.
    */
   partySize?: number;
 };
@@ -804,8 +804,7 @@ export async function attachDateInterestsToDeparture(
           askedBy: "diver" as const,
           tripId: input.tripId,
           parentInterestId: parent.id,
-          // Never the parent's person link (H-20260724-one-person-per-email; security review of #2656,
-          // MAJOR 2): that link is set from an unauthenticated form on the
+          // Never the parent's person link (H-20260724-one-person-per-email): that link is set from an unauthenticated form on the
           // address alone, as a handle for erasure, and copying it here would
           // put whoever owns the address on this departure's list by name, in
           // their (trip, person) slot. The child lives on the request's own

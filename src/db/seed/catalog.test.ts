@@ -53,7 +53,7 @@ describe("course template display titles", () => {
   });
 
   it("keeps the two Search and Recovery courses apart", () => {
-    // Raised in review on PR #1024 as a suspected collision: PADI's "Search and
+    // PADI's "Search and
     // Recovery Diver" against SDI's "Search & Recovery Diver". It is not one —
     // `courseSlug` collapses " & " to a single hyphen, so the ampersand drops
     // out rather than becoming "and" — but the pair is close enough to the edge

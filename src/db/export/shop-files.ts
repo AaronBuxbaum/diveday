@@ -233,7 +233,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "rental_pricing",
       "trip_defaults",
       // The shop's own words on every rental ticket (ADR
-      // 20260815-minimal-gear-register, amended 2026-10-08): its text, so its
+      // 20260815-minimal-gear-register): its text, so its
       // backup carries it.
       "rental_terms",
       // The shop's notes for Claude's reply drafts: its
@@ -746,7 +746,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "conditions_updated_at",
       "description",
       // Where this departure meets, when it isn't the shop's own front
-      // door (issue #704 slice 2) — both empty means "the shop".
+      // door — both empty means "the shop".
       "meeting_point_label",
       "meeting_point_address",
       "arrival_landmark",
@@ -1556,8 +1556,8 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "max_depth_meters",
       "observed_conditions",
       "not_recorded",
-      // One species a crew member said they saw on this dive (issue
-      // #1190). A catalog slug rather than a name, because the words are
+      // One species a crew member said they saw on this dive. A catalog slug
+      // rather than a name, because the words are
       // DiveDay's copy in the reader's language and a CSV has no reader
       // to resolve them for — the slug is the durable fact.
       "observed_species_slug",
@@ -1723,8 +1723,8 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
   },
   shopFile(WAIVER_RECORDS_CSV),
   {
-    // The shop's own record of who looked into a broken seal (#3891; layer-2
-    // review S4). The state digest is keyed with this installation's seal key
+    // The shop's own record of who looked into a broken seal. The state
+    // digest is keyed with this installation's seal key
     // and means nothing elsewhere, so it stays behind.
     file: "waiver_seal_acknowledgements.csv",
     header: [
@@ -2572,7 +2572,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.tidePreference,
         row.satelliteImageUrl,
         row.routeImageUrl,
-        // The drawn route travels with the site, and since issue #1771 a
+        // The drawn route travels with the site, so a
         // shop that exports and re-imports really does keep the line it
         // drew (`src/features/sites/dive-sites/dive-site-import.store.ts`). The four columns go together
         // or not at all: the waypoints are positions on a frame at a zoom,

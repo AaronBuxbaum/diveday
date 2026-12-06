@@ -220,7 +220,7 @@ export type TripInstanceParams = {
   /**
    * The requirement row a copy carries from its source (a duplicate, a series
    * roll), whether its level is the default or chosen included, so a level a
-   * person saved stays chosen and a saved gate is not lost (both domain reviews of #3909). Ignored
+   * person saved stays chosen and a saved gate is not lost. Ignored
    * on a course session, whose level
    * is the course's.
    */

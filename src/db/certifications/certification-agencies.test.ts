@@ -22,7 +22,7 @@ const ctx = fileScopedShopContext();
  *
  * The agency enum omitted all four, so a diver holding one of those cards
  * could only be filed as "other" — a card the shop can see is not the card the
- * diver holds (DOM-L1, review 20260802). Widening a safety-adjacent enum earns
+ * diver holds. Widening a safety-adjacent enum earns
  * the second half of this file: nothing in readiness, trip admission, or the
  * nitrox fill gate reads the agency, so a card clears on its **level** and its
  * **verification state** and a CMAS diver is admitted on exactly the terms a

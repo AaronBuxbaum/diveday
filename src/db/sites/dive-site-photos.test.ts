@@ -78,7 +78,7 @@ describe("dive-site photo holders (issue #2078)", () => {
   /**
    * **A save that lets go of a photo deletes the object only when no other
    * site still shows it.** Another shop's site naming the same stored URL (an
-   * import before #2078 could write one), or this shop's own copy of the site,
+   * import could write one), or this shop's own copy of the site,
    * keeps the object alive; deleting it would break their picture with the
    * failure filed under this shop. Asked before the save writes, while the
    * site still holds every one of them.

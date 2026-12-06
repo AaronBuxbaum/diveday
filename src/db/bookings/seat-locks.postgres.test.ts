@@ -13,7 +13,7 @@ import { lockSeatDeparture } from "./seat-locks";
  * `lockSeatDeparture` on a real server: the departure, then the seat, and a
  * departure lock that leaves a foreign key's `KEY SHARE` alone.
  *
- * These two lived in `seat-locks.test.ts` until 2026-10-13, inside a
+ * These two are not in `seat-locks.test.ts`: a
  * `describePostgres` block in a file the `real-postgres` CI job never selects
  * (it runs `src/db/*.postgres.test.ts`), so they skipped everywhere. The
  * `db-concurrency` guard now refuses `describePostgres` and `postgresTestDb`

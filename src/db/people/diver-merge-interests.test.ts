@@ -36,7 +36,7 @@ async function twoRecords() {
   return { db, shop, owner, source, survivor };
 }
 
-// Security review of #2656, minor 5: one person, two records. An unsubscribe
+// One person, two records. An unsubscribe
 // either record made is that person's, and an old mail's link still works.
 describe("diver record merge and the last-minute list", () => {
   it("keeps the merged-away record's unsubscribe, and its links", async () => {

@@ -55,7 +55,7 @@ function thisMonth() {
 }
 
 /**
- * **What a booth visitor is shown** (market sheet 2026-10-22):
+ * **What a booth visitor is shown**:
  * each fact asserted through the read the page itself makes.
  */
 describe("the demo's booth stories", () => {
@@ -173,7 +173,7 @@ describe("the demo's booth stories", () => {
 
   /**
    * **A card the shop issued has the training behind it** (dive-domain review
-   * of the demo reseed, item 4). The session was an Advanced Open Water
+   * of the demo reseed). The session was an Advanced Open Water
    * course of three planned dives at a 12 m reef with no boat and nothing in
    * the log, and the instructor issued the cards anyway; AOW is five
    * adventure dives with a Deep dive past 18 m, which the demo cannot seat.
@@ -220,7 +220,7 @@ describe("the demo's booth stories", () => {
   });
 
   /**
-   * **The month's safety record reads clean** (item 1c). The course session sailed a hull with two
+   * **The month's safety record reads clean**. The course session sailed a hull with two
    * students and an
    * instructor and wrote no head count at all, so the Safety tab read
    * "Roll calls closed 7 of 8" and "2 seats never marked at the dock" over a
@@ -344,7 +344,7 @@ describe("the demo's booth stories", () => {
 });
 
 /**
- * **Reports for the demo month add up** (market sheet 2026-10-22):
+ * **Reports for the demo month add up**:
  * every departure that sold seats is on a hull and has a kind, so "By boat"
  * and "By kind of trip" each total the departures; night dives read After
  * dark; courses agree between the money lines and the kinds; and boats sell

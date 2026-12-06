@@ -223,7 +223,7 @@ describePostgres("reserveGearUnit under real concurrency", () => {
   });
 
   it("gives one diver one unit of a kind when two tablets assign two different BCDs at once", async () => {
-    // Issue #2215: the constraint above refuses the same unit twice, but two
+    // The constraint above refuses the same unit twice, but two
     // *different* BCDs for one diver are both free. The screen inside
     // `reserveGearUnit` locks the booking row, so the second pick waits for
     // the first to commit and then sees it.

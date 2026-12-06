@@ -31,9 +31,9 @@ import { trips } from "./trips";
  * **What a card is for.** `level` is a rung on the recreational ladder (its
  * `level` column feeds the readiness rank map); `specialty` is a yes/no gate on
  * a riskier dive (Deep, Wreck, Night, Drysuit), checked by kind and never by
- * rank; `nitrox` is the enriched-air card the fill gate reads. They were three
- * tables until issue #2722 and are one ledger now, because every column but the
- * rung and the specialty was the same and merge, erasure, export and the
+ * rank; `nitrox` is the enriched-air card the fill gate reads. One ledger,
+ * because every column but the
+ * rung and the specialty is the same and merge, erasure, export and the
  * readiness reader each had to remember all three.
  *
  * **Every read of `cards` names its kind** unless it means every card (merge,
@@ -123,7 +123,7 @@ export const cards = pgTable(
      * apart from `identifier` above — which is what the *shop* holds. Level
      * cards only (`cards_declared_identifier_level_only`).
      *
-     * The three public forms started asking for one on 2026-08-21
+     * The three public forms ask for one
      * so the verify queue has something to pre-check before the dive date. It
      * would have been cheaper to write it into `identifier`, but a
      * `security-reviewer` pass found two things wrong with that, and both are
@@ -236,8 +236,8 @@ export const cards = pgTable(
     /** The live staff member whose tap issued this card. Set only alongside `issuedByShopAt`. */
     issuedByPersonId: uuid("issued_by_person_id").references(() => people.id),
     /**
-     * **When the shop told the agency about this card** (fifth-loop ideas,
-     * item 46): the instructor's "Processed with PADI" after Certify. It
+     * **When the shop told the agency about this card**: the instructor's
+     * "Processed with PADI" after Certify. It
      * records the shop's own act and issues nothing. Set only on a card the
      * shop issued.
      */

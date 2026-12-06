@@ -16,7 +16,7 @@ import { listTripChangeEvents } from "./trip-change-events";
 import { liveTrip } from "./trips-live";
 
 /**
- * **The #1202 disclosure boundary, after the fold**.
+ * **The desk-line disclosure boundary, after the fold**.
  *
  * The crew's desk lines used to live in a table of their own so that no query
  * could serve a diver a staff fact. They now sit in `activity_events` beside

@@ -33,9 +33,9 @@ export function reviewedBy(personId: string): {
   // every seeded row *after* each call, which moved 60 visual baselines on the
   // first run of this change for reasons that had nothing to do with reviewers.
   //
-  // **Before every seeded sailing, not the moment the seed ran** (UX review
-  // 2026-10-13, item 40). Stamped at `nowDate()`, the dawn boat's departure
-  // log read "reviewed by Marcus Webb" hours after that boat sailed with the
+  // **Before every seeded sailing, not the moment the seed ran**. Stamped at
+  // `nowDate()`, the dawn boat's departure
+  // log would read "reviewed by Marcus Webb" hours after that boat sailed with the
   // card aboard, on the document a shop hands an insurer. The card was
   // checked when the diver first came in, which in this demo is before its
   // oldest sailing (`last-year.ts`, 436 days back).

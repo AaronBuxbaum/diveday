@@ -4,7 +4,7 @@ import { people } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { getOrderableCustomer, searchOrderableCustomers } from "./orders";
 
-// Issue #4601: the order forms' customer picker searches; it never lists the
+// The order forms' customer picker searches; it never lists the
 // whole shop, and it never truncates without saying so.
 const ctx = fileScopedShopContext();
 

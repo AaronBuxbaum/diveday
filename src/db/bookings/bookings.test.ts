@@ -327,7 +327,7 @@ describe("createBooking (in-memory PGlite)", () => {
       },
     ]);
     // failedIndex: 1 — the second member is the one whose insert collided
-    // (task 25), so a caller can highlight *that* fieldset rather than a
+    // so a caller can highlight *that* fieldset rather than a
     // generic banner that reads as if the first diver were the problem.
     expect(outcome).toEqual({ ok: false, reason: "already_booked", failedIndex: 1 });
     expect(await getTripRoster(db, shop.id, open.id)).toHaveLength(before);
@@ -948,7 +948,7 @@ describe("restoreBooking (undo of a roster removal)", () => {
     });
 
     /**
-     * Review 20260803, D8. Both crew write paths refuse to leave a course
+     * Both crew write paths refuse to leave a course
      * session with no instructor — and "no instructor" is `countInWaterCrew`,
      * the one definition, not a scan of `person_roles`. Before this,
      * `setTripCrew` refused to *unassign* the session's last instructor but
@@ -1257,7 +1257,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
 
   /**
    * **A different name on an address the shop already holds is another diver**
-   * (Aaron 2026-11-06: a spouse or a family on one inbox is not held off the
+   * (a spouse or a family on one inbox is not held off the
    * boat). The seat gets its own record under the typed name, holding no
    * address, since the address stays with the record that owns it; nothing of
    * the matched diver's travels and nothing waits on the desk.
@@ -1424,8 +1424,8 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       expect(await db.select({ id: people.id }).from(people)).toHaveLength(before.length);
     });
 
-    // The split seat boards on nothing of the matched diver's (dive-domain
-    // review 2026-10-05): it is blocked, and on its own missing release.
+    // The split seat boards on nothing of the matched diver's: it is blocked,
+    // and on its own missing release.
     it("leaves the split seat blocked on its own release", async () => {
       const { db, shop, open } = await seededContext();
       const { shared } = await heldSeat(db, shop.id, open.id);
@@ -1543,7 +1543,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       ).toEqual({ ok: false, reason: "medical_hold" });
     });
 
-    // Issue #2080, after the dive-domain review: `completeWaiver` only accepts
+    // `completeWaiver` only accepts
     // the record's diver's own name, so a signed release on a held seat names
     // the matched diver and stays theirs; unsigned links follow the seat.
     it("keeps a signed release with the matched diver it names", async () => {
@@ -2862,7 +2862,7 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
   });
 
   it("advises instead of refusing when the caller asks it to, and still seats the party", async () => {
-    // What the public booking form does since 2026-08-20: each diver is asked
+    // What the public booking form does: each diver is asked
     // what they hold and warned as they answer, so the *stop* earned nothing —
     // it only ever caught the diver who answered honestly and short, while
     // "Rather not say" and an inflated rung both walked through
@@ -3015,8 +3015,8 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
     expect(roster.map((r) => r.person.fullName)).not.toContain("Nora Quinn");
   });
 
-  // Was written against `rescheduleBooking`, deleted 2026-08-21 with the
-  // diver-facing move (ADR 20260821-the-diver-may-release-their-own-seat). The
+  // The diver has no move of their own
+  // (ADR 20260821-the-diver-may-release-their-own-seat). The
   // property it proves is the destination trip's own gate, which `createBooking`
   // is now the only way to reach — and the seat the diver already holds
   // elsewhere is still none of that trip's business.
@@ -3279,8 +3279,7 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
 
 /**
  * The all-or-nothing promise, stated about the *declarations* rather than the
- * seats — and the lock order that keeps two parties from deadlocking over them
- * (split out of #612).
+ * seats — and the lock order that keeps two parties from deadlocking over them.
  */
 describe("createBookingParty declaration writes", () => {
   /** Six seats' worth of room, so nothing here is refused as a full boat. */
@@ -3443,8 +3442,7 @@ describe("createBookingParty declaration writes", () => {
 });
 
 /**
- * **What holds a seat** — `seatHeld` (`src/db/trips/trips-queries.ts`), the predicate
- * issue #1209 made necessary.
+ * **What holds a seat** — `seatHeld` (`src/db/trips/trips-queries.ts`).
  *
  * Before it, every capacity count in the app asked "is this booking not
  * cancelled?", which was five spellings of one question and the wrong answer to

@@ -92,7 +92,6 @@ describe("discarding an unfiled draft", () => {
   });
 });
 
-/** Domain review 2026-10-16, captain frame, finding 4. */
 describe("a rehearsal's drafts", () => {
   it("never raise Today's line about unfiled reports", async () => {
     const { db, shop } = ctx;

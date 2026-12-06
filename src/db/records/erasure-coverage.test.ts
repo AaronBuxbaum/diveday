@@ -155,8 +155,7 @@ function erasureWriteSites(): { written: Set<string>; unresolved: string[] } {
   // out* rather than deleted would otherwise still match, keeping its table in
   // this set and its absence out of the keep-list — which is the exact failure
   // the static instrument is here to prevent, so leaving it would have been a
-  // guard that reads green over the statement it stopped running (issue #1607,
-  // found by a `security-reviewer` pass on the first draft of this file).
+  // guard that reads green over the statement it stopped running.
   const source = stripCommentsAndStrings(readErasureSource());
   const written = new Set<string>();
   const unresolved: string[] = [];
@@ -526,7 +525,7 @@ describe("erasure coverage", () => {
 
   /**
    * **A foreign key pointing *at* a table the erasure deletes from can abort the
-   * whole erasure**, and nothing guarded that until issue #1616.
+   * whole erasure**.
    *
    * The scrub is one transaction. A referencing row makes a `delete` raise
    * 23503, and the rollback takes every other redaction with it — so the
@@ -601,7 +600,7 @@ describe("erasure coverage", () => {
   });
 
   /**
-   * Issue #1621: the ledger's source list was `orders` alone while two other
+   * The ledger's source list was `orders` alone while two other
    * tables held a Checkout Session for a person. Nothing failed — an erasure
    * simply reported success over objects Stripe still held, which is a promise
    * broken rather than a bug, and exactly the asymmetry this file exists for.

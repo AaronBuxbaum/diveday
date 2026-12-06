@@ -265,7 +265,7 @@ export async function seedCatalog(db: DbExecutor, shopId: string) {
   // point — it edits from there. Open Water is the one a visitor is most
   // likely to open, so it is the most complete. It goes in with the row, the
   // first row a template names, rather than as an update per course after it
-  // (#4763: 54 statements of every mint).
+  // (54 statements of every mint).
   const contentTaken = new Set<string>();
   const courseRows = await db
     .insert(courses)

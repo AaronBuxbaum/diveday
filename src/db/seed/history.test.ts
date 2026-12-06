@@ -70,7 +70,7 @@ describe("seeded history manifests", () => {
 
   /**
    * **No Open Water diver logged on a deep wreck** (dive-domain review of the
-   * demo reseed, item 1). The back-fill seats a mixed Open Water and Advanced
+   * demo reseed). The back-fill seats a mixed Open Water and Advanced
    * cohort with no Deep card, so it sails only sites an Open Water card
    * clears: the Duane, the Bibb and the Spiegel Grove (30 to 40 m, gated
    * Advanced Open Water and Deep) are named by no sailed day, and every sailed

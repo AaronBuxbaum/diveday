@@ -689,7 +689,7 @@ describe("orders", () => {
   });
 
   /**
-   * Issue #1019. A pass-through fee is money collected for a third party, so a
+   * A pass-through fee is money collected for a third party, so a
    * partial refund gives back that slice of the levy too. It used to stay whole
    * through every refund, and the monthly report subtracts it from revenue in
    * full — so an order refunded far enough subtracted a fee the shop no longer
@@ -2158,7 +2158,7 @@ describe("pagedOrdersByDay", () => {
   }
 
   // The seeded shop's own money (its demo seats paid online, which the ledger
-  // lists beside orders since the fourth UX review's item 18) is all from
+  // lists beside orders) is all from
   // before August; these tests read only the orders they write.
   const AUGUST_ON = { from: new Date("2026-08-01T00:00:00Z") };
 
@@ -2327,8 +2327,7 @@ describe("pagedOrdersByDay", () => {
 });
 
 /**
- * **An order never carries the partner slug off the booking it is for**
- * (owner ruling 2026-09-02).
+ * **An order never carries the partner slug off the booking it is for**.
  *
  * The order detail page used to print "Sent by <slug>" on its quiet meta line,
  * on the stated assumption that "the slug is the shop's own, from its own embed

@@ -196,7 +196,7 @@ const BOOKED = (booked: number) => ({ booked, boarded: 0 });
 const NO_CREW = { assigned: 0, boarded: 0 };
 
 describe("departureBoatSafety", () => {
-  // #2302: total persons and the certificate's own expiry, read off the hull.
+  // Total persons and the certificate's own expiry, read off the hull.
   it("counts the crew against total persons, and says the certificate's expiry", async () => {
     const { db, shop } = ctx;
     const boat = await createBoat(db, shop.id, "Persons Hull", 10, null, {

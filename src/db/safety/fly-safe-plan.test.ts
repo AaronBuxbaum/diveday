@@ -10,7 +10,7 @@ import { readPlannedFlySafe, readReminderFlySafeHours } from "./fly-safe-plan";
 
 const ctx = fileScopedShopContext();
 
-/** Fifth-loop ideas, item 18: the planned flying time on `/ready`, before the boat sails. */
+/** The planned flying time on `/ready`, before the boat sails. */
 describe("readPlannedFlySafe", () => {
   const base = new Date("2031-03-12T12:00:00.000Z");
 
@@ -110,7 +110,7 @@ describe("readPlannedFlySafe", () => {
     ).toBeNull();
   });
 
-  /** Ux-delight sheet 2026-10-22, item 1 (H-20261022-reminder-fly-safe-in): the night-before reminder's hours. */
+  /** H-20261022-reminder-fly-safe-in: the night-before reminder's hours. */
   describe("readReminderFlySafeHours", () => {
     const hoursFor = (trip: Awaited<ReturnType<typeof departure>>, personId: string) =>
       readReminderFlySafeHours(ctx.db, {

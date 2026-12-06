@@ -332,7 +332,7 @@ describe("crew assignment requests", () => {
   });
 
   /**
-   * Issue #1339. The person who answers a request is not the person who made
+   * The person who answers a request is not the person who made
    * it, and the queue handed them a name and two buttons — so a manager could
    * approve a divemaster onto an over-ratio intro session and read "Approved,
    * and they're on the crew" about a boat that had not moved a seat. What the
@@ -373,7 +373,7 @@ describe("crew assignment requests", () => {
   });
 
   /**
-   * Issue #2173. The hint states the supervision claim, so it reads the
+   * The hint states the supervision claim, so it reads the
    * requester's recorded ratings the way Today does: an instructor
    * whose every instructor rating renewed before the departure is not hinted
    * as closing an instructor gap, while one with a current card still is.
@@ -581,7 +581,7 @@ describe("crew assignment requests", () => {
 const OPEN_TEST_SESSION_OFFSET_MS = 180 * 24 * 60 * 60 * 1000;
 
 /**
- * Issue #1339's approval notice. `INTRO_COURSE_RATIO` credits a certified
+ * `INTRO_COURSE_RATIO` credits a certified
  * assistant zero students, so approving a divemaster onto an over-ratio intro
  * session is a real assignment that moves capacity by not one seat — and the
  * plain "Approved, and they're on the crew" was the last thing the queue said

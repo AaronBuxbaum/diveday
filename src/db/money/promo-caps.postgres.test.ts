@@ -11,7 +11,7 @@ import { createShopPromoCode } from "./shop-promos";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
- * A "first diver only" code under genuine contention (A§4 item 6).
+ * A "first diver only" code under genuine contention.
  *
  * `reserveDiscountUse` takes a transaction-scoped advisory lock keyed on the
  * discount, re-counts the code's uses under it, and tags the winner's

@@ -180,7 +180,7 @@ describe("H-20260724-staff-role-reach owner/manager surfaces", () => {
       canPersonManageWaiverTemplates,
       canPersonDeleteDiver,
       canPersonManageStaffAccounts,
-      // #1410: the private recap pulse. Its own predicate rather than the
+      // The private recap pulse. Its own predicate rather than the
       // reports gate it used to borrow, because the recap form promises the
       // diver this reader set by name (src/lib/accounts/authz.ts).
       canPersonReadPrivateRecapPulse,
@@ -210,7 +210,7 @@ describe("H-20260724-staff-role-reach owner/manager surfaces", () => {
    * src/lib/accounts/authz.ts that stops short of owner-*or*-manager. That makes manager
    * the role a future edit is most likely to wave through by pattern-matching
    * the gates around it, so the live path pins it here rather than relying on
-   * the pure predicate's own test (security review 20260804).
+   * the pure predicate's own test.
    */
   it("admits only an owner to the incident-ready export", async () => {
     const { db, shop } = ctx;

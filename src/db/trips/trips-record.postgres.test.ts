@@ -10,7 +10,7 @@ import { liveTrip } from "./trips-live";
 import { editTrip, editTripSection } from "./trips-record";
 
 /**
- * Staff shrinking a departure while a diver books it (A§4 item 7).
+ * Staff shrinking a departure while a diver books it.
  *
  * `editTrip` locks the trip row before it counts the seats held, the same
  * lock `createBookingRecord` takes before it counts them to sell one. Under

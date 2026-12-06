@@ -142,7 +142,7 @@ describe("listCatchUpSince", () => {
 
     // No mark means there is nothing to be "since". A first visit is reading,
     // not catching up — and replaying ten acts to somebody who has never
-    // opened this departure is the surveillance feed #1202's boundary refuses.
+    // opened this departure is the surveillance feed the handoff boundary refuses.
     expect(await listCatchUpSince(db, shop.id, trip.id, reader.id)).toEqual({
       mark: null,
       events: [],
@@ -527,7 +527,7 @@ describe("listCatchUpSince, over the shared trail", () => {
   });
 
   it("refuses a desk-only line addressed to divers", async () => {
-    // The #1202 boundary, held by the table itself: no writer can file a
+    // The handoff boundary, held by the table itself: no writer can file a
     // desk line where a diver-facing reader would find it.
     const { db, shop, desk, trip, seat } = await catchUpFixture();
     await expect(
@@ -699,8 +699,8 @@ describe("the seeded morning handoff", () => {
     expect(catchUp.events.length).toBeGreaterThan(0);
     expect(catchUp.events.map((event) => event.kind)).toContain("arrival");
 
-    // And every line of it is true of the roster under it (UX review
-    // 2026-10-13, item 3): each named arrival is a checked-in seat, and the
+    // And every line of it is true of the roster under it: each named
+    // arrival is a checked-in seat, and the
     // meeting point the strip says moved is one the departure actually has.
     const checkedIn = await db
       .select({ name: people.fullName })

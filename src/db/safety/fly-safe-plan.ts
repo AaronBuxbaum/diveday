@@ -13,16 +13,15 @@ import {
 } from "@/lib/safety/fly-safe";
 
 /**
- * **When a diver may fly home, read before the boat sails** (fifth-loop ideas,
- * item 18). The rule is `plannedFlySafeFrom`'s; this gathers the two facts
+ * **When a diver may fly home, read before the boat sails**. The rule is
+ * `plannedFlySafeFrom`'s; this gathers the two facts
  * about a person it needs: a dive day with this shop in the lookback window
  * (the same reader the recap asks, `diveDaysBefore`, which counts a booked
  * earlier day as well as a sailed one), and this person's next seat with the
  * shop after this departure.
  *
  * Only a diver's seat answers. A snorkeler or a rider never goes under, and
- * DAN's preflight interval is about dives (issue #2383 asks the same of the
- * recap).
+ * DAN's preflight interval is about dives.
  */
 type PlannedFlySafeQuery = {
   shop: { id: string };
@@ -39,8 +38,8 @@ export async function readPlannedFlySafe(
 }
 
 /**
- * **The night-before reminder's fly-safe hours** (ux-delight sheet 2026-10-22,
- * H-20261022-reminder-fly-safe-in: the rule in hours, never a clock time). The
+ * **The night-before reminder's fly-safe hours**
+ * (H-20261022-reminder-fly-safe-in: the rule in hours, never a clock time). The
  * same plan `/ready` reads, said only when this departure is the diver's
  * last seat with the shop: a diver with any later boat reads it on that
  * boat's reminder instead. Null whenever the plan is (a snorkeler or rider,
