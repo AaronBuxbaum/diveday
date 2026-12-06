@@ -813,14 +813,6 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.match(event.request).then(async (cached) => {
         if (cached && immutableAsset(cached)) return cached;
-        // Older workers cached mutable development chunks. Ignore and remove
-        // those copies so a dependency update cannot mix two runtimes.
-        if (cached) {
-          await caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.delete(event.request))
-            .catch(() => {});
-        }
         const response = await fetch(event.request);
         if (response.ok && immutableAsset(response)) {
           // Cache storage is best effort: quota must not break an online page.

@@ -269,7 +269,7 @@ describe("the /ready/ registration's fetch", () => {
     },
   );
 
-  it("serves immutable cached font bytes offline and refuses a mutable cached font", async () => {
+  it("serves immutable cached font bytes offline and never a mutable cached font", async () => {
     const asset = "/_next/static/media/plex.woff2";
     others.set(
       asset,
@@ -292,7 +292,6 @@ describe("the /ready/ registration's fetch", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     others.set(asset, new Response("mutable font", { headers: { "cache-control": "no-store" } }));
     await expect(requestFont()).rejects.toThrow("offline");
-    expect(others.has(asset)).toBe(false);
   });
 
   it.each([false, true])(
