@@ -210,7 +210,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "bookings/interest-offers.ts:invitableSeats",
       "platform/operations.ts:recordActivityRow",
       "people/people.ts:recordDiverOwnLocaleForBooking",
-      "boarding/readiness.ts:getBookingReadinessDetail",
+      "boarding/readiness/load.ts:getBookingReadinessDetail",
       "after-the-dive/recap-links.ts:recapTokenFor",
       "demo/rehearsals.ts:notificationHeldForRehearsal",
       "boarding/roll-call-causal-store.ts:causalMeetingDay",

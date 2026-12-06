@@ -4,6 +4,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import { shops, trips, waiverRecords } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips";
 import { recheckWaiverSeals } from "@/db/waivers/waiver-seal-checks";
+import { listWaiverIntegrityAudit } from "@/db/waivers/waivers";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
@@ -57,6 +58,24 @@ describe("seeded waiver evidence", () => {
     // inside the seal would teach a reader that the shop's own untampered
     // evidence had been tampered with.
     expect(records.map(verifyWaiverIntegrity).filter((state) => state !== "valid")).toEqual([]);
+  });
+
+  it("keeps every medical referral native and sealed", async () => {
+    const { records } = await evidence();
+    const referred = records.filter((record) => record.medicalReviewRequired);
+    expect(referred.length).toBeGreaterThan(0);
+    expect(referred.filter((record) => record.signatureMethod === "imported")).toEqual([]);
+    expect(referred.map(verifyWaiverIntegrity).filter((state) => state !== "valid")).toEqual([]);
+  });
+
+  it("opens the audit trail on sealed rows, and leaves its unsealed-or-changed view empty", async () => {
+    const { db, shop } = await evidence();
+    const page = await listWaiverIntegrityAudit(db, shop.id);
+    expect(page.entries.length).toBeGreaterThan(0);
+    expect(new Set(page.entries.map((entry) => entry.integrity))).toEqual(new Set(["valid"]));
+    const unchecked = await listWaiverIntegrityAudit(db, shop.id, { view: "unchecked" });
+    expect(unchecked.total).toBe(0);
+    expect(unchecked.entries).toEqual([]);
   });
 
   it("keeps a signed shop-question example sealed and native", async () => {

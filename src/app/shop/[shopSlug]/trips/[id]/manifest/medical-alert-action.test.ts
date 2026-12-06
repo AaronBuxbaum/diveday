@@ -1,6 +1,15 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, tripAssignments, trips, userAccounts, waiverRecords } from "@/db/schema";
+import {
+  activityEvents,
+  people,
+  personRoles,
+  shops,
+  tripAssignments,
+  trips,
+  userAccounts,
+  waiverRecords,
+} from "@/db/schema";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";
@@ -98,6 +107,39 @@ async function readLines(
     .select({ actor: activityEvents.actorPersonId })
     .from(activityEvents)
     .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
+}
+
+/** An active owner of a second shop: the session's shop, not the ids, decides whose seat it is. */
+async function otherShopOwner(db: Awaited<ReturnType<typeof alerted>>["db"]) {
+  const [shop] = await db
+    .insert(shops)
+    .values({
+      name: "Reef Runners",
+      slug: `reef-runners-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "America/New_York",
+    })
+    .returning();
+  if (!shop) throw new Error("expected a second shop");
+  const [person] = await db
+    .insert(people)
+    .values({ shopId: shop.id, fullName: "Synthetic Shop B Owner" })
+    .returning();
+  if (!person) throw new Error("expected a second-shop owner");
+  await db.insert(personRoles).values({ personId: person.id, role: "owner" });
+  await db.insert(userAccounts).values({
+    personId: person.id,
+    email: `shop-b-${crypto.randomUUID()}@example.com`,
+    hashedPassword: "x",
+    status: "active",
+  });
+  return { shop, personId: person.id };
+}
+
+async function linesBy(db: Awaited<ReturnType<typeof alerted>>["db"], actorPersonId: string) {
+  return db
+    .select({ code: activityEvents.code })
+    .from(activityEvents)
+    .where(eq(activityEvents.actorPersonId, actorPersonId));
 }
 
 describe("showSeatMedicalAlertAction", () => {
@@ -222,6 +264,22 @@ describe("showSeatMedicalAlertAction", () => {
     });
     expect(await readLines(db, person.id)).toEqual([]);
   });
+
+  it("refuses another shop's owner naming this departure's seat before reading anything", async () => {
+    const { db, shop, trip, booking, person, owner } = await alerted();
+    const other = await otherShopOwner(db);
+    signIn(other.shop, other.personId);
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({ ok: false });
+    expect(await readLines(db, person.id)).toEqual([]);
+    expect(await linesBy(db, other.personId)).toEqual([]);
+    // The same seat still opens for this shop's own owner: the refusal was the shop.
+    signIn(shop, owner);
+    await expect(
+      showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({ ok: true, text: ALERT });
+  });
 });
 
 /**
@@ -334,6 +392,24 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).rejects.toThrow("REDIRECT:/sign-in");
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
+  });
+
+  it("refuses another shop's owner on the day, and writes nothing on either trail", async () => {
+    request.headers = new Headers();
+    const { db, shop, trip, booking, person, captain } = await alerted();
+    await leavingAt(db, trip.id, nowDate());
+    const other = await otherShopOwner(db);
+    signIn(other.shop, other.personId);
+    await expect(
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({ ok: false });
+    expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
+    expect(await linesBy(db, other.personId)).toEqual([]);
+    // This shop's captain, off the crew, still gets the emergency read in the same window.
+    signIn(shop, captain);
+    await expect(
+      emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
+    ).resolves.toEqual({ ok: true, text: ALERT });
   });
 
   it("refuses a junk id and a trail that cannot take the line", async () => {

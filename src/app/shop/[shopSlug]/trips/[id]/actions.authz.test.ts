@@ -665,17 +665,14 @@ describe("who may run each action on the trip page", () => {
       "utf8",
     );
     const bodies = new Map<string, string>();
-    for (const match of source.matchAll(/^export async function (\w+)/gm)) {
-      const name = match[1];
+    const exported = /^export (?:async function (\w+)|const (\w+) = define(?:Action|Answer)\b)/gm;
+    for (const match of source.matchAll(exported)) {
+      const name = match[1] ?? match[2];
       if (!name || match.index === undefined) continue;
-      // A top-level function's closing brace is the only `}` at column zero
-      // after it, because everything nested is indented. Brace-counting from
-      // the signature is the obvious alternative and it is wrong here: a return
-      // type of `Promise<{ ok: boolean }>` opens a brace before the body does,
-      // and counting from that one ends the "body" at `}>`. That is not
-      // hypothetical — `updateTripCrewAction` is written exactly that way, and
-      // it is the action whose gate this file got wrong.
-      const end = source.indexOf("\n}\n", match.index);
+      // A top-level body closes at the only `}` (a declaration's `});`) at column zero after it,
+      // because everything nested is indented. Brace-counting is wrong here: a return type of
+      // `Promise<{ ok: boolean }>` opens a brace before the body does, as `updateTripCrewAction`'s.
+      const end = source.indexOf(match[1] ? "\n}\n" : "\n});\n", match.index);
       bodies.set(name, source.slice(match.index, end === -1 ? undefined : end));
     }
     return bodies;
@@ -704,7 +701,8 @@ describe("who may run each action on the trip page", () => {
    */
   function gateInBody(body: string): string {
     if (/await requireTripConfig\(/.test(body)) return "TRIP_CONFIG";
-    const refuses = body.includes('"not-authorized"');
+    // A declaration refuses through a gate list or `demand`; `gate: "staff"` alone refuses nobody.
+    const refuses = body.includes('"not-authorized"') || /\bgate: \[|\.demand\(/.test(body);
     const weighsMoney = /canPerson(?:Refund|ManagePaymentSettings)\b/.test(body);
     if (refuses && weighsMoney) return "MONEY";
     if (refuses && /canPersonRetireMedicalRefusal\b/.test(body)) return "MEDICAL";

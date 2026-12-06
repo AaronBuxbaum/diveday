@@ -9,6 +9,7 @@ on:
     paths:
       - "src/worker/**"
       - "src/features/boarding/offline-manifest/**"
+      - "src/features/boarding/manifest-deck/**"
       - "src/features/boarding/offline/**"
       - "src/lib/boarding/offline*"
       - "src/components/ShopSectionNav.tsx"
