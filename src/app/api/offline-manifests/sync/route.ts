@@ -96,9 +96,7 @@ const eventSchema = z
      * What the crew observed about a person who is unaccounted for (ADR
      * 20260828-a-missing-diver-gets-a-sentence). **Optional**, and its absence
      * carries no meaning at all: most events are an ordinary "aboard" with
-     * nothing to say, and an event queued by a build that predates the field
-     * takes exactly the path it took before — the same rule
-     * `retractsClientEventId` above states, for the same dry-bag reason.
+     * nothing to say.
      *
      * The writers keep it only at an after-dive checkpoint
      * (`rollCallNoteAllowed`), so a device cannot put free text on a departure

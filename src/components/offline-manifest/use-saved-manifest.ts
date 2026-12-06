@@ -23,7 +23,6 @@ import {
 import type { OfflineChecklistEvent, OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import {
   type OfflineManifestEnvelope,
-  offlineArrivalEvents,
   pendingOfflineEventCount,
   rejectedOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
@@ -304,11 +303,11 @@ function pendingEventsNotSettledIn(
   );
   if (!current) return 0;
   const settledIds = new Set(
-    [...synced.events, ...synced.checklistEvents, ...offlineArrivalEvents(synced)]
+    [...synced.events, ...synced.checklistEvents, ...synced.arrivalEvents]
       .filter((event) => event.syncStatus !== "pending")
       .map((event) => event.clientEventId),
   );
-  return [...current.events, ...current.checklistEvents, ...offlineArrivalEvents(current)].filter(
+  return [...current.events, ...current.checklistEvents, ...current.arrivalEvents].filter(
     (event) => event.syncStatus === "pending" && !settledIds.has(event.clientEventId),
   ).length;
 }

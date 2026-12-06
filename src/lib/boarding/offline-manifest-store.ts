@@ -24,7 +24,6 @@ import {
   type OfflineManifestUpcomingResponse,
   type OfflineMedicalAlertsSavedBy,
   type OfflineRollCallEvent,
-  offlineArrivalEvents,
   offlineManifestExpiresAt,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
@@ -215,7 +214,7 @@ export type OfflineSyncResult = {
 type OfflineSyncResponse = {
   results: OfflineSyncResult[];
   refreshedManifests?: OfflineManifestUpcomingResponse;
-  /** Absent from a server that predates it, or when its read failed; see `offlineEventInCopy`. */
+  /** Absent when its read failed; see `offlineEventInCopy`. */
   snapshotRevisions?: Record<string, number>;
 };
 
@@ -498,27 +497,7 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
       key,
       record.ciphertext,
     );
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(plaintext));
-    // Decrypting proves the bytes are ours, not that their shape is current:
-    // a record written by an older build can drift. Reject it into the same
-    // cleanup path as an unreadable one instead of returning a lying cast.
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      !Array.isArray((parsed as { snapshot?: { manifests?: unknown } }).snapshot?.manifests)
-    ) {
-      throw new Error("Stored offline-manifest envelope has an unrecognized shape");
-    }
-    envelope = parsed as OfflineManifestEnvelope;
-    // A record written before a queue existed has no array for it, and the
-    // pending counts below (and every reader downstream) would throw reading
-    // `.filter` off `undefined` — on the one surface a crew has with no
-    // signal, about the copy that holds their unsynced roll call. There is
-    // no deploy that reaches a phone in a dry bag on a boat, so the shape a
-    // device already wrote is the shape this has to accept.
-    envelope.events ??= [];
-    envelope.checklistEvents ??= [];
-    envelope.arrivalEvents ??= [];
+    envelope = JSON.parse(new TextDecoder().decode(plaintext)) as OfflineManifestEnvelope;
   } catch (error) {
     // Nothing recoverable from ciphertext this key can't open — if it's
     // also past its retention window, clean it up now rather than leaving
@@ -1092,7 +1071,6 @@ export async function appendOfflineArrival(
     if (!canRecordOfflineArrival(envelope.snapshot, input.bookingId)) {
       throw new OfflineManifestError("not_allowed");
     }
-    envelope.arrivalEvents = offlineArrivalEvents(envelope);
     envelope.arrivalEvents.push({
       ...input,
       clientEventId: crypto.randomUUID(),
@@ -1236,9 +1214,7 @@ export async function syncOfflineManifest(
   const pendingChecklist = envelope.checklistEvents.filter(
     (event) => event.syncStatus === "pending" && !event.reviewRequired,
   );
-  const pendingArrivals = offlineArrivalEvents(envelope).filter(
-    (event) => event.syncStatus === "pending",
-  );
+  const pendingArrivals = envelope.arrivalEvents.filter((event) => event.syncStatus === "pending");
   if ((!options.refreshWhenQuiet && offlineNetworkWorkCount(envelope) === 0) || !navigator.onLine)
     return envelope;
   const tenantRound = requestTenantRound ?? (await beginOfflineTenantVerificationRound());
@@ -1388,7 +1364,7 @@ export async function syncOfflineManifest(
     current.checklistEvents = current.checklistEvents.map((event) =>
       applyResult(event, false, true),
     );
-    current.arrivalEvents = offlineArrivalEvents(current).map((event) => applyResult(event));
+    current.arrivalEvents = current.arrivalEvents.map((event) => applyResult(event));
     const persisted = await persistEnvelope(current, tenantRound, "sync");
     if (!persisted) throw new OfflineManifestError("shop_changed");
     return current;

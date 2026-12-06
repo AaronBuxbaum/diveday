@@ -114,6 +114,7 @@ function envelope(): OfflineManifestEnvelope {
     },
     events: [],
     checklistEvents: [],
+    arrivalEvents: [],
   };
 }
 

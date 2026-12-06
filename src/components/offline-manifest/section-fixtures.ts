@@ -74,6 +74,7 @@ export function savedCopy(): OfflineManifestEnvelope {
     },
     events: [],
     checklistEvents: [],
+    arrivalEvents: [],
   } as OfflineManifestEnvelope;
 }
 

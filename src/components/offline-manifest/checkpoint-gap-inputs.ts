@@ -14,10 +14,8 @@ import {
  * (`latestOfflineRollCall`, `latestOfflineCrewRollCall`), so a count taken
  * with no signal is a count here the moment it is tapped.
  *
- * A crew member whose copy predates ids has no subject to write an event
- * against; the saved result stands, and the index keys them apart. Absence is
- * "nobody has said" on both routes, never "accounted for" (the same rule
- * `offlineTripView` follows), so a gap is never hidden by a missing id.
+ * Absence is "nobody has said", never "accounted for" (the same rule
+ * `offlineTripView` follows).
  */
 export function offlineCheckpointGapInputs(envelope: OfflineManifestEnvelope) {
   const { snapshot, events } = envelope;
@@ -32,11 +30,9 @@ export function offlineCheckpointGapInputs(envelope: OfflineManifestEnvelope) {
         awaiting: states.filter((state) => !state).length,
         notBackAboard: states.filter((state) => isNotBackAboard(manifest.checkpoint, state)).length,
       },
-      crew: manifest.crew.map((member, index) => ({
-        id: member.id ?? `crew-${index}`,
-        rollCall: member.id
-          ? latestOfflineCrewRollCall(snapshot, events, member.id, manifest.checkpoint)
-          : member.rollCall,
+      crew: manifest.crew.map((member) => ({
+        id: member.id,
+        rollCall: latestOfflineCrewRollCall(snapshot, events, member.id, manifest.checkpoint),
       })),
     };
   });

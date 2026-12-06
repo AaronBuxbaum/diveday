@@ -11,6 +11,7 @@ import { bookings, people } from "@/db/schema";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { fileScopedShopContext } from "@/test/db";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -151,7 +152,7 @@ describe("a held seat's emergency contact", () => {
     const saved = JSON.stringify(
       serializeManifests(
         [manifest],
-        { slug: shop.slug, name: shop.name, timezone: shop.timezone },
+        { ...shop, emergencyReference: EMPTY_EMERGENCY_REFERENCE },
         (blocker) => blocker.code,
       ),
     );

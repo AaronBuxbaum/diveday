@@ -151,6 +151,7 @@ function envelope(
     },
     events,
     checklistEvents,
+    arrivalEvents: [],
   };
 }
 

@@ -16,7 +16,6 @@ import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
   type OfflineManifestEnvelope,
-  offlineArrivalEvents,
   offlineCounterIsOver,
   offlineManifestFreshness,
   offlineTrainingReadinessStale,
@@ -84,7 +83,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
           const arrival = latestOfflineArrival(
             envelope.snapshot,
             diver.bookingId,
-            offlineArrivalEvents(envelope),
+            envelope.arrivalEvents,
           );
           /**
            * **The seat as the shared predicates read it**: the seat word from
@@ -108,7 +107,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
           return {
             diver,
             arrival,
-            refused: refusedOfflineArrival(diver.bookingId, offlineArrivalEvents(envelope)),
+            refused: refusedOfflineArrival(diver.bookingId, envelope.arrivalEvents),
             settled: isSettledAtCounter(seat),
             done: counterIsDone(seat),
           };

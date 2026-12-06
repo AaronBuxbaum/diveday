@@ -7,11 +7,11 @@ import {
 } from "./port";
 
 /**
- * The web adapter. The database name, its two object stores and every key in
- * them are the format devices already hold, so none of them changes here.
+ * The web adapter. Raising `DB_VERSION` drops everything a device saved under
+ * an earlier one: a copy is re-saved from the server, never migrated.
  */
 const DB_NAME = "diveday-offline-manifests";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const META_STORE = "keys";
 const RECORD_STORE = "manifests";
 const KEY_ID = "manifest-aes-gcm-v1";
@@ -47,9 +47,9 @@ async function openDatabase(): Promise<IDBDatabase> {
       return;
     }
     const db = request.result;
-    if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE);
-    if (!db.objectStoreNames.contains(RECORD_STORE))
-      db.createObjectStore(RECORD_STORE, { keyPath: "tripId" });
+    for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
+    db.createObjectStore(META_STORE);
+    db.createObjectStore(RECORD_STORE, { keyPath: "tripId" });
   };
   return new Promise((resolve, reject) => {
     request.onblocked = () => {

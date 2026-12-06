@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Browser-side store: the medical alerts' words on a device copy (H-20261023-medical-alert-for-the amendment).
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { forgetThisDevice } from "@/components/forget-device";
@@ -42,7 +43,12 @@ function diver(bookingId: string, fullName: string, alerted: boolean) {
 
 function payloadFor(tripId: string): OfflineManifestPayload {
   return {
-    shop: { slug: "blue-mantis", name: "Blue Mantis Divers", timezone: "America/New_York" },
+    shop: {
+      slug: "blue-mantis",
+      name: "Blue Mantis Divers",
+      timezone: "America/New_York",
+      emergencyReference: EMPTY_EMERGENCY_REFERENCE,
+    },
     manifests: [
       {
         trip: {

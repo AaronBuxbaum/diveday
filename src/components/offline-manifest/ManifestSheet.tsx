@@ -18,7 +18,6 @@ import {
   type OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import { PACKET_PAPER, storefrontAddress } from "@/lib/platform/print-sheets";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import type { OfflineTripControls } from "./controls";
@@ -234,7 +233,7 @@ export function OfflineManifestSheet({
               </header>
 
               <EmergencyReferenceCard
-                reference={shop.emergencyReference ?? EMPTY_EMERGENCY_REFERENCE}
+                reference={shop.emergencyReference}
                 copy={{
                   heading: t("manifest.emergency.heading"),
                   empty: t("manifest.emergency.empty"),

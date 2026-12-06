@@ -25,7 +25,7 @@ import {
   subscribeOfflineManifestChanges,
   syncOfflineManifest,
 } from "./offline-manifest-store";
-import { OFFLINE_MANIFEST_RECORD_VERSION, type OfflineManifestPayload } from "./offline-manifests";
+import type { OfflineManifestPayload } from "./offline-manifests";
 
 /**
  * **A write under a stale tenant round never lands, and says so.** Every
@@ -128,21 +128,6 @@ async function changeStoredRecord(change: (record: Record<string, unknown>) => v
   await store.writeRecord(changed as unknown as typeof record);
 }
 
-/** Seals a decrypted shape the store did not write, with the store's own key and binding. */
-async function sealForeignShape(value: unknown, expiresAt = "2999-01-01T00:00:00.000Z") {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt(
-    {
-      name: "AES-GCM",
-      iv,
-      additionalData: new TextEncoder().encode(`${OFFLINE_MANIFEST_RECORD_VERSION}:${tripId}`),
-    },
-    await store.encryptionKey(),
-    new TextEncoder().encode(JSON.stringify(value)),
-  );
-  await store.writeRecord({ tripId, expiresAt, iv: iv.buffer, ciphertext });
-}
-
 /** A queued observation the server left unanswered, so it waits for review. */
 async function observationAwaitingReview() {
   await saveOfflineManifest(payload());
@@ -188,13 +173,6 @@ describe("the discard notices", () => {
 });
 
 describe("a stored copy that cannot be read", () => {
-  for (const shape of [null, 5, { snapshot: {} }]) {
-    it(`refuses a sealed ${JSON.stringify(shape)} as an unrecognized shape`, async () => {
-      await sealForeignShape(shape);
-      await expect(loadOfflineManifest(tripId)).rejects.toThrow("unrecognized shape");
-    });
-  }
-
   it("deletes unreadable bytes past their expiry, and says so", async () => {
     await store.writeRecord({
       tripId,

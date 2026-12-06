@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
@@ -24,6 +25,7 @@ const payload: OfflineManifestPayload = {
     slug: "blue-mantis",
     name: "Blue Mantis Divers",
     timezone: "America/New_York",
+    emergencyReference: EMPTY_EMERGENCY_REFERENCE,
   },
   manifests: [
     {

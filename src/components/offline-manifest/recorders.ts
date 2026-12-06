@@ -13,7 +13,6 @@ import {
   latestOfflineChecklistCheck,
   type OfflineManifestEnvelope,
   type OfflineRollCallResult,
-  offlineArrivalEvents,
 } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import { offlineRollCallInput } from "./queue-roll-call";
@@ -205,7 +204,7 @@ export function offlineRecorders({
         status,
         retractsClientEventId:
           status === "cleared"
-            ? latestOfflineArrival(envelope.snapshot, bookingId, offlineArrivalEvents(envelope))
+            ? latestOfflineArrival(envelope.snapshot, bookingId, envelope.arrivalEvents)
                 ?.clientEventId
             : undefined,
       });

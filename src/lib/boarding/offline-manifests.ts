@@ -127,9 +127,7 @@ export type OfflineManifestPayload = {
    * **Where each later meeting day's roll call begins** (ADR 20261104-roll-call-by-meeting-day), as
    * ISO instants, one per day after the
    * first (`rollCallDayStarts`, `src/lib/trips/trip-days.ts`). Absent or empty is a
-   * departure that meets once, which every older copy is: an additive field
-   * with no `OFFLINE_MANIFEST_RECORD_VERSION` bump, since a bump purges the
-   * roll call a captain has queued and not synced. The saved results are the
+   * departure that meets once. The saved results are the
    * day the copy was saved on; once the device clock passes a boundary they
    * read as that earlier day's (`offlineRollCallAt`).
    */
@@ -145,26 +143,13 @@ export type OfflineManifestPayload = {
     slug: string;
     name: string;
     timezone: string;
-    /**
-     * **Optional, and read with a fallback**, for the same reason a diver's
-     * `buddyTeamNames` below is: a record written by an older build still
-     * decrypts, because `OFFLINE_MANIFEST_RECORD_VERSION` is the AAD and this
-     * field did not change it. `loadOfflineManifest`'s shape guard only checks
-     * `manifests`, so a stale envelope reaches the viewer intact — and a
-     * required field would arrive `undefined`, `hasEmergencyReference` would
-     * read `.lines.length` off it, and the one surface a crew has with no
-     * signal would throw during render, with no `error.tsx` under
-     * `/offline-manifest` to catch it. It fails toward silence instead.
-     */
-    emergencyReference?: DepartureEmergencyReference;
+    emergencyReference: DepartureEmergencyReference;
   };
   /**
    * The shop's own pre-departure safety line, and the last known answer to
    * each item **for the trip this payload is about** — trip-level, unlike
    * `manifests` below, because the check happens once before the boat leaves,
-   * not once per checkpoint. Optional and additive for the usual reason: a
-   * snapshot saved before this field existed still decrypts, and its absence
-   * reads as "nothing to check" rather than throwing.
+   * not once per checkpoint. Absent reads as nothing to check.
    */
   checklist?: {
     items: Array<{
@@ -183,9 +168,8 @@ export type OfflineManifestPayload = {
    * the live Boat tab
    * shows above the boat check, as of the save. Words rather than codes
    * because this copy is read with no signal and no server to word them, in
-   * the language the crew saved it in. Optional and additive like `checklist`:
-   * a copy saved before it, or a boat with nothing to say, carries none and
-   * renders no section.
+   * the language the crew saved it in. A boat with nothing to say carries none
+   * and renders no section.
    */
   boatSafety?: BoatSafetySection;
   /**
@@ -193,8 +177,8 @@ export type OfflineManifestPayload = {
    * handed on and what this one wrote, as the live check worded them at the
    * save, so the 5:15 crew on a marina connection reads them before they sail.
    * Words, not codes, for the reason `boatSafety` gives; read-only here, since
-   * answering one is a write the server must check. Optional and additive: a
-   * copy with none carries no field and renders no section.
+   * answering one is a write the server must check. A copy with none carries
+   * no field and renders no section.
    */
   snags?: {
     heading: string;
@@ -254,10 +238,7 @@ export type OfflineManifestPayload = {
             implied?: boolean;
             /**
              * What the crew observed about someone unaccounted for (ADR
-             * 20260828-a-missing-diver-gets-a-sentence). Optional and additive,
-             * so a snapshot written before the field parses unchanged and no
-             * `OFFLINE_MANIFEST_RECORD_VERSION` bump is owed — a bump purges
-             * every roll call a captain has queued and not synced.
+             * 20260828-a-missing-diver-gets-a-sentence).
              *
              * Carried so the dock copy can *show* a sentence already on the
              * record. Without it a crew member offshore meets an empty box on
@@ -299,22 +280,18 @@ export type OfflineManifestPayload = {
            * rides because the rail needs it: a snorkeler is called back from
            * the surface and a rider never left the deck, and the crew reading
            * a saved copy with no signal has no other way to know which.
-           * Optional and additive like the fields below (no record-version
-           * bump — a bump purges unsynced roll calls); a copy saved before it
-           * has none, which reads as a diver, and nobody is dropped either way.
+           * Absent reads as a diver, and nobody is dropped either way.
            */
           | "participantType"
           /**
            * What the seat was sold as, so a saved copy says "booked as diver"
-           * beside a seat that left the water (`leftDiving`). Optional and
-           * additive like `participantType`; absent says nothing.
+           * beside a seat that left the water (`leftDiving`); absent says nothing.
            */
           | "bookedAs"
           /**
            * The lunch note (item 56, dive-domain review B1): the crew who
            * hand out lunch read the dock copy, not Prep. A meal preference,
-           * already staff-only like the rest of this record; optional and
-           * additive, so no record-version bump.
+           * already staff-only like the rest of this record.
            */
           | "dietaryNote"
         > & {
@@ -336,15 +313,12 @@ export type OfflineManifestPayload = {
            * A held seat (`withholdHeldSeatParticulars`): the
            * matched person's particulars were cleared at save time, so the
            * view says they wait for the desk rather than "Not on file".
-           * Optional and additive (no record-version bump): a copy saved
-           * before it has none, and the view also reads the identity blocker.
            */
           identityWithheld?: true;
           /**
            * Beside `identityWithheld` only: the contact the desk recorded for
            * the person on the held seat, in a field of its own
            * so the view never reads `emergencyContact*` for it (H7, Y3).
-           * Optional and additive (no record-version bump).
            */
           heldEmergencyContact?: { name: string; phone: string };
           /**
@@ -360,9 +334,7 @@ export type OfflineManifestPayload = {
            * review, dde-1 F3): set only beside `notHere`, which it refines.
            * Without it the dock copy badged a turned-away diver "Not here", the
            * opposite statement about a person the desk stood in front of.
-           * Optional and additive, like `notHere` (no record-version bump):
-           * absent reads as the plain write-off, which is what every copy
-           * saved before it said.
+           * Absent reads as the plain write-off.
            */
           turnedAway?: true;
           /**
@@ -373,9 +345,7 @@ export type OfflineManifestPayload = {
            * device boards them (`runningLateOnManifest`). Display only, like
            * the live line: no count on the dock copy reads it.
            *
-           * Optional and additive (no record-version bump), and absent rather
-           * than null when the diver said nothing, so a copy with nobody late
-           * serializes to exactly what it did before.
+           * Absent rather than null when the diver said nothing.
            */
           runningLateAt?: string;
           /**
@@ -398,8 +368,7 @@ export type OfflineManifestPayload = {
             /**
              * A rider boarding riding only under a standing "no" or an open
              * referral (H-20261009-rider-snorkeler-medical, `riderMedicalHold`): the same least-that-warns
-             * rule, one day and no record. Optional and additive, no version
-             * bump.
+             * rule, one day and no record.
              */
             ridingNotClearedOn?: CalendarDate;
             ridingReferredOn?: CalendarDate;
@@ -414,18 +383,14 @@ export type OfflineManifestPayload = {
            * wiped on sign-out or another person's sign-in. Opening it at sea
            * writes no event. Inside the same encrypted, expiring record as
            * the emergency contact, never on a held seat, and it gates nothing.
-           *
-           * Optional and additive (no `OFFLINE_MANIFEST_RECORD_VERSION` bump;
-           * a bump purges unsynced roll calls). Absent when the diver wrote
-           * none, and a copy saved before it reads as none.
+           * Absent when the diver wrote none.
            */
           medicalAlert?: { text?: string };
           /**
            * **A training mark that stands on this seat**: the
            * course the dive counts toward and whether an instructor was on the
            * crew when the copy was saved — the live manifest's fact and
-           * warning, never a blocker. Optional and additive, no version bump;
-           * absent on every other seat.
+           * warning, never a blocker. Absent on every other seat.
            */
           trainingDive?: {
             courseTitle: string;
@@ -438,7 +403,7 @@ export type OfflineManifestPayload = {
            * A staffer cleared this seat's training mark with its course forms
            * unsigned, by name when the shop still has one: the crew boarding
            * from this copy sees who decided, as on the live manifest.
-           * Optional and additive, no version bump; absent otherwise.
+           * Absent otherwise.
            */
           trainingMarkCleared?: TrainingMarkCleared;
           /** Dropped at save time; the dock does not need it (kept for shape parity). */
@@ -453,13 +418,7 @@ export type OfflineManifestPayload = {
            * A list, because a team is two or more and a member may be crew.
            * Crew are not marked as such here: the dock copy prints who you are
            * with, and the roles list above already says who is crew.
-           *
-           * Optional and additive, so no `OFFLINE_MANIFEST_RECORD_VERSION`
-           * bump (a bump is a purge — see the note on the constant above): an
-           * older snapshot simply shows no team, which is display-only and
-           * fails toward silence, never toward a false all-clear. A snapshot
-           * saved before this field became a list carried `buddyFullName`,
-           * which no reader looks at any more — the same silence.
+           * Absent when the diver has no team.
            */
           buddyTeamNames?: string[];
           /**
@@ -482,10 +441,7 @@ export type OfflineManifestPayload = {
             implied?: boolean;
             /**
              * What the crew observed about someone unaccounted for (ADR
-             * 20260828-a-missing-diver-gets-a-sentence). Optional and additive,
-             * so a snapshot written before the field parses unchanged and no
-             * `OFFLINE_MANIFEST_RECORD_VERSION` bump is owed — a bump purges
-             * every roll call a captain has queued and not synced.
+             * 20260828-a-missing-diver-gets-a-sentence).
              *
              * Carried so the dock copy can *show* a sentence already on the
              * record. Without it a crew member offshore meets an empty box on
@@ -551,26 +507,18 @@ export type OfflineRollCallEvent = {
    * second: the trail then held a sighting nobody made, and the live manifest
    * (which has always emitted `cleared`) and this copy degraded differently on
    * the same mis-tap.
-   *
-   * **Additive, and deliberately no `OFFLINE_MANIFEST_RECORD_VERSION` bump**
-   * (see that constant: a bump is a *purge* of every roll call a captain has
-   * queued and not synced). Nothing about the encrypted snapshot payload
-   * changes — this widens only the events written beside it, the server writer
-   * has accepted `cleared` since the live manifest's first undo, and a
-   * device holding older events keeps parsing them unchanged.
    */
   status: RollCallEventStatus;
   /**
    * What a `cleared` is taking back: the `clientEventId` of the statement this
    * device was looking at when somebody tapped undo (ADR
    * 20260815-an-offline-retraction-names-its-target). Absent on every other
-   * status, and on a retraction queued by a build that predates the field.
+   * status.
    *
    * A named withdrawal supersedes only its validated exact target. Other
    * compatible or opposing statements remain independently reviewable;
    * neither a newer timestamp nor delivery order retargets the withdrawal.
    * Stable client identity exists before sync, so queued marks can be undone.
-   * Older absent fields remain readable without a record-version purge.
    */
   retractsClientEventId?: string;
   /**
@@ -580,16 +528,9 @@ export type OfflineRollCallEvent = {
    * precisely the case where the boat is offshore, so the sentence has to
    * survive the same dry bag the mark does.
    *
-   * **Additive, and no `OFFLINE_MANIFEST_RECORD_VERSION` bump** — the same
-   * reasoning as `retractsClientEventId` above. The snapshot payload is
-   * untouched, older events parse with this undefined, and the server treats
-   * undefined as "nothing to say". It is kept only at an after-dive checkpoint
-   * (`rollCallNoteAllowed`), which the server re-applies rather than trusting
-   * the device.
-   *
-   * Nullable as well as optional: the fixtures a device wrote before the
-   * field existed and the ones written since are both legitimate, and neither
-   * spelling of "nothing to say" is worth a migration on a queue.
+   * Absent or null is "nothing to say". It is kept only at an after-dive
+   * checkpoint (`rollCallNoteAllowed`), which the server re-applies rather than
+   * trusting the device.
    */
   note?: string | null;
   occurredAt: string;
@@ -611,7 +552,7 @@ export type OfflineRollCallEvent = {
   /**
    * The departure's snapshot revision when DiveDay answered for this event
    * (`syncOfflineManifest`). See {@link offlineEventInCopy}. Absent on a tap
-   * not yet synced, a refused one, and one settled before the field existed.
+   * not yet synced and on a refused one.
    */
   syncedAtRevision?: number;
 };
@@ -762,13 +703,7 @@ export type OfflineManifestEnvelope = {
   snapshot: OfflineManifestSnapshot;
   events: OfflineRollCallEvent[];
   checklistEvents: OfflineChecklistEvent[];
-  /**
-   * Absent on a record written before the counter could work offline, which is
-   * why every reader goes through {@link offlineArrivalEvents} rather than
-   * touching this directly — a `.filter` on `undefined` throws, on the one
-   * surface a crew has with no signal.
-   */
-  arrivalEvents?: OfflineArrivalEvent[];
+  arrivalEvents: OfflineArrivalEvent[];
   /**
    * **Who saved the medical alerts' words onto this copy** (H-20261023-medical-alert-for-the
    * amendment), and when. Set only by `saveOfflineMedicalAlerts`, after a
@@ -823,13 +758,6 @@ export function medicalAlertWordsOf(
     }
   }
   return texts;
-}
-
-/** The arrival queue on an envelope of any age. */
-export function offlineArrivalEvents(
-  envelope: Pick<OfflineManifestEnvelope, "arrivalEvents">,
-): OfflineArrivalEvent[] {
-  return envelope.arrivalEvents ?? [];
 }
 
 /**
@@ -895,7 +823,7 @@ export function sendableOfflineEventCount(
     envelope.checklistEvents.filter(
       (event) => event.syncStatus === "pending" && !event.reviewRequired,
     ).length +
-    offlineArrivalEvents(envelope).filter((event) => event.syncStatus === "pending").length
+    envelope.arrivalEvents.filter((event) => event.syncStatus === "pending").length
   );
 }
 
@@ -944,7 +872,7 @@ function countOfflineEvents(
   return (
     envelope.events.filter(is).length +
     envelope.checklistEvents.filter(is).length +
-    offlineArrivalEvents(envelope).filter(is).length
+    envelope.arrivalEvents.filter(is).length
   );
 }
 
@@ -1068,8 +996,8 @@ export function offlineManifestViewerPersonId(body: unknown): string | null {
 
 /**
  * Whether an unvalidated `/upcoming` body lets this viewer keep the medical
- * alert words saved on `tripId`'s copy. Anything but an explicit `true`,
- * including a body from before the field existed, answers false: the words
+ * alert words saved on `tripId`'s copy. Anything but an explicit `true`
+ * answers false: the words
  * are dropped, never kept, when the server's answer cannot be read.
  */
 export function offlineManifestMayHoldMedicalAlertWords(
@@ -1378,9 +1306,7 @@ export function serializeManifests(
         emergencyContactPhone: diver.emergencyContactPhone,
         rentalFit: diver.rentalFit,
         nitroxRequested: diver.nitroxRequested,
-        // Any depth advisory on a confirmed seat, not only a verification one
-        //. Additive and optional, so no record-version bump is
-        // owed: a bump purges the roll calls a crew has queued offline.
+        // Any depth advisory on a confirmed seat, not only a verification one.
         ...safetyAdvisory(diver, resolveJuniorAdvisory),
         participantType: diver.participantType,
         bookedAs: diver.bookedAs,
@@ -1601,7 +1527,7 @@ export function canRecordOfflineCrewStatus(
 ): boolean {
   // "Is this person on this dock copy's crew at all?", asked across every
   // manifest and asked first, the same way a booking is. An id nothing here
-  // has heard of — including the `undefined` an older snapshot's crew carry —
+  // has heard of
   // is refused outright rather than queuing a claim about nobody.
   if (!crewPersonId) return false;
   const known = snapshot.manifests.some((manifest) =>
@@ -1907,10 +1833,7 @@ export function latestOfflineRollCall(
  * rule below the surface is now literally the same code: the tie-break, the
  * rejected-attempt asymmetry, the retraction, and the dock carry-forward.
  *
- * `crewPersonId` is required, so a crew member an older snapshot carries with
- * no id never reaches this: the caller reads that member's saved result
- * directly, which is all a pre-H-20260814-where-diveday-sit-between copy has. Both routes agree that *absence*
- * is awaiting, never accounted for.
+ * Absence is awaiting, never accounted for.
  */
 export function latestOfflineCrewRollCall(
   snapshot: OfflineManifestSnapshot,

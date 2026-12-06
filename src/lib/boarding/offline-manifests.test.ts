@@ -12,7 +12,6 @@ import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
   type OfflineArrivalEvent,
-  offlineArrivalEvents,
   offlineCounterIsOver,
   offlineManifestAge,
   offlineManifestExpiresAt,
@@ -2047,9 +2046,5 @@ describe("the counter, offline", () => {
     };
     expect(pendingOfflineEventCount(envelope)).toBe(1);
     expect(rejectedOfflineEventCount(envelope)).toBe(1);
-    // A record written before the counter could work offline has no array at
-    // all, and must not throw on the one surface a crew has with no signal.
-    expect(pendingOfflineEventCount({ events: [], checklistEvents: [] })).toBe(0);
-    expect(offlineArrivalEvents({})).toEqual([]);
   });
 });

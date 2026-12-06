@@ -121,6 +121,7 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
           },
           events: [],
           checklistEvents: [],
+          arrivalEvents: [],
         },
         checkpoint,
       );
@@ -180,6 +181,7 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
         },
         events: [],
         checklistEvents: [],
+        arrivalEvents: [],
       },
       "after_dive_1",
     );

@@ -34,6 +34,7 @@ import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { formBuddyTeam } from "./buddy-teams";
@@ -258,10 +259,9 @@ describe("the gates a non-diver is not asked to clear", () => {
     expect(rowOf(referred.bookingId)?.riderMedicalHold?.kind).toBe("referral");
     // A snorkeler is blocked by the record instead, so carries no rider warning.
     expect(rowOf(snorkeler.bookingId)?.riderMedicalHold ?? null).toBeNull();
-
     const offline = serializeManifests(
       [manifest],
-      { slug: shop.slug, name: shop.name, timezone: shop.timezone },
+      { ...shop, emergencyReference: EMPTY_EMERGENCY_REFERENCE },
       (blocker) => blocker.code,
     );
     const offlineRow = (bookingId: string) =>

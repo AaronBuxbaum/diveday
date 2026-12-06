@@ -98,6 +98,7 @@ export function envelope(
     },
     events: opts.events ?? [],
     checklistEvents: [],
+    arrivalEvents: [],
   };
 }
 

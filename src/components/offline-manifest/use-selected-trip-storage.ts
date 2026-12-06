@@ -20,7 +20,7 @@ function pendingEventIds(envelope: OfflineManifestEnvelope | null): Set<string> 
     ...envelope.checklistEvents
       .filter((event) => event.syncStatus === "pending")
       .map((event) => `checklist:${event.clientEventId}`),
-    ...(envelope.arrivalEvents ?? [])
+    ...envelope.arrivalEvents
       .filter((event) => event.syncStatus === "pending")
       .map((event) => `arrival:${event.clientEventId}`),
   ]);

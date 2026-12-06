@@ -10,7 +10,6 @@ import { SkipLink } from "@/components/SkipLink";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
-import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { OfflineArrivalRefusals } from "./ArrivalRefusals";
 import { OfflineCausalConflicts } from "./CausalConflicts";
@@ -244,14 +243,7 @@ export function OfflineTripScreen({
                   <section id="offline-emergency-reference" tabIndex={-1} className="scroll-mt-24">
                     <EmergencyReferenceCard
                       className="mt-6"
-                      // A snapshot saved before this field existed still decrypts, so it
-                      // arrives without one. Falls back to the empty reference, which renders
-                      // the "nothing recorded yet" prompt — the same thing a shop that has
-                      // filled nothing in sees, and the only outcome that does not throw on
-                      // the one surface a crew has offshore.
-                      reference={
-                        envelope.snapshot.shop.emergencyReference ?? EMPTY_EMERGENCY_REFERENCE
-                      }
+                      reference={envelope.snapshot.shop.emergencyReference}
                       copy={{
                         heading: t("manifest.emergency.heading"),
                         empty: t("manifest.emergency.empty"),

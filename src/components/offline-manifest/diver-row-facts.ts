@@ -9,7 +9,6 @@ import { rentalFitLineText } from "@/i18n/rental-labels";
 import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/boarding/manifests";
 import {
   latestOfflineArrival,
-  offlineArrivalEvents,
   offlineTrainingReadinessStale,
 } from "@/lib/boarding/offline-manifests";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
@@ -84,11 +83,8 @@ export function offlineDiverRowFacts(
   // row not boarded yet, with nothing from the counter on it — this device's
   // queued arrival included, which is the counter's newest word here.
   const arrived =
-    latestOfflineArrival(
-      view.envelope.snapshot,
-      diver.bookingId,
-      offlineArrivalEvents(view.envelope),
-    )?.state === "arrived";
+    latestOfflineArrival(view.envelope.snapshot, diver.bookingId, view.envelope.arrivalEvents)
+      ?.state === "arrived";
   const lateAt = runningLateOnManifest({
     checkpoint,
     runningLateAt: diver.runningLateAt ? new Date(diver.runningLateAt) : null,

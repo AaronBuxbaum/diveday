@@ -1,4 +1,3 @@
-import { offlineArrivalEvents } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 
@@ -10,7 +9,7 @@ export function OfflineArrivalRefusals({
   view: OfflineTripView;
   controls: OfflineTripControls;
 }) {
-  const events = offlineArrivalEvents(view.envelope);
+  const events = view.envelope.arrivalEvents;
   const represented = new Set<string>();
   for (const { diver, refused } of view.counterSeats) {
     if (!refused) continue;

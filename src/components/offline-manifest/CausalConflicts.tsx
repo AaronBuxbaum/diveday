@@ -21,9 +21,11 @@ export function OfflineCausalConflicts({
       id: row.bookingId,
       subject: { bookingId: row.bookingId },
     })),
-    ...view.manifest.crew.flatMap((row) =>
-      row.id ? [{ name: row.fullName, id: row.id, subject: { crewPersonId: row.id } }] : [],
-    ),
+    ...view.manifest.crew.map((row) => ({
+      name: row.fullName,
+      id: row.id,
+      subject: { crewPersonId: row.id },
+    })),
   ];
   return subjects.map((row) => {
     const context = offlineCausalContext(
