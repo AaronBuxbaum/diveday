@@ -83,16 +83,16 @@ export function bindManifestActions(
     missingDiver: {
       // "Start a missing diver report".
       startMissingDiverReport: reader.mayStartIncidentReport
-        ? startMissingDiverReportAction.bind(null, shopSlug, tripId)
+        ? startMissingDiverReportAction.bind(null, { tripId })
         : null,
       // "Missing diver, alert owners now".
       raiseMissingDiverAlert: reader.mayStartIncidentReport
-        ? raiseMissingDiverAlertAction.bind(null, shopSlug, tripId)
+        ? raiseMissingDiverAlertAction.bind(null, { tripId })
         : null,
       // "Found", on a row whose owners were alerted and which is marked back
       // aboard; the write refuses while it is not.
       markMissingSubjectFound: reader.mayStartIncidentReport
-        ? markMissingSubjectFoundAction.bind(null, shopSlug, tripId)
+        ? markMissingSubjectFoundAction.bind(null, { tripId })
         : null,
       missingAlerted: reader.alerted ?? new Set<string>(),
     },

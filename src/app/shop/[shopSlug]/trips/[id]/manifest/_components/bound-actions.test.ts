@@ -31,7 +31,7 @@ vi.mock("../deck-count-action", () => ({
 
 vi.mock("../../incidents/actions", () => {
   const bound = (name: string) => ({
-    bind: (_: unknown, shopSlug: unknown, tripId: unknown) => ({ name, shopSlug, tripId }),
+    bind: (_: unknown, context: unknown) => ({ name, context }),
   });
   return {
     startMissingDiverReportAction: bound("startMissingDiverReportAction"),
@@ -82,7 +82,7 @@ describe("bindManifestActions", () => {
     expect(
       bindManifestActions(context, { mayStartIncidentReport: true }).missingDiver
         .startMissingDiverReport,
-    ).toEqual({ name: "startMissingDiverReportAction", shopSlug: "blue-mantis", tripId: "trip-1" });
+    ).toEqual({ name: "startMissingDiverReportAction", context: { tripId: "trip-1" } });
   });
 
   it("binds the owners' alert to the same readers as the report (issue #2694)", () => {
@@ -90,7 +90,7 @@ describe("bindManifestActions", () => {
     expect(
       bindManifestActions(context, { mayStartIncidentReport: true }).missingDiver
         .raiseMissingDiverAlert,
-    ).toEqual({ name: "raiseMissingDiverAlertAction", shopSlug: "blue-mantis", tripId: "trip-1" });
+    ).toEqual({ name: "raiseMissingDiverAlertAction", context: { tripId: "trip-1" } });
   });
 
   it("binds Found on the row to the same readers, with the alerts still open (review 2026-10-17)", () => {
@@ -99,8 +99,7 @@ describe("bindManifestActions", () => {
     const bound = bindManifestActions(context, { mayStartIncidentReport: true, alerted });
     expect(bound.missingDiver.markMissingSubjectFound).toEqual({
       name: "markMissingSubjectFoundAction",
-      shopSlug: "blue-mantis",
-      tripId: "trip-1",
+      context: { tripId: "trip-1" },
     });
     expect(bound.missingDiver.missingAlerted).toBe(alerted);
   });

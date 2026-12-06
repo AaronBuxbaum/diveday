@@ -934,7 +934,6 @@
     "src/app/shop/[shopSlug]/trips/[id]/dive-not-made-actions.ts": 2,
     "src/app/shop/[shopSlug]/trips/[id]/elearning-actions.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/elearning-code-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/incidents/actions.ts": 12,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/actions.ts": 16,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/deck-count-action.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/dive-participation-action.ts": 1,

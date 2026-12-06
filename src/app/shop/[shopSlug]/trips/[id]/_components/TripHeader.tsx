@@ -139,7 +139,7 @@ export function TripHeader({
               {t("trips.clock.activity")}
             </MenuLink>
             {reportIncident ? (
-              <form action={startIncidentReportAction.bind(null, shopSlug, tripId)}>
+              <form action={startIncidentReportAction.bind(null, { tripId })}>
                 <SubmitButton pendingLabel={t("words.busy.opening")} className={row}>
                   {t("trips.clock.reportIncident")}
                 </SubmitButton>

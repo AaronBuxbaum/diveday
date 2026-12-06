@@ -8,18 +8,25 @@ const mocks = vi.hoisted(() => ({
   requireStaffSession: vi.fn(),
   getDb: vi.fn(async () => ({ db: "pool" })),
   revalidatePath: vi.fn(),
+  shopByIdCached: vi.fn(async () => ({ id: "shop-1", timezone: "Pacific/Guam" }) as unknown),
 }));
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
+  notFound: vi.fn(() => {
+    throw new Error("NOT_FOUND");
+  }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
+vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shopByIdCached }));
 
-const { actionContext, defineAction, land, reasonNotice } = await import("./server-action");
+const { actionContext, defineAction, defineAnswer, land, reasonNotice } = await import(
+  "./server-action"
+);
 type ActionGate = import("./server-action").ActionGate;
 
 const SHOP = { shopId: "shop-1", shopSlug: "reef life", personId: "person-1" };
@@ -57,6 +64,7 @@ describe("defineAction", () => {
     expect(run).toHaveBeenCalledWith(
       expect.objectContaining({ shopId: "shop-1", personId: "person-1", db: { db: "pool" } }),
       { n: "units" },
+      undefined,
     );
   });
 
@@ -190,6 +198,111 @@ describe("defineAction", () => {
       "/shop/reef%20life?notice=settings-not-authorized",
     );
     expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe("a bound value", () => {
+  const ids = z.object({ tripId: z.uuid() });
+  const TRIP = "0b7e8a3c-6f1d-4c2a-9d5e-1a2b3c4d5e6f";
+
+  it("hands `run` the value the page bound, after the gates", async () => {
+    const run = vi.fn(async ({ path }, _input, { tripId }: { tripId: string }) =>
+      land(path("trips", tripId), "saved"),
+    );
+    const action = defineAction({ gate: [GATE_OPEN], bound: ids, run });
+
+    expect(await redirectedTo(() => action({ tripId: TRIP }, form({})))).toBe(
+      `/shop/reef%20life/trips/${TRIP}?notice=saved`,
+    );
+    expect(allow).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a bound value the schema refuses with a 404, before reading the form", async () => {
+    const run = vi.fn(async () => land("/x", "saved"));
+    const action = defineAction({
+      gate: "staff",
+      bound: ids,
+      input: z.object({ n: z.string() }),
+      run,
+    });
+
+    await expect(action({ tripId: "../other" }, form({}))).rejects.toThrow("NOT_FOUND");
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("asks the gates before the bound value, so a refused staffer learns nothing of it", async () => {
+    const action = defineAction({ gate: [GATE_SHUT], bound: ids, run: async () => land("/x") });
+
+    expect(await redirectedTo(() => action({ tripId: "nope" }))).toBe(
+      "/shop/reef%20life?notice=settings-not-authorized",
+    );
+  });
+});
+
+describe("defineAnswer", () => {
+  type Answer = { ok: true; n: string } | { ok: false } | null;
+
+  it("answers in place under useActionState, reading the form after the previous answer", async () => {
+    const action = defineAnswer({
+      gate: "staff",
+      takes: "state",
+      input: z.object({ n: z.string() }),
+      invalid: (): Answer => ({ ok: false }),
+      run: async ({ revalidate, path }, { n }): Promise<Answer> => {
+        revalidate(path("trips"), "layout");
+        return { ok: true, n };
+      },
+    });
+
+    expect(await action(null, form({ n: "7" }))).toEqual({ ok: true, n: "7" });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/trips", "layout");
+    expect(await action(null, form({}))).toEqual({ ok: false });
+  });
+
+  it("takes the bound value first and the form last", async () => {
+    const action = defineAnswer({
+      gate: "staff",
+      bound: z.object({ seat: z.string() }),
+      takes: "state",
+      input: z.object({ n: z.string() }),
+      run: async (_ctx, { n }, { seat }) => `${seat}:${n}`,
+    });
+
+    expect(await action({ seat: "a" }, "previous", form({ n: "1" }))).toBe("a:1");
+  });
+
+  it("marks nothing stale when run refuses by throwing", async () => {
+    const action = defineAnswer({
+      gate: "staff",
+      run: async ({ revalidate }) => {
+        revalidate("/shop/reef%20life/trips");
+        throw new Error("NOT_FOUND");
+      },
+    });
+
+    await expect(action()).rejects.toThrow("NOT_FOUND");
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses through the gates exactly as a landing action does", async () => {
+    const run = vi.fn(async () => "never");
+    const action = defineAnswer({ gate: [GATE_SHUT], run });
+
+    expect(await redirectedTo(() => action())).toBe(
+      "/shop/reef%20life?notice=settings-not-authorized",
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("reads the session's own shop row once asked, and a missing row is a 404", async () => {
+    const action = defineAnswer({
+      gate: "staff",
+      run: async ({ shop }) => (await shop()).timezone,
+    });
+    expect(await action()).toBe("Pacific/Guam");
+
+    mocks.shopByIdCached.mockResolvedValueOnce(null);
+    await expect(action()).rejects.toThrow("NOT_FOUND");
   });
 });
 
