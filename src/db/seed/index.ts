@@ -145,7 +145,7 @@ import { AT_SEA_CREW } from "./boat-at-sea";
 import { staffDefs } from "./cast";
 import { DEMO_SHOP_TIMEZONE, dateAt, demoTodayShifts } from "./clock";
 import { enforceMintedDemoCap } from "./demo-lifecycle";
-import { MINTED_DEMO_BRAND_COLOR } from "./identifiers";
+import { DEMO_BOAT_IDS, MINTED_DEMO_BRAND_COLOR } from "./identifiers";
 import { seedListedShops } from "./listed-shops";
 import { seedPackages } from "./packages";
 import { seedPreDepartureChecklist } from "./pre-departure-checklist";
@@ -450,18 +450,19 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
 
   await db.insert(boats).values([
     {
+      id: DEMO_BOAT_IDS["Mantis I"],
       shopId: shop.id,
       name: "Mantis I",
       photoUrl: demoIllustration("fleet").url,
       capacity: DEMO_BOAT_CAPACITIES["Mantis I"],
       description:
         "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
-      // Each hull's radio identity, printed on its departures' emergency card
-      //. Fictional, in the US MMSI range.
+      // Each hull's radio identity, for its departures' emergency card. Fictional, US MMSI range.
       callSign: "WDM2201",
       mmsi: "338055502",
     },
     {
+      id: DEMO_BOAT_IDS["Mantis II"],
       shopId: shop.id,
       name: "Mantis II",
       photoUrl: demoIllustration("boat").url,
@@ -758,8 +759,7 @@ export async function createDemoShop(
       capacity: DEMO_BOAT_CAPACITIES["Mantis I"],
       description:
         "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
-      // Each hull's radio identity, printed on its departures' emergency card
-      //. Fictional, in the US MMSI range.
+      // Each hull's radio identity, for its departures' emergency card. Fictional, US MMSI range.
       callSign: "WDM2201",
       mmsi: "338055502",
     },
