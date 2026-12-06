@@ -6,7 +6,6 @@ import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
 import { BUDDY_COOKIE, buddyReferralFromCookie } from "@/features/bookings/buddy-links";
 import { recordBuddyReferral, resolveBuddyReferral } from "@/features/bookings/buddy-referrals";
 import { formValue, trimmedText } from "@/features/platform/form-parse";
-import { sentry } from "@/features/platform/sentry-server";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { requestLocale } from "@/i18n/request";
@@ -41,27 +40,20 @@ export function returningDiverOptIn(formData: FormData, embed: boolean | undefin
   return { optedIn, deviceToken, deviceGeneration };
 }
 
-/**
- * The page a redirect lands on: the trip page, or — when the action was called
- * from inside the frame — the framed trip page, so a book, wait-list or pay
- * transition never drops the diver out of the compact surface.
- */
+/** The trip page a redirect lands on, framed when the action was called from the frame. */
 export function tripPagePath({ shopSlug, tripId, embed }: TripRef): string {
   return embed ? embedTripPath(shopSlug, tripId) : publicTripPath(shopSlug, tripId);
 }
 
 export const bookSchema = z.object({
-  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: diverNameSchema,
   email: diverEmailSchema,
   phone: diverPhoneSchema.optional(),
 });
 
 /**
- * Every field the booking form posts, each read the way `FormData.get` read
- * it, so this action still measures each box itself and points at the one
- * that is wrong. The party's own fields are numbered (`fullName-0`,
- * `gear-1-Mask`, `nitrox-2`), so they ride the catch-all.
+ * Every field the booking form posts, unvalidated, so the action measures each box itself and
+ * points at the one that is wrong. Numbered party fields (`fullName-0`) ride the catch-all.
  */
 export const bookingForm = z
   .object({
@@ -96,23 +88,8 @@ export const waitlistForm = z.object({
 });
 
 /**
- * One step that runs after the seats are committed. A throw is reported and
- * swallowed, so the diver reaches the confirmation of a seat that is already
- * theirs instead of an error page that invites a second booking.
- */
-export async function afterCommit<T>(step: string, run: () => Promise<T>): Promise<T | undefined> {
-  try {
-    return await run();
-  } catch (error) {
-    await sentry.captureException(error, { tags: { booking_step: step } });
-    return undefined;
-  }
-}
-
-/**
- * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3):
- * the handoff this page was opened through is single-use, and the booking is
- * its one use. A stale or forged value is a no-op.
+ * The handoff this page was opened through is single-use, and the booking is its use (ADR
+ * 20260906-before-you-ask). A stale or forged value is a no-op.
  */
 export async function consumeHandoffFromForm(
   dbi: AppDb,
@@ -125,17 +102,9 @@ export async function consumeHandoffFromForm(
 }
 
 /**
- * **The buddy seat** (ADR 20260908-one-hand, decision 6, lever W): record which
- * diver's recap link brought this one, when one did.
- *
- * Read from the cookie the edge set, never from a hidden field — the same
- * argument the partner referral makes one function up: a form value is
- * something the page can set, and this is a fact about how the visitor arrived.
- * Matched against this shop before it is resolved, so a diver carrying another
- * shop's link books exactly as an unreferred one does.
- *
- * Never throws. A seat is a seat whether or not the shop gets to count where it
- * came from.
+ * **The buddy seat** (ADR 20260908-one-hand): record which diver's recap link brought this one.
+ * Read from the edge's cookie, never a form field, and matched against this shop, so another
+ * shop's link books as an unreferred visit. Never throws: a seat is a seat either way.
  */
 export async function creditBuddyReferral(
   dbi: Awaited<ReturnType<typeof getDb>>,
@@ -177,13 +146,7 @@ export async function startCheckoutUrl(
     shopId: string;
     tripId: string;
     bookingIds: string[];
-    /**
-     * The same path a diver who never paid would have landed on — relative, and
-     * possibly carrying its own query (`?booked=1`, or `?booking=…` on the framed page).
-     * Paying is a detour, not a different destination: passing the decided
-     * landing in rather than rebuilding it here is what stops the two from
-     * drifting apart the next time either one moves.
-     */
+    /** Where a diver who never paid lands; paying is a detour, not another destination. */
     landing: string;
     customerEmail: string;
     promotionCode?: string;
@@ -196,10 +159,8 @@ export async function startCheckoutUrl(
   const origin = publicAppUrl();
   if (!origin || !input.customerEmail) return { url: null, promoUsedUp: false };
   const returnBase = `${origin}${input.landing}`;
-  // The hosted Stripe line's words come from the diver's bundle, not from
-  // `src/db` (docs ADR 20260731-domain-layer-copy-leaks). Both callers of this
-  // helper are diver-initiated requests, so the negotiated request locale is
-  // the language the diver is reading the page in right now.
+  // Stripe's line words come from the diver's bundle in the page's language (ADR
+  // 20260731-domain-layer-copy-leaks).
   const t = diverTranslator(await requestLocale());
   const outcome = await startBookingCheckout(dbi, {
     shopId: input.shopId,
@@ -207,10 +168,7 @@ export async function startCheckoutUrl(
     bookingIds: input.bookingIds,
     customerEmail: input.customerEmail,
     successUrl: returnBase,
-    // `&` or `?` depending on what the landing already carries — every live
-    // landing has a query today, but a fallback one may not, and a malformed
-    // `…/trips/x&pay=cancelled` would return the diver to a 404 at exactly the
-    // moment they backed out of paying. `/ready` reads this shape already.
+    // A fallback landing has no query, and a malformed one would 404 the diver who backed out.
     cancelUrl: `${returnBase}${returnBase.includes("?") ? "&" : "?"}pay=cancelled`,
     promotionCode: input.promotionCode,
     tripPromo: input.tripPromo,

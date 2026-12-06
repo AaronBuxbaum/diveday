@@ -103,7 +103,6 @@
           "src/app/s/[shopSlug]/trips/[id]/_components/TripHeader.tsx": "0 -> 1",
           "src/app/s/[shopSlug]/trips/[id]/_components/TripStateNotices.tsx": "1 -> 2",
           "src/app/s/[shopSlug]/trips/[id]/_lib/already-held.ts": "1 -> 2",
-          "src/app/s/[shopSlug]/trips/[id]/actions.ts": "4 -> 5",
           "src/app/s/[shopSlug]/trips/[id]/TripDetail.tsx": "0 -> 2",
           "src/app/shop/[shopSlug]/_components/auth-notices.ts": "0 -> 1",
           "src/app/shop/[shopSlug]/_components/ShopChrome.tsx": "2 -> 3",
@@ -317,7 +316,6 @@
     "src/app/s/[shopSlug]/trips/[id]/_lib/already-held.ts": 2,
     "src/app/s/[shopSlug]/trips/[id]/_lib/booking-form-trip.ts": 1,
     "src/app/s/[shopSlug]/trips/[id]/_lib/checkout-gear.ts": 1,
-    "src/app/s/[shopSlug]/trips/[id]/actions.ts": 5,
     "src/app/s/[shopSlug]/trips/[id]/TripDetail.tsx": 2,
     "src/app/shop/[shopSlug]/_components/auth-notices.ts": 1,
     "src/app/shop/[shopSlug]/_components/call/CallPanel.tsx": 1,
@@ -1518,7 +1516,7 @@
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-surface-size.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-surface-size.mjs.",
     "src/app/(token)": 21909,
-    "src/app/s": 21700
+    "src/app/s": 21693
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."
