@@ -76,12 +76,10 @@ export default async function InboxPage({
 }) {
   const { shopSlug } = await params;
   const { page, notice } = await searchParams;
-  // No gate of its own since 2026-09-10: every live staff
-  // role may read this and answer it. `requireShopSurface` is still the whole
-  // check — `requireStaffSession` re-reads the account's live roles on every
-  // request and sends a disabled, deleted or fully demoted staffer to
-  // `/sign-in?session=ended`, and the tenant assert follows it — so a stale
-  // 30-day token buys nobody the shop's messages.
+  // No gate of its own: every live staff role may read this and answer it. `requireShopSurface`
+  // is still the whole check: `requireStaffSession` re-reads the account's live roles on every
+  // request and sends a disabled, deleted or fully demoted staffer to `/sign-in?session=ended`,
+  // so a stale 30-day token buys nobody the shop's messages.
   const { db, shop } = await requireShopSurface(shopSlug);
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
@@ -91,8 +89,7 @@ export default async function InboxPage({
   const now = nowDate();
   // A non-numeric or missing `?page=` reads as page 1; the query clamps it
   // into range, so a bookmarked page past the end lands on the last real one.
-  // The seats are the departures each message could be about (UX review
-  // 2026-10-13, item 19; fourth review, item 32).
+  // The seats are the departures each message could be about.
   const { messages, assists, seats } = await getInboxPage(db, shop.id, {
     page: Number.parseInt(page ?? "", 10),
     now,

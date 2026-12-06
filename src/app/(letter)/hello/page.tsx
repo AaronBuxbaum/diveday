@@ -57,13 +57,12 @@ const STEP_KEYS = [
 ] as const;
 
 /**
- * **The page the cold email links to**. The email reached one
- * person about one morning, so this page continues it rather than selling the
- * product: the offer (one Saturday trip, set up by Aaron from the shop's
- * passenger list, with its booking tool left alone), the two screens no other
- * tool draws (who is ready to board and what is missing, and the head count after a
- * dive), how that trip goes, and the price. It speaks as Aaron and is signed,
- * because the email is from him.
+ * **The page the cold email links to**. The email reached one person about one morning, so
+ * this page continues it rather than selling the product: the offer (one Saturday trip, set up
+ * by the founder from the shop's passenger list, with its booking tool left alone), the two
+ * screens no other tool draws (who is ready to board and what is missing, and the head count
+ * after a dive), how that trip goes, and the price. It speaks in the sender's voice and is
+ * signed, because the email is from him.
  *
  * The asks come in the email's order: reply to the email, then the 20-minute
  * call, then the demo ({@link ReplyFirstCtas}). The hero carries the first two
@@ -158,7 +157,7 @@ function HelloBody({ locale, offer }: { locale: DiverLocale; offer: PlanTerms })
         </div>
       </section>
 
-      {/* The signed close: why Aaron is asking, then all three doors. */}
+      {/* The signed close: why the sender is asking, then all three doors. */}
       <section className="border-t border-border">
         <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:py-24">
           <div className="max-w-3xl">

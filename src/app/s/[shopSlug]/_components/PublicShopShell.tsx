@@ -3,17 +3,13 @@ import { DEMO_STARTS, demoStartFrom } from "@/features/demo/demo-starts";
  * **The shop's chrome, as four components a route other than `layout.tsx` can
  * also render.**
  *
- * Every one of these used to live in `src/app/s/[shopSlug]/layout.tsx` and is
- * moved here byte for byte — no prop, no wrapper, no reordering — so the
- * pixels on every live `/s/**` page are identical by construction and a visual
- * diff on one of them means a mistake rather than a decision.
+ * The pixels on every live `/s/**` page come from these, so a visual diff on
+ * one of them means a mistake rather than a decision.
  *
- * The second caller is `src/app/not-found.tsx`. Since the public namespace
- * started refusing dead URLs above the streaming boundary (ADR
- * 20260912-the-public-namespace-refuses-at-the-edge), a diver who taps a link
- * that has outlived its departure is answered by a proxy rewrite to
- * `/_not-found` — which renders under the *root* layout, where the segment
- * layout below this folder never runs. Issue #765's rule is that such a diver
+ * The second caller is `src/app/not-found.tsx`. A dead public URL is answered
+ * by a proxy rewrite to `/_not-found` (ADR
+ * 20260912-the-public-namespace-refuses-at-the-edge), which renders under the
+ * *root* layout, where the segment layout below this folder never runs; a diver
  * still lands somewhere that looks like the shop they were trying to reach, so
  * `/_not-found` composes these four itself for the slug the proxy named.
  *
@@ -301,13 +297,9 @@ export async function PublicShopFooterSection({
   const db = await getDb();
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
-  // "We speak …" — every language any active staff member has recorded
-  //, named in each language's own endonym (not the reader's
-  // locale) so a diver who reads none of the site's two languages still
-  // recognises their own among the badges. Nothing when nobody has recorded
-  // one — additive, never a placeholder for an empty shop. Read beside the
-  // WhatsApp number and the locale, not after them (code review 2026-10-13,
-  // item 29).
+  // "We speak …": every language any active staff member has recorded, named in each language's
+  // own endonym so a diver who reads none of the site's languages still recognises their own.
+  // Nothing when nobody has recorded one. Read beside the WhatsApp number and the locale.
   const [locale, spokenLanguages, whatsAppNumber] = await Promise.all([
     requestLocale(shop.defaultLocale),
     listShopSpokenLanguages(db, shop.id),

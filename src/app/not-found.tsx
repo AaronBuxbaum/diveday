@@ -53,30 +53,21 @@ import { LazyStaffActivity } from "./LazyStaffActivity";
  * no longer reaches `src/app/s/[shopSlug]/not-found.tsx` at all: the status
  * has to be decided before anything streams, so `src/proxy.ts` rewrites the
  * request to `/_not-found`, which renders under the *root* layout where the
- * shop's segment layout never runs. Issue #765's rule survives that move by
- * being enforced here instead — when `REFUSED_SHOP_SLUG_HEADER` names a shop
- * the proxy actually found, this file composes that shop's own brand, header,
- * nav and footer around a refusal that points back at its board, and DiveDay's
- * *sales* door is not offered to a diver at all.
+ * shop's segment layout never runs. So when `REFUSED_SHOP_SLUG_HEADER` names a
+ * shop the proxy actually found, this file composes that shop's own brand,
+ * header, nav and footer around a refusal that points back at its board, and
+ * DiveDay's *sales* door is not offered to a diver at all.
  *
- * **The bearer-token routes deliberately have no boundary of their own.**
- * Issue #765 gave `/s/**` one because DiveDay's homepage is a *software
- * sales* page and a diver on a stale shop link deserves that shop's board
- * instead; it left the same question open for `/waivers/[token]`,
- * `/ready/[token]` and `/recap/[token]`, and #914 answered it: no. The
- * mechanism cannot transfer — a capability URL names no shop, and resolving
- * a token that has already been refused in order to brand its refusal is the
- * widening `docs/engineering/capability-telemetry-runbook.md` exists to
- * prevent. It also turns out not to be needed: every dead, expired, revoked
- * or forged token in those routes already ends in that route's own
- * expired-link card, in the reader's own language, and two of the three
- * offer a button that mails a fresh link; each has its own `error.tsx`
- * besides. Nothing carrying a token arrives here. What does arrive is URL
- * *shapes* that never matched `[token]` at all — the bare prefix, and a path
- * with an extra segment — and those name neither a shop nor a booking, which
- * leaves "back to the homepage" as the only destination anyone can honestly
- * offer them. `scripts/check-capability-refusals.mjs` holds the first half of that to
- * the filesystem, so a capability route added later cannot quietly opt out.
+ * **The bearer-token routes deliberately have no boundary of their own.** A
+ * capability URL names no shop, and resolving a token that has already been
+ * refused in order to brand its refusal is the widening
+ * `docs/engineering/capability-telemetry-runbook.md` exists to prevent. Every
+ * dead, expired, revoked or forged token in those routes already ends in that
+ * route's own expired-link card, in the reader's language. What arrives here is
+ * URL *shapes* that never matched `[token]` at all, which name neither a shop
+ * nor a booking, so "back to the homepage" is the only honest destination.
+ * `scripts/check-capability-refusals.mjs` holds the first half of that to the
+ * filesystem.
  */
 export default function NotFound() {
   return (
@@ -141,9 +132,8 @@ type Locale = DiverLocale;
  */
 function DiveDayNotFound({ locale, isShell }: { locale: Locale; isShell?: boolean }) {
   const t = diverTranslator(locale);
-  // Inside the marketing shell, nav and footer, like every DiveDay page (visual
-  // review 2026-10-24, B47). The shell render takes the static fallbacks; the
-  // streamed one reads the session for the nav's door, as every page does.
+  // Inside the marketing shell, nav and footer, like every DiveDay page. The shell render takes
+  // the static fallbacks; the streamed one reads the session for the nav's door.
   return (
     <div className="flex flex-1 flex-col" data-suspense-placeholder={isShell ? "" : undefined}>
       {isShell ? <MarketingNavFallback /> : <MarketingNav locale={locale} />}
@@ -222,10 +212,9 @@ async function StaffNotFound({ shopSlug, locale }: { shopSlug: string; locale: L
  * in that namespace, composed here because the refusal never reaches it: the
  * three streamed chrome components in the order the layout renders them, and
  * `PublicShopMainContent`, the `#public-shop-main-content` target their skip
- * link points at. That target is the half a move like this loses silently —
+ * link points at. That target is the half a move like this loses silently:
  * `PublicShopChrome` brings its own `SkipLink` but the landmark it names is
- * the layout's to render. The suite's axe scan found that missing until it was
- * removed on 2026-10-24; nothing automated does now.
+ * the layout's to render, and nothing automated catches its absence.
  *
  * The body is `src/app/s/[shopSlug]/not-found.tsx`'s, word for word and class
  * for class, so the two paths a diver can reach a shop's 404 by — this one,

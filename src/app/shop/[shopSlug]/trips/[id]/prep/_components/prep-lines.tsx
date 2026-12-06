@@ -173,10 +173,8 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
     );
   }
   if (piece.size) return piece.size;
-  // An item that should have had a size and doesn't says so, on the piece
-  // itself and in the warning ink, since the packer cannot pull it yet (UX
-  // review 2026-10-10, item 26: this mark replaced a sentence above the list
-  // saying the list was short). One with no size to record has nothing to
+  // An item that should have had a size and doesn't says so, on the piece itself and in the
+  // warning ink, since the packer cannot pull it yet. One with no size to record has nothing to
   // say, because those are different problems.
   return UNSIZED_ITEM_KINDS.includes(piece.kind) ? null : (
     <span className="font-medium text-warning-strong" data-size-missing="">
@@ -240,13 +238,10 @@ export const sizeCell = (t: StaffTranslator, piece: PrepPiece) => {
 };
 
 /**
- * One kit line. On a phone it is a row: the piece on the left, what it
- * resolves to (a tagged unit or the picker for one) on the right (item 13: stacked on a phone, a
- * five-piece diver was ten lines and a page of them ran to 7, 000px). From `sm` up it is a tile in
- * the diver's
- * grid, the piece over its unit: a 1,152px desk drew every piece as a 50px
- * row down the left third with the rest of the card empty (2026-10-23: "really ugly"), and three
- * tiles a row put a diver's kit on two lines.
+ * One kit line. On a phone it is a row: the piece on the left, what it resolves to (a tagged
+ * unit or the picker for one) on the right, so a five-piece diver is five lines, not ten. From
+ * `sm` up it is a tile in the diver's grid, the piece over its unit, so a wide desk does not
+ * draw every piece as a thin row down the left third.
  */
 const kitLineClass =
   "grid grid-cols-[minmax(0,min(6.5rem,34%))_minmax(0,1fr)] items-center break-words gap-x-2 gap-y-1 sm:flex sm:min-w-0 sm:flex-col sm:items-stretch sm:justify-between sm:gap-1.5 sm:rounded-inset sm:border sm:p-3";

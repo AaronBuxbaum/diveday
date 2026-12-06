@@ -174,11 +174,9 @@ export function CrewRollCall({
     ? crew.filter((member) => member.id === selectedPersonId)
     : crew;
   const crewAssigned = visibleCrew.length;
-  // How many named crew another departure still claims, on the
-  // same terms as each row's own line below: at the departure checkpoint and
-  // only for somebody nobody has tapped yet. The instruction is said once,
-  // here; the rows say only which other boat (UX audit 2026-10-07, item 3 —
-  // two crew members carried the same three-line paragraph each).
+  // How many named crew another departure still claims, on the same terms as each row's own
+  // line below: at the departure checkpoint and only for somebody nobody has tapped yet. The
+  // instruction is said once, here; the rows say only which other boat.
   const crewToConfirm = isDeparture
     ? visibleCrew.filter((member) => !member.rollCall && (member.clashes ?? []).length > 0).length
     : 0;
@@ -186,18 +184,11 @@ export function CrewRollCall({
     <section>
       <h2 className={SECTION_TITLE_CLASS}>{t("manifest.crewHeading")}</h2>
       {crewAssigned === 0 ? (
-        // An empty crew list holds the checkpoint open (`crew_none_assigned`),
-        // so the one thing to say here is how to close it. This replaces the
-        // typed "how many crew are aboard" attestation the manifest used to
-        // ask for — a number that named nobody, on a page whose whole point is
-        // naming people (ADR 20260804-crew-roll-call-is-per-person).
-        // The card itself is on the sheet: the paper the boat carries must not
-        // show a "Crew" heading with blank space under it on exactly the
-        // departures whose crew half is open (dive-domain review 20260804).
-        // Only the link stays off it — a link is not an action on paper.
-        // It stands where the crew list's card would, under the same heading,
-        // so it is that card in a tone (`TONE_PANEL_CLASS`), not a box of its
-        // own shape: a hand-rolled `p-4` with no step and no bed.
+        // An empty crew list holds the checkpoint open (`crew_none_assigned`), so the one thing
+        // to say here is how to close it (ADR 20260804-crew-roll-call-is-per-person). The card is
+        // on the sheet: the paper the boat carries must not show a "Crew" heading with blank
+        // space under it on exactly the departures whose crew half is open. Only the link stays
+        // off it, because a link is not an action on paper.
         <div className={`mt-3 ${TONE_PANEL_CLASS} border-warning/50 bg-warning/10`}>
           <p className="max-w-prose text-sm">{t("manifest.noCrew")}</p>
           {paper ? null : (
@@ -286,8 +277,7 @@ export function CrewRollCall({
                * a question**.
                *
                * At the **departure** checkpoint and only for a crew member
-               * nobody has tapped yet. Two reasons, both from the
-               * `dive-domain-expert` review of this change:
+               * nobody has tapped yet:
                *
                * 1. A result on this boat is the authority. Once somebody has
                *    said "aboard", a sheet still reading "also rostered on"
@@ -295,12 +285,10 @@ export function CrewRollCall({
                * 2. **After a dive it would be an excuse.** An unaccounted-for
                *    crew member at an after-dive count is a body in the water
                *    until proven otherwise, and a pre-written reason for their
-               *    absence is exactly the sentence that stops a search for
-               *    somebody who went back down for a weight belt.
+               *    absence is exactly the sentence that stops a search.
                *
-               * It marks and gates nothing: #1345 settled that the owner
-               * assigns crew, and a safety document that declines to print is
-               * the wrong direction from every angle.
+               * It marks and gates nothing: the owner assigns crew, and a
+               * safety document that declines to print is the wrong direction.
                */
               const clashes = isDeparture && !rc ? (member.clashes ?? []) : [];
               const crewTrigger = (

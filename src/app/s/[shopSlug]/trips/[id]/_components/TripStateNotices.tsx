@@ -9,10 +9,9 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
 export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed?: boolean }) {
   const t = useTranslations("booking");
   return (
-    // Type only, no card: a sailed trip has nothing to sell and nothing to do
-    // here, so it must not wear the same box as a live booking form — a state
-    // with no action gets no frame (design/principles.md #10, remove until it
-    // breaks). The one link is the whole surface.
+    // Type only, no card: a sailed trip has nothing to sell and nothing to do here, so a state
+    // with no action gets no frame (design/principles.md, principle 10). The one link is the
+    // whole surface.
     <section>
       <h2 className={`${SECTION_TITLE_CLASS} text-muted`}>{t("sailedHeading")}</h2>
       <p className="mt-1 text-muted">
@@ -29,10 +28,9 @@ export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed?
 }
 
 /**
- * A cancelled trip's own soft landing (task 13) — before this it fell through
- * to the same `notFound()` as a typo'd URL, a bare 404 with no way back for a
- * diver who followed a saved or shared link. `contactEmail` is optional: a
- * shop that hasn't set one just gets the schedule link.
+ * A cancelled trip's own soft landing, not the bare 404 of a typo'd URL, for a
+ * diver who followed a saved or shared link. `contactEmail` is optional: a shop
+ * that hasn't set one just gets the schedule link.
  */
 export function CancelledTripNotice({
   shopSlug,

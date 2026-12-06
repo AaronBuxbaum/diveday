@@ -583,8 +583,7 @@ export async function addDepartureAction(shopSlug: string, formData: FormData) {
     );
   }
 
-  // Loop 5, row 5: a hull in the yard is refused in the write, under the
-  // window's lock, naming its first yard day.
+  // A hull in the yard is refused in the write, under the window's lock, naming its first yard day.
   const created = await createTripOrRefusal(db, { ...common, startsAt, endsAt, scheduleDays });
   if (!created) return await invalid();
   if ("refusal" in created) {
@@ -688,8 +687,7 @@ async function addPatternDeparture(
   if (!details.ok) return { added: false, crewIncomplete: false };
   if (also.lensId && !(await getTripLens(db, shop.id, also.lensId)))
     return { added: false, crewIncomplete: false };
-  // Issue #3915: the second departure refuses a hull in the yard as the first
-  // does, in the write.
+  // The second departure refuses a hull in the yard as the first does, in the write.
   const created = await createTripOrRefusal(db, {
     shopId: shop.id,
     title: also.title ?? fallback.title,
@@ -800,7 +798,7 @@ export async function moveDepartureAction(shopSlug: string, formData: FormData) 
   );
   if (!outcome.ok) {
     await trackEvent({ name: "schedule_builder_action", action: "move", outcome: outcome.reason });
-    const on = outcome.reason === "boat_out_of_service" ? `&on=${outcome.on}` : ""; // #4026
+    const on = outcome.reason === "boat_out_of_service" ? `&on=${outcome.on}` : "";
     redirect(`${back}?builder=${outcome.reason.replace(/_/g, "-")}${on}`);
   }
   await trackEvent({ name: "schedule_builder_action", action: "move", outcome: "ok" }); // a second tap moved nothing: log and tell nobody
@@ -850,7 +848,7 @@ export async function duplicateDepartureAction(shopSlug: string, formData: FormD
     parsed.data.tripId,
     wallTimeToUtc(wall, shop.timezone),
   );
-  // Issue #3915: a refused copy says why when its hull is in the yard that day.
+  // A refused copy says why when its hull is in the yard that day.
   if (!copy || copy === "boat_out_of_service") {
     const outcome = copy ? "boat_out_of_service" : "invalid";
     await trackEvent({ name: "schedule_builder_action", action: "copy", outcome });

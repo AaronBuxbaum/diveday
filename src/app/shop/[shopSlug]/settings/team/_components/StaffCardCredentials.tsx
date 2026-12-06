@@ -66,8 +66,8 @@ export function StaffCardCredentials({
     roles,
     credentials.map((credential) => credential.kind),
   ).map((role) => t(MISSING_KIND_KEYS[role]));
-  // **What needs someone stands at rest** (dive-domain review, visual review
-  // 2026-10-24): an expired credential, or one nobody has reviewed, is a row
+  // **What needs someone stands at rest**: an expired credential, or one nobody has reviewed, is
+  // a row
   // on the card with its state, never a line inside a closed disclosure. Only
   // the in-date, reviewed ones fold, and `#credentials` (Today's and the
   // staffing week's credential lines) lands on these cards.
@@ -165,9 +165,8 @@ function CredentialRow({
   personId: string;
 }) {
   return (
-    // The facts take their own line; under them "Edit or renew" and Delete
-    // share one, so a Delete never stands alone between two credentials,
-    // reading as the next one's (phone polish 2026-11-20).
+    // The facts take their own line; under them "Edit or renew" and Delete share one, so a
+    // Delete never stands alone between two credentials, reading as the next one's.
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-medium">{credential.name}</span>

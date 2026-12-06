@@ -85,15 +85,10 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // the page, so the page's request boundary cannot protect this read.
   await connection();
   const db = await getDb();
-  // The shop row and the session don't depend on one another — resolve them
-  // together instead of serially, and nothing else is read until the two
-  // refusals below have run — so the gate's correctness does not depend on
-  // where a later line happens to sit in this file.
-  //
-  // `shopBySlugCached`, the per-request memo every other reader of the shop by
-  // its slug shares (`src/features/platform/shops-cached.ts`), so a page beside the chrome
-  // that asks for the same slug in the same pass costs no second read (code
-  // review 2026-10-10, item 26).
+  // The shop row and the session don't depend on one another, so they resolve together, and
+  // nothing else is read until the two refusals below have run. `shopBySlugCached` is the
+  // per-request memo every reader of the shop by its slug shares, so a page beside the chrome
+  // costs no second read.
   const [shop, session] = await Promise.all([shopBySlugCached(shopSlug), auth()]);
 
   // INVARIANT: staff chrome and counts are scoped to the session's own shop —
@@ -159,13 +154,11 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // today (`verifyCredentials` refuses a non-staff sign-in and the proxy
   // bounces one), but neither of those is this file's boundary to lean on.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;
-  // **The blocked-diver count for Today's nav badge (task 83) streams into the badge** rather
-  // than holding the nav (desk-ops-06). It is the chrome's one expensive read, a readiness pass
-  // of about twenty statements, and the bar and the sidebar used to wait for it on every
-  // navigation. The promise starts here and the badge slot resolves it on its own: until it
-  // lands there is no badge at all, so a screen reader never hears "0 blocked" for a count of
-  // divers held back by medical review. The pass is the one Today reads (`sharedInHorizonReadiness`),
-  // so on the shop home the badge and the page share it.
+  // **The blocked-diver count for Today's nav badge streams into the badge** rather than
+  // holding the nav: it is the chrome's one expensive read, a readiness pass of about twenty
+  // statements. Until it lands there is no badge at all, so a screen reader never hears
+  // "0 blocked" for an unknown count. The pass is the one Today reads
+  // (`sharedInHorizonReadiness`), so on the shop home the badge and the page share it.
   const now = nowDate();
   // One clock for the badge and the boarding door, so both read the same day.
   const clock = shop ? shopClock(shop, now) : null;

@@ -40,9 +40,9 @@ export const BUILDER_NOTICE_KEYS: Record<
   "capacity-above-boat": { tone: "danger", key: "schedule.notices.capacityAboveBoat" },
   // A rehearsal is one departure, never a repeating one (ADR 20261012-rehearsal-departures).
   "rehearsal-repeats": { tone: "danger", key: "schedule.notices.rehearsalRepeats" },
-  // Loop 5, row 5: the hull is in the yard on that day.
+  // The hull is in the yard on that day.
   "boat-out-of-service": { tone: "danger", key: "schedule.notices.boatOutOfService" },
-  // Issue #3915, dock review S4: a repeating run refused for a week months out.
+  // A repeating run refused for a week months out.
   "series-boat-out-of-service": {
     tone: "danger",
     key: "schedule.notices.seriesBoatOutOfService",
@@ -74,7 +74,7 @@ export function builderNoticeMessage(
       : st("schedule.notices.boatOutOfService");
   }
   if (key === "schedule.notices.boatOutOfService" && on?.day && isValidCalendarDate(on.day)) {
-    // Issue #4026: the first yard day, which need not be the day it leaves.
+    // The first yard day, which need not be the day it leaves.
     return st("schedule.notices.boatOutOfServiceOn", {
       date: formatCalendarDate(on.day, on.locale),
     });

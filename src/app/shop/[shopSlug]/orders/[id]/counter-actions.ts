@@ -56,17 +56,15 @@ export async function voidCounterAction(formData: FormData) {
 }
 
 /**
- * **Record payment: cash / card machine** (decided 2026-10-25: one tap with an eight-second Undo
- * hold, H-20260906-diveday-fill-already-knows). The tap holds the payment;
- * nothing is recorded until the hold runs out (`releaseHeldSendAction`, or the
- * hourly sweep for a screen that went elsewhere), and Undo leaves the order
- * as it was. Any active staff member, as any counter money is, with no
- * step-up: money coming in is not money going out. A second tap on the same
- * order inside the hold is the same hold (`holdCounterPayment`).
+ * **Record payment: cash / card machine**: one tap with an eight-second Undo hold
+ * (H-20260906-diveday-fill-already-knows). The tap holds the payment; nothing is recorded until
+ * the hold runs out (`releaseHeldSendAction`, or the hourly sweep for a screen that went
+ * elsewhere), and Undo leaves the order as it was. Any active staff member, as any counter money
+ * is, with no step-up: money coming in is not money going out. A second tap on the same order
+ * inside the hold is the same hold (`holdCounterPayment`).
  *
- * On a demo shop the release records locally (market sheet 2026-10-22); on a real shop it tells
- * Stripe so the diver is not asked again. Which
- * path runs is the shop row's call at record time, never the form's.
+ * On a demo shop the release records locally; on a real shop it tells Stripe so the diver is
+ * not asked again. Which path runs is the shop row's call at record time, never the form's.
  */
 export type HoldCounterPaymentResult =
   | { ok: true; ticket: HeldTicket; collection: "cash" | "card_machine" }

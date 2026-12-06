@@ -12,13 +12,8 @@ import { type JuniorFacts, LeadEmailChoice, UnderEighteenChoice } from "./PartyM
 import { PartySizeControl } from "./PartySizeControl";
 import { emptyMember, usePartyMembers } from "./use-party-members";
 
-// **One slot per bookable seat, derived rather than listed.** This was a
-// six-name tuple, which silently became the real cap the moment
-// MAX_PUBLIC_PARTY_SIZE rose above it: the select offered twenty, `slice(0,
-// size)` rendered six, and a party of nine submitted three blank names for
-// boxes that were never on screen (caught in review of issue #725). Deriving
-// it means the form and the validator cannot disagree about how many divers a
-// booking holds.
+// **One slot per bookable seat, derived rather than listed**, so the form and the validator
+// cannot disagree about how many divers a booking holds.
 //
 // The values are only React keys, and they are stable per position — which is
 // all the comment at the `key=` below asks for: raising the party size mounts
@@ -131,17 +126,11 @@ export function BookingPartyFields({
     usePartyMembers(lead, rememberForShop, getTrustedServerTime);
   const [phone, setPhone] = useState(lead?.phone ?? "");
   const [blurred, setBlurred] = useState<Record<number, boolean>>({});
-  // Per-member (index > 0 only): "use the main contact's email instead of
-  // typing one" (task 21) — Priya's kids don't each need their own address.
-  // The field is simply left out of the submission when checked (a disabled
-  // input never lands in FormData), so the booking transaction takes the
-  // same no-email walk-in path a counter booking already uses — a fresh
-  // person row with no email, never a second row sharing the lead's address
-  // (which would collide with it as "already booked" the moment a second
-  // member opted in — see src/db/bookings/bookings/ and its "rolls back the whole
-  // party" test). On by default: most parties are a family or a couple
-  // booking together, and the box is one tap to untick for the friend who
-  // wants their own reminders.
+  // Per-member (index > 0 only): "use the main contact's email instead of typing one". The field
+  // is left out of the submission when checked (a disabled input never lands in FormData), so the
+  // booking takes the no-email path: a fresh person row, never a second row sharing the lead's
+  // address, which would collide as "already booked". On by default: most parties are a family
+  // or a couple booking together.
   const [leadEmailChoice, setLeadEmailChoice] = useState<Record<number, boolean>>({});
   const usesLeadEmail = (index: number) => index > 0 && (leadEmailChoice[index] ?? true);
   const [types, setTypes] = useState<ParticipantType[]>(() =>
@@ -235,13 +224,9 @@ export function BookingPartyFields({
                       required={index === 0}
                       placeholder={index > 0 ? t("party.guestN", { number: index + 1 }) : undefined}
                       maxLength={120}
-                      // Every slot gets a real autofill token (task 22) — a
-                      // browser scopes repeated `name`/`email` tokens per
-                      // fieldset via `section-*`, so diver 2's autofill offer
-                      // never collides with diver 1's. `autoComplete="off"` here
-                      // used to suppress that entirely for every diver past the
-                      // first, which is exactly the friction Priya hits typing
-                      // three names by hand on a phone.
+                      // Every slot gets a real autofill token; `section-*` scopes repeated
+                      // `name`/`email` tokens per fieldset, so diver 2's offer never collides
+                      // with diver 1's.
                       autoComplete={index === 0 ? "name" : `section-diver${index} name`}
                       value={member.fullName}
                       onChange={(event) => updateMember(index, { fullName: event.target.value })}
@@ -333,12 +318,10 @@ export function BookingPartyFields({
                     <Field
                       label={t("party.phoneLabel")}
                       hint={t("party.phoneHint")}
-                      // The consent's words show once the field holds a
-                      // number, the moment they start to apply (visual review
-                      // 2026-10-24, B22). They are always in the server HTML and
-                      // hidden by CSS while the box is empty, so a form posted
-                      // before hydration, or autofilled without an event, still
-                      // carried them (H-20260724-channel-sends-booking-waiver).
+                      // The consent's words show once the field holds a number, the moment they
+                      // start to apply. They are always in the server HTML and hidden by CSS while
+                      // the box is empty, so a form posted before hydration, or autofilled without
+                      // an event, still carried them (H-20260724-channel-sends-booking-waiver).
                       description={<SmsConsentNote t={t} />}
                       className={`text-base ${SMS_CONSENT_ONCE_FILLED}`}
                       error={fieldErrors?.phone}

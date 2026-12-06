@@ -9,20 +9,11 @@ import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
  * **The week, at one line per departure** — ADR
  * 20260827-clearwater-surface-language, decision 8.
  *
- * The agenda was already the good grammar (hairline rows on the page
- * background under sticky day rules — one of the two surfaces this ADR
- * generalises from). What it had grown was **six stacked lines per row**: the
- * title, a private-charter marker no public list can ever render, the course
- * session, the shop's free-text description, the price, a labelled dive-site
- * line, a labelled certification line, and a dive-plan line with a
- * two-paragraph aside explaining what a two-tank trip is. Fifteen departures of
- * that is a wall, and every one of those lines is on the trip page one tap
- * below.
- *
- * So a row is **the time, the title, and one meta line** — course session,
- * where it goes, what it asks of you — with the seat state and the price as the
- * row's trailing facts. A photo and one evidence-backed fact may follow: posted conditions for the next
- * 48 hours, otherwise one recent sighting (approved 2026-11-12).
+ * A row is **the time, the title, and one meta line** (course session, where it
+ * goes, what it asks of you) with the seat state and the price as the row's
+ * trailing facts; everything else is on the trip page one tap below. A photo
+ * and one evidence-backed fact may follow: posted conditions for the next 48
+ * hours, otherwise one recent sighting.
  *
  * Two things the row keeps that look like detail and are not. **"+ 1 more dive
  * site"** rides the site fragment, because a two-tank day showing one site is
@@ -60,8 +51,7 @@ export type WeekLedgerRow = {
    * separator, and never "Uncategorised". It is deliberately plain ink with no
    * tint, badge or tone: beside a certification marker on the same line, a
    * coloured "First time back in a while" reads as an eligibility rule rather
-   * than as the shop's description of its own day (the trap #1162's triage
-   * names).
+   * than as the shop's description of its own day.
    */
   lens: string | null;
   /** A course session names its course, and links to it — the row's one nested link. */

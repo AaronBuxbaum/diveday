@@ -140,23 +140,15 @@ export type LegalSkeletonBlock = SkeletonLines | { terms: ReadonlyArray<Skeleton
  * **What a legal page paints while its words stream in**: the document's own
  * boxes, with a bar for each line (K-411, K-407).
  *
- * `/terms` and `/privacy` each typed a copy of one skeleton (two title bars,
- * three intro bars, three short bars per section) that neither page rendered:
- * bars 16px and 20px tall with 8px gaps standing in for 28px lines. On a desk
- * the streamed page jumped 53px (/terms) and 40px (/privacy); on a phone
- * /terms' second section's heading stood where its first section's paragraph
- * lands, and /privacy's first heading dropped 147px. Both pages now draw
- * through this one skeleton, and differ only in their counts.
- *
  * Each block here wears the classes the document's element wears, so its type
  * and line height are the document's, and each line is a bar one line box tall
  * (`h-lh`) stacked with no gap, as a paragraph's line boxes are
- * (`SkeletonLineBars`). N lines are then exactly N line heights at every width,
- * the title's 37.5px and 45px included. What stays with each page is how far
+ * (`SkeletonLineBars`), so the streamed page lands without a jump. N lines are
+ * exactly N line heights at every width. What stays with each page is how far
  * its words wrap (one count, or one below `sm` and one from it) and roughly
  * how wide its eyebrow and title are. Nothing here is interactive, and nothing
  * is a heading or a paragraph: a fallback holds shape, never content (ADR
- * 20260804-instant-navigation's 2026-08-14 amendment).
+ * 20260804-instant-navigation).
  */
 function PendingLegalDocument({
   eyebrowWidth = "w-40",
@@ -232,9 +224,8 @@ function PendingLegalDocument({
 }
 
 /**
- * A legal page — or, with `pending`, the same document drawn as bars for its
- * `loading.tsx`, in the document's own boxes (above). It was a second
- * component, `LegalDocumentSkeleton`, until #2769 folded it in.
+ * A legal page or, with `pending`, the same document drawn as bars for its
+ * `loading.tsx`, in the document's own boxes (above).
  */
 export function LegalDocument(
   props:

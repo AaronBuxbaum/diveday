@@ -409,8 +409,7 @@ export function TripDayPlan({
     seenShown.add(diveSite.id);
     seenByDive.set(dive.id, found);
   }
-  // A day where nothing is decided yet says so once (principle 9; 2026-08-28
-  // diver-views review, finding 10); the count survives.
+  // A day where nothing is decided yet says so once (principle 9); the count survives.
   if (briefings.every(({ dive, diveSite }) => !dive.title && !diveSite)) {
     if (content === "reports") return null;
     return (

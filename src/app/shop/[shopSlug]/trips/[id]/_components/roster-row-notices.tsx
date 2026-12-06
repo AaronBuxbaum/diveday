@@ -84,7 +84,7 @@ export function rowNotices(seat: RowNoticesInput) {
     </>
   );
   /**
-   * **The row's lines of why** (2026-10-05: the Trip page read as a wall of open panels). Every
+   * **The row's lines of why**, so the Trip page never reads as a wall of open panels. Every
    * sentence a seat with work left has to say —
    * what stops them boarding, then what is worth a word before they do —
    * stands under the name as one plain line each, with no tinted box; the
@@ -98,13 +98,8 @@ export function rowNotices(seat: RowNoticesInput) {
       ? diveRecencyText(t, booking.lastDivedBand)
       : null;
   /**
-   * **A medical hold is a reason line with its doors under it** (2026-10-06: "just having them in
-   * Blocked with a reason provided after the X is good enough. But we do need controls"). The
-   * tinted panel that
-   * restated the hold under the reason line is gone; what it carried that the
-   * line does not — the doors — sits under the line's words, and which
-   * questions were answered yes waits behind the row's mark with the rest of
-   * the seat's health detail.
+   * **A medical hold is a reason line with its doors under it.** Which questions were answered
+   * yes waits behind the row's mark with the rest of the seat's health detail.
    */
   const linkAction = buttonClass({ variant: "link", size: "sm", flush: true });
   const medicalActions =
@@ -148,8 +143,7 @@ export function rowNotices(seat: RowNoticesInput) {
     ) : null;
   /**
    * **A new release can clear a diver a physician refused, and the row says
-   * so** (Aaron, 2026-10-07, issue #2158: "allow a waiver without, but show
-   * a warning that a previous waiver had a physician say no (with link)").
+   * so.**
    * A warning, not a blocker, on Ready rows too, with the refused record one
    * tap away. Withheld on a held seat: it is the matched person's history.
    */

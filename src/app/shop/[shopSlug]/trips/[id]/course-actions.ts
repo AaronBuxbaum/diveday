@@ -88,8 +88,8 @@ export async function certifyDiverFromRosterAction(
   if ((await courseCertifiesOnTrip(db, s.user.shopId, tripId)) === "not_a_certifying_course") {
     revalidateAndRedirect(back, noticeUrl(back, "certify-failed", { bid: bookingId }));
   }
-  // **The card lands on the student this seat holds** (reviews G4/Y2 of
-  // #2226): the person is read from the diver's seat, shop- and trip-scoped,
+  // **The card lands on the student this seat holds**: the person is read from the diver's seat,
+  // shop- and trip-scoped,
   // never from the posted `personId`. A snorkeler or a rider is not a
   // student, and a held seat certifies nobody; a forged post is refused.
   const personId = await studentOnSeat(db, s.user.shopId, tripId, bookingId);
@@ -99,10 +99,10 @@ export async function certifyDiverFromRosterAction(
   const issued = { shopId: s.user.shopId, personId, tripId, issuedByPersonId: s.user.personId };
 
   // **Three destinations, and two different landings.** A level card lands
-  // `verified` on this tap — the instructor is the evidence (issue #717, ADR
+  // `verified` on this tap — the instructor is the evidence (ADR
   // 20260824-shop-issued-certification-is-verified). A specialty or nitrox card
   // lands `pending` and clears nothing until a staffer confirms it against the
-  // physical card (issue #975, ADR
+  // physical card (ADR
   // 20260827-shop-issued-specialty-cards-are-attested). The difference is
   // deliberate and the notice below says which happened, because a staffer who
   // believes a nitrox card is live when it is pending is the failure this whole

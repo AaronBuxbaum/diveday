@@ -225,10 +225,8 @@ export async function submitReviewAction(token: string, formData: FormData) {
     comment: review.data.comment,
     crewThanks: { choice: review.data.crewThanksChoice, text: review.data.crewThanks },
   }).catch(() => null);
-  // A no-show/cancelled booking gets its own truthful notice — "pick a
-  // rating and try again" is a lie when the real problem is there was no
-  // dive to rate, and repeating the same rating forever would never fix it
-  // (task 56).
+  // A no-show/cancelled booking gets its own notice: there was no dive to rate, and repeating
+  // the same rating would never fix it.
   if (outcome?.ok === false && outcome.reason === "did_not_dive") {
     redirect(`${back}?review=did_not_dive`);
   }
@@ -297,9 +295,8 @@ export async function submitRecapPulseAction(token: string, formData: FormData) 
     // trims and caps it, and stores null rather than an empty string.
     note: noteParse.ok ? noteParse.data.note : "",
   }).catch(() => null);
-  // Each refusal keeps its own word. "That didn't send, try again" is a lie
-  // when the booking never sailed or when nothing was chosen, and both would
-  // send the diver round a loop that cannot succeed (task 56's rule).
+  // Each refusal keeps its own word. "That didn't send, try again" is untrue when the booking
+  // never sailed or when nothing was chosen, and both would loop the diver.
   if (outcome?.ok === false) {
     const code =
       outcome.reason === "did_not_dive" || outcome.reason === "empty" ? outcome.reason : "error";

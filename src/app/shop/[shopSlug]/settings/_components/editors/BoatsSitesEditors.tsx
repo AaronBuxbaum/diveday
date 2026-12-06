@@ -471,8 +471,8 @@ export function DockDayFields({
 }
 
 /**
- * **The turnaround between departures** (issue #2141, Aaron's decision (b)):
- * one number, saved with the rest of the dock day. Advice for the schedule builder's Move panel when
+ * **The turnaround between departures**: one number, saved with the rest of the dock day.
+ * Advice for the schedule builder's Move panel when
  * a hull, or a crew member leaving from another meeting point, would get less
  * than this between one departure and the next; it never refuses a move.
  */
@@ -500,10 +500,9 @@ export function TurnaroundFields({ shop, t }: { shop: SettingsShop; t: StaffTran
 }
 
 /**
- * **"Crew arrive N minutes before divers"** (ux-delight sheet 2026-10-22,
- * H-20261022-crew-arrive-before-divers): one number, saved with the dock day, empty for "crew come
- * with the
- * divers". A crew member's own shift still wins (`crewCallAt`).
+ * **"Crew arrive N minutes before divers"** (H-20261022-crew-arrive-before-divers): one number,
+ * saved with the dock day, empty for "crew come with the divers". A crew member's own shift
+ * still wins (`crewCallAt`).
  */
 export function CrewLeadFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
   return (

@@ -61,12 +61,10 @@ const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
  * the shop, and asking again would tell a diver to re-send what they already
  * sent.
  *
- * Offering this at all took a schema change. Specialty cards had no
- * `self_declared_at` column until 2026-08-20, so a card a diver typed was
- * byte-for-byte a staff transcription and the staff list's ordinary one-tap
- * confirm would have promoted an invented number to `verified` — the state that
- * clears a depth gate past 18 m (`security-reviewer`). The column, the sighting
- * guard in `reviewSpecialtyCertification`, and the `isRealCard` fix in
+ * A typed card is stamped `self_declared_at`, so the staff list's one-tap
+ * confirm cannot promote an invented number to `verified`, the state that
+ * clears a depth gate past 18 m. The sighting guard in
+ * `reviewSpecialtyCertification` and `isRealCard` in
  * `holdsRealCardOutsideLevels` are what this form rests on.
  */
 const SPECIALTY_ENTRY_CODES = new Set<ReadinessBlockerCode>(["specialty_missing"]);
@@ -305,8 +303,7 @@ function CertificationEntry({
         <div>
           <SubmitButton
             pendingLabel={t("words.busy.adding")}
-            // The step's one action, as every step's is (visual review
-            // 2026-10-24, B26).
+            // The step's one action, as every step's is.
             className={buttonClass({ variant: "primary" })}
           >
             {t("ready.certSubmit")}

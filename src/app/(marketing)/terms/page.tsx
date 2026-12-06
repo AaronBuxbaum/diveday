@@ -42,13 +42,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * The terms page, published 2026-08-14 alongside `/privacy`
- * (FU-20260812-no-privacy-or-terms-page).
+ * The terms page, beside `/privacy` (FU-20260812-no-privacy-or-terms-page).
  *
  * Written under the same two constraints as its sibling, for the same reasons:
  * **the operating company is named once, in the contact section**
- * (`src/features/public-site/company-identity.ts`), with Massachusetts law as confirmed on #4323.
- * Every promise is one the
+ * (`src/features/public-site/company-identity.ts`), with Massachusetts law. Every promise is
+ * one the
  * product already keeps. That second rule is why the "what we do not promise"
  * section exists and says there is no uptime guarantee — printing an SLA
  * before there is a track record to back it would be exactly the unprovable
@@ -66,9 +65,7 @@ export const metadata: Metadata = {
  * It also covers a shop’s agreed percentage deal when the public offer is monthly-only.
  *
  * Linked from the marketing footer, which carries both legal pages, and from
- * nowhere else — not the marketing nav, not `/onboard`. See the note on
- * `/privacy` for which half of the owner's 2026-08-14 call that leaves
- * standing, and why the remaining gaps are deliberate.
+ * nowhere else; see the note on `/privacy` for why.
  */
 export default async function TermsPage() {
   const locale = await requestLocale();

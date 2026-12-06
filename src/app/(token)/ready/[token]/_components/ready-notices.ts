@@ -21,11 +21,9 @@ export const READY_NOTICES: Record<
   // The code typed at booking had nothing left, so no payment page opened; the
   // seat is held and the Pay step below takes the full fare.
   "pay-code-used-up": { tone: "neutral", key: "ready.codeUsedUp" },
-  // Task 49: every throttled action used to redirect with no error param at
-  // all, so a rate-limited tap just looked like the button did nothing.
+  // A throttled tap says so, rather than looking like the button did nothing.
   "error-rate": { tone: "danger", key: "ready.rateLimited" },
-  // Task 49: a failed gear/setup save (`saveFitFromReady`'s `?error=fit`)
-  // had no entry here either — the same silent-failure gap, one field over.
+  // A failed gear/setup save (`saveFitFromReady`'s `?error=fit`).
   "error-fit": { tone: "danger", key: "ready.fitUnavailable" },
   // And its success twin, which that pass missed: the form's own "Saved." sits
   // inside the gear step, and the redirect carries no hash, so the thread comes

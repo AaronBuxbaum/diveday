@@ -12,8 +12,7 @@ const PHOTO_NOTICES: Record<string, { tone: "success" | "danger"; key: DiverMess
   none: { tone: "danger", key: "recap.photoMissing" },
   limit: { tone: "danger", key: "recap.photoLimit" },
   unconfigured: { tone: "danger", key: "recap.photoUnsupported" },
-  // A cancelled or no-show booking, not a bad file — "try a JPEG under 5 MB"
-  // would be a lie about what actually went wrong (task 56).
+  // A cancelled or no-show booking, not a bad file: "try a JPEG under 5 MB" would be untrue.
   cancelled: { tone: "danger", key: "recap.photoCancelled" },
   error: { tone: "danger", key: "recap.photoFailed" },
 };
@@ -21,8 +20,7 @@ const PHOTO_NOTICES: Record<string, { tone: "success" | "danger"; key: DiverMess
 const REVIEW_NOTICES: Record<string, { tone: "success" | "danger"; key: DiverMessageKey }> = {
   published: { tone: "success", key: "reviews.savedPublished" },
   pending: { tone: "success", key: "reviews.savedPending" },
-  // A no-show/cancelled booking never dived — "pick a rating and try again"
-  // would send them in a loop that can never succeed (task 56).
+  // A no-show/cancelled booking never dived: "pick a rating and try again" is a loop.
   did_not_dive: { tone: "danger", key: "reviews.savedDidNotDive" },
   error: { tone: "danger", key: "reviews.savedError" },
 };

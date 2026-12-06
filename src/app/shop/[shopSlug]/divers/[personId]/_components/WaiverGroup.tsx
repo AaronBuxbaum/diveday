@@ -295,9 +295,7 @@ export function WaiverGroup({
       notCleared ||
       status,
   );
-  // **The signed release opens onto its own record** (UX review 2026-10-10,
-  // item 27): a plain "Signed" row was the one row in the file with no arrow
-  // and no way to the document a claims adjuster asks for.
+  // **The signed release opens onto its own record**, the document a claims adjuster asks for.
   const signedRecordHref =
     diver.waiver.state === "signed" && diver.waiver.recordId
       ? shopPath(shopSlug, "divers", personId, "waivers", diver.waiver.recordId)
@@ -421,13 +419,10 @@ export function WaiverGroup({
               ) : null}
             </p>
           ) : null}
-          {/* **The ways to get it signed, out in the open** (2026-10-03: "This is quite confusing!"). The group used to open onto a state
-            row that repeated the door's own "Not signed", a "Not sent" under
-            it, and one "Send options" button between the staffer and the four
-            routes. The door already says where the release stands, so the
-            body is the routes themselves, each named for what it does. The one
-            sentence the door does not carry — a minor's solo signature, and
-            whose is missing — stays as a line above them. */}
+          {/* **The ways to get it signed, out in the open.** The door already says where the
+            release stands, so the body is the routes themselves, each named for what it does.
+            The one sentence the door does not carry (a minor's solo signature, and whose is
+            missing) stays as a line above them. */}
           {offersSend ? (
             // Focusable so the status ledger's "Send the waiver" (`#waiver-send`)
             // lands the cursor on the row of routes, as it landed on the

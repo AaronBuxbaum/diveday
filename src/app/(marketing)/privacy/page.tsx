@@ -47,7 +47,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * The data-handling page, published 2026-08-14.
+ * The data-handling page.
  *
  * ## Why it exists at all
  *
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
  * `src/lib/platform/capability-urls.ts`. Nothing is aspirational, and where a policy is
  * genuinely unsettled the page says *that* rather than inventing a number.
  *
- * The operator and Massachusetts governing law are confirmed on #4323.
+ * The operator and Massachusetts governing law are settled.
  * One policy remains deliberately unsettled:
  *
  *  - **No retention period for waivers and medical answers.** H-20260730-evidence-retention-period-deletion is open. The
@@ -79,17 +79,11 @@ export const metadata: Metadata = {
  * ## Reachable, not promoted
  *
  * `MarketingFooter` links here and to `/terms`, and is the only route to
- * either page from anywhere on the site. Before that both were
- * reachable by typed URL alone, while the SES production-access case named
- * both by URL and told the reviewer this page states that AWS processes our
- * mail — a claim a reviewer checks by looking for the link.
- *
- * That overturned half of the owner's 2026-08-14 call, which was that the
- * pages exist and are reachable but are not advertised. The half still
- * standing is the funnel: neither the marketing nav nor `/onboard` links
- * them, and the shop-facing footer (`PublicShopFooterSection`) deliberately
- * does not either — that one carries a shop's own phone and email, and
- * DiveDay's legal pages are not a shop's.
+ * either page from anywhere on the site: a reviewer checks a claim about who
+ * processes our mail by looking for the link. Neither the marketing nav nor
+ * `/onboard` links them, and the shop-facing footer (`PublicShopFooterSection`)
+ * deliberately does not either: that one carries a shop's own phone and email,
+ * and DiveDay's legal pages are not a shop's.
  *
  * So the rule to follow is **reachable, not promoted**. Anyone who wants the
  * policy can reach it from the bottom of any marketing page; nothing in the

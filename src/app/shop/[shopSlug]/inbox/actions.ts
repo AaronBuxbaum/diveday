@@ -50,14 +50,11 @@ async function requireInboxActionContext() {
  * `deleted_at` and both `pagedInboxMessages` and `countUnansweredMessages`
  * read through `liveMessage`.
  *
- * **The gate is a live staff session and nothing more** — the surface's own
- * gate since the 2026-09-10 amendment, which deleted
- * `canPersonAnswerShopInbox` rather than relaxing it. `requireStaffSession`
- * re-reads the account's live roles on every request, so a demoted, disabled
- * or deleted staffer loses this on their next request rather than at their
- * next sign-in. Do not reintroduce a predicate here without amending that
- * decision: a staffer who may read the stranger's message and its address is
- * the staffer the owner decided may clear it.
+ * **The gate is a live staff session and nothing more**, the surface's own gate (ADR
+ * 20260907-two-way-inbox). `requireStaffSession` re-reads the account's live roles on every
+ * request, so a demoted, disabled or deleted staffer loses this on their next request. A
+ * staffer who may read the stranger's message and its address is the staffer the owner decided
+ * may clear it.
  *
  * The tenant is the session's shop, never a slug the form carried: the delete
  * is scoped by `session.user.shopId`, so an id belonging to another shop
@@ -117,15 +114,12 @@ export async function setInboxMessageDoneAction(formData: FormData): Promise<voi
 }
 
 /**
- * **Mark the sender running late, from what they wrote**. "Running about 15 min late, traffic on
- * the causeway"
- * sat in the Inbox while the manifest said nothing; this puts the same mark
- * the diver's own tap sets on the seat the row named, so the roster and the
- * manifest show it.
+ * **Mark the sender running late, from what they wrote**: the same mark the diver's own tap
+ * sets, on the seat the row named, so the roster and the manifest show it.
  *
- * Same gate and the same tenant binding as the acts above. **A message id and
- * the booking id the desk chose are posted** (issue #2551: a sender holding two
- * seats inside the window gets one act per seat). The person comes from the
+ * Same gate and the same tenant binding as the acts above. **A message id and the booking id
+ * the desk chose are posted**, because a sender holding two seats inside the window gets one act
+ * per seat. The person comes from the
  * stored message, inside the session's shop, and `markMessageRunningLate`
  * re-derives the seats the message could be about and refuses any other
  * booking id, so a hand-built form can name neither somebody else's seat nor a

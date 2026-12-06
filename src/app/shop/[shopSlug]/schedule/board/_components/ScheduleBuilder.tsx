@@ -198,16 +198,11 @@ function MoveImpact({
   // `composeMovePreflight`, because the section union already says which kind
   // is a reason to stop and a `severity` field would restate it in data.
   //
-  // The crew clash is the one consequence the move *manufactures*: a person on
-  // two overlapping departures is a state `setTripCrew`/`changeTripCrew` both
-  // refuse outright, and it is the manifest the coastguard reads that prints
-  // it twice. Issue #1345 asked whether `moveTrip` should refuse; the answer
-  // was no — the owner assigns crew — but a line saying so in muted grey, at
-  // the same weight as a gear count, is not the shop being told. So it wears
-  // the blocked line's weight and is announced, without becoming a gate.
-  //
-  // `crewAway` deliberately stays in the muted list: a blackout is the crew
-  // member's own note and informs, and the owner's answer named the clash.
+  // The crew clash is the one consequence the move *manufactures*: a person on two overlapping
+  // departures is a state `setTripCrew`/`changeTripCrew` both refuse, and the manifest the
+  // coastguard reads prints it twice. The owner assigns crew, so it is no gate, but it wears the
+  // blocked line's weight and is announced. `crewAway` stays in the muted list: a blackout is
+  // the crew member's own note and informs.
   //
   // The boat clash (H-20260916-may-one-hull-carry) wears the same weight for the same
   // reason, and leads: one hull on two departures at once is the bigger fact.
@@ -266,11 +261,9 @@ function MoveImpact({
  */
 function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[] {
   switch (section.kind) {
-    // One line per person, which is why neither crew section has a plural
-    // pair. A joined list would need a locale in a component that deliberately
-    // takes every word preformatted, and naming them one at a time is the more
-    // specific reading anyway — the whole point of #1310 is that a *count* of
-    // crew told a reader nothing.
+    // One line per person, which is why neither crew section has a plural pair: a joined list
+    // would need a locale in a component that takes every word preformatted, and a *count* of
+    // crew tells a reader nothing.
     //
     // The clash names the other departure too. Without it the reader has to
     // leave the panel to find out whether "another departure" is the 07:00 or

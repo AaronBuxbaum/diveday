@@ -57,9 +57,6 @@ export function pricingFaq(
           },
         ]
       : [];
-  // "What is included?" left this list on 2026-08-13: the hero now answers it
-  // in the first screenful, and a FAQ row restating the screen above it is the
-  // duplication the three-densities rule exists to stop.
   // `link` is one optional pair, not two independent optional fields: a row
   // carrying an href with no label (or the reverse) would render no door at
   // all, silently and with nothing to typecheck against.
@@ -83,31 +80,13 @@ export function pricingFaq(
       question: t("marketing.pricing.faq.crewSize.question"),
       answer: t("marketing.pricing.faq.crewSize.answer"),
     },
-    // The trial and the demo left this list on 2026-10-24 (visual review
-    // B11): the notes beside the invoice and the hero's footnote say both.
     {
-      // Counted against what setup is now: one request through the Get set
-      // up form (the page's own doors; an onboarding@ address until
-      // 2026-10-22), and a person creates the shop (its name, web address and
-      // timezone) and the owner's login, because every shop is set up by
-      // hand (ADR 20260925-shops-are-set-up-by-hand). Until 2026-10-05 this
-      // answer still counted the six fields of a sign-up form no visitor can
-      // reach. The spreadsheet is named as its own step because it is one —
-      // but the importer's preview belongs to the `switching` row below, not
-      // here: in the row-major two-column grid this row and that one used to
-      // sit one above the other in the left column, and both closed on the
-      // same eight-word promise about seeing what will happen before anything
-      // is saved. This is the time question, so it ends on time.
+      // Setup as it is: one request through the Get set up form, and a person creates the shop
+      // and the owner's login (ADR 20260925-shops-are-set-up-by-hand). The importer's preview
+      // belongs to the `switching` row; this is the time question, so it ends on time.
       question: t("marketing.pricing.faq.setupTime.question"),
       answer: t("marketing.pricing.faq.setupTime.answer"),
     },
-    // "Does the manifest work offline?" left this list on 2026-08-28: a
-    // product question wearing pricing clothes, and the boat manifest page
-    // answers it at depth beside the screen it is about
-    // (`marketing.featurePages.boatManifest`).
-    // Nothing on this page decides on it (docs/product/marketing-review-20260827.md).
-    // The export left this list on 2026-10-24: the export band (`#export`)
-    // is where the promise is written (B10).
     {
       // The vendor-death objection, answered beside the export it rests on:
       // the shared continuity promise (`continuityPromise`), an authorized
