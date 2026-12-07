@@ -256,10 +256,7 @@
     "src/app/s/[shopSlug]/register/actions.ts": 1,
     "src/app/s/[shopSlug]/register/card-photo-action.ts": 1,
     "src/app/s/[shopSlug]/sign-in/actions.ts": 1,
-    "src/app/s/[shopSlug]/trips/[id]/actions.ts": 3,
-    "src/app/shop/[shopSlug]/actions.ts": 10,
-    "src/app/shop/[shopSlug]/content-assist-actions.ts": 6,
-    "src/app/shop/[shopSlug]/me/security/actions.ts": 8
+    "src/app/s/[shopSlug]/trips/[id]/actions.ts": 3
   },
   "domain-strings": {
     "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-domain-strings.mjs --write`. This number may only go down — see scripts/check-domain-strings.mjs.",

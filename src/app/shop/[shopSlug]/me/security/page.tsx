@@ -253,7 +253,7 @@ export default async function SecurityPage({
                   {t("settings.security.setupDisclosure")}
                 </summary>
                 {!secret ? (
-                  <form action={beginTotpEnrollmentAction.bind(null, shopSlug)} className="mt-3">
+                  <form action={beginTotpEnrollmentAction} className="mt-3">
                     <SubmitButton
                       pendingLabel={t("settings.security.starting")}
                       className={buttonClass({ variant: "secondary" })}
@@ -265,10 +265,7 @@ export default async function SecurityPage({
                   <div className="mt-3 rounded-lg bg-surface-sunken p-4 text-sm">
                     <p>{t("settings.security.secretLabel")}</p>
                     <code className="mt-1 block break-all font-mono">{secret}</code>
-                    <form
-                      action={enableTotpAction.bind(null, shopSlug)}
-                      className="mt-4 flex flex-wrap items-end gap-3"
-                    >
+                    <form action={enableTotpAction} className="mt-4 flex flex-wrap items-end gap-3">
                       <Field label={t("settings.security.codeLabel")}>
                         <input
                           name="code"
@@ -292,7 +289,7 @@ export default async function SecurityPage({
               </details>
             ) : (
               <form
-                action={disableTotpAction.bind(null, shopSlug)}
+                action={disableTotpAction}
                 className="flex basis-full flex-wrap items-end gap-3"
               >
                 <Field label={t("settings.security.verifiedCodeLabel")}>
@@ -306,7 +303,7 @@ export default async function SecurityPage({
                   />
                 </Field>
                 <SubmitButton
-                  formAction={refreshRecoveryCodesAction.bind(null, shopSlug)}
+                  formAction={refreshRecoveryCodesAction}
                   pendingLabel={t("settings.security.refreshingRecoveryCodes")}
                   className={buttonClass()}
                 >
@@ -329,7 +326,6 @@ export default async function SecurityPage({
         >
           <AccountSessionsList
             rows={sessionRows}
-            shopSlug={shopSlug}
             revokeAction={revokeSessionAction}
             labels={{
               thisDevice: t("settings.security.sessions.thisDevice"),
@@ -351,7 +347,7 @@ export default async function SecurityPage({
           />
           {/* Once, under the list, secondary. It signs out every session,
               this one included, and its words say so. */}
-          <form action={revokeAllSessionsAction.bind(null, shopSlug)} className="mt-4">
+          <form action={revokeAllSessionsAction} className="mt-4">
             <SubmitButton
               pendingLabel={t("settings.security.revokingAll")}
               className={buttonClass({ variant: "secondary" })}

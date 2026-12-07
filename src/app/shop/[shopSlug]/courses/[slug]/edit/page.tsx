@@ -285,7 +285,6 @@ export default async function EditCoursePage({
                   summaryTranslation ? (
                     <div id="course-spanish" className="scroll-mt-24">
                       <SpanishBox
-                        shopSlug={shopSlug}
                         box={summaryTranslation}
                         canAssist={canAssist}
                         t={t}
@@ -298,7 +297,7 @@ export default async function EditCoursePage({
                 summaryAssist={
                   canAssist ? (
                     <AssistFillButton
-                      draft={draftCourseSummaryAction.bind(null, shopSlug, course.id)}
+                      draft={draftCourseSummaryAction.bind(null, course.id)}
                       label={t("deskAssists.draft")}
                       pendingLabel={t("deskAssists.drafting")}
                       emptyLabel={t("deskAssists.nothing")}

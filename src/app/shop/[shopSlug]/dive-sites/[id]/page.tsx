@@ -280,8 +280,8 @@ export default async function EditDiveSitePage({
               siteId={site.id}
               certificationDescription={t("diveSites.edit.certificationDescription")}
               requiredSpecialtiesLabel={t("diveSites.edit.requiredSpecialties")}
-              briefAssist={siteBriefAssist(shopSlug, assists.canAssist, t)}
-              spanish={siteSpanishFields(shopSlug, assists, t)}
+              briefAssist={siteBriefAssist(assists.canAssist, t)}
+              spanish={siteSpanishFields(assists, t)}
             />
           </SiteFormShell>
         </div>

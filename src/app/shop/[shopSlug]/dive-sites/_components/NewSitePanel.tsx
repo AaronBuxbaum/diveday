@@ -27,12 +27,10 @@ import { siteFormSections, siteFormUnsavedCopy } from "./site-form-sections";
  */
 export async function NewSitePanel({
   surface: { db, shop },
-  shopSlug,
   t,
   locale,
 }: {
   surface: ShopSurface;
-  shopSlug: string;
   t: StaffTranslator;
   locale: DiverLocale;
 }) {
@@ -71,7 +69,7 @@ export async function NewSitePanel({
         locale={locale}
         timezone={shop.timezone}
         certificationDescription={t("diveSites.new.certificationDescription")}
-        briefAssist={siteBriefAssist(shopSlug, canAssist, t)}
+        briefAssist={siteBriefAssist(canAssist, t)}
       />
     </SiteFormShell>
   );

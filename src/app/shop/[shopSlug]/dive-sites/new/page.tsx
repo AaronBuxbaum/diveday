@@ -26,7 +26,7 @@ export default async function NewDiveSitePage({
         description={t("diveSites.new.description")}
       />
       <div className="mt-8">
-        <NewSitePanel surface={surface} shopSlug={shopSlug} t={t} locale={locale} />
+        <NewSitePanel surface={surface} t={t} locale={locale} />
       </div>
     </StaffPage>
   );

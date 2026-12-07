@@ -68,14 +68,12 @@ export async function loadTranslationBox(
 }
 
 export function ShopTextTranslation({
-  shopSlug,
   box,
   canAssist,
   t,
   maxLength = TRANSLATION_MAX_LENGTH,
   label,
 }: {
-  shopSlug: string;
   box: TranslationBox | null;
   canAssist: boolean;
   t: StaffTranslator;
@@ -92,8 +90,8 @@ export function ShopTextTranslation({
       translatedFrom={box.translatedFrom}
       stale={box.stale}
       maxLength={maxLength}
-      save={saveTranslationAction.bind(null, shopSlug, kind, id, field)}
-      draft={canAssist ? draftTranslationAction.bind(null, shopSlug, kind, id, field) : undefined}
+      save={saveTranslationAction.bind(null, { kind, id, field })}
+      draft={canAssist ? draftTranslationAction.bind(null, { kind, id, field }) : undefined}
       copy={{ ...translationEditorCopy(t), ...(label ? { label } : {}) }}
     />
   );

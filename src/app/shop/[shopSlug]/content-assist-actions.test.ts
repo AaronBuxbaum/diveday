@@ -7,7 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * save directly.
  */
 
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
+vi.mock("@/features/platform/navigation", () => ({
+  revalidateAndRedirect: vi.fn((_path: string, to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  }),
+}));
 vi.mock("@/db/accounts/authz", () => ({
   canPersonConfigureTrips: vi.fn(),
   canPersonEditCourseTemplates: vi.fn(),
@@ -17,7 +23,7 @@ vi.mock("@/db/shop-setup/shop-text-translations", () => ({
   translatableOriginal: vi.fn(async () => "English words"),
 }));
 
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { recordTranslation } = await import("@/db/shop-setup/shop-text-translations");
 const { saveTranslationAction } = await import("./content-assist-actions");
@@ -27,19 +33,19 @@ const COURSE_ID = "11111111-1111-4111-8111-111111111111";
 describe("saveTranslationAction on a course", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(requireShopSurface).mockRejectedValue(new Error("REFUSED"));
+    vi.mocked(requireStaffSession).mockResolvedValue({
+      user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
+    } as never);
+    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
   });
 
   it("asks the course-template gate, and writes nothing when it refuses", async () => {
     const form = new FormData();
     form.set("text", "Resumen");
     await expect(
-      saveTranslationAction("blue-mantis", "course", COURSE_ID, "summary", {}, form),
-    ).rejects.toThrow("REFUSED");
-    expect(vi.mocked(requireShopSurface).mock.calls[0]?.[1]).toMatchObject({
-      allow: canPersonEditCourseTemplates,
-      refusal: { landing: ["courses"] },
-    });
+      saveTranslationAction({ kind: "course", id: COURSE_ID, field: "summary" }, {}, form),
+    ).rejects.toThrow("REDIRECT:/shop/blue-mantis/courses?notice=not-authorized");
+    expect(canPersonEditCourseTemplates).toHaveBeenCalledWith({}, "shop-1", "person-7");
     expect(recordTranslation).not.toHaveBeenCalled();
   });
 });
