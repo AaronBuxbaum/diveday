@@ -39,7 +39,7 @@ function sh(command, args, timeout = 120_000) {
   });
 }
 
-const simctl = (...args) => sh("xcrun", ["simctl", ...args], 300_000);
+const simctl = (...args) => sh("xcrun", ["simctl", ...args], 15 * 60_000);
 
 /** The newest iOS runtime's iPhone and iPad. */
 function pickDevices() {
