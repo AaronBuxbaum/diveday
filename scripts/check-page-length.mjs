@@ -67,8 +67,9 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * every file under {@link FILE_ROOTS} (and every test file under {@link TEST_ROOTS}) over
  * {@link FILE_LINE_LIMIT} physical lines, the same number `scripts/guard-read.mjs` refuses to
  * hand an agent whole. Same mechanics again: a split moves code into a new file. The roots are
- * every folder that holds code, `e2e/` and `scripts/` included; `src/content` is data and is
- * left out. Each file over the line may only shrink until it is split.
+ * every folder that holds code, `e2e/` and `scripts/` included, and the workflows under
+ * `.github/workflows/`; `src/content` is data and is left out. Each file over the line may only
+ * shrink until it is split.
  *
  * ### Near the limit
  *
@@ -107,6 +108,8 @@ export const FILE_ROOTS = [
 ];
 /** Every test file under these is measured too. */
 const TEST_ROOTS = ["src", "scripts"];
+/** Workflows are measured too: a CI file past the line is one an agent edits blind as well. */
+const WORKFLOW_ROOT = ".github/workflows";
 
 /** An unbanked entry this close to its limit is warned about, never refused. */
 export const NEAR_LIMIT_BAND = 20;
@@ -341,6 +344,7 @@ async function measureFiles() {
   const files = [];
   for (const root of FILE_ROOTS) files.push(...(await walk(root, source)));
   for (const root of TEST_ROOTS) files.push(...(await walk(root, (name) => TEST_FILE.test(name))));
+  files.push(...(await walk(WORKFLOW_ROOT, (name) => name.endsWith(".yml"))));
   const counts = new Map();
   for (const file of files) {
     counts.set(posix(file), countLines(await readFile(path.join(ROOT, file), "utf8")));
@@ -385,7 +389,7 @@ const HALVES = {
     limit: FILE_LINE_LIMIT,
     measure: measureFiles,
     compare: compareFileLengths,
-    note: `Line counts of the files under ${FILE_ROOTS.join(", ")} and the test files under ${TEST_ROOTS.join(", ")} still over ${FILE_LINE_LIMIT} lines, the size scripts/guard-read.mjs refuses to read whole. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
+    note: `Line counts of the files under ${FILE_ROOTS.join(", ")}, the test files under ${TEST_ROOTS.join(", ")} and the workflows under ${WORKFLOW_ROOT} still over ${FILE_LINE_LIMIT} lines, the size scripts/guard-read.mjs refuses to read whole. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
     refusal:
       'A file only gets shorter — move code into a sibling file (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
     noun: "files",

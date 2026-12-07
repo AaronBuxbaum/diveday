@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ciCandidateProblems, ciMergeVerdict } from "./ci-merge-verdict.mjs";
+import { ciCandidateProblems, ciMergeVerdict, expandVisualPipeline } from "./ci-merge-verdict.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -545,5 +545,53 @@ describe("exact CI candidate identity", () => {
     expect(
       ciCandidateProblems({ event: "workflow_dispatch", ref: "refs/heads/main", sha: "bad" }),
     ).toContain("CI candidate SHA is missing or invalid");
+  });
+});
+
+describe("expandVisualPipeline", () => {
+  const inner = (results) =>
+    JSON.stringify(
+      Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { result }])),
+    );
+
+  it("judges each job of visual.yml by its own id", () => {
+    const needs = {
+      build: { result: "success" },
+      "visual-pipeline": {
+        result: "failure",
+        outputs: {
+          needs: inner({
+            visual: "success",
+            "visual-publish": "failure",
+            "visual-report": "success",
+            "visual-flakes": "skipped",
+          }),
+        },
+      },
+    };
+    expect(expandVisualPipeline(needs)).toMatchObject({
+      build: { result: "success" },
+      visual: { result: "success" },
+      "visual-publish": { result: "failure" },
+      "visual-report": { result: "success" },
+      "visual-flakes": { result: "skipped" },
+    });
+  });
+
+  it("gives every job the pipeline's own result when it reported none", () => {
+    for (const result of ["skipped", "failure"]) {
+      const expanded = expandVisualPipeline({ "visual-pipeline": { result, outputs: {} } });
+      for (const id of ["visual", "visual-publish", "visual-report", "visual-flakes"])
+        expect(expanded[id]).toEqual({ result });
+    }
+    expect(
+      expandVisualPipeline({ "visual-pipeline": { result: "failure", outputs: { needs: "{" } } })
+        .visual,
+    ).toEqual({ result: "failure" });
+  });
+
+  it("leaves needs without the pipeline alone", () => {
+    const needs = { visual: { result: "success" } };
+    expect(expandVisualPipeline(needs)).toBe(needs);
   });
 });

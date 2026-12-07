@@ -67,6 +67,8 @@ describe("the base's verdict", () => {
       [
         run(7, "reg-suit visual regression", "failure"),
         run(8, "Visual capture shard 2/8", "failure"),
+        run(13, "Visual / Visual capture shard 3/8", "failure"),
+        run(14, "Visual / reg-suit PR report", "failure"),
         run(9, "Playwright shard 1/6", null, "in_progress"),
       ],
       () => [],

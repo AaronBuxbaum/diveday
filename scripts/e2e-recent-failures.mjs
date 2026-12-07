@@ -157,7 +157,7 @@ export function readFailureHistory(repo, since, request, { maxRuns = Infinity } 
       for (const job of jobs.filter(
         (job) =>
           job.conclusion === "failure" &&
-          /^(?:Playwright shard|Visual capture shard)/.test(job.name),
+          /^(?:Visual \/ )?(?:Playwright shard|Visual capture shard)/.test(job.name),
       )) {
         perJob.push(pages(`repos/${repo}/check-runs/${job.id}/annotations`, null, request));
       }

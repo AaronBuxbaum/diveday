@@ -146,7 +146,7 @@ export function addGithubCi(
   // **And only from main's reviewed publisher (issue #3274).** A pull request
   // writes its own workflow files, so `sub` alone admits any job it adds with
   // `id-token: write`. `job_workflow_ref` names the reusable workflow a job
-  // runs, at the ref it was called by: `ci.yml` calls
+  // runs, at the ref it was called by: `visual.yml` (called by `ci.yml`) calls
   // `reg-suit-publish.yml@main`, which GitHub mints as `@refs/heads/main`. A
   // pull request can only reach that by merging into protected `main`; its
   // own jobs carry `ci.yml@refs/pull/N/merge`, and the publisher called at a
@@ -182,7 +182,7 @@ export function addGithubCi(
       "sts:AssumeRoleWithWebIdentity",
     ),
     description:
-      "Assumed only by main's .github/workflows/reg-suit-publish.yml, called from ci.yml's visual-publish job, to upload prebuilt reg-suit snapshots to the visual bucket. Cannot delete objects or touch any other resource.",
+      "Assumed only by main's .github/workflows/reg-suit-publish.yml, called from the visual-publish job of .github/workflows/visual.yml (which ci.yml calls), to upload prebuilt reg-suit snapshots to the visual bucket. Cannot delete objects or touch any other resource.",
     maxSessionDuration: cdk.Duration.hours(1),
   });
   regSuitRole.addToPolicy(
@@ -203,7 +203,7 @@ export function addGithubCi(
   new cdk.CfnOutput(this, "GitHubActionsRegSuitRoleArn", {
     value: regSuitRole.roleArn,
     description:
-      "role-to-assume for main's reusable publisher (reg-suit-publish.yml@main) called by .github/workflows/ci.yml's visual-publish job. Store as the AWS_REG_SUIT_ROLE_ARN repository variable.",
+      "role-to-assume for main's reusable publisher (reg-suit-publish.yml@main) called by the visual-publish job of .github/workflows/visual.yml, which ci.yml calls. Store as the AWS_REG_SUIT_ROLE_ARN repository variable.",
   });
 
   // The monthly restore drill's identity (issue #2986): `.github/workflows/restore-drill.yml`

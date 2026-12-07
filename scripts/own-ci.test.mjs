@@ -87,6 +87,22 @@ describe("the branch's own verdict", () => {
     });
   });
 
+  it("reads the visual jobs under the `Visual / ` their reusable workflow's caller adds", () => {
+    const jobs = [
+      job(2, "Visual / Visual capture shard 1/8"),
+      job(3, "Visual / reg-suit visual regression / reg-suit visual regression"),
+      job(4, "Visual / Visual outcome"),
+    ];
+    const notes = { 2: [fails("e2e/visual.spec.ts"), summary(CAPTURE_SUMMARY)] };
+    expect(ownVerdict(jobs, (j) => notes[j.id] ?? [])).toEqual({
+      red: ["Visual / Visual capture shard 1/8"],
+      files: [],
+      specs: [],
+      captures: ["a station names a blocker aboard (light)"],
+      unnamed: [],
+    });
+  });
+
   it("names the unit files a red shard annotates, and leaves lint to the gate's own step", () => {
     const verdict = ownVerdict([job(1, "Unit tests shard 2/4"), job(2, "Lint")], (j) =>
       j.id === 1 ? [fails(".github"), fails("src/db/staff-render-cost.test.ts")] : [],

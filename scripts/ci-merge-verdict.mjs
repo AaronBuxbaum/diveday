@@ -21,6 +21,27 @@ export const CI_JOBS = [
   "mutation-diff",
 ];
 
+/** The jobs of `.github/workflows/visual.yml`, which ci.yml runs as its one `visual-pipeline` job. */
+export const VISUAL_PIPELINE_JOBS = ["visual", "visual-publish", "visual-report", "visual-flakes"];
+
+/**
+ * ci.yml's `needs` with `visual-pipeline` opened up into the jobs it ran, read from its `needs`
+ * output, so each is judged by its own id. A job the output does not name takes the pipeline's
+ * own result: skipped when the pipeline was, failed when it failed before reporting.
+ */
+export function expandVisualPipeline(needs) {
+  const pipeline = needs?.["visual-pipeline"];
+  if (!pipeline) return needs;
+  let inner = {};
+  try {
+    inner = JSON.parse(pipeline.outputs?.needs || "{}") ?? {};
+  } catch {}
+  const expanded = { ...needs };
+  for (const id of VISUAL_PIPELINE_JOBS)
+    expanded[id] = { result: inner[id]?.result ?? pipeline.result };
+  return expanded;
+}
+
 const SHA = /^[0-9a-f]{40}$/i;
 const isSha = (value) => typeof value === "string" && SHA.test(value);
 
@@ -201,7 +222,7 @@ export function ciMergeVerdict(
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const needs = JSON.parse(process.env.CI_NEEDS ?? "null");
+    const needs = expandVisualPipeline(JSON.parse(process.env.CI_NEEDS ?? "null"));
     const env = process.env;
     const currentPullRequest = readCurrentPullRequest(env);
     const candidateProblems = ciCandidateProblems({

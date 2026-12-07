@@ -294,7 +294,7 @@
     "e2e/work-orders.spec.ts": 4
   },
   "file-length": {
-    "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts and the test files under src, scripts still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
+    "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
         "why": "merge of the pre-push-gate branch: the file-length half now counts test files, and the 2026-10-14 test review's safety cases (H-20261006-medical-holds-every-departure, S2, admission/readiness adversarial tests) grew these before it landed",
@@ -370,8 +370,15 @@
           "src/features/bookings/seat-claims/store.test.ts": "1525 -> 1528",
           "src/features/people/divers/store.test.ts": "2756 -> 2759"
         }
+      },
+      {
+        "why": "Workflows joined the file-length ratchet; ci.yml is banked at its size after the visual pipeline moved to visual.yml, and may only shrink",
+        "files": {
+          ".github/workflows/ci.yml": "0 -> 1394"
+        }
       }
     ],
+    ".github/workflows/ci.yml": 1394,
     "e2e/agency-check-extension.spec.ts": 1040,
     "e2e/dive-sites.spec.ts": 1205,
     "e2e/fixtures.ts": 1088,

@@ -33,7 +33,7 @@ export const COVERED_LOCALLY = /^(?:Lint|Typecheck|Repository safeguards)$/;
  * naming no file, it made every red base a refusal that only `--base-red` got past.
  */
 export const NOT_A_VERDICT =
-  /^(?:CI result|Visual capture|reg-suit|Plan the visual|Deploy a preview|Resolve the head|Detect what changed|cdk )/;
+  /^(?:Visual \/ )?(?:CI result|Visual capture|Visual outcome|reg-suit|Plan the visual|Deploy a preview|Resolve the head|Detect what changed|cdk )/;
 
 /**
  * The events a pull request's own CI runs on. A run the base got any other way (a schedule, a

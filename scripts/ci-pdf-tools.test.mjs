@@ -2,7 +2,10 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+// The visual shards live in visual.yml, which ci.yml calls; both hold top-level jobs.
+const ci = ["ci.yml", "visual.yml"]
+  .map((file) => readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8"))
+  .join("\n");
 const job = (id) => ci.split(`\n  ${id}:\n`)[1]?.split(/\n {2}[a-z0-9-]+:\n/u)[0] ?? "";
 
 function selected(pattern, entries, flags = "-Eq") {

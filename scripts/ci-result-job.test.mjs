@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CI_JOBS } from "./ci-merge-verdict.mjs";
+import { CI_JOBS, VISUAL_PIPELINE_JOBS } from "./ci-merge-verdict.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CI = readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
+const VISUAL = readFileSync(path.join(ROOT, ".github/workflows/visual.yml"), "utf8");
 
 /** Top-level job ids: two-space keys after `jobs:`. */
 function jobIds(text) {
@@ -47,8 +48,24 @@ describe("the CI result job", () => {
     expect(others.length).toBeGreaterThan(5);
     expect(resultNeeds(CI).sort()).toEqual(others.sort());
     // `stack-gate` decides whether the run happens at all and skips every lower layer, so the
-    // merge verdict does not read it as a lane of its own.
-    expect([...CI_JOBS].sort()).toEqual(others.filter((id) => id !== "stack-gate").sort());
+    // merge verdict does not read it as a lane of its own. `visual-pipeline` is read as the jobs
+    // of visual.yml, each by its own id.
+    expect([...CI_JOBS].sort()).toEqual(
+      [
+        ...others.filter((id) => id !== "stack-gate" && id !== "visual-pipeline"),
+        ...VISUAL_PIPELINE_JOBS,
+      ].sort(),
+    );
+  });
+
+  it("hands every job of the visual pipeline back to the verdict", () => {
+    const ids = jobIds(VISUAL);
+    expect(ids.filter((id) => id !== "outcome").sort()).toEqual([...VISUAL_PIPELINE_JOBS].sort());
+    const outcome = VISUAL.slice(VISUAL.indexOf("\n  outcome:\n"));
+    expect(outcome).toContain(`needs: [${VISUAL_PIPELINE_JOBS.join(", ")}]`);
+    expect(outcome).toMatch(/^ {4}if: \$\{\{ !cancelled\(\) \}\}$/mu);
+    expect(VISUAL).toContain("value: ${{ jobs.outcome.outputs.needs }}");
+    expect(CI).toContain("uses: ./.github/workflows/visual.yml");
   });
 
   it("runs even when a job it needs failed, not on a cancelled run, and keeps a stable aggregate name", () => {
@@ -80,7 +97,8 @@ describe("the CI result job", () => {
   it("keeps the complete unit and Playwright shard fleets", () => {
     const job = (id) => {
       const header = `\n  ${id}:\n`;
-      return CI.slice(CI.indexOf(header) + header.length).split(/\n {2}[a-z0-9-]+:\n/u)[0];
+      const text = CI.includes(header) ? CI : VISUAL;
+      return text.slice(text.indexOf(header) + header.length).split(/\n {2}[a-z0-9-]+:\n/u)[0];
     };
     expect(job("unit-tests")).toMatch(/^ {8}shard: \[1, 2, 3, 4, 5, 6\]$/mu);
     expect(job("unit-tests")).toContain("timeout-minutes: 15");
@@ -97,7 +115,7 @@ describe("the CI result job", () => {
       /- name: Run non-visual Playwright tests\n {8}env:\n {10}SKIP: [^\n]+\n {10}E2E_WORKERS: "2"/u,
     );
     expect(job("changes")).toContain("grep -E '^scripts/persona-bots/'");
-    expect(job("visual")).toContain("shard: ${{ fromJSON(needs.visual-plan.outputs.shards) }}");
+    expect(job("visual")).toContain("shard: ${{ fromJSON(inputs.capture-shards || '[1]') }}");
     expect(job("visual")).toMatch(/^\s+E2E_WORKERS: "2"$/mu);
     for (const id of ["unit-tests", "playwright", "visual"]) {
       expect(job(id)).not.toMatch(/^\s+exclude:/mu);
