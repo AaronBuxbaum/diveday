@@ -4,7 +4,7 @@
  * without. It answers the question ADR 20260804-ios-native-shell leaves open:
  * does the offline Deck survive inside WKWebView?
  *
- * It serves the repository's app with `pnpm dev`, opens the live demo in the
+ * It serves the repository's production build, opens the live demo in the
  * shell (one tap, made with Maestro), lets Today save the
  * day's boats to the phone, then stops the server and reopens the Deck.
  * macOS only; needs the built App.app (build-simulator.mjs) and `maestro`.
@@ -64,27 +64,55 @@ function pickDevices() {
   throw new Error("No iOS runtime has both an iPhone and an iPad simulator");
 }
 
+/**
+ * The app as the e2e fleet serves it: a production build (`pnpm e2e:build`, run by the
+ * workflow) answered by `next start`. `next dev` compiles every page on first visit,
+ * which a hosted Mac spent most of two hours on while a simulator waited.
+ */
 function startServer() {
-  const server = spawn("pnpm", ["dev", "--port", String(PORT)], {
-    cwd: REPO,
-    detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const server = spawn(
+    process.execPath,
+    ["scripts/e2e-server.mjs", "--hostname", "0.0.0.0", "--port", String(PORT)],
+    {
+      cwd: REPO,
+      detached: true,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        APP_HOST: "https://e2e.diveday.example",
+        DATABASE_URL: "",
+        DATABASE_URL_UNPOOLED: "",
+        PGLITE_DATA_DIR: "memory",
+        DIVEDAY_E2E: "1",
+        PRICING_MONTHLY_CENTS: "0",
+        PRICING_BASIS_POINTS: "100",
+        DIVEDAY_DISABLE_EXTERNAL_HTTP: "1",
+        DIVEDAY_RATE_LIMIT_DISABLED: "1",
+        AUTH_TRUST_HOST: "true",
+        AUTH_SECRET: process.env.AUTH_SECRET ?? "deck-simulator-capture-secret-not-real",
+        BOOKING_LINK_SECRET: "v2:diveday-e2e-booking-link-secret-not-for-production",
+        SECRET_ENCRYPTION_KEY: "ZGl2ZWRheS1lMmUtZW5jcnlwdGlvbi1rZXktMzJieXQ=",
+      },
+    },
+  );
   const ready = new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("pnpm dev did not warm in 40 minutes")),
-      40 * 60_000,
-    );
-    const watch = (chunk) => {
-      process.stdout.write(chunk);
-      if (/warmed in/.test(String(chunk))) {
-        clearTimeout(timer);
-        resolve();
+    server.stdout.on("data", (chunk) => process.stdout.write(chunk));
+    server.stderr.on("data", (chunk) => process.stdout.write(chunk));
+    server.on("exit", (code) => reject(new Error(`the app server exited with ${code}`)));
+    const deadline = Date.now() + 10 * 60_000;
+    const poll = async () => {
+      while (Date.now() < deadline) {
+        try {
+          const response = await fetch(`${ORIGIN}/`, { signal: AbortSignal.timeout(60_000) });
+          if (response.ok) return resolve();
+        } catch {
+          // Not listening yet.
+        }
+        await sleep(2_000);
       }
+      reject(new Error("the app server did not answer in 10 minutes"));
     };
-    server.stdout.on("data", watch);
-    server.stderr.on("data", watch);
-    server.on("exit", (code) => reject(new Error(`pnpm dev exited with ${code}`)));
+    poll();
   });
   return { server, ready };
 }

@@ -38,6 +38,9 @@ jobs:
         timeout-minutes: 30
         working-directory: native/deck
         run: node scripts/build-simulator.mjs
+      - name: Build the app once, as the browser tests serve it
+        timeout-minutes: 40
+        run: pnpm e2e:build
       - name: Install Maestro, which taps inside the simulator
         run: |
           brew tap mobile-dev-inc/tap
