@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import {
   verifyBookingCapability,
   verifyStrandedBookingCapability,
@@ -35,15 +34,6 @@ export const partySeatWaiverPath = (token: string, seatBookingId: string) =>
 /** Where a resolved action redirects when it can't proceed — a query param the page can turn into a real notice, never silence. */
 export function bounceTarget(token: string, reason: "rate_limited" | "invalid"): string {
   return reason === "rate_limited" ? `${base(token)}?error=rate` : base(token);
-}
-
-/**
- * Refuse a write onto the diver record while the seat is held. The page
- * draws none of these forms for a held seat; this is the server's half, for a
- * hand-made post. Staff confirm who it is, and the forms come back.
- */
-export function refuseWhileHeld(token: string, data: ReadyPageData): void {
-  if (data.identityHeld) redirect(base(token));
 }
 
 export type ReadyContext = {

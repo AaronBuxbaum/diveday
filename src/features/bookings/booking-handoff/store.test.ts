@@ -36,6 +36,9 @@ const NOW = nowDate();
 
 const sent = vi.fn();
 vi.mock("@/db/messages/notifications", () => ({
+  // No staff session sends from here: the coordinated send reads no actor.
+  scopedSendActor: () => null,
+  withSendActor: <T>(_actor: unknown, run: () => T) => run(),
   sendAndRecordNotification: async (db: AppDb, notification: Record<string, unknown>) => {
     sent(notification);
     // The real one records a delivery row, which is what the cooldown reads.

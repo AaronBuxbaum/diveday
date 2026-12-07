@@ -44,6 +44,9 @@ vi.mock("@/lib/messages/notifications/app-url", () => ({
 const sent = vi.fn();
 const delivery = vi.hoisted(() => ({ status: "sent" as "sent" | "failed" }));
 vi.mock("@/db/messages/notifications", () => ({
+  // No staff session sends from here: the coordinated send reads no actor.
+  scopedSendActor: () => null,
+  withSendActor: <T>(_actor: unknown, run: () => T) => run(),
   // Records the delivery row as the real one does: the rescue's cooldown reads it.
   sendAndRecordNotification: async (
     db: AppDb,

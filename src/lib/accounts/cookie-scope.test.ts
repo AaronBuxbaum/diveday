@@ -77,7 +77,7 @@ describe("cookie scope", () => {
   });
 
   it("does not ask better-auth to widen the session cookie past this host", () => {
-    const auth = readFileSync(path.join(SOURCE_ROOT, "lib/accounts/auth.ts"), "utf8");
+    const auth = readFileSync(path.join(SOURCE_ROOT, "db/accounts/auth.ts"), "utf8");
     // The three better-auth knobs that would add a `Domain` to the session
     // cookie. None is present today; the `advanced` block carries only
     // `database.generateId` and `useSecureCookies`.

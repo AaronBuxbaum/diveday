@@ -29,8 +29,8 @@ import { readyWriteDoor } from "./ready-doors";
  * same form the waiver link draws (`waiverSigningForm`), reached by the
  * credential they already hold. No waiver token is handed to them and no
  * cookie carries them back; the readiness link is the whole authority, checked
- * on every act by `contextFor` (per-IP bucket, live capability, a seat that is
- * not cancelled) and `refuseWhileHeld`.
+ * on every act by `readyWriteDoor` (per-IP bucket, live capability, a seat
+ * that is neither cancelled nor held).
  *
  * Every act resolves the record from that verified capability
  * (`threadWaiverKey`), never from anything the browser sent: the page binds only

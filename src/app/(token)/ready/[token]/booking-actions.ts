@@ -30,7 +30,7 @@ import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
-import { base, bounceTarget, refuseWhileHeld } from "./action-helpers";
+import { base, bounceTarget } from "./action-helpers";
 import { readyDoor, readyWriteDoor, strandedMoveAskDoor, throttled } from "./ready-doors";
 
 /**
@@ -39,13 +39,12 @@ import { readyDoor, readyWriteDoor, strandedMoveAskDoor, throttled } from "./rea
  * page with a gentle notice, never to an error.
  */
 export const payFromReady = defineTokenAction({
-  door: readyDoor,
+  // The write door: the page draws no pay step on a held seat, and this refuses
+  // the hand-made post: the address on the record may be the matched person's,
+  // not the booker's, and Stripe would be handed it as the customer.
+  door: readyWriteDoor,
   run: async (ctx, _input, _request) => {
     const { token } = ctx;
-    // The page draws no pay step on a held seat, and this refuses the hand-made
-    // post: the address on the record may be the matched person's, not the
-    // booker's, and Stripe would be handed it as the customer.
-    refuseWhileHeld(token, ctx.data);
     const origin = publicAppUrl();
     if (!ctx.data.canPay || !origin || !ctx.data.person.email) {
       return go(`${base(token)}?error=pay`);

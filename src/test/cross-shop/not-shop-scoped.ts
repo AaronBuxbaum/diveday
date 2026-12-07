@@ -15,6 +15,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
   {
     reason: "Sign-in, accounts, and second factors: an account belongs to a person, not a shop",
     functions: [
+      "accounts/auth.ts:createAuth",
       "accounts/account-security.ts:getAccountSecurity",
       "accounts/account-security.ts:beginTotpEnrollment",
       "accounts/account-security.ts:refreshAccountRecoveryCodes",

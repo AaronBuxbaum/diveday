@@ -51,6 +51,9 @@ const APP_ORIGIN = "https://diveday.test";
 
 const sent = vi.fn();
 vi.mock("@/db/messages/notifications", () => ({
+  // No staff session sends from here: the coordinated send reads no actor.
+  scopedSendActor: () => null,
+  withSendActor: <T>(_actor: unknown, run: () => T) => run(),
   sendAndRecordNotification: (_db: unknown, notification: unknown) => {
     sent(notification);
     return Promise.resolve({ status: "sent", providerMessageId: "test" });

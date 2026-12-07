@@ -619,12 +619,11 @@
       {
         "why": "The public pages and the group link declare their actions through a door (defineTokenAction/defineTokenAnswer), which adds the spec's few lines per action",
         "files": {
-          "src/app/(token)": "22038 -> 22054",
           "src/app/s": "21645 -> 21685"
         }
       }
     ],
-    "src/app/(token)": 22054,
+    "src/app/(token)": 22043,
     "src/app/s": 21685
   },
   "tokens": {

@@ -45,7 +45,7 @@ describe("needsDatabaseTimeout", () => {
     // the whole migration chain, and timed out at 20s on a loaded box
     // while the `db` project, which matches the factory call,
     // already counted it as db-backed.
-    expect(needsDatabaseTimeout(resolve("src/lib/accounts/auth-schema.test.ts"))).toBe(true);
+    expect(needsDatabaseTimeout(resolve("src/db/accounts/auth-schema.test.ts"))).toBe(true);
   });
 
   it("leaves a real file that touches no database on the suite's own ceiling", () => {
