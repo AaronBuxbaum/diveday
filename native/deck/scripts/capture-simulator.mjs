@@ -65,8 +65,8 @@ function pickDevices() {
 }
 
 /**
- * The app as the e2e fleet serves it: a production build (`pnpm e2e:build`, run by the
- * workflow) answered by `next start`. `next dev` compiles every page on first visit,
+ * The app as the e2e fleet serves it: a production build (`pnpm e2e:build`, made on Linux
+ * by the workflow) answered by `next start`. `next dev` compiles every page on first visit,
  * which a hosted Mac spent most of two hours on while a simulator waited.
  */
 function startServer() {

@@ -19,8 +19,30 @@ permissions:
   contents: read
 
 jobs:
+  # `next build` takes over forty minutes on a hosted Mac and about six on Linux,
+  # so the app is built here and served from the Mac.
+  app:
+    name: Build the app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm e2e:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deck-app-build
+          path: |
+            .next/
+            !.next/cache/**
+            !.next/trace
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
   simulator:
     name: Build the Deck shell and photograph it
+    needs: app
     runs-on: macos-26
     timeout-minutes: 180
     steps:
@@ -38,9 +60,12 @@ jobs:
         timeout-minutes: 30
         working-directory: native/deck
         run: node scripts/build-simulator.mjs
-      - name: Build the app once, as the browser tests serve it
-        timeout-minutes: 40
-        run: pnpm e2e:build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deck-app-build
+          path: .next
+      - name: Build the offline worker for that build
+        run: pnpm build:sw:assets
       - name: Install Maestro, which taps inside the simulator
         run: |
           brew tap mobile-dev-inc/tap

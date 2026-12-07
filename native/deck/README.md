@@ -23,7 +23,7 @@ The Deck keeps its saved boats where the web app does: sealed records and a non-
 
 ## What CI does without an Apple account
 
-`.github/workflows/deck-ios.yml` runs from the Actions tab (Deck iOS, Run workflow). It builds the shell and the app once, serves the app as the browser tests do (`pnpm e2e:build`, then `next start`), opens the live demo in the shell, lets Today save the day's boats, then stops the server and opens the Deck again. The run's `deck-ios-screenshots` artifact holds the PNGs and a `summary.md`.
+`.github/workflows/deck-ios.yml` runs from the Actions tab (Deck iOS, Run workflow). It builds the app on Linux (`pnpm e2e:build`) and the shell on a Mac, serves the app from that build with `next start`, opens the live demo in the shell, lets Today save the day's boats, then stops the server and opens the Deck again. The run's `deck-ios-screenshots` artifact holds the PNGs and a `summary.md`.
 
 ## What Aaron does, once
 
