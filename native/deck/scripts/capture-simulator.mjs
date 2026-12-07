@@ -132,7 +132,14 @@ async function open(device, pathname, settleMs) {
 function maestro(device, steps, timeout) {
   const flow = path.join(OUT, `flow-${device.kind}.yaml`);
   writeFileSync(flow, `appId: ${BUNDLE}\n---\n${steps.join("\n")}\n`);
-  return sh("maestro", ["--device", device.udid, "test", flow], timeout);
+  // The iOS driver waits two minutes to start by default, which a hosted Mac
+  // still compiling the app does not meet.
+  return execFileSync("maestro", ["--device", device.udid, "test", flow], {
+    encoding: "utf8",
+    timeout,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000" },
+  });
 }
 
 /** Wait for the demo button, then tap it. Two tries; false when it never shows. */
@@ -147,11 +154,11 @@ function tapDemo(device) {
           "    timeout: 300000",
           '- tapOn: "(?i).*try the live demo.*"',
         ],
-        8 * 60_000,
+        15 * 60_000,
       );
       return true;
     } catch (error) {
-      const said = `${error.stdout ?? ""}\n${error.stderr ?? ""}`.trim().slice(-1500);
+      const said = `${error.stdout ?? ""}\n${error.stderr ?? ""}`.trim().slice(0, 1500);
       note(`maestro on ${device.name}, try ${attempt}: ${String(error.message).split("\n")[0]}`);
       if (said) note(said.replaceAll("\n", " | "));
     }
