@@ -195,7 +195,7 @@ export async function WrappedPhase({
               href={tripPacketPath(shop.slug, tripId)}
               label={t("trips.clock.wrapped.print")}
               popupBlockedLabel={t("shared.printButton.popupBlocked")}
-              recordAction={recordTripPrintPdfAction.bind(null, shop.slug, tripId)}
+              recordAction={recordTripPrintPdfAction.bind(null, tripId)}
               flush
               link
             />

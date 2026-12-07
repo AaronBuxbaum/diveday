@@ -32,7 +32,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam, so a refusal is checked where the refund would have gone.
 vi.mock("@/db/money/refunds", async (importOriginal) => {
@@ -41,7 +44,7 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { removeBookingAction } = await import("./roster-seating-actions");
 
@@ -87,11 +90,14 @@ describe("removing a diver marked aboard at sea", () => {
       db,
       shop,
     } as never);
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+    );
     const seat = await paidSeatAboardAtSea(db, shop.id, owner);
     const formData = new FormData();
     formData.set("bookingId", seat.id);
 
-    const to = await redirectedTo(() => removeBookingAction(shop.slug, seat.tripId, formData));
+    const to = await redirectedTo(() => removeBookingAction(seat.tripId, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/trips/${seat.tripId}?notice=booking-remove-aboard&bid=${seat.id}`,

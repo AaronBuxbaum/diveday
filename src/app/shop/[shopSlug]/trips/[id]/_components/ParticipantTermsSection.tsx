@@ -158,7 +158,6 @@ export function participantTermsRows({
   locale,
   tripNotice,
   canConfigure,
-  shopSlug,
   tripDiveList,
 }: {
   trip: Trip;
@@ -168,7 +167,6 @@ export function participantTermsRows({
   locale: string;
   tripNotice: FormNotice | undefined;
   canConfigure: boolean;
-  shopSlug: string;
 }): TripAboutRow[] {
   const t = staffTranslator(locale);
   const currency = toShopCurrency(shop.currency);
@@ -203,7 +201,7 @@ export function participantTermsRows({
       editorOpen: Boolean(status),
       editor: canConfigure ? (
         <ParticipantTermsSection
-          action={saveParticipantTermsAction.bind(null, shopSlug, trip.id)}
+          action={saveParticipantTermsAction.bind(null, trip.id)}
           status={status}
           trip={trip}
           currency={currency}

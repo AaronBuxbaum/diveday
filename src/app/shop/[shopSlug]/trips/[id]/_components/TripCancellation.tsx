@@ -65,7 +65,7 @@ export function TripCancellation({
       {canConfigure || blowoutCalled ? (
         <div className="flex flex-wrap items-center gap-3">
           {canConfigure ? (
-            <form action={reinstateTripAction.bind(null, shopSlug, tripId)}>
+            <form action={reinstateTripAction.bind(null, tripId)}>
               <SubmitButton pendingLabel={t("trips.detail.reinstating")} className={buttonClass()}>
                 {t("trips.detail.reinstate")}
               </SubmitButton>

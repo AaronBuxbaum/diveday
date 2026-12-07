@@ -1,24 +1,22 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings/bookings";
-import { getDb } from "@/db/client";
 import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
 import {
   type IdentityReleaseOutcome,
   sendReleasesOnceIdentityKnown,
 } from "@/db/waivers/waiver-issue";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
-import { requireShopSurface } from "@/features/accounts/session";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
-import { checkbox, readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { checkbox, text } from "@/features/platform/form-parse";
+import { defineAction, land } from "@/features/platform/server-action";
 import { emergencyContactSchema } from "@/lib/messages/contact";
 import { blankableDiverEmailSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
-import { requireRosterBooking, tripPath } from "./roster-booking";
+import { requireRosterBooking } from "./roster-booking";
+import { tripBound, tripPage } from "./trip-config";
 
 const confirmIdentityForm = z.object({
   bookingId: text(),
@@ -54,49 +52,46 @@ const rosterBookingForm = z.object({ bookingId: text() });
  * `confirmBookingIdentity` writes under this staffer's name — see its docblock
  * for what the tap hands over and why the role list stays where it is.
  */
-export async function confirmDiverIdentityAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const form = readForm(confirmIdentityForm, formData);
-  const { bookingId } = form;
-  if (!uuidParam(bookingId)) redirect(back);
-  const db = await getDb();
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-  // Which emergency contact stands, when the seat's and the record's differ
-  // (dive-domain review H3); anything else posted is no answer.
-  const heldContactPosted = form.heldContact;
-  const heldContact =
-    heldContactPosted === "use_held" || heldContactPosted === "keep_record"
-      ? heldContactPosted
-      : undefined;
-  const confirmed = await confirmBookingIdentity(db, {
-    shopId: s.user.shopId,
-    bookingId,
-    actorPersonId: s.user.personId,
-    heldContact,
-  });
-  if (confirmed === "contact_differs")
-    revalidateAndRedirect(back, noticeUrl(back, "identity-contact-differs", { bid: bookingId }));
-  if (!confirmed) revalidateAndRedirect(back, noticeUrl(back, "invalid", { bid: bookingId }));
-  // The gear this seat paid for at checkout waited on the booking while it was
-  // held (`paid_rental_kinds`); the staffer's tick carries it to the fit, which
-  // is a standing record, so it is theirs to decline.
-  if (form.applyPaidGear) {
-    await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
-  }
-  // A held seat was sent no release; now that the desk knows
-  // who it is, it goes out the way a join's does, unless their signature
-  // already covers it, and the notice says where it got to.
-  const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, [bookingId]);
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, IDENTITY_RELEASE_NOTICE.confirmed[release], { bid: bookingId }),
-  );
-}
+export const confirmDiverIdentityAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: confirmIdentityForm,
+  run: async (ctx, form, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const { bookingId } = form;
+    if (!uuidParam(bookingId)) return land(back);
+    const db = ctx.db;
+    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    // Which emergency contact stands, when the seat's and the record's differ
+    // (dive-domain review H3); anything else posted is no answer.
+    const heldContactPosted = form.heldContact;
+    const heldContact =
+      heldContactPosted === "use_held" || heldContactPosted === "keep_record"
+        ? heldContactPosted
+        : undefined;
+    const confirmed = await confirmBookingIdentity(db, {
+      shopId: s.user.shopId,
+      bookingId,
+      actorPersonId: s.user.personId,
+      heldContact,
+    });
+    if (confirmed === "contact_differs")
+      return land(back, "identity-contact-differs", { extra: { bid: bookingId } });
+    if (!confirmed) return land(back, "invalid", { extra: { bid: bookingId } });
+    // The gear this seat paid for at checkout waited on the booking while it was
+    // held (`paid_rental_kinds`); the staffer's tick carries it to the fit, which
+    // is a standing record, so it is theirs to decline.
+    if (form.applyPaidGear) {
+      await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
+    }
+    // A held seat was sent no release; now that the desk knows
+    // who it is, it goes out the way a join's does, unless their signature
+    // already covers it, and the notice says where it got to.
+    const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, [bookingId]);
+    return land(back, IDENTITY_RELEASE_NOTICE.confirmed[release], { extra: { bid: bookingId } });
+  },
+});
 
 /**
  * Staff answer "different person" to a held seat (H-20260724-one-person-per-email): the booking leaves
@@ -104,61 +99,54 @@ export async function confirmDiverIdentityAction(
  * door onto the same question as {@link confirmDiverIdentityAction}; the write
  * and its trail are `splitBookingIdentity`'s.
  */
-export async function splitDiverIdentityAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const form = readForm(splitIdentityForm, formData);
-  const { bookingId } = form;
-  if (!uuidParam(bookingId)) redirect(back);
-  const db = await getDb();
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-  // Who the new diver is, beyond a name. The email is checked
-  // for shape here; whether another record holds it is the writer's call.
-  const email = blankableDiverEmailSchema.safeParse(form.email.trim());
-  const phone = diverPhoneSchema.safeParse(form.phone);
-  if (!email.success || !phone.success) {
-    revalidateAndRedirect(
-      back,
-      noticeUrl(back, email.success ? "invalid" : "identity-split-email-invalid", {
-        bid: bookingId,
-      }),
-    );
-  }
-  const split = await splitBookingIdentity(db, {
-    shopId: s.user.shopId,
-    bookingId,
-    actorPersonId: s.user.personId,
-    fullName: form.fullName,
-    dateOfBirth: form.dateOfBirth,
-    adultAttested: form.adultAttested,
-    email: email.data,
-    phone: phone.data,
-    // The bookings the ticked box named. Only ids; the writer moves only those
-    // that are still the same guess and still movable.
-    sameNameSeatIds: form.sameNameSeatIds.split(",").filter((id) => uuidParam(id)),
-  });
-  if (!split.ok) {
-    revalidateAndRedirect(
-      back,
-      noticeUrl(back, SPLIT_REFUSAL_NOTICE[split.reason], { bid: bookingId }),
-    );
-  }
-  // The new diver's fit is empty and the gear is what this seat paid for, so
-  // it goes straight on: otherwise it would leave the rack the moment the
-  // seat stopped being held.
-  await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
-  // Every seat that moved is its own diver's now, and was sent no release
-  // while it was held: each goes out the way a join's does.
-  const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, split.seatIds);
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, IDENTITY_RELEASE_NOTICE.split[release], { bid: bookingId }),
-  );
-}
+export const splitDiverIdentityAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: splitIdentityForm,
+  run: async (ctx, form, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const { bookingId } = form;
+    if (!uuidParam(bookingId)) return land(back);
+    const db = ctx.db;
+    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    // Who the new diver is, beyond a name. The email is checked
+    // for shape here; whether another record holds it is the writer's call.
+    const email = blankableDiverEmailSchema.safeParse(form.email.trim());
+    const phone = diverPhoneSchema.safeParse(form.phone);
+    if (!email.success || !phone.success) {
+      return land(back, email.success ? "invalid" : "identity-split-email-invalid", {
+        extra: {
+          bid: bookingId,
+        },
+      });
+    }
+    const split = await splitBookingIdentity(db, {
+      shopId: s.user.shopId,
+      bookingId,
+      actorPersonId: s.user.personId,
+      fullName: form.fullName,
+      dateOfBirth: form.dateOfBirth,
+      adultAttested: form.adultAttested,
+      email: email.data,
+      phone: phone.data,
+      // The bookings the ticked box named. Only ids; the writer moves only those
+      // that are still the same guess and still movable.
+      sameNameSeatIds: form.sameNameSeatIds.split(",").filter((id) => uuidParam(id)),
+    });
+    if (!split.ok) {
+      return land(back, SPLIT_REFUSAL_NOTICE[split.reason], { extra: { bid: bookingId } });
+    }
+    // The new diver's fit is empty and the gear is what this seat paid for, so
+    // it goes straight on: otherwise it would leave the rack the moment the
+    // seat stopped being held.
+    await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
+    // Every seat that moved is its own diver's now, and was sent no release
+    // while it was held: each goes out the way a join's does.
+    const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, split.seatIds);
+    return land(back, IDENTITY_RELEASE_NOTICE.split[release], { extra: { bid: bookingId } });
+  },
+});
 
 /**
  * Staff answer "another diver on file" to a seat held because two divers share
@@ -167,30 +155,26 @@ export async function splitDiverIdentityAction(
  * its refusals and its trail are `repointHeldBooking`'s; no release goes out,
  * because nobody is confirmed yet.
  */
-export async function repointDiverIdentityAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const form = readForm(repointIdentityForm, formData);
-  const { bookingId, toPersonId } = form;
-  if (!uuidParam(bookingId)) redirect(back);
-  if (!uuidParam(toPersonId))
-    revalidateAndRedirect(back, noticeUrl(back, "invalid", { bid: bookingId }));
-  const db = await getDb();
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-  const moved = await repointHeldBooking(db, {
-    shopId: s.user.shopId,
-    bookingId,
-    actorPersonId: s.user.personId,
-    toPersonId,
-    sameNameSeatIds: form.sameNameSeatIds.split(",").filter((id) => uuidParam(id)),
-  });
-  revalidateAndRedirect(
-    back,
-    noticeUrl(
+export const repointDiverIdentityAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: repointIdentityForm,
+  run: async (ctx, form, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const { bookingId, toPersonId } = form;
+    if (!uuidParam(bookingId)) return land(back);
+    if (!uuidParam(toPersonId)) return land(back, "invalid", { extra: { bid: bookingId } });
+    const db = ctx.db;
+    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    const moved = await repointHeldBooking(db, {
+      shopId: s.user.shopId,
+      bookingId,
+      actorPersonId: s.user.personId,
+      toPersonId,
+      sameNameSeatIds: form.sameNameSeatIds.split(",").filter((id) => uuidParam(id)),
+    });
+    return land(
       back,
       moved.ok
         ? moved.flySafeFollowUp
@@ -198,11 +182,13 @@ export async function repointDiverIdentityAction(
           : "identity-repointed"
         : REPOINT_REFUSAL_NOTICE[moved.reason],
       {
-        bid: bookingId,
+        extra: {
+          bid: bookingId,
+        },
       },
-    ),
-  );
-}
+    );
+  },
+});
 
 /** Which notice each refused re-point lands on (`repointHeldBooking`). */
 const REPOINT_REFUSAL_NOTICE = {
@@ -263,34 +249,33 @@ const SPLIT_REFUSAL_NOTICE = {
  * `bookingId` field alone, and a blank submission is reported distinctly from
  * a genuine failure rather than silently landing on the same "invalid" notice.
  */
-export async function saveRosterEmergencyContactAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { bookingId } = readForm(rosterBookingForm, formData);
-  const parsed = emergencyContactSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(back, "invalid"));
-  const dbi = await getDb();
-  await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
-  const name = (parsed.data.emergencyContactName ?? "").trim();
-  const phone = (parsed.data.emergencyContactPhone ?? "").trim();
-  await recordBookingEmergencyContact(dbi, {
-    shopId: s.user.shopId,
-    bookingId,
-    name,
-    phone,
-    actor: "staff",
-  });
-  // A contact is only usable with a reachable number, and the writer holds
-  // that line for every surface (`readEmergencyContact`): a name without a
-  // number wrote nothing at all, rather than landing the new name on the
-  // contact's old phone. So this notice reports a refusal, not a half-save.
-  const complete = Boolean(name && phone);
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, complete ? "contact-saved" : "contact-incomplete", { bid: bookingId }),
-  );
-}
+export const saveRosterEmergencyContactAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: rosterBookingForm,
+  run: async (ctx, { bookingId }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const parsed = emergencyContactSchema.safeParse(Object.fromEntries(ctx.form));
+    if (!parsed.success) return land(back, "invalid");
+    const dbi = ctx.db;
+    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
+    const name = (parsed.data.emergencyContactName ?? "").trim();
+    const phone = (parsed.data.emergencyContactPhone ?? "").trim();
+    await recordBookingEmergencyContact(dbi, {
+      shopId: s.user.shopId,
+      bookingId,
+      name,
+      phone,
+      actor: "staff",
+    });
+    // A contact is only usable with a reachable number, and the writer holds
+    // that line for every surface (`readEmergencyContact`): a name without a
+    // number wrote nothing at all, rather than landing the new name on the
+    // contact's old phone. So this notice reports a refusal, not a half-save.
+    const complete = Boolean(name && phone);
+    return land(back, complete ? "contact-saved" : "contact-incomplete", {
+      extra: { bid: bookingId },
+    });
+  },
+});

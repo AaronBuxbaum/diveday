@@ -26,10 +26,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { elearningCheckAction } = await import("./elearning-actions");
 
 const EMAIL = "lena.ortiz@example.com";
@@ -43,6 +46,9 @@ async function context() {
   vi.mocked(requireShopSurface).mockResolvedValue({
     session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staff.person.id }),
   } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staff.person.id }),
+  );
   const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const session = upcoming.find((trip) => trip.title.startsWith("Advanced Open Water Diver"));
   const funDive = upcoming.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
@@ -100,16 +106,16 @@ describe("elearningCheckAction", () => {
     const { db, shop, tripId, bookingId } = await context();
     await db.update(shops).set({ padiChecksEnabled: false }).where(eq(shops.id, shop.id));
 
-    const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect((await tick(db, bookingId))?.at).toBeNull();
   });
 
   it("ticks the materials, stamped with this staffer, when PADI shows the course finished", async () => {
-    const { db, shop, staffId, tripId, bookingId } = await context();
+    const { db, staffId, tripId, bookingId } = await context();
 
-    const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 
     expect(result).toMatchObject({ ok: true, verdict: "complete", undo: { bookingId } });
     const row = await tick(db, bookingId);
@@ -118,12 +124,11 @@ describe("elearningCheckAction", () => {
   });
 
   it("takes the tick back on Undo", async () => {
-    const { db, shop, tripId, bookingId } = await context();
-    const ticked = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const { db, tripId, bookingId } = await context();
+    const ticked = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
     const markedAt = ticked?.ok && ticked.verdict === "complete" ? ticked.undo.markedAt : "";
 
     const result = await elearningCheckAction(
-      shop.slug,
       tripId,
       null,
       check(bookingId, null, "undo", markedAt),
@@ -134,7 +139,7 @@ describe("elearningCheckAction", () => {
   });
 
   it("leaves a colleague's earlier tick exactly as it was", async () => {
-    const { db, shop, tripId, bookingId } = await context();
+    const { db, tripId, bookingId } = await context();
     const earlier = new Date("2026-10-01T09:00:00Z");
     const [other] = await db.select({ id: people.id }).from(people).limit(1);
     await db
@@ -142,14 +147,14 @@ describe("elearningCheckAction", () => {
       .set({ courseMaterialsDoneAt: earlier, courseMaterialsDoneByPersonId: other?.id ?? null })
       .where(eq(bookings.id, bookingId));
 
-    const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 
     expect(result).toEqual({ ok: true, verdict: "already_done" });
     expect((await tick(db, bookingId))?.at).toEqual(earlier);
   });
 
   it("counts a colleague's tick on another departure of the same course as done", async () => {
-    const { db, shop, tripId, bookingId } = await context();
+    const { db, tripId, bookingId } = await context();
     const [session] = await db.select().from(trips).where(eq(trips.id, tripId));
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!session || !seat) throw new Error("the course seat is missing");
@@ -176,15 +181,15 @@ describe("elearningCheckAction", () => {
       courseMaterialsDoneByPersonId: other?.id ?? null,
     });
 
-    const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 
     expect(result).toEqual({ ok: true, verdict: "already_done" });
     expect((await tick(db, bookingId))?.at).toBeNull();
   });
 
   it("leaves a newer tick by the same staffer alone when the older tick is undone", async () => {
-    const { db, shop, staffId, tripId, bookingId } = await context();
-    const first = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const { db, staffId, tripId, bookingId } = await context();
+    const first = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
     const markedAt = first?.ok && first.verdict === "complete" ? first.undo.markedAt : "";
     const newer = new Date(new Date(markedAt).getTime() + 60_000);
     await db
@@ -193,7 +198,6 @@ describe("elearningCheckAction", () => {
       .where(eq(bookings.id, bookingId));
 
     const result = await elearningCheckAction(
-      shop.slug,
       tripId,
       null,
       check(bookingId, null, "undo", markedAt),
@@ -204,8 +208,8 @@ describe("elearningCheckAction", () => {
   });
 
   it("leaves a colleague's tick made since the check alone on Undo", async () => {
-    const { db, shop, staffId, tripId, bookingId } = await context();
-    await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const { db, staffId, tripId, bookingId } = await context();
+    await elearningCheckAction(tripId, null, check(bookingId, PAGE));
     const [other] = await db
       .select({ id: people.id })
       .from(people)
@@ -216,61 +220,58 @@ describe("elearningCheckAction", () => {
       .set({ courseMaterialsDoneByPersonId: other?.id ?? null })
       .where(eq(bookings.id, bookingId));
 
-    const result = await elearningCheckAction(
-      shop.slug,
-      tripId,
-      null,
-      check(bookingId, null, "undo"),
-    );
+    const result = await elearningCheckAction(tripId, null, check(bookingId, null, "undo"));
 
     expect(result).toEqual({ ok: true, verdict: "already_done" });
     expect((await tick(db, bookingId))?.at).toBeInstanceOf(Date);
   });
 
   it("writes nothing when PADI shows the course unfinished, finds nobody, or cannot be read", async () => {
-    const { db, shop, tripId, bookingId } = await context();
+    const { db, tripId, bookingId } = await context();
     const answers = [
       [`Lena Ortiz\t${EMAIL}\tAdvanced Open Water Diver Online\tIn Progress`, "not_complete"],
       ["No results found", "no_record"],
       ["Sign in to the PADI Pros' Site", "unreadable"],
     ] as const;
     for (const [page, verdict] of answers) {
-      const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, page));
+      const result = await elearningCheckAction(tripId, null, check(bookingId, page));
       expect(result).toMatchObject({ ok: true, verdict });
     }
     expect((await tick(db, bookingId))?.at).toBeNull();
   });
 
   it("judges by the student on file, so another student's finished course ticks nothing", async () => {
-    const { db, shop, tripId, bookingId } = await context();
+    const { db, tripId, bookingId } = await context();
     const page = "Sam Reyes\tsam@example.com\tAdvanced Open Water Diver Online\tComplete";
 
-    const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, page));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, page));
 
     expect(result).toEqual({ ok: true, verdict: "unreadable" });
     expect((await tick(db, bookingId))?.at).toBeNull();
   });
 
   it("refuses a course from an agency whose eLearning it does not read", async () => {
-    const { db, shop, tripId, courseId, bookingId } = await context();
+    const { db, tripId, courseId, bookingId } = await context();
     await db.update(courses).set({ agency: "ssi" }).where(eq(courses.id, courseId));
 
-    const result = await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect((await tick(db, bookingId))?.at).toBeNull();
   });
 
   it("refuses a seat on another departure, and a departure that teaches nothing", async () => {
-    const { shop, tripId, bookingId, funDive } = await context();
+    const { tripId, bookingId, funDive } = await context();
+    expect(await elearningCheckAction(funDive.tripId, null, check(bookingId, PAGE))).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+    expect(await elearningCheckAction(tripId, null, check(funDive.bookingId, PAGE))).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
     expect(
-      await elearningCheckAction(shop.slug, funDive.tripId, null, check(bookingId, PAGE)),
-    ).toEqual({ ok: false, reason: "invalid" });
-    expect(
-      await elearningCheckAction(shop.slug, tripId, null, check(funDive.bookingId, PAGE)),
-    ).toEqual({ ok: false, reason: "invalid" });
-    expect(
-      await elearningCheckAction(shop.slug, funDive.tripId, null, check(funDive.bookingId, PAGE)),
+      await elearningCheckAction(funDive.tripId, null, check(funDive.bookingId, PAGE)),
     ).toEqual({ ok: false, reason: "invalid" });
   });
 
@@ -285,22 +286,25 @@ describe("elearningCheckAction", () => {
     vi.mocked(requireShopSurface).mockResolvedValue({
       session: staffSession({ shopId: otherShop.id, shopSlug: otherShop.slug, personId: staffId }),
     } as never);
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({ shopId: otherShop.id, shopSlug: otherShop.slug, personId: staffId }),
+    );
 
-    const result = await elearningCheckAction(otherShop.slug, tripId, null, check(bookingId, PAGE));
+    const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect((await tick(db, bookingId))?.at).toBeNull();
   });
 
   it("refuses a valid but missing booking id and a cancelled booking", async () => {
-    const { db, shop, tripId, bookingId } = await context();
-    expect(await elearningCheckAction(shop.slug, tripId, null, check(randomUUID(), PAGE))).toEqual({
+    const { db, tripId, bookingId } = await context();
+    expect(await elearningCheckAction(tripId, null, check(randomUUID(), PAGE))).toEqual({
       ok: false,
       reason: "invalid",
     });
 
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
-    expect(await elearningCheckAction(shop.slug, tripId, null, check(bookingId, PAGE))).toEqual({
+    expect(await elearningCheckAction(tripId, null, check(bookingId, PAGE))).toEqual({
       ok: false,
       reason: "invalid",
     });
@@ -308,12 +312,12 @@ describe("elearningCheckAction", () => {
   });
 
   it("refuses a post with no page text, or no booking", async () => {
-    const { shop, tripId, bookingId } = await context();
-    expect(await elearningCheckAction(shop.slug, tripId, null, check(bookingId, null))).toEqual({
+    const { tripId, bookingId } = await context();
+    expect(await elearningCheckAction(tripId, null, check(bookingId, null))).toEqual({
       ok: false,
       reason: "invalid",
     });
-    expect(await elearningCheckAction(shop.slug, tripId, null, check("nope", PAGE))).toEqual({
+    expect(await elearningCheckAction(tripId, null, check("nope", PAGE))).toEqual({
       ok: false,
       reason: "invalid",
     });

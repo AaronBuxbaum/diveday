@@ -32,7 +32,7 @@ export const metadata: Metadata = { title: "Repeats — DiveDay" };
  * the run-wide acts (apply this date's details to every upcoming date, stop
  * or start repeating, cancel every upcoming date), opened from one of its
  * dates. The trip's Edit trip shows the run as one line and links here. Every
- * act keeps its own gate (`requireTripConfig`); a staffer who may not change
+ * act keeps its own gate (`tripConfigGate`); a staffer who may not change
  * the run reads its line and nothing else.
  */
 export default async function SeriesPage({
@@ -50,6 +50,7 @@ export default async function SeriesPage({
   const reading = await getSeriesPage(db, shop, tripId, session.user.personId);
   if (!reading) notFound();
   const { overview, series, mayRefund } = reading;
+  const run = { tripId, seriesId: series.id };
   const status = resolveTripNotice({ notice, count, form, tripId, locale });
   const crewNames = overview.staff
     .filter((entry) => overview.crew.crewIds.includes(entry.person.id))
@@ -83,13 +84,8 @@ export default async function SeriesPage({
               }))}
               weekdayNames={weekdayNames(locale)}
               status={status?.form === "series" ? status : undefined}
-              cadenceAction={updateSeriesCadenceAction.bind(null, shopSlug, tripId, series.id)}
-              cancelOffCadenceAction={cancelOffCadenceSeriesAction.bind(
-                null,
-                shopSlug,
-                tripId,
-                series.id,
-              )}
+              cadenceAction={updateSeriesCadenceAction.bind(null, run)}
+              cancelOffCadenceAction={cancelOffCadenceSeriesAction.bind(null, run)}
               refundsHeld={refundsHeld}
               locale={locale}
             />
@@ -103,9 +99,9 @@ export default async function SeriesPage({
             <SeriesMoreActions
               series={series}
               crewNames={crewNames}
-              applyAction={applySeriesDetailsAction.bind(null, shopSlug, tripId, series.id)}
-              cancelAction={cancelSeriesAction.bind(null, shopSlug, tripId, series.id)}
-              repeatAction={setSeriesRepeatAction.bind(null, shopSlug, tripId, series.id)}
+              applyAction={applySeriesDetailsAction.bind(null, run)}
+              cancelAction={cancelSeriesAction.bind(null, run)}
+              repeatAction={setSeriesRepeatAction.bind(null, run)}
               refundsHeld={refundsHeld}
               locale={locale}
             />

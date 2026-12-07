@@ -142,7 +142,7 @@ async function safetyRecordRow(
   context: TripAboutRowsContext,
   db: AppDb,
 ): Promise<TripAboutRow | null> {
-  const { overview, shop, shopSlug, tripId, t, tripNotice, detailsEditable } = context;
+  const { overview, shop, tripId, t, tripNotice, detailsEditable } = context;
   if (detailsEditable !== false) return null;
   const boarded = overview.cancelled
     ? ((await listDepartureBoardedByTrip(db, shop.id, [tripId])).get(tripId)?.size ?? 0)
@@ -162,7 +162,6 @@ async function safetyRecordRow(
     editor: overview.canConfigure ? (
       <TripSafetyRecord
         key={String(overview.trip.exceedsNoDecoLimits)}
-        shopSlug={shopSlug}
         tripId={tripId}
         exceedsNoDecoLimits={overview.trip.exceedsNoDecoLimits}
         flySafeTold={overview.flySafeTold}

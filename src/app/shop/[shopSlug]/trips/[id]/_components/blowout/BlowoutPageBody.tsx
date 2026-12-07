@@ -129,7 +129,7 @@ export async function BlowoutPageBody({
         roster={roster}
         alternativeOptions={nonBoatPickerOptions(nonBoatOffers, locale, shop.timezone, t)}
         alternativeCopy={nonBoatPickerCopy(t)}
-        call={callBlowoutAction.bind(null, shopSlug, tripId)}
+        call={callBlowoutAction.bind(null, tripId)}
         t={t}
       />
     );
@@ -160,7 +160,7 @@ export async function BlowoutPageBody({
       <HeldRefundsCard
         count={divers.filter((diver) => isCapturedPaymentStatus(diver.paymentStatus)).length}
         mayRefund={mayRefund}
-        releaseAction={releaseBlowoutRefundsAction.bind(null, shopSlug, tripId)}
+        releaseAction={releaseBlowoutRefundsAction.bind(null, tripId)}
         t={t}
       />
       <div className="grid gap-4 sm:grid-cols-3">
@@ -223,7 +223,7 @@ export async function BlowoutPageBody({
       )}
 
       {retryable ? (
-        <form action={resumeBlowoutAction.bind(null, shopSlug, tripId)} className="mt-6">
+        <form action={resumeBlowoutAction.bind(null, tripId)} className="mt-6">
           <SubmitButton
             pendingLabel={t("blowout.record.resending")}
             className={buttonClass({ variant: "secondary" })}

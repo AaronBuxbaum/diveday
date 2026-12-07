@@ -44,7 +44,7 @@ export function ClassroomRecovery({
   t: StaffTranslator;
 }) {
   const publicOrigin = publicAppUrl();
-  const action = transitionClassroomActivityAction.bind(null, shopSlug, tripId);
+  const action = transitionClassroomActivityAction.bind(null, tripId);
   const form = (
     activity: Page["classroomActivities"][number],
     kind: string,
@@ -229,7 +229,7 @@ export function ClassroomRecovery({
           {t("blowout.classroom.add")}
         </summary>
         <ClassroomActivityForm
-          action={createClassroomActivityAction.bind(null, shopSlug, tripId)}
+          action={createClassroomActivityAction.bind(null, tripId)}
           attemptId={randomUUID()}
           label={t("blowout.classroom.create")}
           pendingLabel={t("words.busy.saving")}

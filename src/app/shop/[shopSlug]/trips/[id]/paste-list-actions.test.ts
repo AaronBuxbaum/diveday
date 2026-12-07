@@ -7,14 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/bookings/paste-list/store", () => ({
   PASTE_NEW_PERSON: "new",
   matchPastedPeople: vi.fn(),
   seatPastedList: vi.fn(),
 }));
 
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { matchPastedPeople, seatPastedList } = await import("@/features/bookings/paste-list/store");
 const { pasteListAction } = await import("./paste-list-actions");
 
@@ -31,8 +31,8 @@ function form(fields: Record<string, string>, choices: string[] = []): FormData 
 }
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { shopId: SHOP_ID, personId: "staff" } },
+  vi.mocked(requireStaffSession).mockResolvedValue({
+    user: { shopId: SHOP_ID, shopSlug: "reef-life", personId: "staff" },
   } as never);
   vi.mocked(matchPastedPeople).mockResolvedValue([
     { candidates: [], choice: "new" },
@@ -44,17 +44,16 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("pasteListAction", () => {
-  it("asks the shop gate with the slug before reading anything", async () => {
-    vi.mocked(requireShopSurface).mockRejectedValue(new Error("NOT_FOUND"));
-    await expect(
-      pasteListAction("other-shop", TRIP_ID, undefined, form({ list: LIST })),
-    ).rejects.toThrow("NOT_FOUND");
-    expect(requireShopSurface).toHaveBeenCalledWith("other-shop");
+  it("asks for a staff session before reading anything", async () => {
+    vi.mocked(requireStaffSession).mockRejectedValue(new Error("REDIRECT:/sign-in"));
+    await expect(pasteListAction(TRIP_ID, undefined, form({ list: LIST }))).rejects.toThrow(
+      "REDIRECT:/sign-in",
+    );
     expect(matchPastedPeople).not.toHaveBeenCalled();
   });
 
   it("previews what was read, matched in the session's shop, and seats nobody", async () => {
-    const state = await pasteListAction("blue-mantis", TRIP_ID, undefined, form({ list: LIST }));
+    const state = await pasteListAction(TRIP_ID, undefined, form({ list: LIST }));
     expect(state).toMatchObject({
       step: "preview",
       text: LIST,
@@ -68,22 +67,18 @@ describe("pasteListAction", () => {
   });
 
   it("says why a list could not be read", async () => {
-    expect(await pasteListAction("blue-mantis", TRIP_ID, undefined, form({ list: "" }))).toEqual({
+    expect(await pasteListAction(TRIP_ID, undefined, form({ list: "" }))).toEqual({
       step: "refused",
       reason: "empty",
     });
-    expect(
-      await pasteListAction("blue-mantis", "not-a-trip", undefined, form({ list: LIST })),
-    ).toEqual({ step: "refused", reason: "invalid" });
+    expect(await pasteListAction("not-a-trip", undefined, form({ list: LIST }))).toEqual({
+      step: "refused",
+      reason: "invalid",
+    });
   });
 
   it("seats from the text read again, with each person's choice, in the session's shop", async () => {
-    await pasteListAction(
-      "blue-mantis",
-      TRIP_ID,
-      undefined,
-      form({ step: "seat", list: LIST }, [ON_FILE, "new"]),
-    );
+    await pasteListAction(TRIP_ID, undefined, form({ step: "seat", list: LIST }, [ON_FILE, "new"]));
     expect(vi.mocked(seatPastedList).mock.calls[0]?.[1]).toEqual({
       shopId: SHOP_ID,
       tripId: TRIP_ID,
@@ -103,13 +98,11 @@ describe("pasteListAction", () => {
 
   it("refuses a confirm with a choice missing or not a record id, and seats nobody", async () => {
     const missing = await pasteListAction(
-      "blue-mantis",
       TRIP_ID,
       undefined,
       form({ step: "seat", list: LIST }, ["new"]),
     );
     const junk = await pasteListAction(
-      "blue-mantis",
       TRIP_ID,
       undefined,
       form({ step: "seat", list: LIST }, ["'; drop table people", "new"]),

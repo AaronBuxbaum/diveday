@@ -8,14 +8,12 @@ import { DecompressionField } from "./DetailsSection";
 
 /** Correct the dive's safety evidence, never the closed departure plan. */
 export function TripSafetyRecord({
-  shopSlug,
   tripId,
   exceedsNoDecoLimits,
   flySafeTold,
   t,
   status,
 }: {
-  shopSlug: string;
   tripId: string;
   exceedsNoDecoLimits: boolean;
   flySafeTold: number;
@@ -23,7 +21,7 @@ export function TripSafetyRecord({
   status?: FormNotice;
 }) {
   return (
-    <form action={correctDiveSafetyRecord.bind(null, shopSlug, tripId)} className="space-y-4">
+    <form action={correctDiveSafetyRecord.bind(null, tripId)} className="space-y-4">
       <input
         type="hidden"
         name="expectedExceedsNoDecoLimits"

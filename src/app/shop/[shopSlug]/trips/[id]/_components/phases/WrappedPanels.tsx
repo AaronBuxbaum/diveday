@@ -144,7 +144,7 @@ export function CloseOutCard({
                 {fix}
               </Link>
               {item.kind === "rollCall" && notMadeDive !== null && item.dive === notMadeDive ? (
-                <form action={recordDiveNotMadeAction.bind(null, shopSlug, tripId)}>
+                <form action={recordDiveNotMadeAction.bind(null, tripId)}>
                   <input type="hidden" name="dive" value={notMadeDive} />
                   <InlineConfirm
                     triggerLabel={t("trips.clock.wrapped.notMadeAction", { dive: notMadeDive })}
@@ -322,7 +322,7 @@ export function WhatHappenedCard({
         detail: detail || null,
         action:
           notMade && mayUndoNotMade ? (
-            <form action={undoDiveNotMadeAction.bind(null, shopSlug, tripId)}>
+            <form action={undoDiveNotMadeAction.bind(null, tripId)}>
               <input type="hidden" name="dive" value={stop.dive} />
               <SubmitButton pendingLabel={t("words.busy.saving")} className={LINK}>
                 {t("trips.clock.wrapped.notMadeUndo")}

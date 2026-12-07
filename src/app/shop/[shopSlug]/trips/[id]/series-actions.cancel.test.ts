@@ -34,11 +34,14 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { cancelSeriesAction } = await import("./series-actions");
 
 describe("cancelling a run whose only upcoming date is underway", () => {
@@ -54,6 +57,14 @@ describe("cancelling a run whose only upcoming date is underway", () => {
         roles: ["owner"],
       }),
     } as never);
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        personId: owner,
+        roles: ["owner"],
+      }),
+    );
     const date = shiftCalendarDate(calendarDateInTimezone(nowDate(), shop.timezone), 3);
     const [year, month, day] = date.split("-").map(Number);
     const startsAt = wallTimeToUtc({ year, month, day, hour: 8, minute: 0 }, shop.timezone);
@@ -94,7 +105,9 @@ describe("cancelling a run whose only upcoming date is underway", () => {
       occurredAt: nowDate(),
     });
 
-    const to = await redirectedTo(() => cancelSeriesAction(shop.slug, only.id, series.series.id));
+    const to = await redirectedTo(() =>
+      cancelSeriesAction({ tripId: only.id, seriesId: series.series.id }),
+    );
     expect(to).toContain("notice=series-cancelled-partly");
     expect(to).not.toContain("series-error");
     // The repeat did stop, which is what the notice owes the staffer.

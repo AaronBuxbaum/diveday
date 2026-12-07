@@ -9,7 +9,7 @@ import type { CancellationRefundOutcome } from "@/db/money/refunds";
  * seventh outcome is a compile error here instead of an unexplained "spot is
  * open" banner on a refund a shop is owed.
  */
-const REFUND_NOTICE: Record<CancellationRefundOutcome["status"], string> = {
+const REFUND_NOTICE = {
   refunded: "booking-removed-refunded",
   credit_returned: "booking-removed-credit-returned",
   forfeit: "booking-removed-forfeit",
@@ -22,9 +22,9 @@ const REFUND_NOTICE: Record<CancellationRefundOutcome["status"], string> = {
   // Nothing owed either way — today's plain "spot is open" notice.
   no_policy: "booking-removed",
   unpaid: "booking-removed",
-};
+} as const satisfies Record<CancellationRefundOutcome["status"], string>;
 
-export function refundNotice(refund: CancellationRefundOutcome): string {
+export function refundNotice(refund: CancellationRefundOutcome) {
   // `not_refundable` is a data mismatch (local row says paid, Stripe captured
   // nothing) — a "review", not the "refund owed by hand" claim the
   // counter/disconnected cases make. The only refusal whose code depends on

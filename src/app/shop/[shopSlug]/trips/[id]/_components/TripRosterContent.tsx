@@ -91,8 +91,8 @@ export type TripRosterActions = {
   addInternalNoteAction: FormAction;
   deleteInternalNoteAction: FormAction;
   saveRosterEmergencyContactAction: FormAction;
-  updateBookingPickupAction: (bookingId: string, formData: FormData) => void | Promise<void>;
-  updateBookingDietaryNoteAction: (bookingId: string, formData: FormData) => void | Promise<void>;
+  updateBookingPickupAction: (formData: FormData) => void | Promise<void>;
+  updateBookingDietaryNoteAction: (formData: FormData) => void | Promise<void>;
   undoRemoveBookingAction: FormAction;
   restoreInternalNoteAction: FormAction;
   /** Absent on a course session, and for a staffer who may not configure trips. */
@@ -337,7 +337,7 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
         agencyListedAction: record ? undefined : actions.agencyListedAction,
         // A course form signed on paper (ADR 20261008-course-forms). Bound
         // here rather than on the page: only a seat that owes a form draws it.
-        recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, shopSlug, trip.id),
+        recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, trip.id),
         // A training dive on a charter. Never on a finished
         // departure: its ledger is the record.
         markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,

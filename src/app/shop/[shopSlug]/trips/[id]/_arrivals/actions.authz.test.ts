@@ -7,34 +7,20 @@ import { staffSession } from "@/test/staff-session";
  * **Every door on the counter takes a session first, and something notices if
  * one stops**.
  *
- * The gate itself was never in doubt: every exported action opens with
- * `requireShopSurface(shopSlug)` (it was `requireStaffSession()` until a slug
- * naming another shop was found to steer the redirect and the revalidation),
- * and the write is scoped by `session.user.shopId`. What was missing is anything
- * that would *fail* if a gate were deleted. The folder's own tests mock
- * `@/lib/session` wholesale — which is right for what they test, and means a
- * gateless action passes them — the check-in folder had no authz roster, and no
- * repository guard enumerates server actions' session calls. So the reviewer's
- * finding was about the test suite, not the code: on the evidence, deleting the
- * line left everything green.
+ * Every exported action is a declaration on the staff pipeline
+ * (`defineAction`/`defineAnswer`, `src/features/platform/server-action.ts`),
+ * which reads the session before anything else, and the write is scoped by
+ * the session's shop. Two nets:
  *
- * Two nets, because each catches what the other cannot:
- *
- * 1. **The roster**, read off the source the way
- *    `../trips/[id]/actions.authz.test.ts` reads its own: every `export async
- *    function` is sliced from its signature to the closing brace at column
- *    zero, and filed by the gate its *body* carries. Read from the file rather
- *    than from the module's exports, for that file's reason — a `const` arrow
- *    export would slip past the module's shape, and the point is that nothing
- *    new lands here without an answer.
- * 2. **The behaviour**, below it: with the session refused, every action has to
- *    refuse too, and none of them may reach the database. That is the half a
- *    text scan cannot see, and it is what makes a deleted gate loud rather than
- *    merely unrecorded.
+ * 1. **The roster**, read off the source: every export is a declaration, filed
+ *    by the gate it names. Read from the file rather than the module's exports,
+ *    so a hand-written action cannot slip in beside them.
+ * 2. **The behaviour**: with the session refused, every action has to refuse
+ *    too, and none of them may reach the database.
  *
  * There is no role list to check here. The counter's actions are the day's work
  * — arrivals, a seat given back, an identity attested — and `src/lib/accounts/authz.ts` is explicit that those stay open to every
- * live staff role; `requireShopSurface` re-reads the account on every call, so
+ * live staff role; `requireStaffSession` re-reads the account on every call, so
  * "live" is a fact and not a 30-day-old claim.
  */
 
@@ -48,10 +34,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const {
   checkInAction,
   markNoShowAction,
@@ -68,13 +54,8 @@ const FOCUS_TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const BOOKING_ID = "55555555-5555-4555-8555-555555555555";
 
 describe("who may run each action at the counter", () => {
-  /**
-   * The only gate on this surface: a live staff session in the shop the slug
-   * names (`requireShopSurface`), re-read on every call. A second list would
-   * mean a second kind of gate, and there is none — a new one arrives as a new
-   * list here, not as an entry on this one.
-   */
-  const SHOP_SURFACE = [
+  /** The only gate on this surface: a live staff session, re-read on every call. */
+  const STAFF = [
     "checkInAction",
     "undoCheckInAction",
     "markNoShowAction",
@@ -83,76 +64,36 @@ describe("who may run each action at the counter", () => {
     "offerAnotherDayAction",
   ];
 
-  /** Every exported action's source, sliced from its `export` to its closing brace. */
-  function actionBodies(): Map<string, string> {
+  /** Every export, filed by the gate its declaration names, or `HAND_WRITTEN`. */
+  function exportedGates(): Map<string, string> {
     const source = readFileSync(
       new URL("./actions.ts", import.meta.url).pathname.replace(/%5B/g, "[").replace(/%5D/g, "]"),
       "utf8",
     );
-    const bodies = new Map<string, string>();
-    for (const match of source.matchAll(/^export async function (\w+)/gm)) {
+    const gates = new Map<string, string>();
+    for (const match of source.matchAll(/^export (?:async function|const) (\w+)/gm)) {
       const name = match[1];
       if (!name || match.index === undefined) continue;
-      // A top-level function's closing brace is the only `}` at column zero
-      // after it, because everything nested is indented. Brace-counting from
-      // the signature is the obvious alternative and it is wrong here: a return
-      // type of `Promise<{ ok: true }>` opens a brace before the body does —
-      // which is how three of these six are written.
-      const end = source.indexOf("\n}\n", match.index);
-      bodies.set(name, source.slice(match.index, end === -1 ? undefined : end));
+      const head = source.slice(match.index, source.indexOf("\n  run:", match.index));
+      gates.set(
+        name,
+        /= define(?:Action|Answer)\(\{\n {2}gate: "staff",/.test(head) ? "STAFF" : "HAND_WRITTEN",
+      );
     }
-    return bodies;
+    return gates;
   }
 
-  /**
-   * Which list an action's body puts it in, read from the source.
-   *
-   * `requireStaffSession` is named as well as `requireShopSurface`, so an
-   * action that went back to it is filed under its own list and fails the
-   * roster, rather than reading as ungated. A slug-bound action may not take it
-   * at all (`scripts/check-slug-actions.mjs`).
-   */
-  function gateInBody(body: string): string {
-    if (/await requireShopSurface\(/.test(body)) return "SHOP_SURFACE";
-    if (/await requireStaffSession\(\)/.test(body)) return "STAFF_SESSION";
-    return "UNGATED";
-  }
-
-  it("files every exported action under the gate its own body carries", () => {
-    const recorded = new Map<string, string>(
-      SHOP_SURFACE.map((name) => [name, "SHOP_SURFACE"] as const),
+  it("files every exported action under the gate its declaration names", () => {
+    expect(Object.fromEntries(exportedGates())).toEqual(
+      Object.fromEntries(STAFF.map((name) => [name, "STAFF"])),
     );
-    const bodies = actionBodies();
-
-    expect([...bodies.keys()].filter((name) => !recorded.has(name))).toEqual([]);
-    expect([...recorded.keys()].filter((name) => !bodies.has(name))).toEqual([]);
-
-    const actual = Object.fromEntries([...bodies].map(([name, body]) => [name, gateInBody(body)]));
-    expect(actual).toEqual(Object.fromEntries(recorded));
-  });
-
-  /**
-   * **And the gate is taken before the database is opened.** Every one of these
-   * spends `session.user.shopId` in the `where` of the write it makes, so a gate
-   * that ran *after* the read would be scoping a query by a value it had not yet
-   * proved — the shape of the bug this ordering rules out.
-   */
-  it("takes the session before it reaches the database", () => {
-    for (const [name, body] of actionBodies()) {
-      const gate = body.indexOf("requireShopSurface(");
-      const db = body.indexOf("getDb()");
-      expect(gate, name).toBeGreaterThan(-1);
-      if (db === -1) continue;
-      expect(gate, name).toBeLessThan(db);
-    }
   });
 });
 
 /**
- * The same six, refused. `requireShopSurface` throws for a caller who is not
- * this shop's live staff — a redirect to sign-in, or `notFound()` for a stale
- * tenant claim (`src/features/accounts/session.ts`) — and an action that swallowed that, or
- * never called it, would read the database anyway.
+ * The same six, refused. `requireStaffSession` throws for a caller who is not
+ * live staff — a redirect to sign-in (`src/features/accounts/session.ts`) — and an
+ * action that swallowed that, or never called it, would read the database anyway.
  */
 describe("a refused session at the counter", () => {
   /**
@@ -160,18 +101,18 @@ describe("a refused session at the counter", () => {
    * in the roster above, so a new action cannot arrive without one.
    */
   const INVOKE: Record<string, (form: FormData) => Promise<unknown>> = {
-    checkInAction: (form) => checkInAction(SHOP_SLUG, FOCUS_TRIP_ID, form),
-    undoCheckInAction: (form) => undoCheckInAction(SHOP_SLUG, FOCUS_TRIP_ID, form),
-    markNoShowAction: (form) => markNoShowAction(SHOP_SLUG, FOCUS_TRIP_ID, form),
-    undoNoShowAction: (form) => undoNoShowAction(SHOP_SLUG, FOCUS_TRIP_ID, form),
+    checkInAction: (form) => checkInAction(FOCUS_TRIP_ID, form),
+    undoCheckInAction: (form) => undoCheckInAction(FOCUS_TRIP_ID, form),
+    markNoShowAction: (form) => markNoShowAction(FOCUS_TRIP_ID, form),
+    undoNoShowAction: (form) => undoNoShowAction(FOCUS_TRIP_ID, form),
     turnAwayAction: (form) => {
       form.set("reason", "card");
-      return turnAwayAction(SHOP_SLUG, FOCUS_TRIP_ID, form);
+      return turnAwayAction(FOCUS_TRIP_ID, form);
     },
     offerAnotherDayAction: (form) => {
       form.set("offerTripId", FOCUS_TRIP_ID);
       form.set("personId", BOOKING_ID);
-      return offerAnotherDayAction(SHOP_SLUG, FOCUS_TRIP_ID, form);
+      return offerAnotherDayAction(FOCUS_TRIP_ID, form);
     },
   };
 
@@ -185,7 +126,7 @@ describe("a refused session at the counter", () => {
     vi.mocked(getDb).mockImplementation(() => {
       throw new Error("a gated action must not reach the database");
     });
-    vi.mocked(requireShopSurface).mockRejectedValue(new Error("REDIRECT:/sign-in"));
+    vi.mocked(requireStaffSession).mockRejectedValue(new Error("REDIRECT:/sign-in"));
     const invoke = INVOKE[name];
     if (!invoke) throw new Error(`no invoker for ${name}`);
 
@@ -203,13 +144,13 @@ describe("a refused session at the counter", () => {
     vi.mocked(getDb).mockImplementation(() => {
       throw new Error("reached the database");
     });
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: staffSession({
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({
         shopId: "11111111-1111-4111-8111-111111111111",
         shopSlug: SHOP_SLUG,
         personId: "22222222-2222-4222-8222-222222222222",
       }),
-    } as never);
+    );
     const invoke = INVOKE[name];
     if (!invoke) throw new Error(`no invoker for ${name}`);
 

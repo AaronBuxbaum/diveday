@@ -22,7 +22,7 @@ export function SeatPickup({
 }: {
   booking: RosterEntry["booking"];
   t: StaffTranslator;
-  updatePickupAction?: (bookingId: string, formData: FormData) => void;
+  updatePickupAction?: (formData: FormData) => void;
   /** One row of the opened guest's facts list (`GuestFact`). */
   row?: boolean;
 }) {
@@ -30,13 +30,14 @@ export function SeatPickup({
   if (!updatePickupAction && !held) return null;
   const form = updatePickupAction ? (
     <form
-      action={updatePickupAction.bind(null, booking.id)}
+      action={updatePickupAction}
       className={
         row
           ? "flex max-w-md flex-col gap-2"
           : "mt-2 flex max-w-md flex-col gap-2 rounded-lg border border-border bg-surface-sunken/50 p-2"
       }
     >
+      <input type="hidden" name="bookingId" value={booking.id} />
       <FieldGrid columns={2}>
         <Field label={t("trips.roster.pickupLocationLabel")} hint={t("trips.details.optionalHint")}>
           <input

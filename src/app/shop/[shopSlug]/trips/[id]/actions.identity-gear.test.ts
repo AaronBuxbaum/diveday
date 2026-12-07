@@ -22,7 +22,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
@@ -44,7 +47,7 @@ vi.mock("@/db/gear/rental-fit", async (importOriginal) => {
   return { ...actual, applyPaidRentalKindsToFit: vi.fn(async () => true) };
 });
 
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings/bookings");
 const { applyPaidRentalKindsToFit } = await import("@/db/gear/rental-fit");
 const { confirmDiverIdentityAction, splitDiverIdentityAction } = await import(
@@ -61,6 +64,9 @@ function signIn() {
   vi.mocked(requireShopSurface).mockResolvedValue({
     session: staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
   } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
+  );
 }
 
 function form(fields: Record<string, string>): FormData {
@@ -76,9 +82,7 @@ describe("Same person, with gear paid for at checkout", () => {
   it("carries the paid pieces to the fit when the offer stays ticked", async () => {
     signIn();
     vi.mocked(confirmBookingIdentity).mockResolvedValue(true as never);
-    await redirectedTo(() =>
-      confirmDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({ applyPaidGear: "on" })),
-    );
+    await redirectedTo(() => confirmDiverIdentityAction(TRIP_ID, form({ applyPaidGear: "on" })));
     expect(applyPaidRentalKindsToFit).toHaveBeenCalledWith(expect.anything(), {
       shopId: SHOP_ID,
       bookingId: BOOKING_ID,
@@ -88,16 +92,14 @@ describe("Same person, with gear paid for at checkout", () => {
   it("leaves the standing fit alone when the staffer unticks it", async () => {
     signIn();
     vi.mocked(confirmBookingIdentity).mockResolvedValue(true as never);
-    await redirectedTo(() => confirmDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({})));
+    await redirectedTo(() => confirmDiverIdentityAction(TRIP_ID, form({})));
     expect(applyPaidRentalKindsToFit).not.toHaveBeenCalled();
   });
 
   it("writes nothing when the confirm was refused", async () => {
     signIn();
     vi.mocked(confirmBookingIdentity).mockResolvedValue(false as never);
-    await redirectedTo(() =>
-      confirmDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({ applyPaidGear: "on" })),
-    );
+    await redirectedTo(() => confirmDiverIdentityAction(TRIP_ID, form({ applyPaidGear: "on" })));
     expect(applyPaidRentalKindsToFit).not.toHaveBeenCalled();
   });
 });
@@ -107,7 +109,7 @@ describe("Same person, with the seat's emergency contact", () => {
     signIn();
     vi.mocked(confirmBookingIdentity).mockResolvedValue("contact_differs" as never);
     const target = await redirectedTo(() =>
-      confirmDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({ applyPaidGear: "on" })),
+      confirmDiverIdentityAction(TRIP_ID, form({ applyPaidGear: "on" })),
     );
     expect(target).toContain("identity-contact-differs");
     expect(applyPaidRentalKindsToFit).not.toHaveBeenCalled();
@@ -117,10 +119,10 @@ describe("Same person, with the seat's emergency contact", () => {
     signIn();
     vi.mocked(confirmBookingIdentity).mockResolvedValue(true as never);
     await redirectedTo(() =>
-      confirmDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({ heldContact: "use_held" })),
+      confirmDiverIdentityAction(TRIP_ID, form({ heldContact: "use_held" })),
     );
     await redirectedTo(() =>
-      confirmDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({ heldContact: "anything" })),
+      confirmDiverIdentityAction(TRIP_ID, form({ heldContact: "anything" })),
     );
     expect(
       vi.mocked(confirmBookingIdentity).mock.calls.map(([, input]) => input.heldContact),
@@ -135,9 +137,7 @@ describe("Different person, with gear paid for at checkout", () => {
       ok: true,
       seatIds: [BOOKING_ID],
     } as never);
-    await redirectedTo(() =>
-      splitDiverIdentityAction(SHOP_SLUG, TRIP_ID, form({ fullName: "Tom Marsh" })),
-    );
+    await redirectedTo(() => splitDiverIdentityAction(TRIP_ID, form({ fullName: "Tom Marsh" })));
     expect(applyPaidRentalKindsToFit).toHaveBeenCalledWith(expect.anything(), {
       shopId: SHOP_ID,
       bookingId: BOOKING_ID,

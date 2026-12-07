@@ -21,7 +21,6 @@ describe("CrewAwayWorkingList", () => {
       const t = staffTranslator(locale);
       render(
         <CrewAwayWorkingList
-          shopSlug="blue-mantis"
           tripId="t9"
           people={[
             { personId: "marcus", fullName: "Marcus Webb", acknowledgedByName: "Dana Ortiz" },
@@ -36,12 +35,7 @@ describe("CrewAwayWorkingList", () => {
 
   it("renders nothing when nobody was said to be working it", () => {
     const { container } = render(
-      <CrewAwayWorkingList
-        shopSlug="blue-mantis"
-        tripId="t9"
-        people={[]}
-        t={staffTranslator("en-US")}
-      />,
+      <CrewAwayWorkingList tripId="t9" people={[]} t={staffTranslator("en-US")} />,
     );
     expect(container.textContent).toBe("");
   });

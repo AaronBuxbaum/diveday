@@ -79,7 +79,10 @@ export function CoursePulse({
                       </span>
                       {!followup.ownerId || followup.canRelease ? (
                         <CourseFollowupForm
-                          action={claimCourseFollowupAction.bind(null, tripId, row.bookingId)}
+                          action={claimCourseFollowupAction.bind(null, {
+                            tripId,
+                            bookingId: row.bookingId,
+                          })}
                           revision={followup.revision}
                           intent={followup.ownerId ? "release" : "claim"}
                           words={{

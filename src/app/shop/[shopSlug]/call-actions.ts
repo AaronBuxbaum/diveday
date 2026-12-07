@@ -153,5 +153,5 @@ export async function tookACallAction(shopSlug: string, formData: FormData): Pro
   if (email) handoff.set("email", email);
   if (phone) handoff.set("phone", phone);
   // `tripId` is proved present by `callRefusal` above for this outcome.
-  await addToWaitlistAction(shopSlug, tripId as string, handoff);
+  await addToWaitlistAction(tripId as string, handoff);
 }

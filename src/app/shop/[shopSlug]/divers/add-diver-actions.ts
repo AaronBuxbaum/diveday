@@ -111,7 +111,7 @@ export async function createDiverFormAction(formData: FormData) {
   await discardFormDraft(activeDb, staff.user.shopId, staff.user.personId, "new_diver");
 
   if (activeSurface === "departure" && activeWaitlist && activeTripId) {
-    await addToWaitlistAction(staff.user.shopSlug, activeTripId, formData);
+    await addToWaitlistAction(activeTripId, formData);
   } else if (activeSurface === "departure" && activeTripId) {
     await seatNewDiverAction(activeSurface, staff.user.shopSlug, formData);
   } else {

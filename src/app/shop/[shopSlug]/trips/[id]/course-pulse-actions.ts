@@ -1,9 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
+import { defineAnswer } from "@/features/platform/server-action";
 import {
   type CourseFollowupResult,
   type CourseTeachingNoteResult,
@@ -11,58 +9,64 @@ import {
   recordCourseTeachingNote,
 } from "@/features/training/course-pulse";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { tripBound } from "./trip-config";
 
-export async function saveCourseTeachingNoteAction(
-  tripId: string,
-  _previous: CourseTeachingNoteResult | null,
-  form: FormData,
-): Promise<CourseTeachingNoteResult> {
-  const session = await requireStaffSession();
-  const note = form.get("note");
-  const expectedNote = form.get("expectedNote");
-  if (
-    !z.uuid().safeParse(tripId).success ||
-    typeof note !== "string" ||
-    typeof expectedNote !== "string"
-  )
-    return { ok: false, reason: "invalid" };
-  const result = await recordCourseTeachingNote(await getDb(), {
-    shopId: session.user.shopId,
-    tripId,
-    personId: session.user.personId,
-    note: form.get("intent") === "delete" ? "" : note,
-    expectedNote: expectedNote || null,
-  });
-  if (result.ok) revalidatePath(shopPath(session.user.shopSlug, "trips", tripId));
-  return result;
-}
+/** The student row a follow-up claim is bound to. */
+const seatBound = z.object({ tripId: z.string(), bookingId: z.string() });
 
-export async function claimCourseFollowupAction(
-  tripId: string,
-  bookingId: string,
-  _previous: CourseFollowupResult | null,
-  form: FormData,
-): Promise<CourseFollowupResult> {
-  const session = await requireStaffSession();
-  const parsed = z
-    .object({
-      tripId: z.uuid(),
-      bookingId: z.uuid(),
-      expectedRevision: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-      intent: z.enum(["claim", "release"]),
-    })
-    .safeParse({
+export const saveCourseTeachingNoteAction = defineAnswer({
+  gate: "staff",
+  bound: tripBound,
+  takes: "state",
+  run: async (ctx, _input, tripId): Promise<CourseTeachingNoteResult> => {
+    const session = ctx.session;
+    const note = ctx.form.get("note");
+    const expectedNote = ctx.form.get("expectedNote");
+    if (
+      !z.uuid().safeParse(tripId).success ||
+      typeof note !== "string" ||
+      typeof expectedNote !== "string"
+    )
+      return { ok: false, reason: "invalid" };
+    const result = await recordCourseTeachingNote(ctx.db, {
+      shopId: session.user.shopId,
       tripId,
-      bookingId,
-      expectedRevision: form.get("expectedRevision"),
-      intent: form.get("intent"),
+      personId: session.user.personId,
+      note: ctx.form.get("intent") === "delete" ? "" : note,
+      expectedNote: expectedNote || null,
     });
-  if (!parsed.success) return { ok: false, reason: "unavailable" };
-  const result = await claimCourseFollowup(await getDb(), {
-    ...parsed.data,
-    shopId: session.user.shopId,
-    personId: session.user.personId,
-  });
-  if (result.ok) revalidatePath(shopPath(session.user.shopSlug, "trips", tripId));
-  return result;
-}
+    if (result.ok) ctx.revalidate(shopPath(session.user.shopSlug, "trips", tripId));
+    return result;
+  },
+});
+
+export const claimCourseFollowupAction = defineAnswer({
+  gate: "staff",
+  bound: seatBound,
+  takes: "state",
+  run: async (ctx, _input, seat): Promise<CourseFollowupResult> => {
+    const { tripId, bookingId } = seat;
+    const session = ctx.session;
+    const parsed = z
+      .object({
+        tripId: z.uuid(),
+        bookingId: z.uuid(),
+        expectedRevision: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+        intent: z.enum(["claim", "release"]),
+      })
+      .safeParse({
+        tripId,
+        bookingId,
+        expectedRevision: ctx.form.get("expectedRevision"),
+        intent: ctx.form.get("intent"),
+      });
+    if (!parsed.success) return { ok: false, reason: "unavailable" };
+    const result = await claimCourseFollowup(ctx.db, {
+      ...parsed.data,
+      shopId: session.user.shopId,
+      personId: session.user.personId,
+    });
+    if (result.ok) ctx.revalidate(shopPath(session.user.shopSlug, "trips", tripId));
+    return result;
+  },
+});

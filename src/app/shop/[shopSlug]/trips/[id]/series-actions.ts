@@ -1,10 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonRefund } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
   applyDetailsToFutureSeries,
@@ -14,10 +11,9 @@ import {
   setSeriesRepeat,
   setSeriesStandingCrew,
 } from "@/db/trips/trips";
-import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { checkbox, formValue } from "@/features/platform/form-parse";
+import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { log } from "@/lib/platform/log";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -26,7 +22,7 @@ import {
   MIN_INTERVAL_WEEKS,
   weekdaySetFrom,
 } from "@/lib/trips/recurrence";
-import { requireTripConfig } from "./trip-config";
+import { tripConfigGate } from "./trip-config";
 
 // Series-wide operations. A series is materialized as independent trips
 // (20260719-recurring-trip-series); these iterate that instance set so staff
@@ -35,9 +31,12 @@ import { requireTripConfig } from "./trip-config";
 // (`/schedule/series/[tripId]`, ADR 20261117-trip-page-clock).
 
 /** The run's page under Schedule, opened from this date: where every series act lands. */
-function seriesPath(shopSlug: string, tripId: string): string {
-  return shopPath(shopSlug, "schedule", "series", tripId);
+function seriesPath({ path }: ActionContext, tripId: string): string {
+  return path("schedule", "series", tripId);
 }
+
+/** The run a page binds: the date it was opened from and its series. */
+const seriesBound = z.object({ tripId: z.string(), seriesId: z.string() });
 
 /**
  * Push this date's editable details across every upcoming date in the series,
@@ -51,51 +50,47 @@ const seriesDetailsForm = z.object({
   standingCrew: checkbox(),
 });
 
-export async function applySeriesDetailsAction(
-  shopSlug: string,
-  tripId: string,
-  seriesId: string,
-  formData: FormData,
-) {
-  const back = seriesPath(shopSlug, tripId);
-  const s = await requireTripConfig(shopSlug, tripId);
-  const form = readForm(seriesDetailsForm, formData);
-  const db = await getDb();
-  const result = await applyDetailsToFutureSeries(
-    db,
-    s.user.shopId,
-    seriesId,
-    tripId,
-    undefined,
-    s.user.personId,
-  );
-  const crew =
-    result && form.crewSwitch === "shown"
-      ? await setSeriesStandingCrew(db, {
-          shopId: s.user.shopId,
-          seriesId,
-          sourceTripId: tripId,
-          standing: form.standingCrew,
-          actorPersonId: s.user.personId,
-        })
-      : null;
-  if (!result) {
-    revalidateAndRedirect(back, noticeUrl(back, "series-error"));
-    return;
-  }
-  revalidatePath(shopPath(shopSlug, "staffing"));
-  revalidatePath(shopPath(shopSlug));
-  revalidateAndRedirect(
-    back,
-    crew && crew.skipped > 0
-      ? noticeUrl(back, "series-applied-crew-partial", { count: crew.skipped })
+export const applySeriesDetailsAction = defineAction({
+  gate: tripConfigGate,
+  bound: seriesBound,
+  input: seriesDetailsForm,
+  run: async (ctx, form, series) => {
+    const { tripId, seriesId } = series;
+    const back = seriesPath(ctx, tripId);
+    const s = ctx.session;
+    const db = ctx.db;
+    const result = await applyDetailsToFutureSeries(
+      db,
+      s.user.shopId,
+      seriesId,
+      tripId,
+      undefined,
+      s.user.personId,
+    );
+    const crew =
+      result && form.crewSwitch === "shown"
+        ? await setSeriesStandingCrew(db, {
+            shopId: s.user.shopId,
+            seriesId,
+            sourceTripId: tripId,
+            standing: form.standingCrew,
+            actorPersonId: s.user.personId,
+          })
+        : null;
+    if (!result) {
+      return land(back, "series-error");
+    }
+    ctx.revalidate(ctx.path("staffing"));
+    ctx.revalidate(ctx.path());
+    return crew && crew.skipped > 0
+      ? land(back, "series-applied-crew-partial", { extra: { count: crew.skipped } })
       : result.skipped > 0
-        ? noticeUrl(back, "series-applied-partial")
+        ? land(back, "series-applied-partial")
         : crew && crew.updated > 0
-          ? noticeUrl(back, "series-applied-crew")
-          : noticeUrl(back, "series-applied"),
-  );
-}
+          ? land(back, "series-applied-crew")
+          : land(back, "series-applied");
+  },
+});
 
 /**
  * Cancel every upcoming date in the series at once, each through the blow-out
@@ -106,58 +101,61 @@ export async function applySeriesDetailsAction(
  * crew's, a whole run's is the schedule's. The series id is a bound argument,
  * so the write is scoped by the session's shop, never by the id alone.
  */
-export async function cancelSeriesAction(shopSlug: string, tripId: string, seriesId: string) {
-  const back = seriesPath(shopSlug, tripId);
-  const s = await requireTripConfig(shopSlug, tripId);
-  const db = await getDb();
-  const now = nowDate();
-  // An instructor may call a run off; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
-  const refunds = (await canPersonRefund(db, s.user.shopId, s.user.personId)) ? "release" : "queue";
-  const result = await cancelFutureSeriesTrips(db, {
-    shopId: s.user.shopId,
-    seriesId,
-    calledByPersonId: s.user.personId,
-    now,
-    refunds,
-  });
-  // Null is the only failure: the run was not this shop's, and nothing
-  // changed. Anything else stopped the repeat, so the notice says what the
-  // dates did — a date that was underway still stands (review 2a, D3).
-  if (!result) {
-    revalidateAndRedirect(back, noticeUrl(back, "series-error"));
-    return;
-  }
-  // One line on each date's own log, so a departure that disappeared from the
-  // board says who took it and why.
-  // Concurrent: a run of a hundred dates is one round trip, not a hundred.
-  await Promise.all(
-    result.tripIds.map(async (tripOfRun) => {
-      try {
-        await recordTripActivity(db, {
-          shopId: s.user.shopId,
-          tripId: tripOfRun,
-          actorPersonId: s.user.personId,
-          entry: { code: "series_cancelled" },
+export const cancelSeriesAction = defineAction({
+  gate: tripConfigGate,
+  bound: seriesBound,
+  run: async (ctx, _input, series) => {
+    const { tripId, seriesId } = series;
+    const back = seriesPath(ctx, tripId);
+    const s = ctx.session;
+    const db = ctx.db;
+    const now = nowDate();
+    // An instructor may call a run off; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
+    const refunds = (await canPersonRefund(db, s.user.shopId, s.user.personId))
+      ? "release"
+      : "queue";
+    const result = await cancelFutureSeriesTrips(db, {
+      shopId: s.user.shopId,
+      seriesId,
+      calledByPersonId: s.user.personId,
+      now,
+      refunds,
+    });
+    // Null is the only failure: the run was not this shop's, and nothing
+    // changed. Anything else stopped the repeat, so the notice says what the
+    // dates did — a date that was underway still stands (review 2a, D3).
+    if (!result) {
+      return land(back, "series-error");
+    }
+    // One line on each date's own log, so a departure that disappeared from the
+    // board says who took it and why.
+    // Concurrent: a run of a hundred dates is one round trip, not a hundred.
+    await Promise.all(
+      result.tripIds.map(async (tripOfRun) => {
+        try {
+          await recordTripActivity(db, {
+            shopId: s.user.shopId,
+            tripId: tripOfRun,
+            actorPersonId: s.user.personId,
+            entry: { code: "series_cancelled" },
+          });
+        } catch (error) {
+          log("series.cancel_activity_failed", "error", {
+            tripId: tripOfRun,
+            errorCode: error instanceof Error ? error.name : "unknown_error",
+          });
+        }
+      }),
+    );
+    ctx.revalidate(ctx.path("schedule", "board"));
+    ctx.revalidate(ctx.path());
+    return result.skipped > 0
+      ? land(back, "series-cancelled-partly", { extra: { count: result.skipped } })
+      : land(back, refunds === "queue" ? "series-cancelled-held" : "series-cancelled", {
+          extra: { count: result.divers },
         });
-      } catch (error) {
-        log("series.cancel_activity_failed", "error", {
-          tripId: tripOfRun,
-          errorCode: error instanceof Error ? error.name : "unknown_error",
-        });
-      }
-    }),
-  );
-  revalidatePath(shopPath(shopSlug, "schedule", "board"));
-  revalidatePath(shopPath(shopSlug));
-  revalidateAndRedirect(
-    back,
-    result.skipped > 0
-      ? noticeUrl(back, "series-cancelled-partly", { count: result.skipped })
-      : noticeUrl(back, refunds === "queue" ? "series-cancelled-held" : "series-cancelled", {
-          count: result.divers,
-        }),
-  );
-}
+  },
+});
 
 /**
  * Stop a series repeating, or start it going again — one switch, both ways.
@@ -170,19 +168,19 @@ export async function cancelSeriesAction(shopSlug: string, tripId: string, serie
  */
 const seriesRepeatForm = z.object({ keepRepeating: checkbox("yes") });
 
-export async function setSeriesRepeatAction(
-  shopSlug: string,
-  tripId: string,
-  seriesId: string,
-  formData: FormData,
-) {
-  const back = seriesPath(shopSlug, tripId);
-  const s = await requireTripConfig(shopSlug, tripId);
-  const { keepRepeating } = readForm(seriesRepeatForm, formData);
-  const result = await setSeriesRepeat(await getDb(), s.user.shopId, seriesId, keepRepeating);
-  const notice = !result ? "series-error" : keepRepeating ? "series-repeating" : "series-stopped";
-  revalidateAndRedirect(back, noticeUrl(back, notice));
-}
+export const setSeriesRepeatAction = defineAction({
+  gate: tripConfigGate,
+  bound: seriesBound,
+  input: seriesRepeatForm,
+  run: async (ctx, { keepRepeating }, series) => {
+    const { tripId, seriesId } = series;
+    const back = seriesPath(ctx, tripId);
+    const s = ctx.session;
+    const result = await setSeriesRepeat(ctx.db, s.user.shopId, seriesId, keepRepeating);
+    const notice = !result ? "series-error" : keepRepeating ? "series-repeating" : "series-stopped";
+    return land(back, notice);
+  },
+});
 
 const cadenceSchema = z.object({
   repeatIntervalWeeks: z.coerce.number().int().min(MIN_INTERVAL_WEEKS).max(MAX_INTERVAL_WEEKS),
@@ -204,34 +202,34 @@ const cadenceSchema = z.object({
  * and a cadence edit that silently emptied a fortnight of the schedule is the
  * one outcome this whole two-step exists to prevent.
  */
-export async function updateSeriesCadenceAction(
-  shopSlug: string,
-  tripId: string,
-  seriesId: string,
-  formData: FormData,
-) {
-  const back = seriesPath(shopSlug, tripId);
-  const s = await requireTripConfig(shopSlug, tripId);
-  const parsed = cadenceSchema.safeParse(Object.fromEntries(formData));
-  // The weekday chips repeat one field name, which `Object.fromEntries`
-  // collapses to the last of them — read off the form itself, as the board's
-  // add panel does.
-  const weekdays = weekdaySetFrom(formData.getAll("repeatWeekday").map((value) => Number(value)));
-  if (!parsed.success || !isValidWeekdaySet(weekdays)) {
-    redirect(noticeUrl(back, "series-error"));
-  }
-  const result = await editSeriesCadence(await getDb(), s.user.shopId, seriesId, {
-    intervalWeeks: parsed.data.repeatIntervalWeeks,
-    weekdays,
-    endsOn: parsed.data.repeatEndsOn ?? null,
-  });
-  const notice = !result
-    ? "series-error"
-    : result.offCadence > 0
-      ? "series-cadence-narrowed"
-      : "series-cadence-saved";
-  revalidateAndRedirect(back, noticeUrl(back, notice));
-}
+export const updateSeriesCadenceAction = defineAction({
+  gate: tripConfigGate,
+  bound: seriesBound,
+  run: async (ctx, _input, series) => {
+    const { tripId, seriesId } = series;
+    const back = seriesPath(ctx, tripId);
+    const s = ctx.session;
+    const parsed = cadenceSchema.safeParse(Object.fromEntries(ctx.form));
+    // The weekday chips repeat one field name, which `Object.fromEntries`
+    // collapses to the last of them — read off the form itself, as the board's
+    // add panel does.
+    const weekdays = weekdaySetFrom(ctx.form.getAll("repeatWeekday").map((value) => Number(value)));
+    if (!parsed.success || !isValidWeekdaySet(weekdays)) {
+      return land(back, "series-error");
+    }
+    const result = await editSeriesCadence(ctx.db, s.user.shopId, seriesId, {
+      intervalWeeks: parsed.data.repeatIntervalWeeks,
+      weekdays,
+      endsOn: parsed.data.repeatEndsOn ?? null,
+    });
+    const notice = !result
+      ? "series-error"
+      : result.offCadence > 0
+        ? "series-cadence-narrowed"
+        : "series-cadence-saved";
+    return land(back, notice);
+  },
+});
 
 /**
  * The second half of narrowing: take the upcoming dates the new cadence no
@@ -241,22 +239,23 @@ export async function updateSeriesCadenceAction(
  * the refund right, refunded (H-20261013-cancelling-a-run-refunds,
  * H-20261013-call-off-queues-refunds).
  */
-export async function cancelOffCadenceSeriesAction(
-  shopSlug: string,
-  tripId: string,
-  seriesId: string,
-) {
-  const back = seriesPath(shopSlug, tripId);
-  const s = await requireTripConfig(shopSlug, tripId);
-  const db = await getDb();
-  const result = await cancelOffCadenceSeriesTrips(db, {
-    shopId: s.user.shopId,
-    seriesId,
-    calledByPersonId: s.user.personId,
-    refunds: (await canPersonRefund(db, s.user.shopId, s.user.personId)) ? "release" : "queue",
-  });
-  revalidatePath(shopPath(shopSlug, "schedule", "board"));
-  revalidatePath(shopPath(shopSlug));
-  const notice = result.cancelled === 0 ? "series-error" : "series-off-cadence-cancelled";
-  revalidateAndRedirect(back, noticeUrl(back, notice));
-}
+export const cancelOffCadenceSeriesAction = defineAction({
+  gate: tripConfigGate,
+  bound: seriesBound,
+  run: async (ctx, _input, series) => {
+    const { tripId, seriesId } = series;
+    const back = seriesPath(ctx, tripId);
+    const s = ctx.session;
+    const db = ctx.db;
+    const result = await cancelOffCadenceSeriesTrips(db, {
+      shopId: s.user.shopId,
+      seriesId,
+      calledByPersonId: s.user.personId,
+      refunds: (await canPersonRefund(db, s.user.shopId, s.user.personId)) ? "release" : "queue",
+    });
+    ctx.revalidate(ctx.path("schedule", "board"));
+    ctx.revalidate(ctx.path());
+    const notice = result.cancelled === 0 ? "series-error" : "series-off-cadence-cancelled";
+    return land(back, notice);
+  },
+});

@@ -34,10 +34,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { markPaymentAction } = await import("./roster-payment-actions");
 const { markPartyPaidAction, previewPartyPaymentAction } = await import("./party-payment-actions");
 
@@ -64,6 +67,7 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
   if (!activeSurface) throw new Error("test surface is not initialized");
   const surface = activeSurface;
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
+  vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async () => ({
     session,
     db: surface.db,
@@ -112,7 +116,7 @@ describe("marking a party paid", () => {
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
     signIn(shop, captain);
     const to = await redirectedTo(() =>
-      markPartyPaidAction(shop.slug, tripId, partyForm(leadBookingId, "360")),
+      markPartyPaidAction(tripId, partyForm(leadBookingId, "360")),
     );
     expect(to).toContain("notice=party-paid");
     expect(to).not.toContain("party-paid-short");
@@ -138,7 +142,7 @@ describe("marking a party paid", () => {
         const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
         signIn(shop, people[role]);
         const to = await redirectedTo(() =>
-          markPartyPaidAction(shop.slug, tripId, partyForm(leadBookingId, "150")),
+          markPartyPaidAction(tripId, partyForm(leadBookingId, "150")),
         );
         expect(to).toContain("notice=party-paid-short");
         expect(await getBookingPayment(db, shop.id, leadBookingId)).toMatchObject({
@@ -165,12 +169,12 @@ describe("marking a party paid", () => {
     signIn(shop, owner);
     const missing = partyForm(leadBookingId, "100");
     missing.delete("expectedOwed");
-    expect(await redirectedTo(() => markPartyPaidAction(shop.slug, tripId, missing))).toContain(
+    expect(await redirectedTo(() => markPartyPaidAction(tripId, missing))).toContain(
       "notice=party-changed",
     );
     expect(
       await redirectedTo(() =>
-        markPartyPaidAction(shop.slug, tripId, partyForm(leadBookingId, "100", "cash", "35000")),
+        markPartyPaidAction(tripId, partyForm(leadBookingId, "100", "cash", "35000")),
       ),
     ).toContain("notice=party-changed");
     for (const id of [leadBookingId, ...friends]) {
@@ -183,7 +187,7 @@ describe("marking a party paid", () => {
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
     signIn(shop, owner);
     const to = await redirectedTo(() =>
-      markPartyPaidAction(shop.slug, tripId, partyForm(leadBookingId, "360.01")),
+      markPartyPaidAction(tripId, partyForm(leadBookingId, "360.01")),
     );
     expect(to).toContain("notice=party-over");
     for (const id of [leadBookingId, ...friends]) {
@@ -196,13 +200,11 @@ describe("marking a party paid", () => {
     const { leadBookingId } = await partyOfThree(db, shop.id, tripId);
     signIn(shop, owner);
     expect(
-      await redirectedTo(() =>
-        markPartyPaidAction(shop.slug, tripId, partyForm(leadBookingId, "")),
-      ),
+      await redirectedTo(() => markPartyPaidAction(tripId, partyForm(leadBookingId, ""))),
     ).toContain("notice=payment-amount");
     const noMethod = partyForm(leadBookingId, "100");
     noMethod.delete("method");
-    expect(await redirectedTo(() => markPartyPaidAction(shop.slug, tripId, noMethod))).toContain(
+    expect(await redirectedTo(() => markPartyPaidAction(tripId, noMethod))).toContain(
       "notice=payment-method",
     );
     expect(await getBookingPayment(db, shop.id, leadBookingId)).toBeNull();
@@ -222,7 +224,7 @@ describe("marking a party paid", () => {
     });
     signIn(shop, captain);
     const to = await redirectedTo(() =>
-      markPartyPaidAction(shop.slug, tripId, partyForm(leadBookingId, "100")),
+      markPartyPaidAction(tripId, partyForm(leadBookingId, "100")),
     );
     expect(to).toContain("notice=party-changed");
     expect(await getBookingPayment(db, shop.id, leadBookingId)).toBeNull();
@@ -237,11 +239,7 @@ describe("marking a party paid", () => {
     await partyOfThree(db, shop.id, tripId);
     signIn(shop, owner);
     const to = await redirectedTo(() =>
-      markPartyPaidAction(
-        shop.slug,
-        tripId,
-        partyForm("00000000-0000-4000-8000-000000000000", "100"),
-      ),
+      markPartyPaidAction(tripId, partyForm("00000000-0000-4000-8000-000000000000", "100")),
     );
     expect(to).toContain("notice=invalid");
   });
@@ -251,7 +249,7 @@ describe("marking a party paid", () => {
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
     signIn(shop, captain);
     const to = await redirectedTo(() =>
-      previewPartyPaymentAction(shop.slug, tripId, partyForm(leadBookingId, "$150.00", "card")),
+      previewPartyPaymentAction(tripId, partyForm(leadBookingId, "$150.00", "card")),
     );
     const params = new URL(to, "https://dive.day").searchParams;
     expect(params.get("notice")).toBe("party-preview");
@@ -268,9 +266,7 @@ describe("marking a party paid", () => {
     const { leadBookingId } = await partyOfThree(db, shop.id, tripId);
     signIn(shop, captain);
     expect(
-      await redirectedTo(() =>
-        previewPartyPaymentAction(shop.slug, tripId, partyForm(leadBookingId, "1000")),
-      ),
+      await redirectedTo(() => previewPartyPaymentAction(tripId, partyForm(leadBookingId, "1000"))),
     ).toContain("notice=party-over");
   });
 });
@@ -289,7 +285,7 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(booking.id, "paid");
     form.set("amount", "$45.50");
     // No method: the action asks for it again.
-    const to = await redirectedTo(() => markPaymentAction(shop.slug, tripId, form));
+    const to = await redirectedTo(() => markPaymentAction(tripId, form));
 
     const params = new URL(to, "https://dive.day").searchParams;
     expect(params.get("notice")).toBe("payment-method");
@@ -306,7 +302,7 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(booking.id, "paid");
     form.set("amount", "lots");
     form.set("method", "cash");
-    const to = await redirectedTo(() => markPaymentAction(shop.slug, tripId, form));
+    const to = await redirectedTo(() => markPaymentAction(tripId, form));
 
     const params = new URL(to, "https://dive.day").searchParams;
     expect(params.get("notice")).toBe("payment-amount");
@@ -331,20 +327,14 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(bookingId, "deposit_paid");
     form.set("amount", "20");
     form.set("method", "cash");
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=invalid",
-    );
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=invalid");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       id: before.id,
       amountCents: 5_000,
     });
     form.set("paymentEntryId", before.id);
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=payment",
-    );
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=invalid",
-    );
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=payment");
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=invalid");
     expect(
       (
         await db.select().from(collectionEntries).where(eq(collectionEntries.sourceId, bookingId))
@@ -366,15 +356,13 @@ describe("a Paid mark the server refuses", () => {
     if (!before) throw new Error("payment missing");
     signIn(shop, captain);
     expect(
-      await redirectedTo(() =>
-        markPaymentAction(shop.slug, tripId, paymentForm(bookingId, "unpaid")),
-      ),
+      await redirectedTo(() => markPaymentAction(tripId, paymentForm(bookingId, "unpaid"))),
     ).toContain("notice=not-authorized");
     const lower = paymentForm(bookingId, "paid");
     lower.set("amount", "50");
     lower.set("method", "cash");
     lower.set("paymentEntryId", before.id);
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, lower))).toContain(
+    expect(await redirectedTo(() => markPaymentAction(tripId, lower))).toContain(
       "notice=not-authorized",
     );
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
@@ -408,20 +396,20 @@ describe("a Paid mark the server refuses", () => {
       const refund = paymentForm(bookingId, "refunded");
       refund.set("refundAmount", "30");
       refund.set("paymentEntryId", before.id);
-      await redirectedTo(() => markPaymentAction(shop.slug, tripId, refund));
+      await redirectedTo(() => markPaymentAction(tripId, refund));
       const afterRefund = await getBookingPayment(db, shop.id, bookingId);
       expect(afterRefund).toMatchObject({ status: "partly_refunded", amountCents: 9_000 });
       const receipt = paymentForm(bookingId, "paid");
       receipt.set("amount", newAmount);
       receipt.set("method", "cash");
       receipt.set("paymentEntryId", afterRefund?.id ?? "");
-      await redirectedTo(() => markPaymentAction(shop.slug, tripId, receipt));
+      await redirectedTo(() => markPaymentAction(tripId, receipt));
       expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
         status: "paid",
         amountCents: newAmount ? 12_000 : 9_000,
         manualHeldCents: newAmount ? 12_000 : 9_000,
       });
-      expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, receipt))).toContain(
+      expect(await redirectedTo(() => markPaymentAction(tripId, receipt))).toContain(
         "notice=invalid",
       );
       expect(
@@ -455,7 +443,7 @@ describe("a Paid mark the server refuses", () => {
       receipt.set("method", "cash");
       if (postVersion) receipt.set("paymentEntryId", before.id);
       else receipt.delete("paymentEntryId");
-      const url = await redirectedTo(() => markPaymentAction(shop.slug, tripId, receipt));
+      const url = await redirectedTo(() => markPaymentAction(tripId, receipt));
       expect(url).toContain(postVersion ? "notice=payment" : "notice=invalid");
       expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
         status: postVersion ? "paid" : "partly_refunded",
@@ -491,9 +479,7 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(bookingId, "refunded");
     form.set("refundAmount", "30");
     form.set("paymentEntryId", before.id);
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=payment",
-    );
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=payment");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "partly_refunded",
       amountCents: 9_000,
@@ -503,9 +489,7 @@ describe("a Paid mark the server refuses", () => {
       providerRef: "cs_partial",
       method: "cash",
     });
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=invalid",
-    );
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=invalid");
     expect(
       (
         await db.select().from(collectionEntries).where(eq(collectionEntries.sourceId, bookingId))
@@ -544,9 +528,7 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(bookingId, "refunded");
     form.set("refundAmount", "30");
     form.set("paymentEntryId", before.id);
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=payment",
-    );
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=payment");
     expect(
       await closePricingMonth(db, {
         ...input,
@@ -566,7 +548,7 @@ describe("a Paid mark the server refuses", () => {
     receipt.set("amount", "30");
     receipt.set("method", "cash");
     receipt.set("paymentEntryId", (await getBookingPayment(db, shop.id, bookingId))?.id ?? "");
-    await redirectedTo(() => markPaymentAction(shop.slug, tripId, receipt));
+    await redirectedTo(() => markPaymentAction(tripId, receipt));
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({ amountCents: 12_000 });
     expect(
       await closePricingMonth(db, {
@@ -601,14 +583,12 @@ describe("a Paid mark the server refuses", () => {
     form.set("refundAmount", "30");
     form.set("paymentEntryId", before.id);
     signIn(shop, captain);
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
       "notice=not-authorized",
     );
     signIn(shop, owner);
     form.delete("paymentEntryId");
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
-      "notice=invalid",
-    );
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=invalid");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       id: before.id,
       amountCents: 12_000,
@@ -633,7 +613,7 @@ describe("a Paid mark the server refuses", () => {
       const form = paymentForm(bookingId, "refunded");
       form.set("refundAmount", amount);
       form.set("paymentEntryId", before.id);
-      expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
+      expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
         "notice=payment-refund-amount",
       );
       expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
@@ -659,9 +639,7 @@ describe("a Paid mark the server refuses", () => {
     });
     signIn(shop, owner);
     expect(
-      await redirectedTo(() =>
-        markPaymentAction(shop.slug, tripId, paymentForm(bookingId, "refunded")),
-      ),
+      await redirectedTo(() => markPaymentAction(tripId, paymentForm(bookingId, "refunded"))),
     ).toContain("notice=payment");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
@@ -691,9 +669,7 @@ describe("a Paid mark the server refuses", () => {
     await db.update(shops).set({ currency: "mxn" }).where(eq(shops.id, shop.id));
     signIn(shop, owner);
     expect(
-      await redirectedTo(() =>
-        markPaymentAction(shop.slug, tripId, paymentForm(bookingId, "refunded")),
-      ),
+      await redirectedTo(() => markPaymentAction(tripId, paymentForm(bookingId, "refunded"))),
     ).toContain("notice=payment");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
@@ -726,7 +702,7 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(bookingId, "paid");
     form.set("amount", "70");
     form.set("method", "cash");
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
+    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
       "notice=payment-currency",
     );
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
@@ -742,7 +718,7 @@ describe("a Paid mark the server refuses", () => {
 
     signIn(shop, captain);
     const to = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "refunded")),
+      markPaymentAction(tripId, paymentForm(booking.id, "refunded")),
     );
     expect(to).toContain("notice=not-authorized");
     expect(to).not.toContain("markStatus");
@@ -766,7 +742,7 @@ describe("the party payment actions' gate", () => {
     expect(source).not.toContain("not-authorized");
     expect(source).not.toMatch(/canPerson/);
     expect(source).not.toMatch(/\bwaived\b|\brefunded\b/);
-    expect(source).toContain("requireShopSurface");
+    expect(source.match(/^ {2}gate: "staff",$/gm)).toHaveLength(2);
   });
 });
 
@@ -820,7 +796,7 @@ describe("promotional credit remains a source-owned payment", () => {
         form.set("amount", "120");
         form.set("method", "cash");
       }
-      expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
+      expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
         "notice=payment-online",
       );
       expect(await getBookingPayment(db, shop.id, bookingId)).toEqual(before);

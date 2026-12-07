@@ -244,6 +244,32 @@ describe("a bound value", () => {
       "/shop/reef%20life?notice=settings-not-authorized",
     );
   });
+
+  it("lands a gate that reads the bound value back where the value names", async () => {
+    const run = vi.fn(async () => land("/x"));
+    const action = defineAction({
+      gate: ({ tripId }) => [{ allow: deny, refusal: { landing: ["trips", tripId] } }],
+      bound: ids,
+      run,
+    });
+
+    expect(await redirectedTo(() => action({ tripId: TRIP }))).toBe(
+      `/shop/reef%20life/trips/${TRIP}`,
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("answers a refused bound value with a 404 before a gate that reads it", async () => {
+    const action = defineAction({
+      gate: () => [GATE_OPEN],
+      bound: ids,
+      run: async () => land("/x"),
+    });
+
+    await expect(action({ tripId: "nope" })).rejects.toThrow("NOT_FOUND");
+    expect(allow).not.toHaveBeenCalled();
+    expect(mocks.requireStaffSession).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("defineAnswer", () => {

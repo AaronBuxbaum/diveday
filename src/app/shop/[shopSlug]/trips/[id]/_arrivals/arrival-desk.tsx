@@ -155,12 +155,12 @@ export async function buildArrivalDesk({
     observedSeatIds(db, shopId, tripId),
   ]);
 
-  const checkIn = checkInAction.bind(null, shopSlug, tripId);
-  const undo = undoCheckInAction.bind(null, shopSlug, tripId);
-  const markNoShow = markNoShowAction.bind(null, shopSlug, tripId);
-  const undoNoShow = undoNoShowAction.bind(null, shopSlug, tripId);
-  const offerAnotherDay = offerAnotherDayAction.bind(null, shopSlug, tripId);
-  const turnAway = turnAwayAction.bind(null, shopSlug, tripId);
+  const checkIn = checkInAction.bind(null, tripId);
+  const undo = undoCheckInAction.bind(null, tripId);
+  const markNoShow = markNoShowAction.bind(null, tripId);
+  const undoNoShow = undoNoShowAction.bind(null, tripId);
+  const offerAnotherDay = offerAnotherDayAction.bind(null, tripId);
+  const turnAway = turnAwayAction.bind(null, tripId);
 
   const turnAwayFor = (row: CheckInQueueRow) => turnAwayAct({ row, now, t, action: turnAway });
 

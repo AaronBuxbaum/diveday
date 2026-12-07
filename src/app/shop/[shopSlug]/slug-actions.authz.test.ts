@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bookings, preDepartureChecklistItems, trips } from "@/db/schema";
+import { preDepartureChecklistItems, trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -41,9 +41,7 @@ const { getDb } = await import("@/db/client");
 const { auth } = await import("@/db/accounts/auth");
 const { revalidatePath } = await import("next/cache");
 const { pullCourseTemplateUpdatesAction } = await import("./courses/[slug]/edit/actions");
-const { callBlowoutAction } = await import("./trips/[id]/blowout-actions");
 const { removeDepartureAction } = await import("./schedule/board/actions");
-const { checkInAction } = await import("./trips/[id]/_arrivals/actions");
 const { setTripStageAction } = await import("./trips/[id]/manifest/actions");
 const { addChecklistItemAction } = await import("./safety-checklist/actions");
 
@@ -96,13 +94,6 @@ describe("a form posted with another shop's slug bound into it", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("blow-out: calling one is a 404 and the trip stays as it was", async () => {
-    const trip = await aLiveTrip();
-    await expect(callBlowoutAction(FOREIGN, trip.id)).rejects.toThrow("NOT_FOUND");
-    expect((await aLiveTrip()).status).toBe(trip.status);
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
-
   it("schedule board: removing a departure is a 404 and the departure stays", async () => {
     const trip = await aLiveTrip();
     await expect(removeDepartureAction(FOREIGN, form({ tripId: trip.id }))).rejects.toThrow(
@@ -113,23 +104,6 @@ describe("a form posted with another shop's slug bound into it", () => {
       .from(trips)
       .where(eq(trips.id, trip.id));
     expect(after?.deletedAt).toBeNull();
-  });
-
-  it("arrivals counter: checking a diver in is a 404 and the booking is untouched", async () => {
-    const [booking] = await ctx.db
-      .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.shopId, ctx.shop.id))
-      .limit(1);
-    if (!booking) throw new Error("seeded shop has no booking");
-    await expect(
-      checkInAction(FOREIGN, booking.tripId, form({ bookingId: booking.id })),
-    ).rejects.toThrow("NOT_FOUND");
-    const [after] = await ctx.db
-      .select({ status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.id, booking.id));
-    expect(after?.status).toBe(booking.status);
   });
 
   it("manifest: binds no slug, so a stage revalidates the session's own manifest", async () => {
