@@ -50,7 +50,15 @@ export function parseForm<Schema extends z.ZodType>(
   schema: Schema,
   formData: FormData,
 ): FormParse<z.infer<Schema>> {
-  const parsed = schema.safeParse(formFields(formData));
+  return parseValue(schema, formFields(formData));
+}
+
+/** `parseForm` over a value posted bare rather than as a form, its refused fields named the same way. */
+export function parseValue<Schema extends z.ZodType>(
+  schema: Schema,
+  value: unknown,
+): FormParse<z.infer<Schema>> {
+  const parsed = schema.safeParse(value);
   if (parsed.success) return { ok: true, data: parsed.data };
   const fields = [
     ...new Set(

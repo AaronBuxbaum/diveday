@@ -21,10 +21,10 @@ export function useCrewRoster({
   staff: StaffList;
   crewIds: string[];
   crewRoles: Record<string, TripCrewRole | null>;
-  updateCrewAction: (
-    tripId: string,
-    change: TripCrewChange,
-  ) => Promise<{ ok: boolean; refusal?: "crew_clash" | "refused" }>;
+  updateCrewAction: (crew: {
+    tripId: string;
+    change: TripCrewChange;
+  }) => Promise<{ ok: boolean; refusal?: "crew_clash" | "refused" }>;
 }) {
   const availableStaff = staff.map((entry) => ({
     id: entry.person.id,
@@ -88,7 +88,7 @@ export function useCrewRoster({
     if (!person || localCrew.some((entry) => entry.id === personId)) return;
     setAssignRefusal(null);
     try {
-      const res = await updateCrewAction(tripId, { personId, operation: "assign" });
+      const res = await updateCrewAction({ tripId, change: { personId, operation: "assign" } });
       if (res.ok) {
         setLocalCrew([...localCrew, person]);
       } else {
@@ -132,7 +132,10 @@ export function useCrewRoster({
     const name = localCrew.find((entry) => entry.id === personId)?.fullName ?? "";
     setAssignRefusal(null);
     try {
-      const res = await updateCrewAction(tripId, { personId, operation: "assign", tripRole });
+      const res = await updateCrewAction({
+        tripId,
+        change: { personId, operation: "assign", tripRole },
+      });
       if (res.ok) {
         setLocalRoles({ ...localRoles, [personId]: tripRole });
       } else {
@@ -154,7 +157,7 @@ export function useCrewRoster({
     const name = localCrew.find((entry) => entry.id === personId)?.fullName ?? "";
     setAssignRefusal(null);
     try {
-      const res = await updateCrewAction(tripId, { personId, operation: "unassign" });
+      const res = await updateCrewAction({ tripId, change: { personId, operation: "unassign" } });
       if (res.ok) {
         setLocalCrew(localCrew.filter((entry) => entry.id !== personId));
       } else {

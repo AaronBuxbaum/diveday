@@ -50,6 +50,18 @@ beforeEach(() => {
 });
 
 describe("defineAction", () => {
+  it("hands off off-site without revalidating a page of ours", async () => {
+    const action = defineAction({
+      gate: "staff",
+      run: async () => land("https://checkout.example/session?id=1"),
+    });
+
+    expect(await redirectedTo(() => action(form({})))).toBe(
+      "https://checkout.example/session?id=1",
+    );
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("lands where run says, with the notice and extras, revalidating the pathname", async () => {
     const run = vi.fn(
       async ({ path }: { path: (...s: string[]) => string }, input: { n: string }) =>
@@ -244,6 +256,32 @@ describe("a bound value", () => {
       "/shop/reef%20life?notice=settings-not-authorized",
     );
   });
+
+  it("lands a gate that reads the bound value back where the value names", async () => {
+    const run = vi.fn(async () => land("/x"));
+    const action = defineAction({
+      gate: ({ tripId }) => [{ allow: deny, refusal: { landing: ["trips", tripId] } }],
+      bound: ids,
+      run,
+    });
+
+    expect(await redirectedTo(() => action({ tripId: TRIP }))).toBe(
+      `/shop/reef%20life/trips/${TRIP}`,
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("answers a refused bound value with a 404 before a gate that reads it", async () => {
+    const action = defineAction({
+      gate: () => [GATE_OPEN],
+      bound: ids,
+      run: async () => land("/x"),
+    });
+
+    await expect(action({ tripId: "nope" })).rejects.toThrow("NOT_FOUND");
+    expect(allow).not.toHaveBeenCalled();
+    expect(mocks.requireStaffSession).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("defineAnswer", () => {
@@ -276,6 +314,21 @@ describe("defineAnswer", () => {
     });
 
     expect(await action({ seat: "a" }, "previous", form({ n: "1" }))).toBe("a:1");
+  });
+
+  it("reads a plain call's arguments after the bound value through a tuple", async () => {
+    const action = defineAnswer({
+      gate: "staff",
+      bound: z.string(),
+      takes: "args",
+      input: z.tuple([z.string().max(3), z.number().optional()]),
+      invalid: (_ctx, { fields }) => `refused ${fields.join(",")}`,
+      run: async (_ctx, [text, n = 0], seat) => `${seat}:${text}:${n}`,
+    });
+
+    expect(await action("a", "abc", 2)).toBe("a:abc:2");
+    expect(await action("a", "abc")).toBe("a:abc:0");
+    expect(await action("a", "abcd")).toBe("refused 0");
   });
 
   it("marks nothing stale when run refuses by throwing", async () => {

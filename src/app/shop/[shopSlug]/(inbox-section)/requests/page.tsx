@@ -150,7 +150,7 @@ export default async function RequestsPage({
     "reply-quote-not-allowed": t("requests.replyNotice.quoteNotAllowed"),
     "reply-send-limit": t("shared.limits.sendLimit", { thing: "replies" }),
   };
-  const replyAction = replyToRequestAction.bind(null, shopSlug);
+  const replyAction = replyToRequestAction;
   // The form, for a request a reply can reach (`interestReplyRoute`); the
   // address it names is the request's own.
   const replyFor = (request: (typeof undated)[number]) => {
@@ -190,7 +190,7 @@ export default async function RequestsPage({
   // says nothing. Reassigned while mapping the groups, in their render order.
   let previousAdvice = "";
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
-  const outcomeAction = setRequestOutcomeAction.bind(null, shopSlug);
+  const outcomeAction = setRequestOutcomeAction;
   const done = handled.flatMap((request) =>
     request.closedAt && request.closedAs
       ? [{ ...request, closedAt: request.closedAt, closedAs: request.closedAs }]

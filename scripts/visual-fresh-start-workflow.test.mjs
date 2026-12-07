@@ -9,9 +9,10 @@ const PUBLISH_WORKFLOW = readFileSync(
   "utf8",
 );
 const CI_WORKFLOW = readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
+const VISUAL_WORKFLOW = readFileSync(path.join(ROOT, ".github/workflows/visual.yml"), "utf8");
 const PLANNER_WORKFLOW = CI_WORKFLOW.slice(
   CI_WORKFLOW.indexOf("\n  visual-plan:\n"),
-  CI_WORKFLOW.indexOf("\n  visual:\n"),
+  CI_WORKFLOW.indexOf("\n  visual-pipeline:\n"),
 );
 
 describe("fresh versioned visual baseline workflow", () => {
@@ -70,7 +71,7 @@ describe("fresh versioned visual baseline workflow", () => {
   });
 
   it("carries a separate pre-capture inventory through the trusted publisher", () => {
-    expect(CI_WORKFLOW).toContain("e2e/capture-manifest/*.json");
+    expect(VISUAL_WORKFLOW).toContain("e2e/capture-manifest/*.json");
     expect(PUBLISH_WORKFLOW).toContain("name: Download the planned visual capture inventory");
     expect(PUBLISH_WORKFLOW).toContain("name: visual-list");
     expect(PUBLISH_WORKFLOW).toContain("VISUAL_EXPECTED_CAPTURE_TESTS");
@@ -89,7 +90,7 @@ describe("fresh versioned visual baseline workflow", () => {
   });
 
   it("allows a no-comparison report only for the explicit fresh start", () => {
-    expect(CI_WORKFLOW).toContain(
+    expect(VISUAL_WORKFLOW).toContain(
       "needs.visual-publish.outputs.baseline_reset == 'true' && steps.summary.outputs.verdict == 'no-baseline'",
     );
   });

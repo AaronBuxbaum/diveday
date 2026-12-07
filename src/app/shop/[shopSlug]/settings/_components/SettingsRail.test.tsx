@@ -9,7 +9,6 @@ import {
   type SettingsRailGate,
   type SettingsRailRow,
   settingsRailRowsFor,
-  settingsSectionFragment,
 } from "../settings-groups";
 import { SettingsRail } from "./SettingsRail";
 import { SettingsDoorRow, SettingsRow } from "./SettingsRows";
@@ -92,24 +91,6 @@ describe("the map covers the whole hub", () => {
     expect(new Set(SECTION_IDS).size).toBe(SECTION_IDS.length);
   });
 
-  it("spells a fragment once, on the row that owns it", () => {
-    const kebab = Object.fromEntries(
-      SECTION_IDS.map((id) => [id, settingsSectionFragment(id)]).filter(([id, f]) => id !== f),
-    );
-    expect(kebab).toEqual({
-      reviewLink: "review-link",
-      deskHours: "desk-hours",
-      searchListing: "search-listing",
-      crewSchedule: "crew-schedule",
-      passThrough: "pass-through",
-      buddyCredit: "buddy-credit",
-      counterCard: "counter-card",
-      certCheck: "cert-check",
-    });
-    const fragments = SECTION_IDS.map(settingsSectionFragment);
-    expect(new Set(fragments).size).toBe(fragments.length);
-  });
-
   it("gives every row a unique id and a group that exists", () => {
     const ids = SETTINGS_RAIL_ROWS.map((row) => row.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -121,18 +102,8 @@ describe("the map covers the whole hub", () => {
     // A group's heading and a section's row are both `id`s on the one page, so
     // a shared name is a duplicate id: axe refuses it, and `#rentals` would
     // land on whichever came first. The Rentals group once was exactly that.
-    const fragments = new Set<string>(SECTION_IDS.map((id) => settingsSectionFragment(id)));
+    const fragments = new Set<string>(SECTION_IDS);
     for (const group of SETTINGS_GROUPS) expect(fragments.has(group.id), group.id).toBe(false);
-  });
-
-  it("keeps every fragment that other surfaces already link to", () => {
-    // The pane scrolls; the ids do not move. These four are the anchors the
-    // rest of the app spells out in `/settings#…` links, and a rename here
-    // would be a dead deep link nothing else would notice.
-    expect(settingsSectionFragment("contact")).toBe("contact");
-    expect(settingsSectionFragment("units")).toBe("units");
-    expect(settingsSectionFragment("reviewLink")).toBe("review-link");
-    expect(settingsSectionFragment("searchListing")).toBe("search-listing");
   });
 });
 
@@ -827,7 +798,7 @@ describe("the rows the pane is made of", () => {
         <span>form</span>
       </SettingsRow>,
     );
-    const anchor = container.querySelector("#review-link");
+    const anchor = container.querySelector("#reviewLink");
     expect(anchor).toBeTruthy();
     expect(anchor?.closest("details")).toBeTruthy();
   });

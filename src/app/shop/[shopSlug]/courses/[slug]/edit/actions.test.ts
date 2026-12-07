@@ -22,16 +22,7 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`REDIRECT:${target}`);
   }),
 }));
-// `requireShopSurface` is the gate these actions take; it stands on
-// `requireStaffSession`, which is the seam this file steers. The slug check
-// itself is exercised against the real gate in `src/app/shop/[shopSlug]/slug-actions.authz.test.ts`.
-vi.mock("@/features/accounts/session", () => {
-  const requireStaffSession = vi.fn();
-  return {
-    requireStaffSession,
-    requireShopSurface: vi.fn(async () => ({ session: await requireStaffSession() })),
-  };
-});
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(async () => true),
 }));
@@ -80,7 +71,7 @@ const COURSE_ID = "11111111-1111-4111-8111-111111111111";
 
 async function redirectedTo(mode: "preserve-shop-edits" | "replace-template-copy") {
   try {
-    await pullCourseTemplateUpdatesAction("blue-mantis", "open-water-diver", mode, new FormData());
+    await pullCourseTemplateUpdatesAction({ slug: "open-water-diver", mode }, new FormData());
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
@@ -129,7 +120,7 @@ function coursePage(fields: [string, string][] = []): FormData {
 /** Where the editor's one Save sent the browser. */
 async function savedTo(formData: FormData) {
   try {
-    await saveCourseContentAction("blue-mantis", "open-water-diver", formData);
+    await saveCourseContentAction("open-water-diver", formData);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
@@ -438,7 +429,7 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
 
   it("deletes the upload when the save conflicts with a newer edit", async () => {
     vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "conflict" } as never);
-    const result = await saveCourseContentAction("blue-mantis", "open-water-diver", withHero());
+    const result = await saveCourseContentAction("open-water-diver", withHero());
     expect(result).toEqual({ ok: false, reason: "conflict" });
     expect(deleted()).toEqual([UPLOADED]);
     expect(queueAndAttemptMediaDeletion).toHaveBeenCalledWith(
@@ -449,9 +440,9 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
 
   it("deletes the upload when the course vanished under the save", async () => {
     vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "missing" } as never);
-    await expect(
-      saveCourseContentAction("blue-mantis", "open-water-diver", withHero()),
-    ).rejects.toThrow("NOT_FOUND");
+    await expect(saveCourseContentAction("open-water-diver", withHero())).rejects.toThrow(
+      "NOT_FOUND",
+    );
     expect(deleted()).toEqual([UPLOADED]);
   });
 
@@ -528,7 +519,7 @@ describe("setCourseVisibilityAction", () => {
   });
 
   it("flips the course in the session's shop and revalidates the editor and the roster", async () => {
-    await setCourseVisibilityAction("open-water-diver", COURSE_ID);
+    await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
     expect(getCourseBySlug).toHaveBeenCalledWith({}, SHOP_ID, "open-water-diver");
     expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, false);
@@ -542,7 +533,9 @@ describe("setCourseVisibilityAction", () => {
    */
   it("refuses the post from a role that may not define trips", async () => {
     vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
-    await expect(setCourseVisibilityAction("open-water-diver", COURSE_ID)).rejects.toThrow(
+    await expect(
+      setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
+    ).rejects.toThrow(
       "REDIRECT:/shop/blue-mantis/courses/open-water-diver/edit?error=not-authorized",
     );
     expect(setCourseVisibility).not.toHaveBeenCalled();
@@ -556,7 +549,7 @@ describe("setCourseVisibilityAction", () => {
   it("flips the standing the row has now, not the one the page was rendered with", async () => {
     // Somebody else hid it between the render and the tap.
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, isActive: false } as never);
-    await setCourseVisibilityAction("open-water-diver", COURSE_ID);
+    await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
     expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, true);
   });
@@ -568,17 +561,17 @@ describe("setCourseVisibilityAction", () => {
    */
   it("refuses when the slug and the bound id no longer name the same course", async () => {
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, id: "other-course" } as never);
-    await expect(setCourseVisibilityAction("open-water-diver", COURSE_ID)).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await expect(
+      setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
+    ).rejects.toThrow("NOT_FOUND");
     expect(setCourseVisibility).not.toHaveBeenCalled();
   });
 
   it("refuses a slug this shop has no course under", async () => {
     vi.mocked(getCourseBySlug).mockResolvedValue(null as never);
-    await expect(setCourseVisibilityAction("someone-elses", COURSE_ID)).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await expect(
+      setCourseVisibilityAction({ slug: "someone-elses", courseId: COURSE_ID }),
+    ).rejects.toThrow("NOT_FOUND");
     expect(setCourseVisibility).not.toHaveBeenCalled();
   });
 });

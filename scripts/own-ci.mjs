@@ -29,12 +29,12 @@ const COVERED_LOCALLY = /^(?:Lint|Typecheck|Repository safeguards)$/;
 
 /** Jobs that are not a test verdict. Visual capture is one here: its failures are functional. */
 const NOT_A_VERDICT =
-  /^(?:reg-suit|CI result|Plan the visual|Deploy a preview|Resolve the head|Detect what changed|cdk )/;
+  /^(?:Visual \/ )?(?:reg-suit|Visual outcome|CI result|Plan the visual|Deploy a preview|Resolve the head|Detect what changed|cdk )/;
 
 const PR_EVENTS = new Set(["push", "pull_request"]);
 const UNIT_FILE = /\.test\.(?:ts|tsx|mts|mjs|js)$/;
 const SPEC_FILE = /^e2e\/.+\.spec\.ts$/;
-const VISUAL_JOB = /^Visual capture/;
+const VISUAL_JOB = /^(?:Visual \/ )?Visual capture/;
 const SUMMARY_LINE = /\[[\w-]+\] › (e2e\/[^\s:]+\.ts):\d+:\d+ › (.+)$/;
 
 /**

@@ -115,7 +115,7 @@ describe("agencyCheckAction", () => {
     const { db, shop, owner, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, NAUI_PAGE));
+    const result = await agencyCheckAction(personId, null, check(card.id, NAUI_PAGE));
 
     expect(result).toEqual({
       ok: true,
@@ -142,12 +142,7 @@ describe("agencyCheckAction", () => {
       importedAt: new Date("2026-10-01T00:00:00Z"),
     });
 
-    const result = await agencyCheckAction(
-      shop.slug,
-      personId,
-      null,
-      check(imported.id, NAUI_PAGE),
-    );
+    const result = await agencyCheckAction(personId, null, check(imported.id, NAUI_PAGE));
 
     expect(result).toEqual({
       ok: true,
@@ -170,7 +165,7 @@ describe("agencyCheckAction", () => {
     const form = check(card.id, NAUI_PAGE);
     form.set("refresh", "later");
 
-    const result = await agencyCheckAction(shop.slug, personId, null, form);
+    const result = await agencyCheckAction(personId, null, form);
 
     expect(result).toMatchObject({ ok: true, verdict: "match" });
     expect((await cardRow(db, card.id))?.status).toBe("verified");
@@ -184,7 +179,7 @@ describe("agencyCheckAction", () => {
    * other shop's.
    */
   it("refuses another shop's diver and card, under either shop's slug", async () => {
-    const { db, shop } = await context();
+    const { db } = await context();
     const [otherShop] = await db
       .insert(shops)
       .values({ name: "Reef Runners", slug: "reef-runners-agency", timezone: "America/New_York" })
@@ -193,15 +188,14 @@ describe("agencyCheckAction", () => {
     const theirDiver = await diver(db, otherShop.id, "Lena Ortiz");
     const theirCard = await pendingCard(db, otherShop.id, theirDiver);
 
-    expect(
-      await agencyCheckAction(shop.slug, theirDiver, null, check(theirCard.id, NAUI_PAGE)),
-    ).toEqual({ ok: false, reason: "invalid" });
-    expect(
-      await agencyCheckAction(shop.slug, theirDiver, null, check(theirCard.id, null, "undo")),
-    ).toEqual({ ok: false, reason: "not-undoable" });
-    await expect(
-      agencyCheckAction(otherShop.slug, theirDiver, null, check(theirCard.id, NAUI_PAGE)),
-    ).rejects.toThrow();
+    expect(await agencyCheckAction(theirDiver, null, check(theirCard.id, NAUI_PAGE))).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+    expect(await agencyCheckAction(theirDiver, null, check(theirCard.id, null, "undo"))).toEqual({
+      ok: false,
+      reason: "not-undoable",
+    });
     const row = await cardRow(db, theirCard.id);
     expect(row?.status).toBe("pending");
     expect(row?.agencyCheckedAt).toBeNull();
@@ -217,13 +211,13 @@ describe("agencyCheckAction", () => {
     const card = await pendingCard(db, shop.id, personId);
     vi.mocked(refresh).mockClear();
 
-    await agencyCheckAction(shop.slug, personId, null, check(card.id, "No results found"));
+    await agencyCheckAction(personId, null, check(card.id, "No results found"));
     expect(refresh).not.toHaveBeenCalled();
 
-    await agencyCheckAction(shop.slug, personId, null, check(card.id, NAUI_PAGE));
+    await agencyCheckAction(personId, null, check(card.id, NAUI_PAGE));
     expect(refresh).toHaveBeenCalledTimes(1);
 
-    await agencyCheckAction(shop.slug, personId, null, check(card.id, null, "undo"));
+    await agencyCheckAction(personId, null, check(card.id, null, "undo"));
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
@@ -240,9 +234,9 @@ describe("agencyCheckAction", () => {
       staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: stranger }),
     );
 
-    await expect(
-      agencyCheckAction(shop.slug, personId, null, check(card.id, NAUI_PAGE)),
-    ).rejects.toThrow(`REDIRECT:/shop/${shop.slug}/divers/${personId}?notice=not-authorized-cards`);
+    await expect(agencyCheckAction(personId, null, check(card.id, NAUI_PAGE))).rejects.toThrow(
+      `REDIRECT:/shop/${shop.slug}/divers/${personId}?notice=not-authorized-cards`,
+    );
     expect((await cardRow(db, card.id))?.status).toBe("pending");
   });
 
@@ -254,7 +248,7 @@ describe("agencyCheckAction", () => {
       staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain, roles: ["captain"] }),
     );
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, NAUI_PAGE));
+    const result = await agencyCheckAction(personId, null, check(card.id, NAUI_PAGE));
 
     expect(result).toMatchObject({ ok: true, verdict: "match" });
     expect((await cardRow(db, card.id))?.reviewedByPersonId).toBe(captain);
@@ -263,9 +257,9 @@ describe("agencyCheckAction", () => {
   it("puts the card back, stamp and all, on Undo", async () => {
     const { db, shop, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
-    await agencyCheckAction(shop.slug, personId, null, check(card.id, NAUI_PAGE));
+    await agencyCheckAction(personId, null, check(card.id, NAUI_PAGE));
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, null, "undo"));
+    const result = await agencyCheckAction(personId, null, check(card.id, null, "undo"));
 
     expect(result).toEqual({ ok: true, verdict: "undone" });
     const row = await cardRow(db, card.id);
@@ -281,7 +275,7 @@ describe("agencyCheckAction", () => {
       reviewedAt: new Date("2026-10-01T00:00:00Z"),
     });
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, null, "undo"));
+    const result = await agencyCheckAction(personId, null, check(card.id, null, "undo"));
 
     expect(result).toEqual({ ok: false, reason: "not-undoable" });
     expect((await cardRow(db, card.id))?.status).toBe("verified");
@@ -291,7 +285,7 @@ describe("agencyCheckAction", () => {
     const { db, shop, personId } = await context();
     const card = await pendingCard(db, shop.id, personId, { level: "rescue" });
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, NAUI_PAGE));
+    const result = await agencyCheckAction(personId, null, check(card.id, NAUI_PAGE));
 
     expect(result).toMatchObject({ ok: true, verdict: "level_unconfirmed" });
     expect((await cardRow(db, card.id))?.status).toBe("pending");
@@ -301,16 +295,12 @@ describe("agencyCheckAction", () => {
     const { db, shop, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
 
+    expect(await agencyCheckAction(personId, null, check(card.id, "No results found"))).toEqual({
+      ok: true,
+      verdict: "no_record",
+    });
     expect(
-      await agencyCheckAction(shop.slug, personId, null, check(card.id, "No results found")),
-    ).toEqual({ ok: true, verdict: "no_record" });
-    expect(
-      await agencyCheckAction(
-        shop.slug,
-        personId,
-        null,
-        check(card.id, "Please verify you are human"),
-      ),
+      await agencyCheckAction(personId, null, check(card.id, "Please verify you are human")),
     ).toEqual({ ok: true, verdict: "unreadable" });
     expect((await cardRow(db, card.id))?.status).toBe("pending");
   });
@@ -320,7 +310,6 @@ describe("agencyCheckAction", () => {
     const card = await pendingCard(db, shop.id, personId);
 
     const result = await agencyCheckAction(
-      shop.slug,
       personId,
       null,
       check(card.id, "Sam Reyes\nAdvanced Scuba Diver"),
@@ -335,12 +324,7 @@ describe("agencyCheckAction", () => {
     const otherId = await diver(db, shop.id, "Lena Ortiz");
     const othersCard = await pendingCard(db, shop.id, otherId);
 
-    const result = await agencyCheckAction(
-      shop.slug,
-      personId,
-      null,
-      check(othersCard.id, NAUI_PAGE),
-    );
+    const result = await agencyCheckAction(personId, null, check(othersCard.id, NAUI_PAGE));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect((await cardRow(db, othersCard.id))?.status).toBe("pending");
@@ -355,7 +339,7 @@ describe("agencyCheckAction", () => {
       .where(and(eq(cards.personId, personId), eq(cards.kind, "level")));
     if (!claim) throw new Error("self-declaration wrote no card");
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(claim.id, NAUI_PAGE));
+    const result = await agencyCheckAction(personId, null, check(claim.id, NAUI_PAGE));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect((await cardRow(db, claim.id))?.status).toBe("pending");
@@ -368,7 +352,7 @@ describe("agencyCheckAction", () => {
     const bsac = await pendingCard(db, shop.id, personId, { agency: "bsac", identifier: "B-1" });
 
     for (const id of [done.id, bsac.id]) {
-      expect(await agencyCheckAction(shop.slug, personId, null, check(id, NAUI_PAGE))).toEqual({
+      expect(await agencyCheckAction(personId, null, check(id, NAUI_PAGE))).toEqual({
         ok: false,
         reason: "invalid",
       });
@@ -379,7 +363,7 @@ describe("agencyCheckAction", () => {
   it("refuses a post with no page text", async () => {
     const { db, shop, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
-    expect(await agencyCheckAction(shop.slug, personId, null, check(card.id, null))).toEqual({
+    expect(await agencyCheckAction(personId, null, check(card.id, null))).toEqual({
       ok: false,
       reason: "invalid",
     });
@@ -404,12 +388,7 @@ describe("addAgencyListedCardsAction", () => {
   async function checked(pageText = LISTING) {
     const ctxValues = await context();
     const card = await pendingCard(ctxValues.db, ctxValues.shop.id, ctxValues.personId);
-    const result = await agencyCheckAction(
-      ctxValues.shop.slug,
-      ctxValues.personId,
-      null,
-      check(card.id, pageText),
-    );
+    const result = await agencyCheckAction(ctxValues.personId, null, check(card.id, pageText));
     return { ...ctxValues, card, result };
   }
 
@@ -442,7 +421,6 @@ describe("addAgencyListedCardsAction", () => {
     const { db, shop, owner, personId, card } = await checked();
 
     const result = await addAgencyListedCardsAction(
-      shop.slug,
       personId,
       null,
       add(card.id, LISTING, ["nitrox", "deep"]),
@@ -477,8 +455,8 @@ describe("addAgencyListedCardsAction", () => {
   });
 
   it("files only what was ticked", async () => {
-    const { db, shop, personId, card } = await checked();
-    await addAgencyListedCardsAction(shop.slug, personId, null, add(card.id, LISTING, ["deep"]));
+    const { db, personId, card } = await checked();
+    await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, ["deep"]));
     const { nitrox, specialties } = await filed(db, personId);
     expect(nitrox).toHaveLength(0);
     expect(specialties.map((row) => row.specialty)).toEqual(["deep"]);
@@ -486,17 +464,16 @@ describe("addAgencyListedCardsAction", () => {
 
   /** Security: a forged tick never makes a card the page did not show. */
   it("refuses a tick for a card the page does not list, and files none of the rest", async () => {
-    const { db, shop, personId, card } = await checked();
+    const { db, personId, card } = await checked();
     for (const kinds of [["wreck"], ["deep", "wreck"], ["cavern", "nitrox"]]) {
       expect(
-        await addAgencyListedCardsAction(shop.slug, personId, null, add(card.id, LISTING, kinds)),
+        await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, kinds)),
       ).toEqual({ ok: false });
     }
     // Page text rewritten to list a card: the judge reads it, but a page that
     // no longer matches offers nothing.
     expect(
       await addAgencyListedCardsAction(
-        shop.slug,
         personId,
         null,
         add(card.id, "Lena Ortiz\n1987-09-03\nAdvanced Scuba Diver\nWreck Diver", ["wreck"]),
@@ -505,7 +482,6 @@ describe("addAgencyListedCardsAction", () => {
     // A neighbour's cards under the diver's record are not the diver's.
     expect(
       await addAgencyListedCardsAction(
-        shop.slug,
         personId,
         null,
         add(card.id, `${NAUI_PAGE}\nMark Lee\nWreck Diver`, ["wreck"]),
@@ -515,10 +491,10 @@ describe("addAgencyListedCardsAction", () => {
   });
 
   it("refuses a kind that is not a card, a repeated tick, or no tick at all", async () => {
-    const { db, shop, personId, card } = await checked();
+    const { db, personId, card } = await checked();
     for (const kinds of [["specialty:nitrox"], ["rescue"], ["deep", "deep"], []]) {
       expect(
-        await addAgencyListedCardsAction(shop.slug, personId, null, add(card.id, LISTING, kinds)),
+        await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, kinds)),
       ).toEqual({ ok: false });
     }
     expect(await filed(db, personId)).toEqual({ nitrox: [], specialties: [] });
@@ -535,23 +511,18 @@ describe("addAgencyListedCardsAction", () => {
       status: "verified",
     });
     const card = await pendingCard(db, shop.id, personId);
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, LISTING));
+    const result = await agencyCheckAction(personId, null, check(card.id, LISTING));
     expect(result).toMatchObject({ offers: [{ kind: "deep", words: "Deep Diver" }] });
 
     expect(
-      await addAgencyListedCardsAction(
-        shop.slug,
-        personId,
-        null,
-        add(card.id, LISTING, ["nitrox"]),
-      ),
+      await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, ["nitrox"])),
     ).toEqual({ ok: false });
     expect(
-      await addAgencyListedCardsAction(shop.slug, personId, null, add(card.id, LISTING, ["deep"])),
+      await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, ["deep"])),
     ).toEqual({ ok: true, added: ["deep"] });
     // A second post of the same tick finds the card on file.
     expect(
-      await addAgencyListedCardsAction(shop.slug, personId, null, add(card.id, LISTING, ["deep"])),
+      await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, ["deep"])),
     ).toEqual({ ok: false });
     const { nitrox, specialties } = await filed(db, personId);
     expect(nitrox).toHaveLength(1);
@@ -566,33 +537,23 @@ describe("addAgencyListedCardsAction", () => {
       reviewedByPersonId: owner,
     });
     expect(
-      await addAgencyListedCardsAction(
-        shop.slug,
-        personId,
-        null,
-        add(byHand.id, LISTING, ["deep"]),
-      ),
+      await addAgencyListedCardsAction(personId, null, add(byHand.id, LISTING, ["deep"])),
     ).toEqual({ ok: false });
 
     const other = await diver(db, shop.id, "Lena Ortiz");
     const card = await pendingCard(db, shop.id, other);
-    await agencyCheckAction(shop.slug, other, null, check(card.id, LISTING));
-    await agencyCheckAction(shop.slug, other, null, check(card.id, null, "undo"));
-    expect(
-      await addAgencyListedCardsAction(shop.slug, other, null, add(card.id, LISTING, ["deep"])),
-    ).toEqual({ ok: false });
+    await agencyCheckAction(other, null, check(card.id, LISTING));
+    await agencyCheckAction(other, null, check(card.id, null, "undo"));
+    expect(await addAgencyListedCardsAction(other, null, add(card.id, LISTING, ["deep"]))).toEqual({
+      ok: false,
+    });
     expect((await filed(db, other)).specialties).toEqual([]);
   });
 
   /** D1: the check's Undo takes back what its page filed, unless a staffer has since certified it. */
   it("takes back the cards it listed that still wait, when the check is undone", async () => {
     const { db, shop, owner, personId, card } = await checked();
-    await addAgencyListedCardsAction(
-      shop.slug,
-      personId,
-      null,
-      add(card.id, LISTING, ["nitrox", "deep"]),
-    );
+    await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, ["nitrox", "deep"]));
     const before = await filed(db, personId);
     for (const row of [...before.nitrox, ...before.specialties]) {
       expect(row.listedFromCertificationId).toBe(card.id);
@@ -605,9 +566,10 @@ describe("addAgencyListedCardsAction", () => {
       reviewedByPersonId: owner,
     });
 
-    expect(
-      await agencyCheckAction(shop.slug, personId, null, check(card.id, null, "undo")),
-    ).toEqual({ ok: true, verdict: "undone" });
+    expect(await agencyCheckAction(personId, null, check(card.id, null, "undo"))).toEqual({
+      ok: true,
+      verdict: "undone",
+    });
 
     const after = await filed(db, personId);
     expect(after.specialties[0]?.deletedAt).toBeInstanceOf(Date);
@@ -620,7 +582,7 @@ describe("addAgencyListedCardsAction", () => {
   /** S2: the level card is read again inside the write, so an Undo in between files nothing. */
   it("files nothing once the check is undone, even from an offer derived before it", async () => {
     const { db, shop, owner, personId, card } = await checked();
-    await agencyCheckAction(shop.slug, personId, null, check(card.id, null, "undo"));
+    await agencyCheckAction(personId, null, check(card.id, null, "undo"));
     expect(
       await addAgencyListedCards(db, {
         shopId: shop.id,
@@ -648,16 +610,11 @@ describe("addAgencyListedCardsAction", () => {
       })
       .returning();
     const card = await pendingCard(db, shop.id, personId);
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, LISTING));
+    const result = await agencyCheckAction(personId, null, check(card.id, LISTING));
     expect(result).toMatchObject({ offers: [{ kind: "nitrox" }, { kind: "deep" }] });
 
     expect(
-      await addAgencyListedCardsAction(
-        shop.slug,
-        personId,
-        null,
-        add(card.id, LISTING, ["nitrox"]),
-      ),
+      await addAgencyListedCardsAction(personId, null, add(card.id, LISTING, ["nitrox"])),
     ).toEqual({ ok: true, added: ["nitrox"] });
     const { nitrox } = await filed(db, personId);
     const retired = nitrox.find((row) => row.id === claim?.id);
@@ -686,17 +643,12 @@ describe("addAgencyListedCardsAction", () => {
       "Computer Nitrox Diver 03/02/2019",
       "Deep Diver 778899",
     ].join("\n");
-    expect(await agencyCheckAction(shop.slug, personId, null, check(card.id, page))).toMatchObject({
+    expect(await agencyCheckAction(personId, null, check(card.id, page))).toMatchObject({
       verdict: "match",
       offers: [{ kind: "nitrox" }, { kind: "deep" }],
     });
     expect(
-      await addAgencyListedCardsAction(
-        shop.slug,
-        personId,
-        null,
-        add(card.id, page, ["nitrox", "deep"]),
-      ),
+      await addAgencyListedCardsAction(personId, null, add(card.id, page, ["nitrox", "deep"])),
     ).toEqual({ ok: true, added: ["nitrox", "deep"] });
     const { nitrox, specialties } = await filed(db, personId);
     expect(nitrox[0]?.identifier).toBeNull();
@@ -733,7 +685,7 @@ describe("addAgencyListedCardsAction", () => {
     const { db, shop, card } = await checked();
     const stranger = await diver(db, shop.id, "Lena Ortiz");
     expect(
-      await addAgencyListedCardsAction(shop.slug, stranger, null, add(card.id, LISTING, ["deep"])),
+      await addAgencyListedCardsAction(stranger, null, add(card.id, LISTING, ["deep"])),
     ).toEqual({ ok: false });
 
     const [otherShop] = await db
@@ -747,12 +699,7 @@ describe("addAgencyListedCardsAction", () => {
       agencyCheckedAt: new Date("2026-10-01T00:00:00Z"),
     });
     expect(
-      await addAgencyListedCardsAction(
-        shop.slug,
-        theirDiver,
-        null,
-        add(theirCard.id, LISTING, ["deep"]),
-      ),
+      await addAgencyListedCardsAction(theirDiver, null, add(theirCard.id, LISTING, ["deep"])),
     ).toEqual({ ok: false });
     expect((await filed(db, stranger)).specialties).toEqual([]);
     expect((await filed(db, theirDiver)).specialties).toEqual([]);

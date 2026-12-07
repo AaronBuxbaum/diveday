@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
@@ -11,7 +10,7 @@ import {
   retireRejectedRecapPhoto,
 } from "@/features/after-the-dive/recap";
 import { parseForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { go, type TokenLanding } from "@/features/platform/token-action";
 import { requestFirstHandLocale } from "@/i18n/request";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
@@ -47,7 +46,7 @@ export async function uploadRecapPhotos(
   token: string,
   formData: FormData,
   options: { shareWithBoat: boolean },
-): Promise<void> {
+): Promise<TokenLanding> {
   const back = `/recap/${token}`;
   // Checked before verifying the token, so this also throttles brute-force
   // token guessing, not just abuse of a link already known to be valid
@@ -57,10 +56,10 @@ export async function uploadRecapPhotos(
     !(await checkRateLimit(rateLimitKey("recap-upload-ip", ip), RATE_LIMITS.recapUploadByIp))
       .allowed
   ) {
-    redirect(`${back}?photo=error`);
+    return go(`${back}?photo=error`);
   }
   const bookingId = await openRecapLink(await getDb(), token);
-  if (!bookingId) redirect(`${back}?photo=error`);
+  if (!bookingId) return go(`${back}?photo=error`);
   if (
     !(
       await checkRateLimit(
@@ -69,7 +68,7 @@ export async function uploadRecapPhotos(
       )
     ).allowed
   ) {
-    redirect(`${back}?photo=error`);
+    return go(`${back}?photo=error`);
   }
   // Bounded to the cap regardless of how many files a crafted request
   // claims — every insert below still re-checks the cap atomically, this
@@ -78,7 +77,7 @@ export async function uploadRecapPhotos(
     .getAll("photo")
     .filter((entry): entry is File => entry instanceof File && entry.size > 0)
     .slice(0, MAX_RECAP_PHOTOS_PER_BOOKING);
-  if (files.length === 0) redirect(`${back}?photo=none`);
+  if (files.length === 0) return go(`${back}?photo=none`);
   const captionParse = parseForm(captionForm, formData);
   const caption = captionParse.ok ? captionParse.data.caption : "";
   const { shareWithBoat } = options;
@@ -88,10 +87,10 @@ export async function uploadRecapPhotos(
   // without ever writing to blob storage, with its own notice rather than "try a smaller file".
   // A recap the page would not show takes no photo either: a held recap, a held seat, a diver
   // left at the dock.
-  if (!(await isRecapOpen(db, bookingId))) redirect(`${back}?photo=cancelled`);
+  if (!(await isRecapOpen(db, bookingId))) return go(`${back}?photo=cancelled`);
   const eligibility = await canAddRecapPhoto(db, bookingId);
   if (!eligibility.ok) {
-    redirect(
+    return go(
       `${back}?photo=${eligibility.reason === "limit" ? "limit" : eligibility.reason === "cancelled" ? "cancelled" : "error"}`,
     );
   }
@@ -150,11 +149,9 @@ export async function uploadRecapPhotos(
     added += 1;
   }
 
-  if (added > 0) {
-    revalidateAndRedirect(back, `${back}?photo=added`);
-  }
-  if (unconfigured) redirect(`${back}?photo=unconfigured`);
-  if (hitCancelled) redirect(`${back}?photo=cancelled`);
-  if (hitLimit) redirect(`${back}?photo=limit`);
-  redirect(`${back}?photo=error`);
+  if (added > 0) return go(`${back}?photo=added`, { revalidate: [back] });
+  if (unconfigured) return go(`${back}?photo=unconfigured`);
+  if (hitCancelled) return go(`${back}?photo=cancelled`);
+  if (hitLimit) return go(`${back}?photo=limit`);
+  return go(`${back}?photo=error`);
 }

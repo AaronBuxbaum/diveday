@@ -147,7 +147,8 @@ export function RosterSection({
     : [];
   const section = (
     <CourseFormsQrProvider
-      action={issueCourseFormQrAction.bind(null, trip.shopSlug, trip.tripId)}
+      action={issueCourseFormQrAction}
+      seat={{ tripId: trip.tripId }}
       copy={{
         show: t("trips.roster.courseForms.showQr"),
         showFor: t("trips.roster.courseForms.showQrFor", { name: "{name}" }),

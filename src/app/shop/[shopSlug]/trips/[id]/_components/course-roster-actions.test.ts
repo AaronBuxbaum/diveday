@@ -28,18 +28,18 @@ const { trainingMarkRosterActions } = await import("./course-roster-actions");
 
 describe("trainingMarkRosterActions (issue #2275)", () => {
   it("offers mark and clear to a staffer who may configure trips, on a charter", async () => {
-    const actions = trainingMarkRosterActions(false, true, "blue-mantis", "trip-1");
+    const actions = trainingMarkRosterActions(false, true, "trip-1");
     const form = new FormData();
     await actions.markTrainingDiveAction?.(form);
     await actions.clearTrainingDiveAction?.(form);
     expect(calls).toEqual([
-      ["mark", "blue-mantis", "trip-1", form],
-      ["clear", "blue-mantis", "trip-1", form],
+      ["mark", "trip-1", form],
+      ["clear", "trip-1", form],
     ]);
   });
 
   it("offers neither to a captain, nor on a course session", () => {
-    expect(trainingMarkRosterActions(false, false, "blue-mantis", "trip-1")).toEqual({});
-    expect(trainingMarkRosterActions(true, true, "blue-mantis", "trip-1")).toEqual({});
+    expect(trainingMarkRosterActions(false, false, "trip-1")).toEqual({});
+    expect(trainingMarkRosterActions(true, true, "trip-1")).toEqual({});
   });
 });

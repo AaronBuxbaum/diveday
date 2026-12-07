@@ -110,10 +110,7 @@ export default async function SafetyChecklistPage({
                   stacked
                   trailing={
                     <ListItemActions>
-                      <form
-                        action={moveChecklistItemAction.bind(null, shopSlug)}
-                        className="flex items-center gap-2"
-                      >
+                      <form action={moveChecklistItemAction} className="flex items-center gap-2">
                         <input type="hidden" name="itemId" value={item.id} />
                         <button
                           type="submit"
@@ -144,7 +141,7 @@ export default async function SafetyChecklistPage({
                           <DiveDayIcon name="arrow-down" className="size-4" />
                         </button>
                       </form>
-                      <form action={deleteChecklistItemAction.bind(null, shopSlug)}>
+                      <form action={deleteChecklistItemAction}>
                         <input type="hidden" name="itemId" value={item.id} />
                         {/* Ghost weight, not the bordered `danger`: five bordered
                         red buttons down a five-row list shout at a shop
@@ -178,7 +175,7 @@ export default async function SafetyChecklistPage({
               notice === "checklist-item-invalid" || notice === "checklist-item-duplicate-label"
             }
           >
-            <FieldGrid as="form" action={addChecklistItemAction.bind(null, shopSlug)} columns={1}>
+            <FieldGrid as="form" action={addChecklistItemAction} columns={1}>
               <Field label={t("settings.safetyChecklist.addLabel")}>
                 <input
                   type="text"

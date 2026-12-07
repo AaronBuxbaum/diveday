@@ -11,13 +11,11 @@ import { CourseTeachingNoteForm } from "./CourseTeachingNoteForm";
 export function CoursePulse({
   pulse,
   tripId,
-  shopSlug,
   locale,
   timeZone,
 }: {
   pulse: CoursePulseData | null;
   tripId: string;
-  shopSlug: string;
   locale: string;
   timeZone: string;
 }) {
@@ -79,7 +77,10 @@ export function CoursePulse({
                       </span>
                       {!followup.ownerId || followup.canRelease ? (
                         <CourseFollowupForm
-                          action={claimCourseFollowupAction.bind(null, tripId, row.bookingId)}
+                          action={claimCourseFollowupAction.bind(null, {
+                            tripId,
+                            bookingId: row.bookingId,
+                          })}
                           revision={followup.revision}
                           intent={followup.ownerId ? "release" : "claim"}
                           words={{
@@ -111,7 +112,6 @@ export function CoursePulse({
         <p className="mt-3 text-sm text-muted">{t("trips.coursePulse.empty")}</p>
       )}
       <CourseTeachingNoteForm
-        shopSlug={shopSlug}
         tripId={tripId}
         note={pulse.note}
         action={saveCourseTeachingNoteAction.bind(null, tripId)}

@@ -45,11 +45,6 @@ export const SETTINGS_GROUPS = [
 export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
 export type SettingsGroupSpec = (typeof SETTINGS_GROUPS)[number];
 
-/** The `#fragment` that opens and scrolls to a hub section. */
-export function settingsSectionFragment(id: SectionId): string {
-  return SECTION_FRAGMENT_BY_ID.get(id) ?? id;
-}
-
 /**
  * A permission (or shop-shape) condition a rail row shares with the hub row it
  * points at. The rail may **hide** a row its reader cannot reach; it never
@@ -84,8 +79,9 @@ type SettingsRailRowSpec = {
   id: string;
   labelKey: StaffMessageKey;
   group: SettingsGroupId;
-  target: // `fragment`: the anchor when it is not the id (`SECTION_IDS` says why).
-    | { kind: "section"; id: string; fragment?: string }
+  // A section's id is its `#fragment` on the hub.
+  target:
+    | { kind: "section"; id: string }
     | { kind: "route"; path: string; also?: readonly string[] };
   gate?: SettingsRailGate;
   badgeSource?: SettingsRailBadgeSource;
@@ -148,7 +144,7 @@ const RAIL_ROWS = [
     id: "searchListing",
     labelKey: "settings.main.searchListing.heading",
     group: "shop",
-    target: { kind: "section", id: "searchListing", fragment: "search-listing" },
+    target: { kind: "section", id: "searchListing" },
   },
   {
     id: "emergency",
@@ -186,7 +182,7 @@ const RAIL_ROWS = [
     id: "crewSchedule",
     labelKey: "settings.main.crewSchedule.heading",
     group: "team",
-    target: { kind: "section", id: "crewSchedule", fragment: "crew-schedule" },
+    target: { kind: "section", id: "crewSchedule" },
     gate: "team",
   },
   {
@@ -212,7 +208,7 @@ const RAIL_ROWS = [
     id: "counterCard",
     labelKey: "settings.main.counterQr.heading",
     group: "bookings",
-    target: { kind: "section", id: "counterCard", fragment: "counter-card" },
+    target: { kind: "section", id: "counterCard" },
     // Counter sign-up switched off on Features: no card to find.
     gate: "selfRegistration",
   },
@@ -220,7 +216,7 @@ const RAIL_ROWS = [
     id: "certCheck",
     labelKey: "settings.main.certCheck.heading",
     group: "bookings",
-    target: { kind: "section", id: "certCheck", fragment: "cert-check" },
+    target: { kind: "section", id: "certCheck" },
   },
   {
     id: "packing",
@@ -251,14 +247,14 @@ const RAIL_ROWS = [
     id: "passThrough",
     labelKey: "settings.main.passThrough.heading",
     group: "money",
-    target: { kind: "section", id: "passThrough", fragment: "pass-through" },
+    target: { kind: "section", id: "passThrough" },
     gate: "payments",
   },
   {
     id: "buddyCredit",
     labelKey: "settings.main.buddyCredit.heading",
     group: "money",
-    target: { kind: "section", id: "buddyCredit", fragment: "buddy-credit" },
+    target: { kind: "section", id: "buddyCredit" },
     gate: "payments",
   },
   {
@@ -286,13 +282,13 @@ const RAIL_ROWS = [
     id: "deskHours",
     labelKey: "settings.main.deskHours.heading",
     group: "messages",
-    target: { kind: "section", id: "deskHours", fragment: "desk-hours" },
+    target: { kind: "section", id: "deskHours" },
   },
   {
     id: "reviewLink",
     labelKey: "settings.main.reviewLink.heading",
     group: "messages",
-    target: { kind: "section", id: "reviewLink", fragment: "review-link" },
+    target: { kind: "section", id: "reviewLink" },
   },
   {
     id: "whatsapp",
@@ -366,7 +362,7 @@ export type SectionId = SectionTarget["id"];
 /** One row of the rail, its section id narrowed to the hub's real ids. */
 export type SettingsRailRow = Omit<SettingsRailRowSpec, "target"> & {
   target:
-    | { kind: "section"; id: SectionId; fragment?: string }
+    | { kind: "section"; id: SectionId }
     | Extract<SettingsRailRowSpec["target"], { kind: "route" }>;
 };
 
@@ -398,22 +394,6 @@ export const SETTINGS_RAIL_ROWS: readonly SettingsRailRow[] = RAIL_ROWS;
  */
 export const SECTION_IDS: readonly SectionId[] = SETTINGS_RAIL_ROWS.flatMap((row) =>
   row.target.kind === "section" ? [row.target.id] : [],
-);
-
-/**
- * The fragment a section answers to, which is **not** always its id: several
- * rows carried a kebab anchor before the rail existed and other surfaces link
- * to them by name (`/settings#review-link`, `/settings#search-listing`). ADR
- * 20260827-clearwater-surface-language's 6g pins that neither the ids nor the
- * fragments move — the pane scrolls, the targets stay put — so the two
- * spellings are reconciled here once instead of at each call site.
- */
-const SECTION_FRAGMENT_BY_ID: ReadonlyMap<SectionId, string> = new Map(
-  SETTINGS_RAIL_ROWS.flatMap((row) =>
-    row.target.kind === "section" && row.target.fragment
-      ? [[row.target.id, row.target.fragment] as const]
-      : [],
-  ),
 );
 
 /** The rows this reader may actually walk through, in rail order. */
@@ -453,11 +433,11 @@ export function settingsRailGatesFor(reader: {
   return gates;
 }
 
-/** Where a rail row leads, from anywhere: a section row is the hub plus its fragment. */
+/** Where a rail row leads, from anywhere: a section row is the hub plus its id as the fragment. */
 function settingsRailRowHref(shopBasePath: string, row: SettingsRailRow): string {
   return row.target.kind === "route"
     ? `${shopBasePath}${row.target.path}`
-    : `${shopBasePath}/settings#${settingsSectionFragment(row.target.id)}`;
+    : `${shopBasePath}/settings#${row.target.id}`;
 }
 
 /**

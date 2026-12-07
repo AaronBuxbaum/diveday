@@ -27,11 +27,11 @@ vi.mock("@/features/records/import/store", async (importOriginal) => {
   };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { commitContactImport } = await import("@/features/records/import/store");
-const { getShopById } = await import("@/db/shop-setup/shops");
+const { shopByIdCached } = await import("@/db/shop-setup/shops");
 const { importContactsAction } = await import("./actions");
 
 const SHOP_SLUG = "reef-life";
@@ -76,7 +76,7 @@ describe("the contacts importer's today", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   async function committedRow(timezone: string) {
-    vi.mocked(getShopById).mockResolvedValue({ timezone } as never);
+    vi.mocked(shopByIdCached).mockResolvedValue({ timezone } as never);
     const data = new FormData();
     data.set("csv", csv);
     await importContactsAction({ status: "idle" }, data);

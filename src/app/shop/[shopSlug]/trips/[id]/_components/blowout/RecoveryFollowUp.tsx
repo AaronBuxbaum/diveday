@@ -42,7 +42,7 @@ export function RecoveryFollowUp({
       </Link>
       {diver.canRecordRecovery ? (
         <form
-          action={recordRecoveryFollowUpAction.bind(null, shopSlug, tripId)}
+          action={recordRecoveryFollowUpAction.bind(null, tripId)}
           className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2"
         >
           <input type="hidden" name="blowoutDiverId" value={diver.id} />

@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/server", () => ({ after: edge.after }));
-vi.mock("@/lib/accounts/auth", () => ({ getAuth: async () => ({ api: edge }) }));
+vi.mock("@/db/accounts/auth", () => ({ getAuth: async () => ({ api: edge }) }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
 vi.mock("@/lib/platform/rate-limit", async (original) => ({
   ...(await original<object>()),

@@ -39,7 +39,10 @@ describe("useCrewRoster", () => {
     const write = vi.fn(async () => ({ ok: true }));
     const { result } = roster(write);
     await act(async () => result.current.handleAssign("omar"));
-    expect(write).toHaveBeenCalledWith("trip-1", { personId: "omar", operation: "assign" });
+    expect(write).toHaveBeenCalledWith({
+      tripId: "trip-1",
+      change: { personId: "omar", operation: "assign" },
+    });
     expect(result.current.localCrew.map((entry) => entry.id)).toEqual(["dana", "omar"]);
     expect(result.current.localCrew.find((entry) => entry.id === "omar")?.photoUrl).toBe(
       "/omar.webp",
@@ -73,10 +76,13 @@ describe("useCrewRoster", () => {
     const write = vi.fn(async () => ({ ok: true }));
     const { result } = roster(write);
     await act(async () => result.current.handleRole("dana", "divemaster"));
-    expect(write).toHaveBeenCalledWith("trip-1", {
-      personId: "dana",
-      operation: "assign",
-      tripRole: "divemaster",
+    expect(write).toHaveBeenCalledWith({
+      tripId: "trip-1",
+      change: {
+        personId: "dana",
+        operation: "assign",
+        tripRole: "divemaster",
+      },
     });
     expect(result.current.localRoles.dana).toBe("divemaster");
   });

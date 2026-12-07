@@ -97,7 +97,10 @@ describe("showMedicalAnswersAction", () => {
     const { db, shop, record, owner } = await context();
     signIn(shop, owner);
 
-    const result = await showMedicalAnswersAction(shop.slug, record.personId, record.id);
+    const result = await showMedicalAnswersAction({
+      personId: record.personId,
+      recordId: record.id,
+    });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -109,8 +112,8 @@ describe("showMedicalAnswersAction", () => {
     const { db, shop, record, owner } = await context();
     signIn(shop, owner);
 
-    await showMedicalAnswersAction(shop.slug, record.personId, record.id);
-    await showMedicalAnswersAction(shop.slug, record.personId, record.id);
+    await showMedicalAnswersAction({ personId: record.personId, recordId: record.id });
+    await showMedicalAnswersAction({ personId: record.personId, recordId: record.id });
 
     expect(await readLines(db, record.personId)).toHaveLength(2);
   });
@@ -121,7 +124,10 @@ describe("showMedicalAnswersAction", () => {
     try {
       signIn(shop, owner);
 
-      const result = await showMedicalAnswersAction(shop.slug, record.personId, record.id);
+      const result = await showMedicalAnswersAction({
+        personId: record.personId,
+        recordId: record.id,
+      });
 
       expect(result.ok).toBe(true);
       expect(await readLines(db, record.personId)).toContainEqual({ actor: owner });
@@ -140,7 +146,9 @@ describe("showMedicalAnswersAction", () => {
     const before = await readLines(db, record.personId);
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
 
-    await expect(showMedicalAnswersAction(shop.slug, record.personId, record.id)).resolves.toEqual({
+    await expect(
+      showMedicalAnswersAction({ personId: record.personId, recordId: record.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(recordDiverActivity).toHaveBeenCalled();
@@ -151,7 +159,9 @@ describe("showMedicalAnswersAction", () => {
     const { db, shop, record, captain } = await context();
     signIn(shop, captain);
 
-    await expect(showMedicalAnswersAction(shop.slug, record.personId, record.id)).resolves.toEqual({
+    await expect(
+      showMedicalAnswersAction({ personId: record.personId, recordId: record.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(await readLines(db, record.personId)).toEqual([]);
@@ -161,24 +171,16 @@ describe("showMedicalAnswersAction", () => {
     const { db, shop, record, owner } = await context();
     signIn(shop, owner);
 
-    await expect(showMedicalAnswersAction(shop.slug, owner, record.id)).resolves.toEqual({
+    await expect(
+      showMedicalAnswersAction({ personId: owner, recordId: record.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     await expect(
-      showMedicalAnswersAction(shop.slug, record.personId, "not-a-uuid"),
+      showMedicalAnswersAction({ personId: record.personId, recordId: "not-a-uuid" }),
     ).resolves.toEqual({ ok: false });
     expect(await readLines(db, record.personId)).toEqual([]);
     expect(await readLines(db, owner)).toEqual([]);
-  });
-
-  it("refuses another shop's slug before reading anything", async () => {
-    const { db, shop, record, owner } = await context();
-    signIn(shop, owner);
-
-    await expect(
-      showMedicalAnswersAction("another-shop", record.personId, record.id),
-    ).rejects.toThrow("NOT_FOUND");
-    expect(await readLines(db, record.personId)).toEqual([]);
   });
 });
 
@@ -214,7 +216,7 @@ describe("showMedicalAlertOnRecordAction", () => {
     const { db, shop, record, owner } = await alerted();
     signIn(shop, owner);
     await expect(
-      showMedicalAlertOnRecordAction(shop.slug, record.personId, record.id),
+      showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
     expect(await alertLines(db, record.personId)).toEqual([{ actor: owner }]);
   });
@@ -223,7 +225,7 @@ describe("showMedicalAlertOnRecordAction", () => {
     const { db, shop, record, captain } = await alerted();
     signIn(shop, captain);
     await expect(
-      showMedicalAlertOnRecordAction(shop.slug, record.personId, record.id),
+      showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: false });
     expect(await alertLines(db, record.personId)).toEqual([]);
   });
@@ -233,7 +235,7 @@ describe("showMedicalAlertOnRecordAction", () => {
     signIn(shop, owner);
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
     await expect(
-      showMedicalAlertOnRecordAction(shop.slug, record.personId, record.id),
+      showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: false });
     expect(await alertLines(db, record.personId)).toEqual([]);
   });
@@ -242,9 +244,11 @@ describe("showMedicalAlertOnRecordAction", () => {
     const { db, shop, record, owner } = await context();
     signIn(shop, owner);
     await expect(
-      showMedicalAlertOnRecordAction(shop.slug, record.personId, record.id),
+      showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: false });
-    await expect(showMedicalAlertOnRecordAction(shop.slug, owner, record.id)).resolves.toEqual({
+    await expect(
+      showMedicalAlertOnRecordAction({ personId: owner, recordId: record.id }),
+    ).resolves.toEqual({
       ok: false,
     });
     expect(await alertLines(db, record.personId)).toEqual([]);

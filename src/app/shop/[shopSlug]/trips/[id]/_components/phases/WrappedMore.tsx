@@ -61,7 +61,6 @@ export async function WrappedMore({
             <ConservationPanel
               panel={conservation}
               tripId={tripId}
-              shopSlug={shop.slug}
               t={t}
               locale={locale}
               timeZone={shop.timezone}

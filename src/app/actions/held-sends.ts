@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordPaymentNotice } from "@/app/shop/[shopSlug]/orders/[id]/order-detail-keys";
 import type { HeldTicket } from "@/components/SendHold";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import {
   canPersonActOnKind,
   canPersonConfigureTrips,
@@ -29,7 +30,6 @@ import {
   trimmedText,
 } from "@/features/platform/form-parse";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money/money";
 import { addPanelHref } from "@/lib/platform/add-panel";

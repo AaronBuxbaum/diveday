@@ -30,13 +30,16 @@ const QrContext = createContext<null | {
 }>(null);
 
 /** One dialog owns the credential, so switching or closing destroys the previous image. */
-export function CourseFormsQrProvider({
+export function CourseFormsQrProvider<Seat extends object>({
   children,
   action,
+  seat,
   copy,
 }: {
   children: ReactNode;
-  action: (bookingId: string, guardianPresent?: boolean) => Promise<QrResult>;
+  /** Asked with the page's own `seat` (its departure, its party) and the student shown. */
+  action: (shown: Seat & { bookingId: string; guardianPresent?: boolean }) => Promise<QrResult>;
+  seat: Seat;
   copy: Copy;
 }) {
   const [selected, setSelected] = useState<Selection | null>(null);
@@ -62,7 +65,11 @@ export function CourseFormsQrProvider({
     confirmed.current = { ...confirmed.current, ...options };
     setSelected(selection);
     setResult(null);
-    void action(selection.bookingId, confirmed.current.guardianPresent)
+    void action({
+      ...seat,
+      bookingId: selection.bookingId,
+      guardianPresent: confirmed.current.guardianPresent,
+    })
       .then((next) => {
         if (generation.current === current) {
           setResult(next);

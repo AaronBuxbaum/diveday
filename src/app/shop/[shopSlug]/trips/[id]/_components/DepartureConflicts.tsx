@@ -36,7 +36,7 @@ export function DepartureConflicts({
   t: StaffTranslator;
 }) {
   if (dock.length === 0 && clashes.length === 0) return null;
-  const retry = retryDockObservationsAction.bind(null, shopSlug, tripId);
+  const retry = retryDockObservationsAction.bind(null, tripId);
   return (
     <div className="space-y-4">
       {dock.length > 0 ? (
@@ -67,7 +67,12 @@ export function DepartureConflicts({
                     {t("trips.conflicts.retry")}
                   </SubmitButton>
                 </form>
-                <form action={dismissDockObservationAction.bind(null, shopSlug, tripId, row.id)}>
+                <form
+                  action={dismissDockObservationAction.bind(null, {
+                    tripId,
+                    observationId: row.id,
+                  })}
+                >
                   <SubmitButton
                     pendingLabel={t("words.busy.saving")}
                     className={buttonClass({ variant: "ghost", size: "sm" })}

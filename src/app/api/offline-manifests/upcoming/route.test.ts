@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
@@ -13,7 +14,6 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
@@ -36,7 +36,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // See the sync route's test for why `auth` is mocked bare instead of via
 // importOriginal (ADR 20260719-msw-offline-sync-only).
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves
 // inside a real Next request scope — absent here since the route is invoked
 // directly. An empty header set negotiates down to the shop's default
@@ -44,7 +44,7 @@ vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/accounts/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -312,7 +312,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
   /**
    * F4, security review of this PR. The gate used to read the roles baked into
    * the JWT at sign-in, and the session it came from lasted thirty days
-   * (NextAuth's default, before the move to Better Auth; src/lib/accounts/auth.ts sets
+   * (NextAuth's default, before the move to Better Auth; src/db/accounts/auth.ts sets
    * no `expiresIn` now, so the default is seven days, renewed while in use).
    * `/api/**` is excluded from the edge gate (src/proxy.ts ~112), so this
    * handler is the only wall — which meant a staffer removed from the shop kept

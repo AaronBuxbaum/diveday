@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { listPackagesOnSale } from "@/db/money/dive-packages";
@@ -8,6 +7,7 @@ import { createDiverPackageOrder } from "@/db/money/orders";
 import type { PackageGiftInput } from "@/db/money/package-gifts";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { parseForm } from "@/features/platform/form-parse";
+import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -82,15 +82,15 @@ const GIFT_DAYS_AHEAD_MAX = 366;
  * pays and gets the receipt, and the dives land on the recipient's email when
  * the invoice is paid.
  */
-export async function buyPackageAction(
-  shopSlug: string,
-  _prev: PackagePurchaseState,
-  formData: FormData,
-): Promise<PackagePurchaseState> {
-  const echo = parseForm(echoSchema, formData);
-  const { error } = await purchase(shopSlug, formData);
-  return { error, ...(echo.ok ? echo.data : {}) };
-}
+export const buyPackageAction = defineTokenAnswer({
+  door: publicDoor(z.string()),
+  takes: "state",
+  run: async (shopSlug, _input, { form: formData }): Promise<PackagePurchaseState> => {
+    const echo = parseForm(echoSchema, formData);
+    const { error } = await purchase(shopSlug, formData);
+    return { error, ...(echo.ok ? echo.data : {}) };
+  },
+});
 
 async function purchase(shopSlug: string, formData: FormData): Promise<{ error: string }> {
   const t = diverTranslator(await requestLocale());
@@ -157,7 +157,7 @@ async function purchase(shopSlug: string, formData: FormData): Promise<{ error: 
     const url = result.order.hostedInvoiceUrl;
     // Only ever off to Stripe's own https page; anything else is a failure to
     // say so, never a redirect to wherever a stored string points.
-    if (url?.startsWith("https://")) redirect(url);
+    if (url?.startsWith("https://")) leave(go(url));
     return { error: t("packages.error.failed") };
   }
   switch (result.reason) {

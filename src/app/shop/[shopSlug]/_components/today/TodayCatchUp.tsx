@@ -23,7 +23,7 @@ export async function TodayCatchUp({ shopSlug, locale }: { shopSlug: string; loc
     { shopId, personId, dayStart: shopDayBounds(now, timeZone).from.toISOString(), mode },
     result.snapshotIds,
   );
-  const action = markTodayCatchUp.bind(null, shopSlug, mode, token);
+  const action = markTodayCatchUp.bind(null, { mode, token });
   if (!result.mark) return <InitializeTodayCatchUp action={action} />;
   const t = staffTranslator(locale);
   const trips = new Map<string, typeof result.events>();

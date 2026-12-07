@@ -188,7 +188,7 @@ export default async function DayBlowoutPage({
             alternativeCopy={nonBoatPickerCopy(t)}
             rows={departures.filter((row) => reviewed.includes(row.id))}
             describe={describe}
-            action={callDayBlowoutAction.bind(null, shopSlug, date)}
+            action={callDayBlowoutAction.bind(null, date)}
             back={`${dayPath}?${reviewed.map((id) => `tripId=${id}`).join("&")}`}
             t={t}
           />

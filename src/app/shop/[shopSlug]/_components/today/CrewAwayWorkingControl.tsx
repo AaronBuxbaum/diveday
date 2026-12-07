@@ -28,7 +28,7 @@ export function CrewAwayWorkingControl({
       {people.map((person) => (
         <form
           key={person.personId}
-          action={acknowledgeCrewAwayAction.bind(null, tripId, person.personId)}
+          action={acknowledgeCrewAwayAction.bind(null, { tripId, personId: person.personId })}
         >
           <SubmitButton
             pendingLabel={pendingLabel}

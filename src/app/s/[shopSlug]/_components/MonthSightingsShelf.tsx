@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import {
   cacheStamp,
   reportCacheRead,
@@ -13,6 +12,7 @@ import type { MonthSightings } from "@/features/sites/month-sightings";
 import { monthSightings } from "@/features/sites/month-sightings";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { nowDate } from "@/lib/time/clock";
 import { monthNames } from "@/lib/time/format";
 import { utcToWallTime } from "@/lib/time/zoned";

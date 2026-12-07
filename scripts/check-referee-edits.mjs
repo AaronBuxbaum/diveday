@@ -212,7 +212,7 @@ export function loweredFloors(before, after, exists = () => true) {
   return lowered.toSorted((a, b) => a.key.localeCompare(b.key));
 }
 
-/** A ratchet key in words: `architecture.src/lib/accounts/auth.ts` is "the architecture allowance for `src/lib/accounts/auth.ts`". */
+/** A ratchet key in words: `architecture.src/db/accounts/auth.ts` is "the architecture allowance for `src/db/accounts/auth.ts`". */
 export function allowanceName(key) {
   const dot = key.indexOf(".");
   const guard = dot === -1 ? key : key.slice(0, dot);

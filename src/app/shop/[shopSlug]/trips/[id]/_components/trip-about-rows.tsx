@@ -125,18 +125,7 @@ function crewConditionFacts(
  * sort) renders open.
  */
 function departureEditor(context: TripAboutRowsContext, section: DepartureDetailsSection) {
-  const {
-    overview,
-    shop,
-    shopSlug,
-    tripId,
-    locale,
-    tripNotice,
-    shopBoats,
-    shopLenses,
-    held,
-    tell,
-  } = context;
+  const { overview, shop, tripId, locale, tripNotice, shopBoats, shopLenses, held, tell } = context;
   const { trip, diveSiteList, tripDiveList, startWall, endWall, scheduleDays, canConfigure } =
     overview;
   return canConfigure && context.detailsEditable !== false ? (
@@ -146,7 +135,7 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
       held={held?.section === section ? held.id : undefined}
       tell={tell}
       context={{
-        action: saveDetailsSection.bind(null, shopSlug, tripId, section),
+        action: saveDetailsSection.bind(null, { tripId, section }),
         status: noticeForForm(tripNotice, section),
         trip,
         diveSiteList,
@@ -378,7 +367,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
             clashes={liveClashes}
             crewGapCode={cancelled ? "none" : crewGap.code}
             bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}
-            updateCrewAction={updateTripCrewAction.bind(null, shopSlug)}
+            updateCrewAction={updateTripCrewAction}
             copy={{
               heading: t("trips.crew.heading"),
               courseNeedsInstructor: t("trips.crew.courseNeedsInstructor"),
@@ -408,12 +397,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
           {/* One step to another boat that day. */}
           {crewMoveFormFor(context)}
           {/* "No longer working it". */}
-          <CrewAwayWorkingList
-            shopSlug={shopSlug}
-            tripId={tripId}
-            people={crew.awayWorking}
-            t={t}
-          />
+          <CrewAwayWorkingList tripId={tripId} people={crew.awayWorking} t={t} />
         </>
       ),
     },
@@ -467,7 +451,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       editorOpen: Boolean(requirementsStatus) || requirement === null,
       editor: canConfigure ? (
         <RequirementsSection
-          action={saveRequirementsAction.bind(null, shopSlug, tripId)}
+          action={saveRequirementsAction.bind(null, tripId)}
           status={requirementsStatus}
           trip={trip}
           requirement={requirement}
@@ -495,8 +479,8 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               trip.surfaceConditions,
               trip.conditionsSummary,
             ].join("|")}
-            saveAction={saveConditionsAction.bind(null, shopSlug, tripId)}
-            clearAction={clearConditionsAction.bind(null, shopSlug, tripId)}
+            saveAction={saveConditionsAction.bind(null, tripId)}
+            clearAction={clearConditionsAction.bind(null, tripId)}
             status={conditionsStatus}
             trip={trip}
             locale={locale}
@@ -528,7 +512,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         </>
       ),
     },
-    ...participantTermsRows({ ...overview, shop, locale, tripNotice, shopSlug }),
+    ...participantTermsRows({ ...overview, shop, locale, tripNotice }),
     {
       id: "departure-details",
       label: t("trips.about.nameAndDescription"),
@@ -564,7 +548,7 @@ export const MORE_SETTINGS_ROWS: ReadonlySet<string> = new Set([
 
 /** "Move to another boat": the crew here and the day's other boats, while the departure is editable. */
 function crewMoveFormFor(context: TripAboutRowsContext) {
-  const { overview, shop, shopSlug, tripId, locale, t } = context;
+  const { overview, shop, tripId, locale, t } = context;
   if (overview.cancelled || context.detailsEditable === false) return null;
   const { crewIds } = overview.crew;
   return (
@@ -577,7 +561,7 @@ function crewMoveFormFor(context: TripAboutRowsContext) {
         id: target.id,
         label: `${formatTimeTz(target.startsAt, locale, shop.timezone)} · ${target.title}`,
       }))}
-      action={moveTripCrewAction.bind(null, shopSlug, tripId)}
+      action={moveTripCrewAction.bind(null, tripId)}
       copy={{
         trigger: t("trips.crew.move.trigger"),
         who: t("trips.crew.move.who"),

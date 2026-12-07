@@ -4,7 +4,7 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { Badge } from "@/components/ui/badge";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { LIST_ROW_SUMMARY_RING } from "@/components/ui/disclosure";
-import { type SectionId, settingsSectionFragment } from "../settings-groups";
+import type { SectionId } from "../settings-groups";
 
 /**
  * The settings directory's row vocabulary — the same "summary first, form on
@@ -151,8 +151,7 @@ export function SettingsRow({
 }: {
   /**
    * Which section of the hub this row is — the id `?saved=<id>` names, the id
-   * the rail points at, and (through `settingsSectionFragment`) the `#anchor`
-   * it answers to. One prop rather than three, so a row cannot be reopenable
+   * the rail points at, and the `#anchor` it answers to. One prop rather than three, so a row cannot be reopenable
    * by one mechanism and invisible to the others.
    */
   sectionId?: SectionId;
@@ -177,7 +176,6 @@ export function SettingsRow({
   detail?: string;
   children: ReactNode;
 }) {
-  const fragment = sectionId ? settingsSectionFragment(sectionId) : undefined;
   // **A row opens for one reason: the reader asked, or the save they just made
   // landed here.** "Online payments" used to force itself open whenever the
   // shop had no Stripe account — so the one row on a directory of twenty-seven
@@ -190,7 +188,7 @@ export function SettingsRow({
         heading={heading}
         value={value}
         valuePlacement={valuePlacement}
-        anchorId={fragment}
+        anchorId={sectionId}
       />
       <div className="px-4 pb-6 sm:px-5">
         {description ? <p className="text-sm text-muted">{description}</p> : null}
@@ -203,11 +201,11 @@ export function SettingsRow({
       </div>
     </>
   );
-  if (fragment) {
+  if (sectionId) {
     return (
-      <div data-settings-section={fragment}>
+      <div data-settings-section={sectionId}>
         <AutoOpenDetails
-          openOnHash={fragment}
+          openOnHash={sectionId}
           open={open}
           onToggle={onToggle}
           className="group scroll-mt-24"

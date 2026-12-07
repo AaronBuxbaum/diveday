@@ -69,7 +69,6 @@ export type ConversationAssist = {
 export function ConversationSection({
   entries,
   diverName,
-  shopSlug,
   personId,
   locale,
   timezone,
@@ -82,7 +81,6 @@ export function ConversationSection({
 }: {
   entries: ThreadEntry[];
   diverName: string;
-  shopSlug: string;
   personId: string;
   locale: string;
   timezone: string;
@@ -226,7 +224,7 @@ export function ConversationSection({
         })}
         <div className="px-5 py-4 sm:px-6">
           {replyTo ? (
-            <form action={replyToDiverAction.bind(null, shopSlug, personId)} className="grid gap-3">
+            <form action={replyToDiverAction.bind(null, personId)} className="grid gap-3">
               <input type="hidden" name="messageId" value={replyTo.message.id} />
               {assist ? <input type="hidden" name="assistDraft" defaultValue="" /> : null}
               <Field
@@ -308,10 +306,7 @@ export function ConversationSection({
                   })}
                 </p>
               ) : (
-                <form
-                  action={reopenWhatsAppAction.bind(null, shopSlug, personId)}
-                  className="grid gap-2"
-                >
+                <form action={reopenWhatsAppAction.bind(null, personId)} className="grid gap-2">
                   <input type="hidden" name="messageId" value={latest.message.id} />
                   <p className="text-sm text-muted">
                     {t("inbox.reply.windowClosed", { name: diverName })}

@@ -384,7 +384,7 @@ export function MergePreview({
   }
 
   return (
-    <form action={mergeDiverAction.bind(null, shopSlug, source.id)} className="space-y-10">
+    <form action={mergeDiverAction.bind(null, source.id)} className="space-y-10">
       <input type="hidden" name="survivorId" value={survivor.id} />
       <SectionCard title={t("divers.mergePreview.detailsHeading")}>
         {conflicts.size > 0 && !preview.refusal ? (

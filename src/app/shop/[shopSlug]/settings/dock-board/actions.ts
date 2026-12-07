@@ -1,13 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { canPersonManageShopSettings } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { makeDockBoardLink, turnOffDockBoard } from "@/features/boarding/dock-board";
+import { defineAnswer } from "@/features/platform/server-action";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import type { BoardLinkState } from "./board-panel-types";
 
@@ -27,21 +24,22 @@ async function boardOrigin(): Promise<string> {
  * standing credential does not belong in history or a referrer. Owners and
  * managers only, checked live.
  */
-export async function dockBoardAction(
-  _previous: BoardLinkState,
-  formData: FormData,
-): Promise<BoardLinkState> {
-  const session = await requireStaffSession();
-  const { shopId, personId, shopSlug } = session.user;
-  const db = await getDb();
-  if (!(await canPersonManageShopSettings(db, shopId, personId))) return { status: "denied" };
-  const path = shopPath(shopSlug, "settings", "dock-board");
-  if (formData.get("intent") === "off") {
-    await turnOffDockBoard(db, { shopId });
-    revalidatePath(path);
-    return { status: "off" };
-  }
-  const token = await makeDockBoardLink(db, { shopId, personId, now: nowDate() });
-  revalidatePath(path);
-  return { status: "made", url: `${await boardOrigin()}/board/${token}` };
-}
+export const dockBoardAction = defineAnswer({
+  gate: "staff",
+  takes: "state",
+  run: async (ctx, _input): Promise<BoardLinkState> => {
+    const session = ctx.session;
+    const { shopId, personId } = session.user;
+    const db = ctx.db;
+    if (!(await canPersonManageShopSettings(db, shopId, personId))) return { status: "denied" };
+    const path = ctx.path("settings", "dock-board");
+    if (ctx.form.get("intent") === "off") {
+      await turnOffDockBoard(db, { shopId });
+      ctx.revalidate(path);
+      return { status: "off" };
+    }
+    const token = await makeDockBoardLink(db, { shopId, personId, now: nowDate() });
+    ctx.revalidate(path);
+    return { status: "made", url: `${await boardOrigin()}/board/${token}` };
+  },
+});

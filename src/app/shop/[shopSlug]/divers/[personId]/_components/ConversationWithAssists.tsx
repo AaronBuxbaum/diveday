@@ -22,7 +22,7 @@ import { ConversationSection } from "./ConversationSection";
  * are read after the response, so the record never waits on Claude.
  */
 export async function ConversationWithAssists(props: ComponentProps<typeof ConversationSection>) {
-  const { entries, removed, shopSlug, personId, locale } = props;
+  const { entries, removed, personId, locale } = props;
   const first = entries[0];
   if (!first || removed) return <ConversationSection {...props} />;
   // The shop the page read the thread in: every entry is scoped to it.
@@ -52,8 +52,8 @@ export async function ConversationWithAssists(props: ComponentProps<typeof Conve
     <ConversationSection
       {...props}
       assist={{
-        run: assistConversationAction.bind(null, shopSlug, personId),
-        translate: replyLanguage ? translateReplyAction.bind(null, shopSlug, personId) : null,
+        run: assistConversationAction.bind(null, personId),
+        translate: replyLanguage ? translateReplyAction.bind(null, personId) : null,
         diverLanguage: languageName(replyLanguage, locale),
       }}
     />

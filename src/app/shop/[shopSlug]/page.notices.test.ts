@@ -33,7 +33,7 @@ const LOCALES = ["en-US", "es-ES"] as const;
 /** Every code `actions.ts` hands `noticeUrl` as a literal on the way back here. */
 function emittedLiteralCodes(): string[] {
   const codes = new Set<string>();
-  for (const [, code] of ACTIONS.matchAll(/noticeUrl\(\s*home,\s*"([a-z0-9_-]+)"/g)) {
+  for (const [, code] of ACTIONS.matchAll(/(?:noticeUrl|land)\(\s*home,\s*"([a-z0-9_-]+)"/g)) {
     codes.add(noticeCode(code));
   }
   return [...codes].sort();
@@ -43,7 +43,7 @@ function emittedLiteralCodes(): string[] {
  * The codes an action picks at run time rather than writing as a literal, so
  * the sweep above cannot see them: the recap send's two outcomes, the two the
  * crew-photo upload chooses between, and the fit-keep's own refusals, which are
- * `confirmRentalFitSize`'s union handed straight to `noticeUrl(home, result)`.
+ * `confirmRentalFitSize`'s union handed straight to `land(home, …)`.
  * Spelled out because a ternary arm and a type are both invisible to a grep —
  * and the last two are the codes that were silent.
  */

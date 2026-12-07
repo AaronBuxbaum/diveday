@@ -107,7 +107,8 @@ export default async function PartyWaiversPage({
           <p className="mt-3">{intro}</p>
         </div>
         <CourseFormsQrProvider
-          action={issuePartyWaiverQrAction.bind(null, shopSlug, id, leadId)}
+          action={issuePartyWaiverQrAction}
+          seat={{ tripId: id, leadBookingId: leadId }}
           copy={copy}
         >
           <ul className="space-y-3">

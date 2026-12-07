@@ -165,7 +165,7 @@ export function MessagesGroup({
 
         {/* One of the few rows another surface links straight to: the Reviews
           page's empty state names this box, so it opens itself on the
-          `#review-link` fragment rather than dropping a shop at a closed
+          `#reviewLink` fragment rather than dropping a shop at a closed
           row. */}
         <SettingsRow
           heading={t("settings.main.reviewLink.heading")}

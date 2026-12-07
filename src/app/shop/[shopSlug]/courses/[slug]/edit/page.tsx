@@ -93,10 +93,10 @@ export default async function EditCoursePage({
   const currency = toShopCurrency(shop.currency);
   const t = staffTranslator(locale);
 
-  const saveAction = saveCourseContentAction.bind(null, shopSlug, slug);
+  const saveAction = saveCourseContentAction.bind(null, slug);
 
   // The catalog toggle's course, bound rather than posted (`setCourseVisibilityAction`).
-  const visibilityAction = setCourseVisibilityAction.bind(null, slug, course.id);
+  const visibilityAction = setCourseVisibilityAction.bind(null, { slug, courseId: course.id });
   const canAssist = page.can.assist;
   const summaryTranslation = await loadTranslationBox(
     db,
@@ -109,18 +109,14 @@ export default async function EditCoursePage({
     { shopId: shop.id, courseId: course.id, notice },
     t,
   );
-  const preserveTemplateAction = pullCourseTemplateUpdatesAction.bind(
-    null,
-    shopSlug,
+  const preserveTemplateAction = pullCourseTemplateUpdatesAction.bind(null, {
     slug,
-    "preserve-shop-edits",
-  );
-  const replaceTemplateAction = pullCourseTemplateUpdatesAction.bind(
-    null,
-    shopSlug,
+    mode: "preserve-shop-edits",
+  });
+  const replaceTemplateAction = pullCourseTemplateUpdatesAction.bind(null, {
     slug,
-    "replace-template-copy",
-  );
+    mode: "replace-template-copy",
+  });
 
   const { messages, errors } = courseEditNotices(t);
   // `Object.hasOwn`, not `messages[notice]` / `errors[error]`: both params are
@@ -289,7 +285,6 @@ export default async function EditCoursePage({
                   summaryTranslation ? (
                     <div id="course-spanish" className="scroll-mt-24">
                       <SpanishBox
-                        shopSlug={shopSlug}
                         box={summaryTranslation}
                         canAssist={canAssist}
                         t={t}
@@ -302,7 +297,7 @@ export default async function EditCoursePage({
                 summaryAssist={
                   canAssist ? (
                     <AssistFillButton
-                      draft={draftCourseSummaryAction.bind(null, shopSlug, course.id)}
+                      draft={draftCourseSummaryAction.bind(null, course.id)}
                       label={t("deskAssists.draft")}
                       pendingLabel={t("deskAssists.drafting")}
                       emptyLabel={t("deskAssists.nothing")}

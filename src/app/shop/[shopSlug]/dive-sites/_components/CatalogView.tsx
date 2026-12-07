@@ -147,7 +147,7 @@ export async function CatalogView({
         pins={catalogPins}
         catalogPageHref={catalogPageHref}
         openSiteLabel={t("diveSites.map.openSite")}
-        loadDetails={catalogPinDetailsAction.bind(null, shopSlug)}
+        loadDetails={catalogPinDetailsAction}
         detailWords={{
           loading: t("diveSites.map.loadingDetails"),
           unavailable: t("diveSites.map.detailsUnavailable"),

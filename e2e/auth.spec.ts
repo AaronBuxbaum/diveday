@@ -8,7 +8,7 @@ import { seedFacts } from "./shop-facts";
 
 /**
  * A session is a database row under Better Auth (`account_sessions`, the `session` model in
- * `src/lib/accounts/auth.ts`): a live sign-in through the form inserts one and signing out deletes it.
+ * `src/db/accounts/auth.ts`): a live sign-in through the form inserts one and signing out deletes it.
  * So READ_ONLY holds only where no sign-in succeeds. The redirect reads nothing, and a refused
  * password reads the account and writes nothing, since the fleet disables the rate limiter
  * that would otherwise keep counters. The sign-in-and-out test writes, and carries no tag.

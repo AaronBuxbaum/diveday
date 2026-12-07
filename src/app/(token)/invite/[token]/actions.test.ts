@@ -13,7 +13,7 @@ vi.mock("@/db/accounts/user-accounts", () => ({
   claimStaffInvite: vi.fn(),
   getAccountContact: vi.fn(),
 }));
-vi.mock("@/lib/accounts/auth", () => ({ getAuth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ getAuth: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();

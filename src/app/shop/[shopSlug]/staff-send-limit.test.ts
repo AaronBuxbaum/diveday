@@ -38,7 +38,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -79,7 +79,7 @@ vi.mock("@/db/waivers/waivers", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 const { sendNotification } = await import("@/db/messages/notifications");
 const { sendStaffReply } = await import("@/db/messages/staff-reply");
@@ -133,7 +133,7 @@ describe("a staff member past the hourly send bound", () => {
   it("a fresh waiver link is refused before the refusal is retired or a link sent", async () => {
     const booking = await aSeatedBooking();
     const to = await redirectedTo(() =>
-      sendNewWaiverAction(ctx.shop.slug, booking.tripId, form({ bookingId: booking.id })),
+      sendNewWaiverAction(booking.tripId, form({ bookingId: booking.id })),
     );
     expect(to).toContain("notice=send-limit");
     expect(lastBucketPolicy()).toBe(RATE_LIMITS.staffSendByActor);
@@ -145,7 +145,6 @@ describe("a staff member past the hourly send bound", () => {
     const booking = await aSeatedBooking();
     const to = await redirectedTo(() =>
       replyToDiverAction(
-        ctx.shop.slug,
         booking.personId,
         form({ messageId: randomUUID(), body: "See you at seven." }),
       ),
@@ -158,7 +157,7 @@ describe("a staff member past the hourly send bound", () => {
   it("a reply to a date request is refused before it is sent", async () => {
     const requestId = randomUUID();
     const to = await redirectedTo(() =>
-      replyToRequestAction(ctx.shop.slug, form({ requestId, body: "The 3rd works." })),
+      replyToRequestAction(form({ requestId, body: "The 3rd works." })),
     );
     expect(to).toContain("notice=reply-send-limit");
     expect(to).toContain(`request=${requestId}`);
@@ -228,9 +227,7 @@ describe("a staff member past the hourly send bound", () => {
 
   it("each kind of send has its own bucket per staff member", async () => {
     const booking = await aSeatedBooking();
-    await redirectedTo(() =>
-      sendNewWaiverAction(ctx.shop.slug, booking.tripId, form({ bookingId: booking.id })),
-    );
+    await redirectedTo(() => sendNewWaiverAction(booking.tripId, form({ bookingId: booking.id })));
     await resendInvoiceAction(ctx.shop.slug, { status: "idle" }, form({ orderId: randomUUID() }));
     const [waiverKey, invoiceKey] = vi.mocked(checkRateLimit).mock.calls.map((call) => call[0]);
     expect(waiverKey).not.toBe(invoiceKey);

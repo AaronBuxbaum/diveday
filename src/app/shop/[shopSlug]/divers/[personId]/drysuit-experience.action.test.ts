@@ -80,37 +80,35 @@ async function seenAt(personId: string) {
 
 describe("recordDrysuitExperienceAction", () => {
   it("records with a note, and refuses a blank one writing nothing", async () => {
-    const { shop, personId } = await setUp("Action Ava");
-    expect(
-      await redirectedTo(() => recordDrysuitExperienceAction(shop.slug, personId, note("  "))),
-    ).toContain("drysuit-experience-note-required");
+    const { personId } = await setUp("Action Ava");
+    expect(await redirectedTo(() => recordDrysuitExperienceAction(personId, note("  ")))).toContain(
+      "drysuit-experience-note-required",
+    );
     expect(await seenAt(personId)).toBeNull();
     expect(
       await redirectedTo(() =>
-        recordDrysuitExperienceAction(shop.slug, personId, note("Own drysuit, shore dive")),
+        recordDrysuitExperienceAction(personId, note("Own drysuit, shore dive")),
       ),
     ).toContain("drysuit-experience-recorded");
     expect(await seenAt(personId)).not.toBeNull();
   });
 
   it("is a 404 for a malformed id", async () => {
-    const { shop } = await setUp("Malformed Mo");
-    expect(
-      await redirectedTo(() => recordDrysuitExperienceAction(shop.slug, "not-a-uuid", note("x"))),
-    ).toBe("NOT_FOUND");
+    await setUp("Malformed Mo");
+    expect(await redirectedTo(() => recordDrysuitExperienceAction("not-a-uuid", note("x")))).toBe(
+      "NOT_FOUND",
+    );
   });
 
   it("sends a demoted account back without writing", async () => {
-    const { db, shop, owner, personId } = await setUp("Demoted Dee");
+    const { db, owner, personId } = await setUp("Demoted Dee");
     await db
       .update(userAccounts)
       .set({ status: "disabled" })
       .where(eq(userAccounts.personId, owner));
     try {
       expect(
-        await redirectedTo(() =>
-          recordDrysuitExperienceAction(shop.slug, personId, note("Saw it")),
-        ),
+        await redirectedTo(() => recordDrysuitExperienceAction(personId, note("Saw it"))),
       ).toContain("not-authorized-cards");
       expect(await seenAt(personId)).toBeNull();
     } finally {
@@ -132,7 +130,7 @@ describe("recordDrysuitExperienceAction", () => {
       actorPersonId: owner,
     });
     expect(
-      await redirectedTo(() => recordDrysuitExperienceAction(shop.slug, personId, note("Saw it"))),
+      await redirectedTo(() => recordDrysuitExperienceAction(personId, note("Saw it"))),
     ).toContain("merged-record-moved");
     expect(await seenAt(kept.personId)).toBeNull();
   });

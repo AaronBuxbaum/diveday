@@ -15,12 +15,10 @@ const Context = createContext<{
 /** The delete's inverse outlives the row removed by the server refresh. */
 export function ConservationActions({
   tripId,
-  shopSlug,
   copy,
   children,
 }: {
   tripId: string;
-  shopSlug: string;
   copy: ConservationCopy;
   children: React.ReactNode;
 }) {
@@ -41,7 +39,7 @@ export function ConservationActions({
           message={copy.deleted}
           action={async (form) => {
             setUndoing(true);
-            await undoAction(shopSlug, form);
+            await undoAction(form);
           }}
           fields={{
             undo: "trip-conservation",

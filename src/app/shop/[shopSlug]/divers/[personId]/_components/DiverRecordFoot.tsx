@@ -57,7 +57,6 @@ export function DiverRecordFoot({
       {guardianEmails ? (
         <GuardianEmailErasure
           emails={guardianEmails}
-          shopSlug={shopSlug}
           personId={personId}
           locale={locale}
           status={noticeForForm(notice, "guardian-email")}
@@ -78,7 +77,6 @@ export function DiverRecordFoot({
       {canErase && removed ? (
         <ErasePersonalData
           diver={diver}
-          shopSlug={shopSlug}
           personId={personId}
           locale={locale}
           status={noticeForForm(notice, "erase")}

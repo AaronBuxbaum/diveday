@@ -14,6 +14,7 @@ async function loadExtensionScript(file: string): Promise<void> {
   await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
 }
 await loadExtensionScript("protocol.js");
+await loadExtensionScript("fill-ssi.js");
 await loadExtensionScript("fill.js");
 await loadExtensionScript("agencies.js");
 const extension = (

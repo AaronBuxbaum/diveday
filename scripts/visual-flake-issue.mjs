@@ -3,7 +3,7 @@
  * A visual capture that failed on main and passed on its one rerun is a flake,
  * and a flake gets an issue, never silence (H-20261022-visual-rerun-on-main).
  *
- * On main, `.github/workflows/ci.yml`'s visual shards rerun their failed
+ * On main, `.github/workflows/visual.yml`'s visual shards rerun their failed
  * captures once, whatever the cause: a failed shard publishes no screenshot
  * baseline, and every branch cut from that commit then compares nothing.
  * Pull requests keep `retries: 0` and the wedge-only rerun

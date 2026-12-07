@@ -2,19 +2,16 @@
 
 /** The departure's internal notes: add one, delete it softly, and put it back. */
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/platform/operations";
-import { requireShopSurface } from "@/features/accounts/session";
-import { readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { text } from "@/features/platform/form-parse";
+import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { requireRosterBooking, tripPath } from "./roster-booking";
+import { requireRosterBooking } from "./roster-booking";
+import { tripBound, tripPage } from "./trip-config";
 
 const addNoteForm = z.object({ bookingId: text(), note: text() });
-const deleteNoteForm = z.object({ noteId: text() });
-const restoreNoteForm = z.object({ noteId: text() });
+const noteIdForm = z.object({ noteId: text() });
 
 /**
  * Adds a note **without navigating.** A note is written from a textarea inside
@@ -32,22 +29,25 @@ const restoreNoteForm = z.object({ noteId: text() });
  * A refusal still redirects: an empty or over-long note leaves nothing on the
  * page to read the outcome from, so it keeps the banner it has always had.
  */
-export async function addInternalNoteAction(shopSlug: string, tripId: string, formData: FormData) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { bookingId, note: body } = readForm(addNoteForm, formData);
-  const dbi = await getDb();
-  await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
-  const saved = await addInternalNote(dbi, {
-    shopId: s.user.shopId,
-    tripId,
-    actorPersonId: s.user.personId,
-    bookingId,
-    body,
-  });
-  if (!saved) revalidateAndRedirect(back, noticeUrl(back, "invalid"));
-  revalidatePath(back);
-}
+export const addInternalNoteAction = defineAnswer({
+  gate: "staff",
+  bound: tripBound,
+  input: addNoteForm,
+  run: async (ctx, { bookingId, note: body }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const { db, shopId, personId } = ctx;
+    await requireRosterBooking(db, shopId, tripId, bookingId, noticeUrl(back, "invalid"));
+    const saved = await addInternalNote(db, {
+      shopId,
+      tripId,
+      actorPersonId: personId,
+      bookingId,
+      body,
+    });
+    if (!saved) arrive(land(back, "invalid"));
+    ctx.revalidate(back);
+  },
+});
 
 /**
  * Land-then-undo (docs/design/principles.md §7): the note is a purely
@@ -57,46 +57,40 @@ export async function addInternalNoteAction(shopSlug: string, tripId: string, fo
  * the next render can offer a one-tap restore: never its words, which a typed
  * URL could otherwise choose.
  */
-export async function deleteInternalNoteAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { noteId } = readForm(deleteNoteForm, formData);
-  const result = await deleteInternalNote(await getDb(), {
-    shopId: s.user.shopId,
-    tripId,
-    actorPersonId: s.user.personId,
-    noteId,
-  });
-  revalidateAndRedirect(
-    back,
-    result.deleted
-      ? noticeUrl(back, "note-deleted", { noteId: result.noteId })
-      : noticeUrl(back, "invalid"),
-  );
-}
+export const deleteInternalNoteAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: noteIdForm,
+  run: async (ctx, { noteId }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const result = await deleteInternalNote(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      actorPersonId: ctx.personId,
+      noteId,
+    });
+    return result.deleted
+      ? land(back, "note-deleted", { extra: { noteId: result.noteId } })
+      : land(back, "invalid");
+  },
+});
 
 /**
  * Undo a note delete from the land-then-undo toast: the same row back, by its
  * id, among this departure's deleted booking notes (`restoreInternalNote`),
  * written to the trail under this staffer.
  */
-export async function restoreInternalNoteAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { noteId } = readForm(restoreNoteForm, formData);
-  const restored = await restoreInternalNote(await getDb(), {
-    shopId: s.user.shopId,
-    tripId,
-    actorPersonId: s.user.personId,
-    noteId,
-  });
-  revalidateAndRedirect(back, noticeUrl(back, restored ? "note-added" : "invalid"));
-}
+export const restoreInternalNoteAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: noteIdForm,
+  run: async (ctx, { noteId }, tripId) => {
+    const restored = await restoreInternalNote(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      actorPersonId: ctx.personId,
+      noteId,
+    });
+    return land(tripPage(ctx, tripId), restored ? "note-added" : "invalid");
+  },
+});

@@ -60,7 +60,7 @@ function decoyPasswordHash(): Promise<string> {
  * password for a real one. The remaining asymmetry is the two extra row reads
  * a found account triggers; those are microseconds against bcrypt's tens of
  * milliseconds, and the sign-in chokepoint is rate-limited by IP and by email
- * on top (`src/lib/accounts/auth.ts`).
+ * on top (`src/db/accounts/auth.ts`).
  */
 export async function verifyCredentials(
   db: DbExecutor,

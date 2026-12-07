@@ -26,7 +26,7 @@ export async function seatMoveFor(input: {
   const targets = await listSeatMoveTargets(input.db, input.shopId, input.tripId, input.now);
   if (targets.length === 0) return undefined;
   return {
-    action: moveSeatAction.bind(null, input.shopSlug, input.tripId),
+    action: moveSeatAction.bind(null, input.tripId),
     departed: hasSailed(input.startsAt, input.now),
     started: input.now.getTime() >= input.startsAt.getTime(),
     targets: wordSeatMoveTargets(targets, input.locale, input.timeZone),

@@ -51,7 +51,7 @@ export function TripAboutLinks({
         href={tripPacketPath(shopSlug, tripId)}
         label={t("trips.about.printPacket")}
         popupBlockedLabel={t("shared.printButton.popupBlocked")}
-        recordAction={recordTripPrintPdfAction.bind(null, shopSlug, tripId)}
+        recordAction={recordTripPrintPdfAction.bind(null, tripId)}
         flush
       />
     </>

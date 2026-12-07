@@ -74,7 +74,7 @@ export function PrintCard({
           href={tripPacketPath(shopSlug, tripId)}
           label={t("trips.clock.edit.tripPacket")}
           popupBlockedLabel={t("shared.printButton.popupBlocked")}
-          recordAction={recordTripPrintPdfAction.bind(null, shopSlug, tripId)}
+          recordAction={recordTripPrintPdfAction.bind(null, tripId)}
           flush
           link
         />
@@ -144,7 +144,7 @@ export function CallOffCard({
             tripLabel={t("trips.detail.weatherBlowout")}
             dayLabel={t("trips.detail.dayBlowout")}
           />
-          <form action={cancelTripAction.bind(null, shop.slug, tripId)} className="w-full">
+          <form action={cancelTripAction.bind(null, tripId)} className="w-full">
             <InlineConfirm
               triggerLabel={t("trips.about.cancel")}
               message={t("trips.detail.cancelHint")}

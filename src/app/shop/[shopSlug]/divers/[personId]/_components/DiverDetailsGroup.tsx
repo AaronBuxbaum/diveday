@@ -38,7 +38,6 @@ import type { DiverProfile } from "./shared";
  */
 export function DiverDetailsGroup({
   diver,
-  shopSlug,
   personId,
   t,
   locale,
@@ -49,7 +48,6 @@ export function DiverDetailsGroup({
   open = false,
 }: {
   diver: DiverProfile;
-  shopSlug: string;
   personId: string;
   t: StaffTranslator;
   /** The reader's language, for the forgiving fields' readings. */
@@ -116,7 +114,7 @@ export function DiverDetailsGroup({
     >
       <FieldGrid
         as="form"
-        action={savePersonAction.bind(null, shopSlug, personId)}
+        action={savePersonAction.bind(null, personId)}
         columns={2}
         className={sectionCardClass({ className: "w-full gap-y-3" })}
       >

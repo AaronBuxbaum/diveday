@@ -1,16 +1,21 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
 import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import {
+  type ActionContext,
+  arrive,
+  defineAction,
+  defineAnswer,
+  land,
+  type StaffSession,
+} from "@/features/platform/server-action";
 import {
   editCourse,
   editCourseContent,
@@ -21,7 +26,7 @@ import {
 import { toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
 import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/image-limits";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { storeCourseImage } from "@/lib/platform/storage";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { parseElearningCodes } from "@/lib/training/course-codes";
@@ -115,76 +120,80 @@ async function uploadImage(file: FormDataEntryValue | null) {
   return stored.status === "stored" ? { url: stored.url } : { failed: true as const };
 }
 
-export async function saveCourseContentAction(shopSlug: string, slug: string, formData: FormData) {
-  const base = shopPath(shopSlug, "courses", slug, "edit");
-  const courses = shopPath(shopSlug, "courses");
-  const staff = (await requireShopSurface(shopSlug)).session;
+export const saveCourseContentAction = defineAnswer({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, slug) => {
+    const { session: staff, db, form: formData } = ctx;
+    const base = ctx.path("courses", slug, "edit");
+    const courses = ctx.path("courses");
 
-  const db = await getDb();
-  if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
-    redirect(`${base}?error=not-authorized`);
-  }
-  const course = await getCourseBySlug(db, staff.user.shopId, slug);
-  if (!course) redirect(noticeUrl(courses, "invalid"));
-  // Loaded before parsing, not after: the shop's own currency is what decides
-  // both what the numbers in the price boxes mean and how large one may be.
-  const shop = await getShopById(db, staff.user.shopId);
-  if (!shop) redirect(noticeUrl(courses, "invalid"));
-  const currency = toShopCurrency(shop.currency);
+    if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
+      redirect(`${base}?error=not-authorized`);
+    }
+    const course = await getCourseBySlug(db, staff.user.shopId, slug);
+    if (!course) redirect(noticeUrl(courses, "invalid"));
+    // Loaded before parsing, not after: the shop's own currency is what decides
+    // both what the numbers in the price boxes mean and how large one may be.
+    const shop = await getShopById(db, staff.user.shopId);
+    if (!shop) redirect(noticeUrl(courses, "invalid"));
+    const currency = toShopCurrency(shop.currency);
 
-  const parsed = contentSchemaFor(currency).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    // The first failing field, so the page can anchor and highlight it rather
-    // than leaving a fifteen-input form to one generic "check the fields"
-    // message with no clue which one.
-    const field = parsed.error.issues[0]?.path[0];
-    redirect(`${base}?error=invalid${typeof field === "string" ? `&field=${field}` : ""}`);
-  }
-  const value = parsed.data;
+    const parsed = contentSchemaFor(currency).safeParse(Object.fromEntries(formData));
+    if (!parsed.success) {
+      // The first failing field, so the page can anchor and highlight it rather
+      // than leaving a fifteen-input form to one generic "check the fields"
+      // message with no clue which one.
+      const field = parsed.error.issues[0]?.path[0];
+      redirect(`${base}?error=invalid${typeof field === "string" ? `&field=${field}` : ""}`);
+    }
+    const value = parsed.data;
 
-  const newGalleryFiles = formData
-    .getAll("galleryImageFiles")
-    .filter((file): file is File => file instanceof File && file.size > 0);
-  if (newGalleryFiles.length > MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION) {
-    redirect(`${base}?error=too-many-photos`);
-  }
+    const newGalleryFiles = formData
+      .getAll("galleryImageFiles")
+      .filter((file): file is File => file instanceof File && file.size > 0);
+    if (newGalleryFiles.length > MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION) {
+      redirect(`${base}?error=too-many-photos`);
+    }
 
-  const extras = readForm(courseExtrasForm, formData);
-  const hero = await uploadImage(extras.heroImageFile);
-  const gallery = await Promise.all(newGalleryFiles.map(uploadImage));
-  // Everything stored by this request. If the save is refused or loses a
-  // conflict nothing points at these, so they are queued for deletion (retried
-  // by `retryPendingMediaDeletions` if storage is down) rather than orphaned.
-  const uploadedUrls = [hero, ...gallery]
-    .map((image) => image.url)
-    .filter((url): url is string => Boolean(url));
-  const progress = { landed: false };
-  try {
-    return await persistCourseContent({
-      db,
-      staff,
-      base,
-      course,
-      value,
-      currency,
-      formData,
-      extras,
-      hero,
-      gallery,
-      progress,
-    });
-  } finally {
-    if (!progress.landed) {
-      for (const url of uploadedUrls) {
-        await queueAndAttemptMediaDeletion(db, {
-          shopId: staff.user.shopId,
-          kind: "course_photo",
-          url,
-        });
+    const extras = readForm(courseExtrasForm, formData);
+    const hero = await uploadImage(extras.heroImageFile);
+    const gallery = await Promise.all(newGalleryFiles.map(uploadImage));
+    // Everything stored by this request. If the save is refused or loses a
+    // conflict nothing points at these, so they are queued for deletion (retried
+    // by `retryPendingMediaDeletions` if storage is down) rather than orphaned.
+    const uploadedUrls = [hero, ...gallery]
+      .map((image) => image.url)
+      .filter((url): url is string => Boolean(url));
+    const progress = { landed: false };
+    try {
+      return await persistCourseContent({
+        ctx,
+        db,
+        staff,
+        base,
+        course,
+        value,
+        currency,
+        formData,
+        extras,
+        hero,
+        gallery,
+        progress,
+      });
+    } finally {
+      if (!progress.landed) {
+        for (const url of uploadedUrls) {
+          await queueAndAttemptMediaDeletion(db, {
+            shopId: staff.user.shopId,
+            kind: "course_photo",
+            url,
+          });
+        }
       }
     }
-  }
-}
+  },
+});
 
 type SavedImage = Awaited<ReturnType<typeof uploadImage>>;
 
@@ -194,8 +203,9 @@ type SavedImage = Awaited<ReturnType<typeof uploadImage>>;
  * new photo URLs; until then the caller owns the uploads and deletes them.
  */
 async function persistCourseContent(input: {
-  db: Awaited<ReturnType<typeof getDb>>;
-  staff: Awaited<ReturnType<typeof requireStaffSession>>;
+  ctx: ActionContext;
+  db: AppDb;
+  staff: StaffSession;
   base: string;
   course: NonNullable<Awaited<ReturnType<typeof getCourseBySlug>>>;
   value: z.infer<ReturnType<typeof contentSchemaFor>>;
@@ -206,8 +216,20 @@ async function persistCourseContent(input: {
   gallery: SavedImage[];
   progress: { landed: boolean };
 }) {
-  const { db, staff, base, course, value, currency, formData, extras, hero, gallery, progress } =
-    input;
+  const {
+    ctx,
+    db,
+    staff,
+    base,
+    course,
+    value,
+    currency,
+    formData,
+    extras,
+    hero,
+    gallery,
+    progress,
+  } = input;
   if (hero.failed || gallery.some((image) => image.failed)) redirect(`${base}?error=upload`);
 
   // Photos are managed by upload now: new files append to the gallery, and the
@@ -418,7 +440,7 @@ async function persistCourseContent(input: {
     const refused = await writeCourseFormRequirements(db, formsPlan.write);
     if (refused) redirect(noticeUrl(`${base}#forms`, refused));
     // Every roster and prep page reading this course's readiness changes with it.
-    revalidatePath(shopPath(staff.user.shopSlug), "layout");
+    ctx.revalidate(ctx.path(), "layout");
   }
   await writeSpanishBoxes(db, staff.user.shopId, { kind: "course", id: course.id }, spanish.boxes);
 
@@ -441,8 +463,7 @@ async function persistCourseContent(input: {
 
   // The page the diver reads is a different route from the one staff just
   // saved; both have to go stale or the edit looks like it did not take.
-  revalidatePath(base);
-  revalidateAndRedirect(base, noticeUrl(base, "saved"));
+  return arrive(land(base, "saved"));
 }
 
 /**
@@ -450,36 +471,35 @@ async function persistCourseContent(input: {
  * bound into the form action, so a browser cannot turn the safe button into a
  * replace without submitting a different, visibly labelled form.
  */
-export async function pullCourseTemplateUpdatesAction(
-  shopSlug: string,
-  slug: string,
-  mode: "preserve-shop-edits" | "replace-template-copy",
-  _formData: FormData,
-) {
-  const base = shopPath(shopSlug, "courses", slug, "edit");
-  const staff = (await requireShopSurface(shopSlug)).session;
-  const db = await getDb();
-  if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
-    redirect(`${base}?error=not-authorized`);
-  }
-  const course = await getCourseBySlug(db, staff.user.shopId, slug);
-  if (!course) redirect(noticeUrl(shopPath(shopSlug, "courses"), "invalid"));
+export const pullCourseTemplateUpdatesAction = defineAction({
+  gate: "staff",
+  bound: z.object({ slug: z.string(), mode: z.string() }),
+  run: async (ctx, _input, { slug, mode }) => {
+    const { session: staff, db, shopSlug } = ctx;
+    const base = ctx.path("courses", slug, "edit");
+    if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
+      redirect(`${base}?error=not-authorized`);
+    }
+    const course = await getCourseBySlug(db, staff.user.shopId, slug);
+    if (!course) redirect(noticeUrl(ctx.path("courses"), "invalid"));
 
-  const parsedMode = z.enum(["preserve-shop-edits", "replace-template-copy"]).safeParse(mode);
-  if (!parsedMode.success) redirect(noticeUrl(base, "template-update-unavailable"));
-  const result = await pullCourseTemplateUpdates(db, staff.user.shopId, course.id, parsedMode.data);
-  if (result.status !== "updated") redirect(noticeUrl(base, "template-update-unavailable"));
+    const parsedMode = z.enum(["preserve-shop-edits", "replace-template-copy"]).safeParse(mode);
+    if (!parsedMode.success) redirect(noticeUrl(base, "template-update-unavailable"));
+    const result = await pullCourseTemplateUpdates(
+      db,
+      staff.user.shopId,
+      course.id,
+      parsedMode.data,
+    );
+    if (result.status !== "updated") redirect(noticeUrl(base, "template-update-unavailable"));
 
-  revalidatePath(`/shop/${shopSlug}/courses/${slug}`);
-  revalidatePath(publicCoursePath(shopSlug, course.slug));
-  revalidateAndRedirect(
-    base,
-    noticeUrl(
+    return land(
       base,
       parsedMode.data === "preserve-shop-edits" ? "template-updated" : "template-replaced",
-    ),
-  );
-}
+      { also: [ctx.path("courses", slug), publicCoursePath(shopSlug, course.slug)] },
+    );
+  },
+});
 
 /**
  * Take the course off the diver-facing catalog, or put it back.
@@ -513,16 +533,18 @@ export async function pullCourseTemplateUpdatesAction(
  * posted "make it hidden" a second time and put it back on the catalog. Only the
  * id is bound; the standing is read here.
  */
-export async function setCourseVisibilityAction(slug: string, courseId: string) {
-  const staff = await requireStaffSession();
-  const db = await getDb();
-  const refusal = `${shopPath(staff.user.shopSlug, "courses", slug, "edit")}?error=not-authorized`;
-  if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
-    redirect(refusal);
-  }
-  const live = await getCourseBySlug(db, staff.user.shopId, slug);
-  if (!live || live.id !== courseId) notFound();
-  await setCourseVisibility(db, staff.user.shopId, courseId, !live.isActive);
-  revalidatePath(`/shop/${staff.user.shopSlug}/courses/${slug}/edit`);
-  revalidatePath(`/shop/${staff.user.shopSlug}/courses`);
-}
+export const setCourseVisibilityAction = defineAnswer({
+  gate: "staff",
+  bound: z.object({ slug: z.string(), courseId: z.string() }),
+  run: async (ctx, _input, { slug, courseId }): Promise<void> => {
+    const { db, shopId, personId } = ctx;
+    if (!(await canPersonEditCourseTemplates(db, shopId, personId))) {
+      redirect(`${ctx.path("courses", slug, "edit")}?error=not-authorized`);
+    }
+    const live = await getCourseBySlug(db, shopId, slug);
+    if (!live || live.id !== courseId) notFound();
+    await setCourseVisibility(db, shopId, courseId, !live.isActive);
+    ctx.revalidate(ctx.path("courses", slug, "edit"));
+    ctx.revalidate(ctx.path("courses"));
+  },
+});

@@ -45,7 +45,6 @@ function renderSection(assist?: ConversationAssist) {
     <ConversationSection
       entries={[ENTRY]}
       diverName="Lena Vogel"
-      shopSlug="blue-mantis"
       personId="af000000-1111-4222-8333-444444444444"
       locale="en-US"
       timezone="America/Cancun"
@@ -170,7 +169,6 @@ describe("the conversation once the month's AI allowance is spent", () => {
       <ConversationSection
         entries={[ENTRY]}
         diverName="Lena Vogel"
-        shopSlug="blue-mantis"
         personId="af000000-1111-4222-8333-444444444444"
         locale="en-US"
         timezone="America/Cancun"

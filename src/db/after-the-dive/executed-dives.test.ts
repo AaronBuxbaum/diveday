@@ -19,12 +19,12 @@ import {
   tripDives,
   trips,
 } from "@/db/schema";
-import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
+import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";

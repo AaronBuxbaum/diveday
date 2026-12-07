@@ -34,7 +34,7 @@
  * because a capture is the one context with no srcset to choose from.
  *
  * The variants are written by `pnpm content:photos` when a species photo is
- * accepted (`pnpm content:photos tiles` re-derives the whole set); `src/db/sites/marine-life-catalog.test.ts`
+ * accepted (`pnpm content:photos tiles` re-derives the whole set); `src/lib/sites/marine-life-catalog.test.ts`
  * fails if a species is missing one.
  */
 

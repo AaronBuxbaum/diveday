@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import {
   bookingCheckoutBookings,
@@ -22,7 +23,6 @@ import {
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { setTripStatus } from "@/db/trips/trips";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
@@ -46,11 +46,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/accounts/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;

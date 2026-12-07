@@ -1,8 +1,8 @@
 import { enterDemoAction } from "@/app/actions/demo";
 import { MarketingNavView } from "@/components/MarketingNavView";
+import { auth } from "@/db/accounts/auth";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { auth } from "@/lib/accounts/auth";
 
 /**
  * Reads the session (`auth()`, cookie-backed) and the negotiated locale

@@ -84,7 +84,7 @@ export default async function MergeDiverPage({
       {canAssist ? (
         <div className="mt-6">
           <AssistReadButton
-            read={readSamePersonAction.bind(null, shop.slug, personId, survivorId)}
+            read={readSamePersonAction.bind(null, { sourceId: personId, survivorId })}
             label={t("deskAssists.dupes.ask")}
             pendingLabel={t("deskAssists.dupes.pending")}
           />

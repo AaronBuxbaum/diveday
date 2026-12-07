@@ -17,12 +17,12 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { FieldActions, FormStatus } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
 import { getNewBookingPage } from "@/features/bookings/new-booking-page";
 import { departurePickerWindow } from "@/features/trips/departure-picker-window";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { dateRequestsByDay } from "@/lib/bookings/date-requests";
 import { callPanelHref, isCallOutcome } from "@/lib/messages/took-a-call";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
@@ -279,7 +279,7 @@ export async function CallPanel({
         </summary>
         <form
           key={draftBinding.scope}
-          action={tookACallAction.bind(null, shopSlug)}
+          action={tookACallAction}
           className="border-t border-border p-5 sm:p-6"
         >
           <FormDraft
@@ -288,7 +288,7 @@ export async function CallPanel({
             actions={draftBinding.actions}
             copy={formDraftCopy(t)}
           />
-          <CallNoteSlot shopId={shop.id} shopSlug={shopSlug} t={t} />
+          <CallNoteSlot shopId={shop.id} t={t} />
           <PersonFieldTrio
             as="div"
             email="optional"

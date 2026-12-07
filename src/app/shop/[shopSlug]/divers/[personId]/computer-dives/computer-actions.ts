@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
-import { requireShopSurface } from "@/features/accounts/session";
+import { z } from "zod";
 import {
   annotateComputerDive,
   commitComputerFiles,
@@ -12,16 +11,17 @@ import {
   previewComputerFiles,
   restoreComputerDive,
 } from "@/features/after-the-dive/computer-dives";
+import { type ActionContext, defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
+import { diverBound } from "../action-helpers";
 
-async function context(shopSlug: string, personId: string) {
+async function context(ctx: ActionContext, personId: string) {
   if (!uuidParam(personId)) notFound();
-  const { db, session, shop } = await requireShopSurface(shopSlug);
   // Switched off on the Features page: a hand-built post changes nothing.
-  if (!shop.computerDivesEnabled) notFound();
+  if (!(await ctx.shop()).computerDivesEnabled) notFound();
   return {
-    db,
-    scope: { shopId: session.user.shopId, actorPersonId: session.user.personId, personId },
+    db: ctx.db,
+    scope: { shopId: ctx.shopId, actorPersonId: ctx.personId, personId },
   };
 }
 
@@ -48,85 +48,106 @@ function readOptions(data: FormData) {
   return JSON.parse(raw);
 }
 
-export async function previewAction(shopSlug: string, personId: string, data: FormData) {
-  const { db, scope } = await context(shopSlug, personId);
-  try {
-    return {
-      ok: true as const,
-      value: await previewComputerFiles(db, scope, await readFiles(data), readOptions(data)),
-    };
-  } catch {
-    return { ok: false as const };
-  }
-}
+export const previewAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const data = ctx.form;
+    const { db, scope } = await context(ctx, personId);
+    try {
+      return {
+        ok: true as const,
+        value: await previewComputerFiles(db, scope, await readFiles(data), readOptions(data)),
+      };
+    } catch {
+      return { ok: false as const };
+    }
+  },
+});
 
-export async function commitAction(shopSlug: string, personId: string, data: FormData) {
-  const { db, scope } = await context(shopSlug, personId);
-  try {
-    const selectedKeys = data
-      .getAll("selected")
-      .filter((value): value is string => typeof value === "string");
-    const requestKey = data.get("requestKey");
-    const confirmedPersonId = data.get("confirmedPersonId");
-    const offsets = data.get("timeOffsets");
-    if (
-      typeof requestKey !== "string" ||
-      typeof confirmedPersonId !== "string" ||
-      typeof offsets !== "string" ||
-      offsets.length > 20000
-    )
-      throw new Error("invalid_selection");
-    const timeOffsets: Record<string, number | null> = JSON.parse(offsets);
-    const value = await commitComputerFiles(db, scope, {
-      files: await readFiles(data),
-      selectedKeys,
-      requestKey,
-      confirmedPersonId,
-      timeOffsets,
-      options: readOptions(data),
-    });
-    revalidatePath(`/shop/${shopSlug}/divers/${personId}/computer-dives`);
-    return { ok: true as const, value };
-  } catch {
-    return { ok: false as const };
-  }
-}
+export const commitAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const data = ctx.form;
+    const { db, scope } = await context(ctx, personId);
+    try {
+      const selectedKeys = data
+        .getAll("selected")
+        .filter((value): value is string => typeof value === "string");
+      const requestKey = data.get("requestKey");
+      const confirmedPersonId = data.get("confirmedPersonId");
+      const offsets = data.get("timeOffsets");
+      if (
+        typeof requestKey !== "string" ||
+        typeof confirmedPersonId !== "string" ||
+        typeof offsets !== "string" ||
+        offsets.length > 20000
+      )
+        throw new Error("invalid_selection");
+      const timeOffsets: Record<string, number | null> = JSON.parse(offsets);
+      const value = await commitComputerFiles(db, scope, {
+        files: await readFiles(data),
+        selectedKeys,
+        requestKey,
+        confirmedPersonId,
+        timeOffsets,
+        options: readOptions(data),
+      });
+      ctx.revalidate(ctx.path("divers", personId, "computer-dives"));
+      return { ok: true as const, value };
+    } catch {
+      return { ok: false as const };
+    }
+  },
+});
 
-export async function changeAction(
-  shopSlug: string,
-  personId: string,
-  id: string,
-  intent: "note" | "delete" | "restore",
-  note: string,
-) {
-  const { db, scope } = await context(shopSlug, personId);
-  try {
-    if (!uuidParam(id)) throw new Error("not_found");
-    if (intent === "note") await annotateComputerDive(db, scope, id, note);
-    else if (intent === "delete") await deleteComputerDive(db, scope, id);
-    else if (intent === "restore") await restoreComputerDive(db, scope, id);
-    else throw new Error("invalid_selection");
-    revalidatePath(`/shop/${shopSlug}/divers/${personId}/computer-dives`);
-    return { ok: true as const };
-  } catch {
-    return { ok: false as const };
-  }
-}
+export const changeAction = defineAnswer({
+  gate: "staff",
+  bound: z.object({
+    personId: z.string(),
+    id: z.string(),
+    intent: z.enum(["note", "delete", "restore"]),
+    note: z.string(),
+  }),
+  run: async (ctx, _input, { personId, id, intent, note }) => {
+    const { db, scope } = await context(ctx, personId);
+    try {
+      if (!uuidParam(id)) throw new Error("not_found");
+      if (intent === "note") await annotateComputerDive(db, scope, id, note);
+      else if (intent === "delete") await deleteComputerDive(db, scope, id);
+      else if (intent === "restore") await restoreComputerDive(db, scope, id);
+      else throw new Error("invalid_selection");
+      ctx.revalidate(ctx.path("divers", personId, "computer-dives"));
+      return { ok: true as const };
+    } catch {
+      return { ok: false as const };
+    }
+  },
+});
 
-export async function exportAction(shopSlug: string, personId: string) {
-  const { db, scope } = await context(shopSlug, personId);
-  try {
-    return { ok: true as const, value: await exportComputerDives(db, scope) };
-  } catch {
-    return { ok: false as const };
-  }
-}
+export const exportAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const { db, scope } = await context(ctx, personId);
+    try {
+      return { ok: true as const, value: await exportComputerDives(db, scope) };
+    } catch {
+      return { ok: false as const };
+    }
+  },
+});
 
-export async function exportCsvAction(shopSlug: string, personId: string) {
-  const { db, scope } = await context(shopSlug, personId);
-  try {
-    return { ok: true as const, value: await exportComputerDiveSummaryCsv(db, scope) };
-  } catch {
-    return { ok: false as const };
-  }
-}
+export const exportCsvAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const { db, scope } = await context(ctx, personId);
+    try {
+      return { ok: true as const, value: await exportComputerDiveSummaryCsv(db, scope) };
+    } catch {
+      return { ok: false as const };
+    }
+  },
+});

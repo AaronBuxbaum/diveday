@@ -116,7 +116,12 @@ export function undoTooLateText(
 export function recordPaymentNotice(
   outcome: RecordPaymentOnOrderOutcome | null,
   { demo = false }: { demo?: boolean } = {},
-): string {
+):
+  | "payment-recorded-demo"
+  | "payment-recorded"
+  | "payment-stripe-refused"
+  | "payment-in-flight"
+  | "payment-record-failed" {
   if (outcome?.ok) return demo ? "payment-recorded-demo" : "payment-recorded";
   switch (outcome?.reason) {
     case "stripe_refused":

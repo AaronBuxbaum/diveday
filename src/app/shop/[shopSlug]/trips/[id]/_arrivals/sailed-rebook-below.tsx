@@ -32,7 +32,7 @@ export async function sailedRebookBelow(input: {
     rollCall: input.rollCall,
     homeAt: input.homeAt,
   });
-  const offerAction = offerAnotherDayAction.bind(null, shopSlug, tripId);
+  const offerAction = offerAnotherDayAction.bind(null, tripId);
   const below = new Map<string, ReactNode>();
   for (const [bookingId, row] of rows) {
     below.set(

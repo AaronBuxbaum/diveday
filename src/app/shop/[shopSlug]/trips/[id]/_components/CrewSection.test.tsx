@@ -307,7 +307,10 @@ describe("CrewSection confirm-then-render", () => {
     // that re-checks the same requirement server-side) could otherwise
     // outrun the mutation. See the handleAssign/handleUnassign comment.
     expect(screen.queryByRole("button", { name: "Remove Marcus Webb from crew" })).toBeNull();
-    expect(pending).toHaveBeenCalledWith("trip-a", { personId: "staff-2", operation: "assign" });
+    expect(pending).toHaveBeenCalledWith({
+      tripId: "trip-a",
+      change: { personId: "staff-2", operation: "assign" },
+    });
 
     resolveAction({ ok: true });
     await waitFor(() => {
@@ -330,7 +333,7 @@ describe("CrewSection per-trip role picker", () => {
   it("posts the job on this sailing through the same assign mutation, and only renders it once the server agrees", async () => {
     const calls: unknown[] = [];
     let resolveAction: (result: { ok: boolean }) => void = () => {};
-    const action = vi.fn((_tripId: string, change: unknown) => {
+    const action = vi.fn(({ change }: { tripId: string; change: unknown }) => {
       calls.push(change);
       return new Promise<{ ok: boolean }>((resolve) => {
         resolveAction = resolve;
@@ -547,9 +550,9 @@ describe("CrewSection standing crew clash", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Remove Marisol Vega from crew" }));
     await waitFor(() =>
-      expect(updateCrewAction).toHaveBeenCalledWith("trip-a", {
-        personId: "staff-1",
-        operation: "unassign",
+      expect(updateCrewAction).toHaveBeenCalledWith({
+        tripId: "trip-a",
+        change: { personId: "staff-1", operation: "unassign" },
       }),
     );
   });

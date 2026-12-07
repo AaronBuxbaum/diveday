@@ -1,3 +1,4 @@
+import { auth } from "@/db/accounts/auth";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   MAX_MANIFEST_SUBSCRIBERS,
@@ -6,7 +7,6 @@ import {
 } from "@/db/boarding/manifest-events";
 import { getDb } from "@/db/client";
 import { getTripWithBooked } from "@/db/trips/trips";
-import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -141,7 +141,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const db = await getDb();
 
   // The gate that decides: live roles, re-read on every subscribe. The session
-  // sets no `expiresIn` (src/lib/accounts/auth.ts), so Better Auth's seven-day default
+  // sets no `expiresIn` (src/db/accounts/auth.ts), so Better Auth's seven-day default
   // applies, renewed while it is in use — a staffer removed from this shop this
   // morning can still carry `captain` in their session for days, and `/api/**`
   // is outside the edge gate (src/proxy.ts), so this handler is the only wall.

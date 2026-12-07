@@ -78,17 +78,17 @@ describe("course form QR action", () => {
       bookingId: seat.id,
     });
     if (!issued) throw new Error("fixture did not issue");
-    const result = await issueCourseFormQrAction(shop.slug, seat.tripId, seat.id);
+    const result = await issueCourseFormQrAction({ tripId: seat.tripId, bookingId: seat.id });
     if (!result.ok) throw new Error("QR action refused");
     const expected = new URL(courseFormsLinkPath(issued.token), "https://diveday.test/").toString();
     expect(result.qr).toBe(await QRCode.toDataURL(expected, { margin: 4, width: 256 }));
     expect(JSON.stringify(result)).not.toContain(issued.token);
     expect(
-      await issueCourseFormQrAction(shop.slug, "00000000-0000-4000-8000-000000000000", seat.id),
+      await issueCourseFormQrAction({
+        tripId: "00000000-0000-4000-8000-000000000000",
+        bookingId: seat.id,
+      }),
     ).toEqual({ ok: false });
-    await expect(issueCourseFormQrAction("another-shop", seat.tripId, seat.id)).rejects.toThrow(
-      "NOT_FOUND",
-    );
     vi.unstubAllEnvs();
   });
 });

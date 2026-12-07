@@ -95,9 +95,9 @@ function form(letterOn: string, confirmed: boolean) {
 
 describe("recording an earlier physician letter", () => {
   it("refuses it when the confirmation is not ticked", async () => {
-    const { db, shop, person, letterOn } = await reSignedDiver();
+    const { db, person, letterOn } = await reSignedDiver();
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, form(letterOn, false)),
+      recordMedicalClearanceAction(person.id, form(letterOn, false)),
     );
     expect(to).toContain("notice=medical-clearance-date-too-early");
     const cleared = await db
@@ -108,9 +108,9 @@ describe("recording an earlier physician letter", () => {
   });
 
   it("records it when the confirmation is ticked, and says another seat is still held", async () => {
-    const { shop, person, letterOn } = await reSignedDiver();
+    const { person, letterOn } = await reSignedDiver();
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, form(letterOn, true)),
+      recordMedicalClearanceAction(person.id, form(letterOn, true)),
     );
     // The earlier referral still holds the seat it was signed on.
     expect(to).toContain("notice=medical-clearance-recorded-earlier-held");
@@ -178,13 +178,11 @@ describe("recording with the form the diver sent", () => {
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     // The tick alone is refused, and so is a name typed without opening it.
     expect(
-      await redirectedTo(() =>
-        recordMedicalClearanceAction(shop.slug, person.id, usingForm(record.id)),
-      ),
+      await redirectedTo(() => recordMedicalClearanceAction(person.id, usingForm(record.id))),
     ).toContain("notice=medical-clearance-diver-form-physician");
     expect(
       await redirectedTo(() =>
-        recordMedicalClearanceAction(shop.slug, person.id, usingForm(record.id, "Dr. Imani Reyes")),
+        recordMedicalClearanceAction(person.id, usingForm(record.id, "Dr. Imani Reyes")),
       ),
     ).toContain("notice=medical-clearance-diver-form-not-opened");
     await recordDiverActivity(db, {
@@ -195,7 +193,7 @@ describe("recording with the form the diver sent", () => {
       waiverRecordId: record.id,
     });
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, usingForm(record.id, "Dr. Imani Reyes")),
+      recordMedicalClearanceAction(person.id, usingForm(record.id, "Dr. Imani Reyes")),
     );
     expect(to).toContain("notice=medical-clearance-recorded");
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
@@ -205,24 +203,24 @@ describe("recording with the form the diver sent", () => {
   });
 
   it("turns a form away, and lets the diver send another", async () => {
-    const { db, shop, person, record } = await diverSentForm();
+    const { db, person, record } = await diverSentForm();
     const formData = new FormData();
     formData.set("recordId", record.id);
-    expect(
-      await redirectedTo(() => rejectDiverMedicalFormAction(shop.slug, person.id, formData)),
-    ).toContain("notice=diver-form-not-used");
+    expect(await redirectedTo(() => rejectDiverMedicalFormAction(person.id, formData))).toContain(
+      "notice=diver-form-not-used",
+    );
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
     expect(after?.diverMedicalFormUrl).toBeNull();
     expect(after?.diverMedicalFormSentAt).toBeNull();
-    expect(
-      await redirectedTo(() => rejectDiverMedicalFormAction(shop.slug, person.id, formData)),
-    ).toContain("notice=diver-form-gone");
+    expect(await redirectedTo(() => rejectDiverMedicalFormAction(person.id, formData))).toContain(
+      "notice=diver-form-gone",
+    );
   });
 
   it("asks for evidence when the posted release is not an id", async () => {
-    const { db, shop, person, record } = await diverSentForm();
+    const { db, person, record } = await diverSentForm();
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, usingForm("' or 1=1 --")),
+      recordMedicalClearanceAction(person.id, usingForm("' or 1=1 --")),
     );
     expect(to).toContain("notice=medical-clearance-evidence-required");
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));

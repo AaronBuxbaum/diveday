@@ -418,7 +418,7 @@ for (const scheme of ["light", "dark"] as const) {
  * pointed at that file as the precedent.
  *
  * The wedge itself is unchanged and unfixed by this — a wedged renderer still
- * fails the test, and ci.yml's visual job still reruns the failed captures once
+ * fails the test, and visual.yml's visual job still reruns the failed captures once
  * on the probe's "wedged, not slow" verdict. What changes is the blast radius:
  * the failure now costs one capture instead of quietly re-premising the rest of
  * the shard.

@@ -189,7 +189,7 @@ export default async function WorkOrderPage({
           formOpen={["empty-problem", "invalid-date", "unknown-technician"].includes(notice ?? "")}
           locale={locale}
           t={t}
-          draftNote={page.can.draftNote ? draftBenchNoteAction.bind(null, shopSlug) : undefined}
+          draftNote={page.can.draftNote ? draftBenchNoteAction : undefined}
         />
 
         {detail.pieces.length > 0 ? (

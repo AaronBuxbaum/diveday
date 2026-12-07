@@ -203,7 +203,7 @@ async function seat(
   actor: { shopId: string; personId: string },
   participantType?: ParticipantType,
   requestId?: string | null,
-): Promise<void> {
+): Promise<never> {
   // A seat transaction waits five seconds for a held departure and then gives
   // up with `55P03` (`src/db/platform/lock-bounds.ts`). That is a busy boat, not a
   // fault: the staffer reads "tap again" on the page they were on, rather than
@@ -332,7 +332,11 @@ export async function seatExistingDiverAction(
  * Seat a diver typed in by hand — a genuine first-timer, or someone tracked in
  * another system. A name is enough; the email and phone can be collected later.
  */
-export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, formData: FormData) {
+export async function seatNewDiverAction(
+  doorId: SeatDoorId,
+  shopSlug: string,
+  formData: FormData,
+): Promise<never> {
   const surface = surfaceFor(doorId);
   const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(newDiverSchema, formData);
@@ -375,7 +379,7 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
     }
   }
 
-  await seat(
+  return seat(
     surface,
     landing,
     { fullName: parsed.data.fullName, email, phone: parsed.data.phone },
@@ -399,7 +403,7 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
  * on file" (that record's id) or "New person". A row settled either way is not
  * asked about again; one still unsettled is.
  */
-export async function seatPartyAction(shopSlug: string, formData: FormData) {
+export async function seatPartyAction(shopSlug: string, formData: FormData): Promise<never> {
   const door = surfaceFor("departure");
   const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(newDiverSchema, formData);

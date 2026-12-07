@@ -216,7 +216,6 @@ export default async function DiverDetailPage({
         photo={
           removed ? undefined : (
             <DiverPhotoSlot
-              shopSlug={shopSlug}
               personId={personId}
               name={diver.person.fullName}
               photoPath={diverPhotoDisplayPath(diver.person)}
@@ -232,7 +231,7 @@ export default async function DiverDetailPage({
               photo={
                 !removed && diverPhotoDisplayPath(diver.person)
                   ? {
-                      action: savePersonPhotoAction.bind(null, shopSlug, personId),
+                      action: savePersonPhotoAction.bind(null, personId),
                       label: t("divers.header.photoRemove"),
                       confirm: t("divers.header.photoConfirm"),
                       cancel: t("divers.page.cancel"),
@@ -252,7 +251,7 @@ export default async function DiverDetailPage({
               remove={
                 canDelete && !removed
                   ? {
-                      action: deletePersonAction.bind(null, shopSlug, personId),
+                      action: deletePersonAction.bind(null, personId),
                       label: t("divers.remove.removeDiver"),
                       pendingLabel: t("words.busy.deleting"),
                       confirmMessage: [
@@ -299,18 +298,13 @@ export default async function DiverDetailPage({
       <FoundItemLine shopSlug={shopSlug} items={found.get(personId) ?? []} t={t} />
       {removed ? (
         <RestoreDiver
-          shopSlug={shopSlug}
           personId={personId}
           canRestore={canDelete}
           t={t}
           status={noticeForForm(diverNotice, "restore")}
         />
       ) : null}
-      {undo ? (
-        <OfferedUndo shopSlug={shopSlug} offer={undo} by={by} t={t} />
-      ) : (
-        <NoticeBanner notice={pageNotice} />
-      )}
+      {undo ? <OfferedUndo offer={undo} by={by} t={t} /> : <NoticeBanner notice={pageNotice} />}
       <DiverStatusLedger
         rows={gaps.ledger}
         t={t}

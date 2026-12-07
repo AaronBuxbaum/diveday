@@ -1,0 +1,395 @@
+{
+  "scannedThrough": "2026-12-07T02:41:01Z",
+  "guards": {
+    "action-pins": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "adrs": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-20",
+      "refusals": 9
+    },
+    "agents": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-25",
+      "refusals": 14
+    },
+    "architecture": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-18",
+      "refusals": 11
+    },
+    "assist-prompts": {
+      "firstSeen": "2026-10-22",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "bundle-reach": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-14",
+      "refusals": 3
+    },
+    "capability-refusals": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "capability-runbook": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "checkout-purpose": {
+      "firstSeen": "2026-11-03",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "ci-change-detection": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "closing-keywords": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-03",
+      "refusals": 12
+    },
+    "comment-history": {
+      "firstSeen": "2026-12-04",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "context-budget": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-11",
+      "refusals": 12
+    },
+    "copy": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-12",
+      "refusals": 5
+    },
+    "critical-journeys": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "critical-text": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "db-concurrency": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-25",
+      "refusals": 1
+    },
+    "declared-actions": {
+      "firstSeen": "2026-12-04",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "departure-buffer": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "design-canvases": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-12",
+      "refusals": 2
+    },
+    "docs": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "domain-strings": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-05",
+      "refusals": 1
+    },
+    "e2e-fixtures": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-11",
+      "refusals": 3
+    },
+    "e2e-hygiene": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-21",
+      "refusals": 13
+    },
+    "env": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "env-reads": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "error-toasts": {
+      "firstSeen": "2026-11-13",
+      "lastRefused": "2026-11-13",
+      "refusals": 1
+    },
+    "event-scope": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "exit-curves": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "form-controls": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "glossary": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "harness-env": {
+      "firstSeen": "2026-11-03",
+      "lastRefused": "2026-11-10",
+      "refusals": 2
+    },
+    "human-decisions": {
+      "firstSeen": "2026-11-01",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "icu-plurals": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-20",
+      "refusals": 3
+    },
+    "image-sizes": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "infra-ascii": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "instant": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "intl-providers": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-08",
+      "refusals": 2
+    },
+    "live-people": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "live-trips": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-20",
+      "refusals": 4
+    },
+    "loading-skeletons": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "locale": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "logical-properties": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-12-04",
+      "refusals": 14
+    },
+    "migration-graph": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-29",
+      "refusals": 7
+    },
+    "migrations": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-21",
+      "refusals": 8
+    },
+    "mockup-mirrors": {
+      "firstSeen": "2026-11-17",
+      "lastRefused": "2026-11-17",
+      "refusals": 3
+    },
+    "node-version": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-06",
+      "refusals": 7
+    },
+    "notice-codes": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "numbered-lists": {
+      "firstSeen": "2026-11-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "open-graph": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "page-length": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-12-05",
+      "refusals": 134
+    },
+    "person-door": {
+      "firstSeen": "2026-11-02",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "redirect-slugs": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "rental-fit-caps": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "roll-call-subject": {
+      "firstSeen": "2026-11-03",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "route-coverage": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "runner-image": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "scroll-preservation": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "seat-status": {
+      "firstSeen": "2026-11-02",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "sentry-imports": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "shop-reads": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "slug-actions": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "staff-events": {
+      "firstSeen": "2026-11-05",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "staff-widths": {
+      "firstSeen": "2026-10-25",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "stories": {
+      "firstSeen": "2026-11-16",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "surface-size": {
+      "firstSeen": "2026-12-06",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "tenant-gates": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "text": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "time-id-order": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-03",
+      "refusals": 7
+    },
+    "tinted-ink": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "tokens": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-10-31",
+      "refusals": 1
+    },
+    "trip-revision": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "type-ramp": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-10-29",
+      "refusals": 2
+    },
+    "unknown-casts": {
+      "firstSeen": "2026-12-04",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "uuid-segments": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-08",
+      "refusals": 2
+    },
+    "vocabulary": {
+      "firstSeen": "2026-11-03",
+      "lastRefused": "2026-11-19",
+      "refusals": 3
+    },
+    "voice": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-11-16",
+      "refusals": 1
+    },
+    "words": {
+      "firstSeen": "2026-11-03",
+      "lastRefused": null,
+      "refusals": 0
+    }
+  }
+}

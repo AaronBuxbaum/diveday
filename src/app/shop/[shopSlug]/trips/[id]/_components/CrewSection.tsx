@@ -128,10 +128,10 @@ export function CrewSection({
    * nothing to say still satisfies this and reaches `assignFailed` — the
    * sentence every other `false` has always had.
    */
-  updateCrewAction: (
-    tripId: string,
-    change: TripCrewChange,
-  ) => Promise<{ ok: boolean; refusal?: "crew_clash" | "refused" }>;
+  updateCrewAction: (crew: {
+    tripId: string;
+    change: TripCrewChange;
+  }) => Promise<{ ok: boolean; refusal?: "crew_clash" | "refused" }>;
   copy: CrewSectionCopy;
 }) {
   const {

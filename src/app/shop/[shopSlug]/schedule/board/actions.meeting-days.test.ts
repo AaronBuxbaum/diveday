@@ -33,11 +33,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addDepartureAction } = await import("./actions");
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -47,11 +47,9 @@ async function signedInOwner() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    db,
-    shop,
-  } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   return { db, shop };
 }
 
@@ -91,9 +89,7 @@ describe("adding a course that meets on named days", () => {
   it("puts one departure on the board with a day on each named date", async () => {
     const { db, shop } = await signedInOwner();
     const form = courseForm(shop.timezone, [1, 2]);
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     const added = await departures(db, shop.id);
     expect(added).toHaveLength(1);
     const days = await db
@@ -112,9 +108,7 @@ describe("adding a course that meets on named days", () => {
     const { db, shop } = await signedInOwner();
     for (const courseId of ["", "00000000-0000-4000-8000-000000000000"]) {
       const form = courseForm(shop.timezone, [1], { plannedDives: "5", courseId });
-      expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-        "builder=invalid",
-      );
+      expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=invalid");
       expect(await departures(db, shop.id)).toEqual([]);
     }
   });
@@ -122,9 +116,7 @@ describe("adding a course that meets on named days", () => {
   it("adds a course with two weeks between its days as one departure", async () => {
     const { db, shop } = await signedInOwner();
     const form = courseForm(shop.timezone, [14]);
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     const added = await departures(db, shop.id);
     expect(added).toHaveLength(1);
     const days = await db
@@ -148,9 +140,7 @@ describe("adding a course that meets on named days", () => {
       form.append("meetingStart", start);
       form.append("meetingEnd", end);
     }
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     const [trip] = await departures(db, shop.id);
     const days = await db
       .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
@@ -178,14 +168,12 @@ describe("adding a course that meets on named days", () => {
     const backwards = courseForm(shop.timezone, [7]);
     backwards.append("meetingStart", "18:00");
     backwards.append("meetingEnd", "09:00");
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, backwards))).toContain(
+    expect(await redirectedTo(() => addDepartureAction(backwards))).toContain(
       "builder=end-before-start",
     );
     const forged = courseForm(shop.timezone, [7]);
     forged.append("meetingStart", "18:00");
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, forged))).toContain(
-      "builder=invalid",
-    );
+    expect(await redirectedTo(() => addDepartureAction(forged))).toContain("builder=invalid");
     expect(await departures(db, shop.id)).toEqual([]);
   });
 
@@ -195,9 +183,7 @@ describe("adding a course that meets on named days", () => {
     const form = courseForm(shop.timezone, [7], { startTime: "20:00", endTime: "01:00" });
     form.append("meetingStart", "20:00");
     form.append("meetingEnd", "01:00");
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     const [trip] = await departures(db, shop.id);
     const days = await db
       .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
@@ -212,7 +198,7 @@ describe("adding a course that meets on named days", () => {
   it("refuses days that do not run forward and adds nothing", async () => {
     const { db, shop } = await signedInOwner();
     const form = courseForm(shop.timezone, [2, 1]);
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain(
       "builder=days-out-of-order",
     );
     expect(await departures(db, shop.id)).toEqual([]);
@@ -224,7 +210,7 @@ describe("adding a course that meets on named days", () => {
       repeatIntervalWeeks: "1",
       repeatWeekday: "0",
     });
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain(
       "builder=days-span-repeat",
     );
     expect(await departures(db, shop.id)).toEqual([]);
@@ -244,7 +230,7 @@ describe("checking the assigned boat when adding a departure", () => {
     });
     const form = courseForm(shop.timezone, [], { capacity: "5", boatId: boat.id });
 
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain(
       "builder=capacity-above-certificate",
     );
     expect(await departures(db, shop.id)).toEqual([]);

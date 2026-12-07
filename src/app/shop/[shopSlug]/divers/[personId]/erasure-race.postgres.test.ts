@@ -33,12 +33,12 @@ const { erasePersonAction, mergeDiverAction, deletePersonAction } = await import
 const { undoAction } = await import("@/app/actions/undo");
 
 /** The record's restore card, posted: the removal's Undo, taken from the record. */
-function restorePersonAction(slug: string, personId: string) {
+function restorePersonAction(personId: string) {
   const form = new FormData();
   form.set("undo", "diver-removal");
   form.set("undoPerson", personId);
   form.set("undoFrom", "record");
-  return undoAction(slug, form);
+  return undoAction(form);
 }
 const { savePersonAction } = await import(
   "@/app/shop/[shopSlug]/divers/[personId]/details-actions"
@@ -213,7 +213,7 @@ describePostgres("diver erasure racing a merge", () => {
     );
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
-    const erasure = redirectedTo(() => erasePersonAction(slug, source.id, eraseForm));
+    const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
     try {
       await Promise.race([
         gate.read,
@@ -221,11 +221,11 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
-      const restored = await redirectedTo(() => restorePersonAction(slug, source.id));
+      const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
       const mergeForm = new FormData();
       mergeForm.set("survivorId", survivor.id);
-      const merged = await redirectedTo(() => mergeDiverAction(slug, source.id, mergeForm));
+      const merged = await redirectedTo(() => mergeDiverAction(source.id, mergeForm));
       expect(merged).toContain("merged");
     } finally {
       gate.release();
@@ -298,7 +298,7 @@ describePostgres("diver erasure racing a merge", () => {
     );
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
-    const erasure = redirectedTo(() => erasePersonAction(slug, source.id, eraseForm));
+    const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
     try {
       await Promise.race([
         gate.read,
@@ -306,7 +306,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
-      const restored = await redirectedTo(() => restorePersonAction(slug, source.id));
+      const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
     } finally {
       gate.release();
@@ -373,7 +373,7 @@ describePostgres("diver erasure racing a merge", () => {
     );
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
-    const erasure = redirectedTo(() => erasePersonAction(slug, source.id, eraseForm));
+    const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
     try {
       await Promise.race([
         gate.read,
@@ -381,7 +381,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
-      const restored = await redirectedTo(() => restorePersonAction(slug, source.id));
+      const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
       const details = new FormData();
       for (const [field, value] of Object.entries({
@@ -394,9 +394,9 @@ describePostgres("diver erasure racing a merge", () => {
         dateOfBirth: "",
       }))
         details.set(field, value);
-      const changed = await redirectedTo(() => savePersonAction(slug, source.id, details));
+      const changed = await redirectedTo(() => savePersonAction(source.id, details));
       expect(changed).toContain("saved");
-      const deleted = await redirectedTo(() => deletePersonAction(slug, source.id, new FormData()));
+      const deleted = await redirectedTo(() => deletePersonAction(source.id, new FormData()));
       expect(deleted).toContain("deleted");
     } finally {
       gate.release();

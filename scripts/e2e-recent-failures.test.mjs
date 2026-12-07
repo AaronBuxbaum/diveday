@@ -246,3 +246,21 @@ it("skips a run whose jobs stay unreadable instead of failing the night (#4999)"
   expect(history.perJob).toHaveLength(1);
   expect(history.unreadable).toEqual([{ run: 1, reason: "gh: Server Error (HTTP 502)" }]);
 });
+
+it("reads the visual shards under the `Visual / ` their reusable workflow's caller adds", async () => {
+  const { readFailureHistory } = await import("./e2e-recent-failures.mjs");
+  const request = (url) => {
+    if (url.includes("/workflows/")) return { workflow_runs: [{ id: 3 }] };
+    if (url.includes("/runs/3/jobs")) {
+      return {
+        jobs: [
+          { id: 7, name: "Visual / Visual capture shard 2/12", conclusion: "failure" },
+          { id: 8, name: "Visual / reg-suit PR report", conclusion: "failure" },
+        ],
+      };
+    }
+    return [{ path: "e2e/visual.spec.ts" }];
+  };
+  const history = readFailureHistory("o/r", "2026-10-01", request);
+  expect(history.perJob).toHaveLength(1);
+});

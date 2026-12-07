@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { expandVisualPipeline } from "./ci-merge-verdict.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 // `repo-safeguards` runs Lint, Typecheck and check:repo as steps of one job (ci.yml, 2026-10-24).
@@ -177,7 +178,7 @@ function main() {
     : [];
   const manifest = evidenceManifest({
     specOwners: owners,
-    needs: JSON.parse(env.CI_NEEDS || "{}"),
+    needs: expandVisualPipeline(JSON.parse(env.CI_NEEDS || "{}")),
     jobs: jobs?.jobs,
     annotations,
     artifacts: artifacts?.artifacts,

@@ -2,7 +2,7 @@
 
 /**
  * The departure's Details form, and cancelling or reinstating it. Trip definition
- * goes through `requireTripConfig`; a single trip's cancel is the crew's call and
+ * goes through `tripConfigGate`; a single trip's cancel is the crew's call and
  * takes the ordinary preamble (`actions.authz.test.ts` files each one). The rest
  * of the About and Details tab is split by what it changes: `series-actions.ts`,
  * `conditions-actions.ts`, `crew-actions.ts`, `terms-actions.ts` and
@@ -13,7 +13,6 @@ import { z } from "zod";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { getTripRequirements } from "@/db/boarding/readiness";
-import { getDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -28,10 +27,9 @@ import {
   type TripPatch,
   type UpdateTripOutcome,
 } from "@/db/trips/trips";
-import { requireShopSurface } from "@/features/accounts/session";
 import { getBoatById } from "@/features/crew-and-boats/boats";
 import { checkbox, formValue, readForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { parseWetsuitThicknessMm } from "@/lib/gear/gear";
 import { minorToMajor } from "@/lib/money/money";
@@ -61,8 +59,7 @@ import {
   departureSectionPatch,
   isDepartureDetailsSection,
 } from "./departure-detail-sections";
-import { tripPath } from "./roster-booking";
-import { requireTripConfig } from "./trip-config";
+import { tripBound, tripConfigGate, tripPage } from "./trip-config";
 
 const detailsSchema = z.object({
   title: z.string().trim().min(1).max(120),
@@ -162,89 +159,84 @@ const UPDATE_TRIP_NOTICE: Record<Extract<UpdateTripOutcome, { ok: false }>["reas
 };
 
 /** Actual decompression evidence may be corrected without reopening any plan field. */
-export async function correctDiveSafetyRecord(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const s = await requireTripConfig(shopSlug, tripId);
-  const back = tripPath(shopSlug, tripId);
-  const parsed = readForm(
-    z.object({
-      exceedsNoDecoLimits: checkbox(),
-      expectedExceedsNoDecoLimits: z.enum(["yes", "no"]),
-    }),
-    formData,
-  );
-  const outcome = await editTripSection(
-    await getDb(),
-    s.user.shopId,
-    tripId,
-    {
-      exceedsNoDecoLimits: parsed.exceedsNoDecoLimits,
-      changeActorPersonId: s.user.personId,
-    },
-    { expectedExceedsNoDecoLimits: parsed.expectedExceedsNoDecoLimits === "yes" },
-  );
-  if (!outcome.ok)
-    redirect(
-      noticeUrl(
+export const correctDiveSafetyRecord = defineAction({
+  gate: tripConfigGate,
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const s = ctx.session;
+    const back = tripPage(ctx, tripId);
+    const parsed = readForm(
+      z.object({
+        exceedsNoDecoLimits: checkbox(),
+        expectedExceedsNoDecoLimits: z.enum(["yes", "no"]),
+      }),
+      ctx.form,
+    );
+    const outcome = await editTripSection(
+      ctx.db,
+      s.user.shopId,
+      tripId,
+      {
+        exceedsNoDecoLimits: parsed.exceedsNoDecoLimits,
+        changeActorPersonId: s.user.personId,
+      },
+      { expectedExceedsNoDecoLimits: parsed.expectedExceedsNoDecoLimits === "yes" },
+    );
+    if (!outcome.ok)
+      return land(
         back,
         outcome.reason === "stale_safety_record" ? "safety-record-stale" : "invalid",
-        { form: "safety-record" },
-      ),
-    );
-  const flySafe = outcome.flySafe;
-  const savedNotice =
-    flySafe === "failed"
-      ? "saved-fly-safe-failed"
-      : flySafe && flySafe.unreached.length > 0
-        ? "saved-fly-safe-unreached"
-        : "saved";
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, savedNotice, {
-      view: "edit",
-      form: "safety-record",
-      ...(flySafe && flySafe !== "failed" && flySafe.unreached.length > 0
-        ? { count: flySafe.unreached.length }
-        : {}),
-    }),
-  );
-}
+        { extra: { form: "safety-record" } },
+      );
+    const flySafe = outcome.flySafe;
+    const savedNotice =
+      flySafe === "failed"
+        ? "saved-fly-safe-failed"
+        : flySafe && flySafe.unreached.length > 0
+          ? "saved-fly-safe-unreached"
+          : "saved";
+    return land(back, savedNotice, {
+      extra: {
+        view: "edit",
+        form: "safety-record",
+        ...(flySafe && flySafe !== "failed" && flySafe.unreached.length > 0
+          ? { count: flySafe.unreached.length }
+          : {}),
+      },
+    });
+  },
+});
 
-export async function saveDetailsSection(
-  shopSlug: string,
-  tripId: string,
-  section: DepartureDetailsSection,
-  submitted: FormData,
-) {
-  const s = await requireTripConfig(shopSlug, tripId);
-  if (!isDepartureDetailsSection(section))
-    redirect(noticeUrl(tripPath(shopSlug, tripId), "invalid", { form: "details" }));
-  return saveDepartureDetails(
-    shopSlug,
-    tripId,
-    departureSectionForm(section, submitted),
-    s,
-    section,
-  );
-}
+/** One section of the Details tab: the departure and which section the form edits. */
+const sectionBound = z.object({ tripId: z.string(), section: z.string() });
 
-export async function saveDetails(shopSlug: string, tripId: string, formData: FormData) {
-  const s = await requireTripConfig(shopSlug, tripId);
-  return saveDepartureDetails(shopSlug, tripId, formData, s);
-}
+export const saveDetailsSection = defineAction({
+  gate: tripConfigGate,
+  bound: sectionBound,
+  run: async (ctx, _input, { tripId, section }) => {
+    if (!isDepartureDetailsSection(section))
+      return land(tripPage(ctx, tripId), "invalid", { extra: { form: "details" } });
+    return saveDepartureDetails(ctx, tripId, departureSectionForm(section, ctx.form), section);
+  },
+});
+
+export const saveDetails = defineAction({
+  gate: tripConfigGate,
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    return saveDepartureDetails(ctx, tripId, ctx.form);
+  },
+});
 
 async function saveDepartureDetails(
-  shopSlug: string,
+  ctx: ActionContext,
   tripId: string,
   formData: FormData,
-  s: Awaited<ReturnType<typeof requireTripConfig>>,
   section?: DepartureDetailsSection,
 ) {
-  const back = tripPath(shopSlug, tripId);
-  const dbi = await getDb();
+  const s = ctx.session;
+  const back = tripPage(ctx, tripId);
+  const dbi = ctx.db;
   const shopNow = await getShopById(dbi, s.user.shopId);
   const tripNow = await getTripWithBooked(dbi, s.user.shopId, tripId);
   if (!shopNow || !tripNow) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
@@ -525,17 +517,16 @@ async function saveDepartureDetails(
       : flySafe && flySafe.unreached.length > 0
         ? "saved-fly-safe-unreached"
         : "saved";
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, savedNotice, {
+  return land(back, savedNotice, {
+    extra: {
       view: "edit",
       ...(section ? { form: section } : {}),
       ...(notice ? { held: notice.id, tell: notice.told } : {}),
       ...(savedNotice === "saved-fly-safe-unreached" && flySafe && flySafe !== "failed"
         ? { count: flySafe.unreached.length }
         : {}),
-    }),
-  );
+    },
+  });
 }
 
 /** The Details form's refusal from `tripDetailsPatch`, as its notice. */
@@ -646,49 +637,55 @@ function redirectUpdateRefusal(
   redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
 }
 
-export async function cancelTripAction(shopSlug: string, tripId: string) {
-  const back = tripPath(shopSlug, tripId);
-  // A single trip's cancellation is the crew's weather go/no-go call (glossary):
-  // the on-water lead must be able to take today's charter off the board so
-  // divers are notified. It only flips status (no money moves — refunds stay
-  // owner/manager on the per-booking path), so it's open to all staff. Bulk
-  // schedule management (reinstate, whole-series cancel, create) stays config.
-  const s = (await requireShopSurface(shopSlug)).session;
-  const db = await getDb();
-  // Never while the boat may be on the water (`cancelDeparture`): a missing
-  // diver would drop off Today and the shore alert.
-  const outcome = await cancelDeparture(db, s.user.shopId, tripId, nowDate(), {
-    actorPersonId: s.user.personId,
-  });
-  if (!outcome.ok) {
-    redirect(
-      outcome.reason === "trip_departed"
-        ? noticeUrl(back, "cancel-underway")
-        : noticeUrl(back, "invalid", { form: "lifecycle" }),
-    );
-  }
-  // Its crew hear it is off now, not on the hour (ADR 20261009-crew-hear-about-their-boats).
-  await flushUrgentCrewNotices(db, { shopId: s.user.shopId, tripIds: [tripId] });
-  await publishManifestEvent(db, s.user.shopId, tripId);
-  revalidateAndRedirect(back, noticeUrl(back, "cancelled"));
-}
+export const cancelTripAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    // A single trip's cancellation is the crew's weather go/no-go call (glossary):
+    // the on-water lead must be able to take today's charter off the board so
+    // divers are notified. It only flips status (no money moves — refunds stay
+    // owner/manager on the per-booking path), so it's open to all staff. Bulk
+    // schedule management (reinstate, whole-series cancel, create) stays config.
+    const s = ctx.session;
+    const db = ctx.db;
+    // Never while the boat may be on the water (`cancelDeparture`): a missing
+    // diver would drop off Today and the shore alert.
+    const outcome = await cancelDeparture(db, s.user.shopId, tripId, nowDate(), {
+      actorPersonId: s.user.personId,
+    });
+    if (!outcome.ok) {
+      return outcome.reason === "trip_departed"
+        ? land(back, "cancel-underway")
+        : land(back, "invalid", { extra: { form: "lifecycle" } });
+    }
+    // Its crew hear it is off now, not on the hour (ADR 20261009-crew-hear-about-their-boats).
+    await flushUrgentCrewNotices(db, { shopId: s.user.shopId, tripIds: [tripId] });
+    await publishManifestEvent(db, s.user.shopId, tripId);
+    return land(back, "cancelled");
+  },
+});
 
-export async function reinstateTripAction(shopSlug: string, tripId: string) {
-  const back = tripPath(shopSlug, tripId);
-  const s = await requireTripConfig(shopSlug, tripId);
-  // Status and minimum in one statement. Putting a departure back **is** the
-  // shop saying "run it anyway", so the minimum it was cancelled under is
-  // spent — and the two writes cannot be separate, or a sweep landing between
-  // them would see a scheduled, still-short departure carrying its old minimum
-  // and cancel it straight back out from under the staffer (ADR
-  // 20260813-minimum-head-count-departures). A trip reinstated after an
-  // ordinary cancellation had no minimum to clear, so this is the same
-  // statement either way rather than a branch.
-  const outcome = await reinstateTrip(await getDb(), s.user.shopId, tripId);
-  // Its hull went to the yard meanwhile: the notice names the
-  // day, so the desk moves the departure or swaps the boat first.
-  if (!outcome.ok && outcome.reason === "boat_out_of_service") {
-    redirect(noticeUrl(back, "reinstate-boat-out-of-service", { on: outcome.on }));
-  }
-  revalidateAndRedirect(back, noticeUrl(back, "reinstated"));
-}
+export const reinstateTripAction = defineAction({
+  gate: tripConfigGate,
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    // Status and minimum in one statement. Putting a departure back **is** the
+    // shop saying "run it anyway", so the minimum it was cancelled under is
+    // spent — and the two writes cannot be separate, or a sweep landing between
+    // them would see a scheduled, still-short departure carrying its old minimum
+    // and cancel it straight back out from under the staffer (ADR
+    // 20260813-minimum-head-count-departures). A trip reinstated after an
+    // ordinary cancellation had no minimum to clear, so this is the same
+    // statement either way rather than a branch.
+    const outcome = await reinstateTrip(ctx.db, s.user.shopId, tripId);
+    // Its hull went to the yard meanwhile: the notice names the
+    // day, so the desk moves the departure or swaps the boat first.
+    if (!outcome.ok && outcome.reason === "boat_out_of_service") {
+      return land(back, "reinstate-boat-out-of-service", { extra: { on: outcome.on } });
+    }
+    return land(back, "reinstated");
+  },
+});

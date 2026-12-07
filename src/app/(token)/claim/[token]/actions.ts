@@ -1,17 +1,15 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import { claimPartySeatRecord, settleClaimedSeat } from "@/features/bookings/seat-claims";
-import { parseForm } from "@/features/platform/form-parse";
+import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/token-action";
 import { requestFirstHandLocale } from "@/i18n/request";
 import { claimLinkPath } from "@/lib/bookings/booking-capabilities";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 const claimSchema = z.object({
   // Shared diver person-field bounds (src/lib/people/person-fields.ts).
@@ -33,47 +31,47 @@ const claimSchema = z.object({
  * this trip (`?error=held`, the link still live so they can use their own
  * address), a gate refused, or the link is dead and the page says why.
  */
-export async function claimSeatAction(token: string, formData: FormData) {
-  const base = claimLinkPath(token);
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("claim-token", ip), RATE_LIMITS.capabilityAction)).allowed
-  ) {
-    redirect(`${base}?error=rate`);
-  }
-  const parsed = parseForm(claimSchema, formData);
-  if (!parsed.ok) redirect(`${base}?error=fields`);
-
-  const db = await getDb();
-  // This form is the claimant's own device — first-hand evidence of the
-  // language they read (docs ADR 20260731-per-person-notification-locale).
-  const ownLocale = await requestFirstHandLocale();
-  const outcome = await claimPartySeatRecord(db, {
-    token,
-    fullName: parsed.data.fullName,
-    email: parsed.data.email,
-    phone: parsed.data.phone,
-  });
-  if (!outcome.ok) {
-    // `invalid` redirects with no code: the token no longer verifies, and the
-    // page reads why from the seat and the trip.
-    if (outcome.reason === "invalid") redirect(base);
-    redirect(`${base}?error=${CLAIM_ERRORS[outcome.reason]}`);
-  }
-
-  // The booking-scoped writer refuses an identity-unconfirmed booking, which
-  // is exactly right here too. After the response.
-  after(async () => {
-    await recordDiverOwnLocaleForBooking(db, {
-      bookingId: outcome.bookingId,
-      locale: ownLocale,
+export const claimSeatAction = defineTokenAction({
+  door: throttledLinkDoor(
+    "claim-token",
+    RATE_LIMITS.capabilityAction,
+    (token) => `${claimLinkPath(token)}?error=rate`,
+  ),
+  input: claimSchema,
+  invalid: (token) => go(`${claimLinkPath(token)}?error=fields`),
+  run: async (token, claimant) => {
+    const base = claimLinkPath(token);
+    const db = await getDb();
+    // This form is the claimant's own device — first-hand evidence of the
+    // language they read (docs ADR 20260731-per-person-notification-locale).
+    const ownLocale = await requestFirstHandLocale();
+    const outcome = await claimPartySeatRecord(db, {
+      token,
+      fullName: claimant.fullName,
+      email: claimant.email,
+      phone: claimant.phone,
     });
-    // The confirmation with its Sign step, the analytics event and the
-    // activity trail.
-    await settleClaimedSeat(db, outcome);
-  });
-  redirect(`${base}?claimed=1`);
-}
+    if (!outcome.ok) {
+      // `invalid` lands with no code: the token no longer verifies, and the
+      // page reads why from the seat and the trip.
+      if (outcome.reason === "invalid") return go(base);
+      return go(`${base}?error=${CLAIM_ERRORS[outcome.reason]}`);
+    }
+
+    // The booking-scoped writer refuses an identity-unconfirmed booking, which
+    // is exactly right here too. After the response.
+    after(async () => {
+      await recordDiverOwnLocaleForBooking(db, {
+        bookingId: outcome.bookingId,
+        locale: ownLocale,
+      });
+      // The confirmation with its Sign step, the analytics event and the
+      // activity trail.
+      await settleClaimedSeat(db, outcome);
+    });
+    return go(`${base}?claimed=1`);
+  },
+});
 
 const CLAIM_ERRORS = {
   already_booked: "held",

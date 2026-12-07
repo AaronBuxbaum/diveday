@@ -1,7 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   type CardSighting,
@@ -28,7 +26,7 @@ import { getShopPersonName } from "@/db/people/people";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
 import { formValue, readForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { undoParams } from "@/features/platform/undo";
 import {
   clearDrysuitExperienceSeen,
@@ -38,7 +36,7 @@ import {
 import { unreviewedCardState } from "@/lib/boarding/readiness";
 import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { backTo, requireDiverActionContext, successUrl } from "./action-helpers";
+import { backTo, diverBound, requireDiverActionContext, successUrl } from "./action-helpers";
 import { cardForm, cardIdFromForm } from "./card-form";
 
 // Keep form values aligned with the database enum.
@@ -84,94 +82,96 @@ async function liveStaffName(db: AppDb, shopId: string, personId: string) {
   return (await getShopPersonName(db, shopId, personId)) ?? "staff";
 }
 
-export async function addCardAction(shopSlug: string, personId: string, formData: FormData) {
-  const fields = readForm(cardForm, formData);
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const card = fields.card;
-  const identifier = cardNumberSchema.safeParse(fields.identifier);
-  const agency = agencySchema.safeParse(fields.agency);
-  if (!identifier.success || !agency.success) redirect(backTo(base, "invalid", "cards"));
-  const common = {
-    shopId: staff.user.shopId,
-    personId,
-    agency: agency.data,
-    identifier: identifier.data,
-  };
-  // No card photo, anywhere in the model: a shop verifies a card by looking its
-  // number up with the issuing agency, which is what "Mark certified" attests
-  // to (ADR 20260804-card-evidence-is-the-number).
-  let saved: unknown;
-  if (card === "nitrox") {
-    saved = await createNitroxCertification(db, common);
-  } else if (card.startsWith("level:")) {
-    const level = levelSchema.safeParse(card.slice("level:".length));
-    if (!level.success) redirect(backTo(base, "invalid", "cards"));
-    saved = await createCertification(db, { ...common, level: level.data });
-  } else if (card.startsWith("specialty:")) {
-    const specialty = specialtyOnlySchema.safeParse(card.slice("specialty:".length));
-    if (!specialty.success) redirect(backTo(base, "invalid", "cards"));
-    saved = await createSpecialtyCertification(db, { ...common, specialty: specialty.data });
-  } else {
-    redirect(backTo(base, "invalid", "cards"));
-  }
-  revalidateAndRedirect(base, backTo(base, saved ? "captured" : "invalid", "cards"));
-}
+export const addCardAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  input: cardForm,
+  run: async (ctx, fields, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const card = fields.card;
+    const identifier = cardNumberSchema.safeParse(fields.identifier);
+    const agency = agencySchema.safeParse(fields.agency);
+    if (!identifier.success || !agency.success) return land(backTo(base, "invalid", "cards"));
+    const common = {
+      shopId: staff.user.shopId,
+      personId,
+      agency: agency.data,
+      identifier: identifier.data,
+    };
+    // No card photo, anywhere in the model: a shop verifies a card by looking its
+    // number up with the issuing agency, which is what "Mark certified" attests
+    // to (ADR 20260804-card-evidence-is-the-number).
+    let saved: unknown;
+    if (card === "nitrox") {
+      saved = await createNitroxCertification(db, common);
+    } else if (card.startsWith("level:")) {
+      const level = levelSchema.safeParse(card.slice("level:".length));
+      if (!level.success) return land(backTo(base, "invalid", "cards"));
+      saved = await createCertification(db, { ...common, level: level.data });
+    } else if (card.startsWith("specialty:")) {
+      const specialty = specialtyOnlySchema.safeParse(card.slice("specialty:".length));
+      if (!specialty.success) return land(backTo(base, "invalid", "cards"));
+      saved = await createSpecialtyCertification(db, { ...common, specialty: specialty.data });
+    } else {
+      return land(backTo(base, "invalid", "cards"));
+    }
+    return land(backTo(base, saved ? "captured" : "invalid", "cards"));
+  },
+});
 
 /** Record what this staff member saw on the card, not an agency-lookup inference. */
-export async function recordJuniorStatusAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  const cardId = z.uuid().safeParse(formData.get("certificationId"));
-  const status = z.enum(["junior", "full"]).safeParse(formData.get("juniorStatus"));
-  if (!cardId.success || !status.success) redirect(backTo(context.base, "invalid", "cards"));
-  const result = await recordJuniorCardStatus(context.db, {
-    shopId: context.staff.user.shopId,
-    personId: context.personId,
-    certificationId: cardId.data,
-    byPersonId: context.staff.user.personId,
-    juniorStatus: status.data,
-  });
-  revalidateAndRedirect(
-    context.base,
-    backTo(context.base, result.ok ? "captured" : "invalid", "cards"),
-  );
-}
+export const recordJuniorStatusAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    const cardId = z.uuid().safeParse(ctx.form.get("certificationId"));
+    const status = z.enum(["junior", "full"]).safeParse(ctx.form.get("juniorStatus"));
+    if (!cardId.success || !status.success) return land(backTo(context.base, "invalid", "cards"));
+    const result = await recordJuniorCardStatus(context.db, {
+      shopId: context.staff.user.shopId,
+      personId: context.personId,
+      certificationId: cardId.data,
+      byPersonId: context.staff.user.personId,
+      juniorStatus: status.data,
+    });
+    return land(backTo(context.base, result.ok ? "captured" : "invalid", "cards"));
+  },
+});
 
 /**
  * A self-declared card needs staff-entered agency and number, plus level for a
  * level card, before it can become verified.
  */
-export async function reviewAction(shopSlug: string, personId: string, formData: FormData) {
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  // Give an implausible entered number a field-specific refusal before the
-  // generic missing-sighting response; attach it to this card's form.
-  if (sightedNumberRefused(formData)) {
-    redirect(backTo(base, "card-number-implausible", "cards", cardIdFromForm(formData)));
-  }
-  const certificationId = cardIdFromForm(formData);
-  // Only the sighting form posts these fields; absence is not a sighting.
-  const sighting = levelSightingFromForm(formData);
-  const outcome = certificationId
-    ? await reviewCertification(db, {
-        shopId: staff.user.shopId,
-        certificationId,
-        status: "verified",
-        sighting,
-        reviewedByPersonId: staff.user.personId,
-      })
-    : ({ ok: false, reason: "not_found" } as const);
-  revalidateAndRedirect(
-    base,
-    await successUrl(context, reviewNotice(outcome), "cards", outcome.ok),
-  );
-}
+export const reviewAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    // Give an implausible entered number a field-specific refusal before the
+    // generic missing-sighting response; attach it to this card's form.
+    if (sightedNumberRefused(ctx.form)) {
+      return land(backTo(base, "card-number-implausible", "cards", cardIdFromForm(ctx.form)));
+    }
+    const certificationId = cardIdFromForm(ctx.form);
+    // Only the sighting form posts these fields; absence is not a sighting.
+    const sighting = levelSightingFromForm(ctx.form);
+    const outcome = certificationId
+      ? await reviewCertification(db, {
+          shopId: staff.user.shopId,
+          certificationId,
+          status: "verified",
+          sighting,
+          reviewedByPersonId: staff.user.personId,
+        })
+      : ({ ok: false, reason: "not_found" } as const);
+    return land(await successUrl(context, reviewNotice(outcome), "cards", outcome.ok));
+  },
+});
 
 /**
  * Parse the staff-entered agency and number. Missing or malformed values do
@@ -211,73 +211,69 @@ function reviewNotice(
   return "invalid";
 }
 
-export async function reviewSpecialtyAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const fields = readForm(cardForm, formData);
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  // Give an implausible nitrox number a field-specific refusal; verification
-  // opens the gas-fill gate.
-  if (sightedNumberRefused(formData)) {
-    redirect(backTo(base, "card-number-implausible", "cards", cardIdFromForm(formData)));
-  }
-  const certificationId = cardIdFromForm(formData);
-  // Self-declared nitrox requires a physical-card sighting; specialty
-  // verification controls depth, while nitrox verification controls gas fill.
-  const outcome = certificationId
-    ? fields.cardType === "nitrox"
-      ? await reviewNitroxCertification(db, {
-          shopId: staff.user.shopId,
-          certificationId,
-          status: "verified",
-          sighting: sightingFromForm(formData),
-          reviewedByPersonId: staff.user.personId,
-        })
-      : await reviewSpecialtyCertification(db, {
-          shopId: staff.user.shopId,
-          certificationId,
-          status: "verified",
-          // Self-declared specialty cards require a sighting; verification
-          // controls the specialty depth gate.
-          sighting: sightingFromForm(formData),
-          reviewedByPersonId: staff.user.personId,
-        })
-    : ({ ok: false, reason: "not_found" } as const);
-  revalidateAndRedirect(
-    base,
-    await successUrl(context, reviewNotice(outcome), "cards", outcome.ok),
-  );
-}
+export const reviewSpecialtyAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  input: cardForm,
+  run: async (ctx, fields, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    // Give an implausible nitrox number a field-specific refusal; verification
+    // opens the gas-fill gate.
+    if (sightedNumberRefused(ctx.form)) {
+      return land(backTo(base, "card-number-implausible", "cards", cardIdFromForm(ctx.form)));
+    }
+    const certificationId = cardIdFromForm(ctx.form);
+    // Self-declared nitrox requires a physical-card sighting; specialty
+    // verification controls depth, while nitrox verification controls gas fill.
+    const outcome = certificationId
+      ? fields.cardType === "nitrox"
+        ? await reviewNitroxCertification(db, {
+            shopId: staff.user.shopId,
+            certificationId,
+            status: "verified",
+            sighting: sightingFromForm(ctx.form),
+            reviewedByPersonId: staff.user.personId,
+          })
+        : await reviewSpecialtyCertification(db, {
+            shopId: staff.user.shopId,
+            certificationId,
+            status: "verified",
+            // Self-declared specialty cards require a sighting; verification
+            // controls the specialty depth gate.
+            sighting: sightingFromForm(ctx.form),
+            reviewedByPersonId: staff.user.personId,
+          })
+      : ({ ok: false, reason: "not_found" } as const);
+    return land(await successUrl(context, reviewNotice(outcome), "cards", outcome.ok));
+  },
+});
 
 /**
  * Clears only the assertion that no certification was declared; it never edits
  * card rows or verifies a card. A staff session is required, and the staff
  * actor is recorded durably on the person row.
  */
-export async function clearNoCertificationAction(
-  shopSlug: string,
-  personId: string,
-  _formData: FormData,
-) {
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const cleared = await clearNoCertificationDeclaration(db, {
-    shopId: staff.user.shopId,
-    personId,
-    byPersonId: staff.user.personId,
-  });
-  // The panel disappears after a clear, so report the outcome at page level.
-  // A replay is a distinct no-op, not an error or a new recorded act.
-  revalidateAndRedirect(
-    base,
-    backTo(base, cleared ? "no-certification-cleared" : "no-certification-nothing-to-clear"),
-  );
-}
+export const clearNoCertificationAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const cleared = await clearNoCertificationDeclaration(db, {
+      shopId: staff.user.shopId,
+      personId,
+      byPersonId: staff.user.personId,
+    });
+    // The panel disappears after a clear, so report the outcome at page level.
+    // A replay is a distinct no-op, not an error or a new recorded act.
+    return land(
+      backTo(base, cleared ? "no-certification-cleared" : "no-certification-nothing-to-clear"),
+    );
+  },
+});
 
 /**
  * A staffer recording that they have seen this diver dive dry.
@@ -287,23 +283,23 @@ export async function clearNoCertificationAction(
  */
 const drysuitExperienceForm = z.object({ note: formValue() });
 
-export async function recordDrysuitExperienceAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const { note } = readForm(drysuitExperienceForm, formData);
-  const outcome = await recordDrysuitExperienceSeen(db, {
-    shopId: staff.user.shopId,
-    personId,
-    byPersonId: staff.user.personId,
-    note: typeof note === "string" ? note : "",
-  });
-  revalidateAndRedirect(base, backTo(base, drysuitRecordNotice(outcome)));
-}
+export const recordDrysuitExperienceAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  input: drysuitExperienceForm,
+  run: async (ctx, { note }, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const outcome = await recordDrysuitExperienceSeen(db, {
+      shopId: staff.user.shopId,
+      personId,
+      byPersonId: staff.user.personId,
+      note: typeof note === "string" ? note : "",
+    });
+    return land(backTo(base, drysuitRecordNotice(outcome)));
+  },
+});
 
 function drysuitRecordNotice(outcome: RecordDrysuitExperienceOutcome) {
   if (outcome.ok) return "drysuit-experience-recorded";
@@ -325,112 +321,110 @@ function drysuitRecordNotice(outcome: RecordDrysuitExperienceOutcome) {
  * Take a "seen diving dry" back; the advisory returns to the roster. The
  * recorder's, or an owner's or manager's (security review X3).
  */
-export async function clearDrysuitExperienceAction(
-  shopSlug: string,
-  personId: string,
-  _formData: FormData,
-) {
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const outcome = await clearDrysuitExperienceSeen(db, {
-    shopId: staff.user.shopId,
-    personId,
-    byPersonId: staff.user.personId,
-  });
-  const notice = outcome.ok
-    ? "drysuit-experience-cleared"
-    : outcome.reason === "not_authorized"
-      ? "drysuit-experience-not-authorized"
-      : "drysuit-experience-unchanged";
-  revalidateAndRedirect(base, backTo(base, notice));
-}
+export const clearDrysuitExperienceAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const outcome = await clearDrysuitExperienceSeen(db, {
+      shopId: staff.user.shopId,
+      personId,
+      byPersonId: staff.user.personId,
+    });
+    const notice = outcome.ok
+      ? "drysuit-experience-cleared"
+      : outcome.reason === "not_authorized"
+        ? "drysuit-experience-not-authorized"
+        : "drysuit-experience-unchanged";
+    return land(backTo(base, notice));
+  },
+});
 
 /**
  * Delete a level card. It is a soft-archive: the card leaves the diver's list
  * and stops counting toward readiness, but the row is kept for safety history
  * (ADR 20260719-crud-archive-semantics). Replaces the old "needs correction" flow.
  */
-export async function deleteCertificationAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const certificationId = cardIdFromForm(formData);
-  const deleted = certificationId
-    ? await deleteCertification(db, {
-        shopId: staff.user.shopId,
-        certificationId,
-        deletedByPersonId: staff.user.personId,
-      })
-    : false;
-  const removedBy = deleted
-    ? await liveStaffName(db, staff.user.shopId, staff.user.personId)
-    : null;
-  // Land-then-undo: the delete happens now, and the toast on the next render
-  // carries the id + type so a single tap restores it (no confirm dialog).
-  revalidateAndRedirect(
-    base,
-    deleted && certificationId
-      ? noticeUrl(base, "card-deleted", {
-          ...undoParams({
-            undo: "diver-card",
-            undoPerson: personId,
-            undoCard: certificationId,
-            cardType: "level",
-          }),
-          by: removedBy ?? undefined,
+export const deleteCertificationAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const certificationId = cardIdFromForm(ctx.form);
+    const deleted = certificationId
+      ? await deleteCertification(db, {
+          shopId: staff.user.shopId,
+          certificationId,
+          deletedByPersonId: staff.user.personId,
         })
-      : backTo(base, "invalid", "cards"),
-  );
-}
+      : false;
+    const removedBy = deleted
+      ? await liveStaffName(db, staff.user.shopId, staff.user.personId)
+      : null;
+    // Land-then-undo: the delete happens now, and the toast on the next render
+    // carries the id + type so a single tap restores it (no confirm dialog).
+    return land(
+      deleted && certificationId
+        ? noticeUrl(base, "card-deleted", {
+            ...undoParams({
+              undo: "diver-card",
+              undoPerson: personId,
+              undoCard: certificationId,
+              cardType: "level",
+            }),
+            by: removedBy ?? undefined,
+          })
+        : backTo(base, "invalid", "cards"),
+    );
+  },
+});
 
 /** Delete a specialty or nitrox card (soft-archive; dispatched by the hidden `cardType`). */
-export async function deleteSpecialtyAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const fields = readForm(cardForm, formData);
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const certificationId = cardIdFromForm(formData);
-  const cardType = fields.cardType === "nitrox" ? "nitrox" : "specialty";
-  const deleted = certificationId
-    ? cardType === "nitrox"
-      ? await deleteNitroxCertification(db, {
-          shopId: staff.user.shopId,
-          certificationId,
-          deletedByPersonId: staff.user.personId,
-        })
-      : await deleteSpecialtyCertification(db, {
-          shopId: staff.user.shopId,
-          certificationId,
-          deletedByPersonId: staff.user.personId,
-        })
-    : false;
-  const removedBy = deleted
-    ? await liveStaffName(db, staff.user.shopId, staff.user.personId)
-    : null;
-  revalidateAndRedirect(
-    base,
-    deleted && certificationId
-      ? noticeUrl(base, "card-deleted", {
-          ...undoParams({
-            undo: "diver-card",
-            undoPerson: personId,
-            undoCard: certificationId,
-            cardType,
-          }),
-          by: removedBy ?? undefined,
-        })
-      : backTo(base, "invalid", "cards"),
-  );
-}
+export const deleteSpecialtyAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  input: cardForm,
+  run: async (ctx, fields, personId) => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const certificationId = cardIdFromForm(ctx.form);
+    const cardType = fields.cardType === "nitrox" ? "nitrox" : "specialty";
+    const deleted = certificationId
+      ? cardType === "nitrox"
+        ? await deleteNitroxCertification(db, {
+            shopId: staff.user.shopId,
+            certificationId,
+            deletedByPersonId: staff.user.personId,
+          })
+        : await deleteSpecialtyCertification(db, {
+            shopId: staff.user.shopId,
+            certificationId,
+            deletedByPersonId: staff.user.personId,
+          })
+      : false;
+    const removedBy = deleted
+      ? await liveStaffName(db, staff.user.shopId, staff.user.personId)
+      : null;
+    return land(
+      deleted && certificationId
+        ? noticeUrl(base, "card-deleted", {
+            ...undoParams({
+              undo: "diver-card",
+              undoPerson: personId,
+              undoCard: certificationId,
+              cardType,
+            }),
+            by: removedBy ?? undefined,
+          })
+        : backTo(base, "invalid", "cards"),
+    );
+  },
+});
 
 const cardTypeSchema = z.enum(["level", "specialty", "nitrox"]);
 type CardType = z.infer<typeof cardTypeSchema>;
@@ -468,73 +462,73 @@ export type MarkCertifiedResult =
  * on the review timestamp; sightings are not undone and are refused server-side
  * here even if a caller posts the action directly.
  */
-export async function markCertifiedAction(
-  shopSlug: string,
-  personId: string,
-  _previous: MarkCertifiedResult,
-  formData: FormData,
-): Promise<MarkCertifiedResult> {
-  const fields = readForm(cardForm, formData);
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const certificationId = cardIdFromForm(formData);
-  const cardType = cardTypeSchema.safeParse(fields.cardType);
-  if (!certificationId || !cardType.success) return { ok: false, reason: "invalid" };
-  const input = { shopId: staff.user.shopId, certificationId };
+export const markCertifiedAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  input: cardForm,
+  takes: "state",
+  run: async (ctx, fields, personId): Promise<MarkCertifiedResult> => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const certificationId = cardIdFromForm(ctx.form);
+    const cardType = cardTypeSchema.safeParse(fields.cardType);
+    if (!certificationId || !cardType.success) return { ok: false, reason: "invalid" };
+    const input = { shopId: staff.user.shopId, certificationId };
 
-  if (fields.intent === "undo") {
-    // Undo applies only to the review timestamp it was offered for.
-    const offered = typeof fields.reviewedAt === "string" ? new Date(fields.reviewedAt) : null;
-    if (!offered || Number.isNaN(offered.getTime())) {
-      return { ok: false, reason: "not-undoable" };
+    if (fields.intent === "undo") {
+      // Undo applies only to the review timestamp it was offered for.
+      const offered = typeof fields.reviewedAt === "string" ? new Date(fields.reviewedAt) : null;
+      if (!offered || Number.isNaN(offered.getTime())) {
+        return { ok: false, reason: "not-undoable" };
+      }
+      const undoInput = { ...input, reviewedAt: offered };
+      const undone =
+        cardType.data === "level"
+          ? await unreviewCertification(db, undoInput)
+          : cardType.data === "specialty"
+            ? await unreviewSpecialtyCertification(db, undoInput)
+            : await unreviewNitroxCertification(db, undoInput);
+      ctx.revalidate(base);
+      return undone.ok ? { ok: true, effect: "undone" } : { ok: false, reason: "not-undoable" };
     }
-    const undoInput = { ...input, reviewedAt: offered };
-    const undone =
-      cardType.data === "level"
-        ? await unreviewCertification(db, undoInput)
-        : cardType.data === "specialty"
-          ? await unreviewSpecialtyCertification(db, undoInput)
-          : await unreviewNitroxCertification(db, undoInput);
-    revalidatePath(base);
-    return undone.ok ? { ok: true, effect: "undone" } : { ok: false, reason: "not-undoable" };
-  }
 
-  // No `sighting` on any branch: this action is the one-tap path only. A row
-  // that needs a card in the staffer's hand is refused below with the same
-  // `card_sighting_required` its own form would have raised.
-  const reviewed = {
-    ...input,
-    status: "verified",
-    reviewedByPersonId: staff.user.personId,
-  } as const;
-  const outcome =
-    cardType.data === "level"
-      ? await reviewCertification(db, reviewed)
-      : cardType.data === "specialty"
-        ? await reviewSpecialtyCertification(db, reviewed)
-        : await reviewNitroxCertification(db, reviewed);
-  revalidatePath(base);
-  if (!outcome.ok) {
+    // No `sighting` on any branch: this action is the one-tap path only. A row
+    // that needs a card in the staffer's hand is refused below with the same
+    // `card_sighting_required` its own form would have raised.
+    const reviewed = {
+      ...input,
+      status: "verified",
+      reviewedByPersonId: staff.user.personId,
+    } as const;
+    const outcome =
+      cardType.data === "level"
+        ? await reviewCertification(db, reviewed)
+        : cardType.data === "specialty"
+          ? await reviewSpecialtyCertification(db, reviewed)
+          : await reviewNitroxCertification(db, reviewed);
+    ctx.revalidate(base);
+    if (!outcome.ok) {
+      return {
+        ok: false,
+        reason:
+          outcome.reason === "card_sighting_required"
+            ? "sighting-required"
+            : outcome.reason === "duplicate_card"
+              ? "duplicate-card"
+              : "invalid",
+      };
+    }
+    const card = outcome.certification;
     return {
-      ok: false,
-      reason:
-        outcome.reason === "card_sighting_required"
-          ? "sighting-required"
-          : outcome.reason === "duplicate_card"
-            ? "duplicate-card"
-            : "invalid",
+      ok: true,
+      // Imported cards were already verified; this action confirms them.
+      effect: card.importedAt ? "confirmed" : "certified",
+      // Offer Undo only when the server reports the review is reversible.
+      undo:
+        unreviewedCardState(card).ok && card.reviewedAt
+          ? { certificationId, cardType: cardType.data, reviewedAt: card.reviewedAt.toISOString() }
+          : undefined,
     };
-  }
-  const card = outcome.certification;
-  return {
-    ok: true,
-    // Imported cards were already verified; this action confirms them.
-    effect: card.importedAt ? "confirmed" : "certified",
-    // Offer Undo only when the server reports the review is reversible.
-    undo:
-      unreviewedCardState(card).ok && card.reviewedAt
-        ? { certificationId, cardType: cardType.data, reviewedAt: card.reviewedAt.toISOString() }
-        : undefined,
-  };
-}
+  },
+});

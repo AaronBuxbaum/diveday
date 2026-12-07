@@ -318,13 +318,11 @@ describe("actions behind a switched-off feature", () => {
 
     expect(
       await redirectedTo(() =>
-        addKnownDiverToWaitlistAction(shop.slug, trip.id, form({ personId: diver.id })),
+        addKnownDiverToWaitlistAction(trip.id, form({ personId: diver.id })),
       ),
     ).toContain("notice=diver-waitlist-available");
     expect(
-      await redirectedTo(() =>
-        invitePastDiverAction(shop.slug, trip.id, form({ personId: diver.id })),
-      ),
+      await redirectedTo(() => invitePastDiverAction(trip.id, form({ personId: diver.id }))),
     ).toContain("notice=invite-unavailable");
     expect(await asks()).toEqual([]);
   });
@@ -351,7 +349,6 @@ describe("actions behind a switched-off feature", () => {
 
     const to = await redirectedTo(() =>
       tookACallAction(
-        shop.slug,
         form({
           outcome: "waitlist",
           fullName: "Calla Caller",

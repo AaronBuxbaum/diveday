@@ -8,6 +8,7 @@ import { DateRequestForm } from "@/components/DateRequestForm";
 import { JsonLd } from "@/components/JsonLd";
 import { JumpNav } from "@/components/JumpNav";
 import { PhoneFootBar } from "@/components/PhoneFootBar";
+import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listUpcomingSessionsForCourse } from "@/db/trips/trips";
@@ -27,7 +28,6 @@ import { diverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
-import { auth } from "@/lib/accounts/auth";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
 import {

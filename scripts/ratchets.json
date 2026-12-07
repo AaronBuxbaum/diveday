@@ -1,29 +1,7 @@
 {
   "//": "Every ratcheted check:repo guard's counts, keyed by guard. A count may only fall: `node scripts/check-<guard>.mjs --write` banks a fall and refuses a rise; `--absorb \"<why>\"` records a deliberate rise with its reason. Shared code: scripts/ratchet.mjs.",
   "architecture": {
-    "//": "architecture: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas.",
-    "//absorbed": [
-      {
-        "why": "Three new seams (lib to db values, app to drizzle-orm, the trips barrel): what was left after draining the 2026-10-10 review's list",
-        "files": {
-          "src/lib/accounts/auth.ts": "0 -> 3",
-          "src/lib/certifications/dive-declaration.ts": "0 -> 1",
-          "src/lib/sites/dive-site-field-guide.ts": "0 -> 1",
-          "src/lib/sites/dive-site-template-sync.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1"
-        }
-      }
-    ],
-    "src/app/shop/[shopSlug]/page.tsx": 1,
-    "src/lib/accounts/auth.ts": 3,
-    "src/lib/certifications/dive-declaration.ts": 1,
-    "src/lib/sites/dive-site-field-guide.ts": 1,
-    "src/lib/sites/dive-site-template-sync.ts": 1
+    "//": "architecture: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas."
   },
   "architecture-leaves": {
     "//": "architecture-leaves: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas."
@@ -215,111 +193,7 @@
     "//": "Hard-coded user-facing strings still awaiting extraction, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs."
   },
   "declared-actions": {
-    "//": "Hand-written exported actions left in staff \"use server\" files, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs.",
-    "src/app/shop/[shopSlug]/_components/today/first-run-actions.ts": 1,
-    "src/app/shop/[shopSlug]/_components/today/fly-safe-follow-up-actions.ts": 1,
-    "src/app/shop/[shopSlug]/_components/today/today-catch-up-actions.ts": 1,
-    "src/app/shop/[shopSlug]/actions.ts": 10,
-    "src/app/shop/[shopSlug]/boats/actions.ts": 3,
-    "src/app/shop/[shopSlug]/call-actions.ts": 1,
-    "src/app/shop/[shopSlug]/call-assist-actions.ts": 1,
-    "src/app/shop/[shopSlug]/content-assist-actions.ts": 6,
-    "src/app/shop/[shopSlug]/courses/[slug]/edit/actions.ts": 3,
-    "src/app/shop/[shopSlug]/courses/actions.ts": 2,
-    "src/app/shop/[shopSlug]/dive-sites/[id]/actions.ts": 5,
-    "src/app/shop/[shopSlug]/dive-sites/actions.ts": 1,
-    "src/app/shop/[shopSlug]/dive-sites/catalog-pin-actions.ts": 1,
-    "src/app/shop/[shopSlug]/dive-sites/create-site-actions.ts": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/agency-check-actions.ts": 2,
-    "src/app/shop/[shopSlug]/divers/[personId]/assist-actions.ts": 2,
-    "src/app/shop/[shopSlug]/divers/[personId]/card-actions.ts": 10,
-    "src/app/shop/[shopSlug]/divers/[personId]/card-assist-actions.ts": 2,
-    "src/app/shop/[shopSlug]/divers/[personId]/computer-dives/computer-actions.ts": 5,
-    "src/app/shop/[shopSlug]/divers/[personId]/details-actions.ts": 3,
-    "src/app/shop/[shopSlug]/divers/[personId]/fit-actions.ts": 2,
-    "src/app/shop/[shopSlug]/divers/[personId]/last-dive-actions.ts": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/merge/[survivorId]/assist-action.ts": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/note-actions.ts": 2,
-    "src/app/shop/[shopSlug]/divers/[personId]/photo-actions.ts": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/record-actions.ts": 4,
-    "src/app/shop/[shopSlug]/divers/[personId]/trip-credit-actions.ts": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/waiver-actions.ts": 3,
-    "src/app/shop/[shopSlug]/divers/[personId]/waivers/[recordId]/actions.ts": 2,
-    "src/app/shop/[shopSlug]/divers/add-diver-actions.ts": 1,
-    "src/app/shop/[shopSlug]/gear/rentals/actions.ts": 7,
-    "src/app/shop/[shopSlug]/inbox/actions.ts": 3,
-    "src/app/shop/[shopSlug]/inbox/assist-actions.ts": 1,
-    "src/app/shop/[shopSlug]/me/calendar/actions.ts": 1,
-    "src/app/shop/[shopSlug]/me/email/actions.ts": 4,
-    "src/app/shop/[shopSlug]/me/security/actions.ts": 8,
-    "src/app/shop/[shopSlug]/me/security/profile-actions.ts": 1,
-    "src/app/shop/[shopSlug]/me/security/staff-profile-actions.ts": 1,
-    "src/app/shop/[shopSlug]/orders/[id]/actions.ts": 3,
-    "src/app/shop/[shopSlug]/orders/[id]/counter-actions.ts": 4,
-    "src/app/shop/[shopSlug]/orders/[id]/square-actions.ts": 2,
-    "src/app/shop/[shopSlug]/orders/actions.ts": 2,
-    "src/app/shop/[shopSlug]/orders/create-order-actions.ts": 1,
-    "src/app/shop/[shopSlug]/orders/customer-search-actions.ts": 1,
-    "src/app/shop/[shopSlug]/orders/local-order-actions.ts": 2,
-    "src/app/shop/[shopSlug]/orders/owed-money-actions.ts": 4,
-    "src/app/shop/[shopSlug]/orders/purchase-actions.ts": 2,
-    "src/app/shop/[shopSlug]/promos/actions.ts": 5,
-    "src/app/shop/[shopSlug]/push-device-actions.ts": 4,
-    "src/app/shop/[shopSlug]/recap-assist-action.ts": 1,
-    "src/app/shop/[shopSlug]/reports/bookkeeper-actions.ts": 1,
-    "src/app/shop/[shopSlug]/requests/actions.ts": 2,
-    "src/app/shop/[shopSlug]/reviews/actions.ts": 4,
-    "src/app/shop/[shopSlug]/safety-checklist/actions.ts": 3,
-    "src/app/shop/[shopSlug]/safety/actions.ts": 2,
-    "src/app/shop/[shopSlug]/schedule/blowout/day/[date]/actions.ts": 1,
-    "src/app/shop/[shopSlug]/schedule/board/actions.ts": 8,
-    "src/app/shop/[shopSlug]/schedule/board/copy-week-actions.ts": 1,
-    "src/app/shop/[shopSlug]/settings/billing/actions.ts": 2,
-    "src/app/shop/[shopSlug]/settings/data-actions.ts": 3,
-    "src/app/shop/[shopSlug]/settings/dock-board/actions.ts": 1,
-    "src/app/shop/[shopSlug]/settings/export/actions.ts": 3,
-    "src/app/shop/[shopSlug]/settings/features/actions.ts": 1,
-    "src/app/shop/[shopSlug]/settings/import/actions.ts": 2,
-    "src/app/shop/[shopSlug]/settings/import/assist-actions.ts": 1,
-    "src/app/shop/[shopSlug]/settings/import/review-actions.ts": 1,
-    "src/app/shop/[shopSlug]/settings/import/setup-actions.ts": 3,
-    "src/app/shop/[shopSlug]/settings/integrations/actions.ts": 11,
-    "src/app/shop/[shopSlug]/settings/shop-actions.ts": 2,
-    "src/app/shop/[shopSlug]/settings/waivers/actions.ts": 3,
-    "src/app/shop/[shopSlug]/settings/waivers/assist-actions.ts": 1,
-    "src/app/shop/[shopSlug]/settings/whatsapp/actions.ts": 3,
-    "src/app/shop/[shopSlug]/staffing/actions.ts": 7,
-    "src/app/shop/[shopSlug]/trip-tags/actions.ts": 3,
-    "src/app/shop/[shopSlug]/trips/[id]/_arrivals/actions.ts": 6,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/departure-conflict-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/blowout-actions.ts": 6,
-    "src/app/shop/[shopSlug]/trips/[id]/conditions-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/conservation-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/course-actions.ts": 6,
-    "src/app/shop/[shopSlug]/trips/[id]/course-form-qr-action.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/course-pulse-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/crew-actions.ts": 3,
-    "src/app/shop/[shopSlug]/trips/[id]/departure-note-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/details-actions.ts": 5,
-    "src/app/shop/[shopSlug]/trips/[id]/dive-not-made-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/elearning-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/elearning-code-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/notes-actions.ts": 3,
-    "src/app/shop/[shopSlug]/trips/[id]/party-payment-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/party/[leadId]/waivers/actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/paste-list-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/prep/actions.ts": 5,
-    "src/app/shop/[shopSlug]/trips/[id]/prep/proposal-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/print-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/referral-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/roster-identity-actions.ts": 4,
-    "src/app/shop/[shopSlug]/trips/[id]/roster-payment-actions.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/roster-seating-actions.ts": 11,
-    "src/app/shop/[shopSlug]/trips/[id]/roster-waiver-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/series-actions.ts": 5,
-    "src/app/shop/[shopSlug]/trips/[id]/terms-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/training-mark-actions.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/training-plan-actions.ts": 1
+    "//": "Hand-written exported actions left in \"use server\" files under src/app/shop, src/app/(token) and src/app/s, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs."
   },
   "domain-strings": {
     "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-domain-strings.mjs --write`. This number may only go down — see scripts/check-domain-strings.mjs.",
@@ -420,7 +294,7 @@
     "e2e/work-orders.spec.ts": 4
   },
   "file-length": {
-    "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts and the test files under src, scripts still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
+    "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
         "why": "merge of the pre-push-gate branch: the file-length half now counts test files, and the 2026-10-14 test review's safety cases (H-20261006-medical-holds-every-departure, S2, admission/readiness adversarial tests) grew these before it landed",
@@ -496,8 +370,15 @@
           "src/features/bookings/seat-claims/store.test.ts": "1525 -> 1528",
           "src/features/people/divers/store.test.ts": "2756 -> 2759"
         }
+      },
+      {
+        "why": "Workflows joined the file-length ratchet; ci.yml is banked at its size after the visual pipeline moved to visual.yml, and may only shrink",
+        "files": {
+          ".github/workflows/ci.yml": "0 -> 1394"
+        }
       }
     ],
+    ".github/workflows/ci.yml": 1394,
     "e2e/agency-check-extension.spec.ts": 1040,
     "e2e/dive-sites.spec.ts": 1205,
     "e2e/fixtures.ts": 1088,
@@ -527,10 +408,10 @@
     "src/app/api/webhooks/stripe/route.replay.test.ts": 1252,
     "src/app/api/webhooks/stripe/route.test.ts": 1693,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
-    "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1027,
+    "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1026,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 926,
     "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
-    "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1140,
+    "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1102,
     "src/components/search/CommandPalette.tsx": 910,
     "src/components/ui/button.test.ts": 966,
     "src/components/ui/form.test.tsx": 1436,
@@ -722,15 +603,35 @@
     "src/app/s/[shopSlug]/page.tsx": 583,
     "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
     "src/app/shop/[shopSlug]/orders/page.tsx": 426,
-    "src/app/shop/[shopSlug]/page.tsx": 568,
+    "src/app/shop/[shopSlug]/page.tsx": 556,
     "src/app/shop/[shopSlug]/promos/page.tsx": 403,
     "src/app/shop/[shopSlug]/reports/page.tsx": 404,
     "src/app/shop/[shopSlug]/settings/team/page.tsx": 512
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-surface-size.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-surface-size.mjs.",
-    "src/app/(token)": 21853,
-    "src/app/s": 21645
+    "//absorbed": [
+      {
+        "why": "the readiness link's doors (ready-doors.ts): one throttle-and-verify door every declared readiness action opens through",
+        "files": {
+          "src/app/(token)": "21853 -> 21913"
+        }
+      },
+      {
+        "why": "Each token link's door is now a declared value (throttle, verify, refusal landing) shared by its actions, replacing the hand-written prologue in every action",
+        "files": {
+          "src/app/(token)": "21913 -> 22038"
+        }
+      },
+      {
+        "why": "The public pages and the group link declare their actions through a door (defineTokenAction/defineTokenAnswer), which adds the spec's few lines per action",
+        "files": {
+          "src/app/s": "21645 -> 21685"
+        }
+      }
+    ],
+    "src/app/(token)": 22043,
+    "src/app/s": 21685
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."
@@ -749,7 +650,7 @@
     "src/db/platform/query-helpers.ts": 1,
     "src/features/platform/log-shipping/cloudwatch.ts": 1,
     "src/i18n/use-staff-translations.ts": 1,
-    "src/lib/accounts/auth.ts": 4,
+    "src/db/accounts/auth.ts": 4,
     "src/lib/after-the-dive/computer-import/archive.ts": 1,
     "src/lib/messages/notifications/revive-dates.ts": 3,
     "src/lib/bookings/returning-diver.ts": 2,

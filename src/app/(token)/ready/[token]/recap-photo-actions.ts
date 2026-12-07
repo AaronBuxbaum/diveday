@@ -1,10 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { uploadRecapPhotos } from "@/app/(token)/recap/[token]/photo-upload";
 import { recapTokenFor } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { bounceTarget, contextFor } from "./action-helpers";
+import { defineTokenAction, go, leave } from "@/features/platform/token-action";
+import { bounceTarget } from "./action-helpers";
+import { readyDoor } from "./ready-doors";
 
 /**
  * **A recap photo from the diver's own readiness link, the one door that may
@@ -18,16 +19,21 @@ import { bounceTarget, contextFor } from "./action-helpers";
  * on `/recap/<token>`, which renders this same surface. The forwardable recap
  * link's own upload never honors the tick.
  */
-export async function uploadRecapPhotoFromReadyAction(token: string, formData: FormData) {
-  const context = await contextFor(token);
-  if (!context.ok) redirect(bounceTarget(token, context.reason));
-  if (context.data.identityHeld) redirect(bounceTarget(token, "invalid"));
-  // At the booking's current recap epoch.
-  const recapToken = await recapTokenFor(await getDb(), context.bookingId);
-  if (!recapToken) redirect(bounceTarget(token, "invalid"));
-  await uploadRecapPhotos(recapToken, formData, {
-    // The sharer's own tick, off unless sent: only the literal "on" a checkbox
-    // posts shares a photo with the rest of the boat.
-    shareWithBoat: formData.get("shareWithBoat") === "on",
-  });
-}
+export const uploadRecapPhotoFromReadyAction = defineTokenAction({
+  door: readyDoor,
+  run: async (context, _input, { form }) => {
+    const { token } = context;
+    if (context.data.identityHeld) return go(bounceTarget(token, "invalid"));
+    // At the booking's current recap epoch.
+    const recapToken = await recapTokenFor(await getDb(), context.bookingId);
+    if (!recapToken) return go(bounceTarget(token, "invalid"));
+    // The upload lands the diver on the recap itself, from inside.
+    return leave(
+      await uploadRecapPhotos(recapToken, form, {
+        // The sharer's own tick, off unless sent: only the literal "on" a checkbox
+        // posts shares a photo with the rest of the boat.
+        shareWithBoat: form.get("shareWithBoat") === "on",
+      }),
+    );
+  },
+});

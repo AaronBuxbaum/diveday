@@ -94,9 +94,7 @@ describe("removing a person who also holds a staff role", () => {
     const personId = await dualRolePerson();
     await ctx.db.insert(tripAssignments).values({ tripId: await anUpcomingTrip(), personId });
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=remove-crew-upcoming");
     expect(await isRemoved(personId)).toBe(false);
@@ -114,9 +112,7 @@ describe("removing a person who also holds a staff role", () => {
       .where(eq(trips.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=remove-crew-upcoming");
     expect(await isRemoved(personId)).toBe(false);
@@ -132,9 +128,7 @@ describe("removing a person who also holds a staff role", () => {
       .where(eq(trips.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=deleted");
     expect(await isRemoved(personId)).toBe(true);
@@ -143,9 +137,7 @@ describe("removing a person who also holds a staff role", () => {
   it("proceeds when they crew nothing ahead", async () => {
     const personId = await dualRolePerson();
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=deleted");
     expect(await isRemoved(personId)).toBe(true);

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { auth } from "@/lib/accounts/auth";
+import { auth } from "@/db/accounts/auth";
 import { canImportShopData } from "@/lib/accounts/authz";
 
 /**

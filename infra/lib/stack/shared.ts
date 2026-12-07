@@ -71,7 +71,7 @@ export function eventBridgeCron(crontab: string): string {
  */
 export const GITHUB_REPO_SUB = "AaronBuxbaum@5578581/diveday@1302222351";
 /**
- * The reusable reg-suit publisher as `job_workflow_ref` names it when `ci.yml` calls it
+ * The reusable reg-suit publisher as `job_workflow_ref` names it when `visual.yml` calls it
  * `@main` (S18, issue #3274); `scripts/reg-suit-caller.test.mjs` holds the caller to it.
  */
 export const REG_SUIT_PUBLISHER_ON_MAIN = ".github/workflows/reg-suit-publish.yml@refs/heads/main";

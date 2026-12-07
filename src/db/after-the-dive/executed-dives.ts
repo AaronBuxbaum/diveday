@@ -17,11 +17,11 @@ import {
   tripDives,
   trips,
 } from "@/db/schema";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/trips/dive-days";
 import { liveTrip } from "@/db/trips/trips-live";
 import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/trips/plan-change";

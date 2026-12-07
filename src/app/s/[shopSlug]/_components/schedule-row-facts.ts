@@ -1,9 +1,9 @@
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { conditionReadings } from "@/i18n/condition-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { type CrewPrediction, hasCrewPrediction } from "@/lib/sites/marine-forecast";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type { SiteSightings } from "@/lib/sites/sightings";
 import { type TemperatureUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 

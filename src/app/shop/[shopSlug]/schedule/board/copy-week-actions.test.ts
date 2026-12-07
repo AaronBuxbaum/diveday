@@ -27,11 +27,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { copyLastYearWeekAction } = await import("./copy-week-actions");
 
 // Far past the seed's own departures: Monday, June 3, 2030, and a year before.
@@ -91,7 +91,7 @@ describe("copyLastYearWeekAction", () => {
   it("copies last year's week for an owner and logs each copy under their name", async () => {
     const { db, shop, owner } = await context();
     signIn(shop, owner);
-    expect(await redirectedTo(() => copyLastYearWeekAction(shop.slug, formFor(WEEK)))).toContain(
+    expect(await redirectedTo(() => copyLastYearWeekAction(formFor(WEEK)))).toContain(
       `week=${WEEK}&builder=week-copied&count=1`,
     );
     const copies = await weekTrips(db, shop.id);
@@ -111,7 +111,7 @@ describe("copyLastYearWeekAction", () => {
   it("refuses a captain and copies nothing", async () => {
     const { db, shop, captain } = await context();
     signIn(shop, captain);
-    expect(await redirectedTo(() => copyLastYearWeekAction(shop.slug, formFor(WEEK)))).toContain(
+    expect(await redirectedTo(() => copyLastYearWeekAction(formFor(WEEK)))).toContain(
       "builder=not-authorized",
     );
     expect(await weekTrips(db, shop.id)).toEqual([]);
@@ -120,9 +120,9 @@ describe("copyLastYearWeekAction", () => {
   it("refuses a week that does not start on a Monday", async () => {
     const { db, shop, owner } = await context();
     signIn(shop, owner);
-    expect(
-      await redirectedTo(() => copyLastYearWeekAction(shop.slug, formFor("2030-06-04"))),
-    ).toContain("builder=invalid");
+    expect(await redirectedTo(() => copyLastYearWeekAction(formFor("2030-06-04")))).toContain(
+      "builder=invalid",
+    );
     expect(await weekTrips(db, shop.id)).toEqual([]);
   });
 });

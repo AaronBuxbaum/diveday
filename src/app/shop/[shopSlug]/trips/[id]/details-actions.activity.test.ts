@@ -42,11 +42,14 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { cancelTripAction, correctDiveSafetyRecord, saveDetails, saveDetailsSection } = await import(
   "./details-actions"
 );
@@ -88,6 +91,14 @@ async function context() {
       roles: ["owner"],
     }),
   } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      personId: owner,
+      roles: ["owner"],
+    }),
+  );
   const trip = await emptyFutureTrip(db, shop.id);
   return { db, shop, owner, trip };
 }
@@ -125,7 +136,7 @@ describe("the details form in the activity log", () => {
   it("preserves Edit trip after its one-shot saved notice is removed", async () => {
     const { shop, trip } = await context();
     const redirect = await redirectedTo(() =>
-      saveDetails(shop.slug, trip.id, detailsForm(trip, shop.timezone, 60)),
+      saveDetails(trip.id, detailsForm(trip, shop.timezone, 60)),
     );
     const url = new URL(redirect, "https://dive.day");
     expect(url.searchParams.get("notice")).toBe("saved");
@@ -137,9 +148,7 @@ describe("the details form in the activity log", () => {
     const { db, shop, trip } = await context();
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("plannedDives", "5");
-    expect(await redirectedTo(() => saveDetails(shop.slug, trip.id, form))).toContain(
-      "notice=invalid",
-    );
+    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=invalid");
     const [unchanged] = await db
       .select({ plannedDives: trips.plannedDives })
       .from(trips)
@@ -148,12 +157,12 @@ describe("the details form in the activity log", () => {
   });
 
   it("also refuses five dives from an ordinary departure's Plan editor", async () => {
-    const { db, shop, trip } = await context();
+    const { db, trip } = await context();
     const form = new FormData();
     form.set("plannedDives", "5");
     form.set("dive-5-title", "Not a course dive");
     expect(
-      await redirectedTo(() => saveDetailsSection(shop.slug, trip.id, "plan", form)),
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "plan" }, form)),
     ).toContain("notice=invalid");
     const [unchanged] = await db
       .select({ plannedDives: trips.plannedDives })
@@ -179,7 +188,9 @@ describe("the details form in the activity log", () => {
     form.set("dive-5-travelMinutes", "12");
     form.set("dive-5-description", "Practice the planned skills");
     expect(
-      await redirectedTo(() => saveDetailsSection(shop.slug, courseTrip.id, "plan", form)),
+      await redirectedTo(() =>
+        saveDetailsSection({ tripId: courseTrip.id, section: "plan" }, form),
+      ),
     ).toContain("notice=saved");
     const [fifth] = await db
       .select()
@@ -197,9 +208,7 @@ describe("the details form in the activity log", () => {
     const { db, shop, owner, trip } = await context();
 
     expect(
-      await redirectedTo(() =>
-        saveDetails(shop.slug, trip.id, detailsForm(trip, shop.timezone, 60)),
-      ),
+      await redirectedTo(() => saveDetails(trip.id, detailsForm(trip, shop.timezone, 60))),
     ).toContain("notice=saved");
     expect(await movedLines(db, trip.id)).toEqual([
       expect.objectContaining({ actorPersonId: owner, shopId: shop.id }),
@@ -210,9 +219,7 @@ describe("the details form in the activity log", () => {
     const { db, shop, trip } = await context();
 
     expect(
-      await redirectedTo(() =>
-        saveDetails(shop.slug, trip.id, detailsForm(trip, shop.timezone, 0)),
-      ),
+      await redirectedTo(() => saveDetails(trip.id, detailsForm(trip, shop.timezone, 0))),
     ).toContain("notice=saved");
     expect(await movedLines(db, trip.id)).toEqual([]);
   });
@@ -258,7 +265,7 @@ describe("a priced course's session fee", () => {
       // the course itself now owns.
       form.set("priceDollars", String(sessionPriceCents / 100));
       expect(
-        await redirectedTo(() => saveDetailsSection(shop.slug, trip.id, "booking", form)),
+        await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "booking" }, form)),
       ).toContain("notice=saved");
 
       const [saved] = await db
@@ -297,9 +304,7 @@ describe("saving details after changing the assigned boat", () => {
     form.set("diveMode", "boat");
     form.set("boatId", "");
     form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(shop.slug, trip.id, form))).toContain(
-      "notice=saved",
-    );
+    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: trips.boatId, capacity: trips.capacity })
       .from(trips)
@@ -311,7 +316,7 @@ describe("saving details after changing the assigned boat", () => {
     const { db, shop, trip, boat } = await onCertifiedBoat();
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(shop.slug, trip.id, form))).toContain(
+    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain(
       "notice=capacity-above-certificate",
     );
     const [saved] = await db
@@ -326,9 +331,7 @@ describe("saving details after changing the assigned boat", () => {
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("diveMode", "boat");
     form.set("capacity", "6");
-    expect(await redirectedTo(() => saveDetails(shop.slug, trip.id, form))).toContain(
-      "notice=saved",
-    );
+    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: trips.boatId })
       .from(trips)
@@ -343,9 +346,7 @@ describe("saving details after changing the assigned boat", () => {
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", replacement.id);
     form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(shop.slug, trip.id, form))).toContain(
-      "notice=saved",
-    );
+    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: trips.boatId, capacity: trips.capacity })
       .from(trips)
@@ -360,7 +361,7 @@ describe("saving details after changing the assigned boat", () => {
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", smaller.id);
     form.set("capacity", "8");
-    const redirect = await redirectedTo(() => saveDetails(shop.slug, trip.id, form));
+    const redirect = await redirectedTo(() => saveDetails(trip.id, form));
     expect(redirect).toContain("notice=capacity-above-certificate");
     expect(redirect).toContain("count=4");
     const [saved] = await db
@@ -375,9 +376,7 @@ describe("saving details after changing the assigned boat", () => {
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", "");
     form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(shop.slug, trip.id, form))).toContain(
-      "notice=saved",
-    );
+    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: trips.boatId, capacity: trips.capacity })
       .from(trips)
@@ -388,16 +387,14 @@ describe("saving details after changing the assigned boat", () => {
 
 describe("Cancel trip on a boat that may be on the water", () => {
   it("refuses a departure that sailed with seats nobody counted, and leaves it scheduled", async () => {
-    const { db, shop, trip } = await context();
+    const { db, trip } = await context();
     const startsAt = new Date(nowDate().getTime() - 2 * 60 * 60 * 1000);
     await db
       .update(trips)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000) })
       .where(eq(trips.id, trip.id));
 
-    expect(await redirectedTo(() => cancelTripAction(shop.slug, trip.id))).toContain(
-      "notice=cancel-underway",
-    );
+    expect(await redirectedTo(() => cancelTripAction(trip.id))).toContain("notice=cancel-underway");
     const [row] = await db
       .select({ status: trips.status })
       .from(trips)
@@ -406,11 +403,9 @@ describe("Cancel trip on a boat that may be on the water", () => {
   });
 
   it("cancels a departure still to sail", async () => {
-    const { db, shop, trip } = await context();
+    const { db, trip } = await context();
 
-    expect(await redirectedTo(() => cancelTripAction(shop.slug, trip.id))).toContain(
-      "notice=cancelled",
-    );
+    expect(await redirectedTo(() => cancelTripAction(trip.id))).toContain("notice=cancelled");
     const [row] = await db
       .select({ status: trips.status })
       .from(trips)
@@ -421,7 +416,7 @@ describe("Cancel trip on a boat that may be on the water", () => {
 
 describe("scoped departure saves (issue 3141)", () => {
   it("changes the meeting point without rewriting the plan, money or schedule", async () => {
-    const { db, shop, trip } = await context();
+    const { db, trip } = await context();
     const form = new FormData();
     form.set("meetingPointLabel", "North jetty");
     form.set("meetingPointAddress", "12 Dock Road");
@@ -429,7 +424,7 @@ describe("scoped departure saves (issue 3141)", () => {
     form.set("priceDollars", "1");
     form.set("plannedDives", "4");
     const location = await redirectedTo(() =>
-      saveDetailsSection(shop.slug, trip.id, "meeting", form),
+      saveDetailsSection({ tripId: trip.id, section: "meeting" }, form),
     );
     const url = new URL(location, "https://dive.day");
     expect(url.searchParams.get("notice")).toBe("saved");
@@ -455,7 +450,7 @@ describe("scoped departure saves (issue 3141)", () => {
     const form = detailsForm(trip, shop.timezone, 60);
     form.set("priceDollars", "1");
     const location = await redirectedTo(() =>
-      saveDetailsSection(shop.slug, trip.id, "timing", form),
+      saveDetailsSection({ tripId: trip.id, section: "timing" }, form),
     );
     expect(new URL(location, "https://dive.day").searchParams.get("form")).toBe("timing");
     const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
@@ -476,7 +471,7 @@ describe("scoped departure saves (issue 3141)", () => {
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("endTime", form.get("startTime") ?? "");
     const location = await redirectedTo(() =>
-      saveDetailsSection(shop.slug, trip.id, "timing", form),
+      saveDetailsSection({ tripId: trip.id, section: "timing" }, form),
     );
     const url = new URL(location, "https://dive.day");
     expect(url.searchParams.get("notice")).toBe("end-before-start");
@@ -491,7 +486,7 @@ it("an authenticated forged section name cannot write departure facts", async ()
   const form = detailsForm(trip, shop.timezone, 60);
   form.set("title", "Forged replacement");
   const location = await redirectedTo(() =>
-    saveDetailsSection(shop.slug, trip.id, "__proto__" as never, form),
+    saveDetailsSection({ tripId: trip.id, section: "__proto__" }, form),
   );
   expect(new URL(location, "https://dive.day").searchParams.get("notice")).toBe("invalid");
   const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
@@ -513,7 +508,7 @@ it("corrects decompression evidence after Home without accepting plan fields fro
   form.set("expectedExceedsNoDecoLimits", "no");
   form.set("title", "Smuggled closed-plan title");
   form.set("capacity", "1");
-  const to = await redirectedTo(() => correctDiveSafetyRecord(shop.slug, trip.id, form));
+  const to = await redirectedTo(() => correctDiveSafetyRecord(trip.id, form));
   expect(to).toContain("form=safety-record");
   const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
   expect(after.exceedsNoDecoLimits).toBe(true);

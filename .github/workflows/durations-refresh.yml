@@ -120,7 +120,8 @@ jobs:
           node scripts/merge-test-durations.mjs artifacts/unit/*/*.json
           node scripts/merge-test-durations.mjs --profiles artifacts/history/*/*/*.json
           jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${{ steps.run.outputs.id }}/jobs?per_page=100" --paginate --jq '.jobs[].name')
-          shards() { grep -c "^$1 shard [0-9]*/" <<<"$jobs" || true; }
+          # The visual shards run in visual.yml, so their names carry its caller's `Visual / `.
+          shards() { grep -cE "^(Visual / )?$1 shard [0-9]+/" <<<"$jobs" || true; }
           want_functional=$(shards "Playwright")
           want_visual=$(shards "Visual capture")
           functional=(artifacts/e2e/*/functional-*.json)
@@ -130,17 +131,23 @@ jobs:
           if [ "$want_visual" -gt 0 ] && [ "${#visual[@]}" -eq "$want_visual" ]; then inputs+=("${visual[@]}"); else echo "::warning::${#visual[@]} of ${want_visual} visual shards recorded durations; keeping the committed visual figures."; fi
           if [ "${#inputs[@]}" -gt 0 ]; then node scripts/e2e-durations.mjs merge "${inputs[@]}"; fi
           git diff --stat -- scripts/test-durations.json scripts/e2e-durations.json scripts/test-duration-profiles.json
+      # The `check-repo-results` artifacts every CI run uploaded since the last fold, into the
+      # refusal ledger `pnpm guards:stale` reads (scripts/guard-refusals.mjs). The ledger is
+      # bookkeeping: a failed fold leaves it as it was and must not hold back the durations.
+      - name: Fold the guard refusals
+        continue-on-error: true
+        run: node scripts/guard-refusals.mjs --refresh
       - name: Commit to main, or open the pull request
         run: |
-          if git diff --quiet -- scripts/test-durations.json scripts/e2e-durations.json scripts/test-duration-profiles.json; then
+          if git diff --quiet -- scripts/test-durations.json scripts/e2e-durations.json scripts/test-duration-profiles.json scripts/guard-refusals.json; then
             echo "Nothing moved; nothing to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          message="Refresh the recorded shard durations from CI run ${{ steps.run.outputs.id }}"
-          others=$(git status --porcelain --untracked-files=no | awk '{print $2}' | grep -v -x -e scripts/test-durations.json -e scripts/e2e-durations.json -e scripts/test-duration-profiles.json || true)
-          git add scripts/test-durations.json scripts/e2e-durations.json scripts/test-duration-profiles.json
+          message="Refresh the recorded shard durations and guard refusals from CI run ${{ steps.run.outputs.id }}"
+          others=$(git status --porcelain --untracked-files=no | awk '{print $2}' | grep -v -x -e scripts/test-durations.json -e scripts/e2e-durations.json -e scripts/test-duration-profiles.json -e scripts/guard-refusals.json || true)
+          git add scripts/test-durations.json scripts/e2e-durations.json scripts/test-duration-profiles.json scripts/guard-refusals.json
           git commit -m "$message"
           if [ -z "$others" ]; then
             if git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }; then

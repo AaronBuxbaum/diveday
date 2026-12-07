@@ -1,15 +1,12 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import { issueCourseCode, releaseCourseCode } from "@/db/training/course-codes";
-import { requireShopSurface } from "@/features/accounts/session";
-import { formValue, readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl } from "@/lib/platform/staff-notices";
+import { formValue, text } from "@/features/platform/form-parse";
+import { defineAction, land } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
-import { requireRosterBooking, tripPath } from "./roster-booking";
+import { requireRosterBooking } from "./roster-booking";
+import { tripBound, tripPage } from "./trip-config";
 
 const elearningCodeForm = z.object({ bookingId: text(), give: formValue() });
 
@@ -19,28 +16,26 @@ const elearningCodeForm = z.object({ bookingId: text(), give: formValue() });
  * "I never got my code" is not always the instructor. The writer refuses a departure with no course
  * and another shop's seat, and an empty stock says so rather than failing. Informs, never gates.
  */
-export async function setElearningCodeAction(shopSlug: string, tripId: string, formData: FormData) {
-  const fields = readForm(elearningCodeForm, formData);
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const bookingId = fields.bookingId;
-  if (!uuidParam(tripId) || !uuidParam(bookingId)) redirect(back);
-  const db = await getDb();
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-
-  if (fields.give === "true") {
-    const outcome = await issueCourseCode(db, {
-      shopId: s.user.shopId,
-      bookingId,
-      staffPersonId: s.user.personId,
-    });
-    const code = outcome.ok
-      ? "code-given"
-      : outcome.reason === "none_left"
-        ? "code-none-left"
-        : "invalid";
-    revalidateAndRedirect(back, noticeUrl(back, code, { bid: bookingId }));
-  }
-  await releaseCourseCode(db, { shopId: s.user.shopId, bookingId });
-  revalidateAndRedirect(back, noticeUrl(back, "code-released", { bid: bookingId }));
-}
+export const setElearningCodeAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: elearningCodeForm,
+  run: async (ctx, fields, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const { db, shopId, personId } = ctx;
+    const bookingId = fields.bookingId;
+    if (!uuidParam(tripId) || !uuidParam(bookingId)) return land(back);
+    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    if (fields.give === "true") {
+      const outcome = await issueCourseCode(db, { shopId, bookingId, staffPersonId: personId });
+      const code = outcome.ok
+        ? "code-given"
+        : outcome.reason === "none_left"
+          ? "code-none-left"
+          : "invalid";
+      return land(back, code, { extra: { bid: bookingId } });
+    }
+    await releaseCourseCode(db, { shopId, bookingId });
+    return land(back, "code-released", { extra: { bid: bookingId } });
+  },
+});

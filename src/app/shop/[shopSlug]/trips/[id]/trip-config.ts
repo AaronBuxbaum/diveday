@@ -1,5 +1,14 @@
+import { z } from "zod";
 import { canPersonConfigureTrips } from "@/db/accounts/authz";
-import { requireShopSurface } from "@/features/accounts/session";
+import type { ActionContext, ActionGates } from "@/features/platform/server-action";
+
+/** The departure a page binds in front of every action on it. Each action checks the id its own way. */
+export const tripBound = z.string();
+
+/** The departure page every action on it lands back on. */
+export function tripPage({ path }: Pick<ActionContext, "path">, tripId: string): string {
+  return path("trips", tripId);
+}
 
 /**
  * Trip *definition* — what the dive is and who it admits (details, admission
@@ -11,14 +20,15 @@ import { requireShopSurface } from "@/features/accounts/session";
  * This is deliberately narrower than "everything on Overview": the *operating*
  * actions the glossary assigns to the day-of crew — predicted-conditions entry,
  * day-of crew assignment (manifest accuracy), and a single trip's weather
- * cancellation — stay on the ordinary shop-surface preamble, as do the
- * roster/booking/recap actions. Only trip definition and bulk schedule
- * management add the live role gate below.
+ * cancellation — stay open to any staff member, as do the roster/booking/recap
+ * actions. Only trip definition and bulk schedule management take this gate.
  */
-export async function requireTripConfig(shopSlug: string, tripId: string) {
-  const { session } = await requireShopSurface(shopSlug, {
-    allow: canPersonConfigureTrips,
-    refusal: { notice: "not-authorized", landing: ["trips", tripId] },
-  });
-  return session;
+export function tripConfigGate(bound: string | { readonly tripId: string }): ActionGates {
+  const tripId = typeof bound === "string" ? bound : bound.tripId;
+  return [
+    {
+      allow: canPersonConfigureTrips,
+      refusal: { notice: "not-authorized", landing: ["trips", tripId] },
+    },
+  ];
 }

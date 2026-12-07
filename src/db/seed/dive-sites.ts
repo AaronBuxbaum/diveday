@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import { type DiveSpecialty, diveSiteCreatures, diveSites } from "@/db/schema";
-import { isMarineLifeSlug, marineLifeImage } from "@/db/sites/marine-life-catalog";
+import { isMarineLifeSlug, marineLifeImage } from "@/lib/sites/marine-life-catalog";
 import { publishedTemplateId } from "./dive-site-catalog";
 import { commonsImage } from "./images";
 
@@ -444,7 +444,7 @@ export async function seedDiveSites(db: DbExecutor, shopId: string) {
    * hand-typed rows for Molasses alone, several of them saying the same thing
    * about the same fish at a different site. A slug is now the whole row, which
    * is exactly what a real shop's field guide is: a selection from
-   * `./marine-life-catalog.ts`, rendered in the reader's own language.
+   * `src/lib/sites/marine-life-catalog.ts`, rendered in the reader's own language.
    *
    * One seeded site (`Christ of the Abyss` keeps its own; `Pickles Reef` is the
    * deliberate blank) is left with no guide at all. A site the shop has nothing

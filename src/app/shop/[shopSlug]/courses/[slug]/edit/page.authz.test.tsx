@@ -215,6 +215,9 @@ describe("the course editor's visibility toggle", () => {
     expect(action).toBeTruthy();
 
     await action?.();
-    expect(setCourseVisibilityAction).toHaveBeenCalledWith("open-water-diver", COURSE_ID);
+    expect(setCourseVisibilityAction).toHaveBeenCalledWith({
+      slug: "open-water-diver",
+      courseId: COURSE_ID,
+    });
   });
 });

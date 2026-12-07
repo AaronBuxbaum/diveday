@@ -1,6 +1,6 @@
 /**
  * The one shared secret behind every signed thing in this app: better-auth's
- * session cookies (`src/lib/accounts/auth.ts`), the `?gate=` HMAC
+ * session cookies (`src/db/accounts/auth.ts`), the `?gate=` HMAC
  * (`src/lib/bookings/trip-admission-gate.ts`), and recap links (`src/lib/after-the-dive/recap-links.ts`)
  * — each derives its own purpose-separated key from this via HKDF rather than
  * using it directly, so a token from one system is never interchangeable with
@@ -8,7 +8,7 @@
  *
  * Deliberately its own file with no other imports: `trip-admission-gate.ts`
  * and `recap-links.ts` need only this string, not the database-backed weight
- * of the rest of `src/lib/accounts/auth.ts`, and `src/proxy.ts` needs it at the edge
+ * of the rest of `src/db/accounts/auth.ts`, and `src/proxy.ts` needs it at the edge
  * for `getCookieCache`'s decryption — none of those call sites should have to
  * pull in `better-auth`'s server instance just to read a constant.
  *

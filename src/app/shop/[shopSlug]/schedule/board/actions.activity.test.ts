@@ -35,11 +35,11 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
 // staffer's live roles from the seeded database, as it does in production.
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { moveDepartureAction, removeDepartureAction } = await import("./actions");
 
 async function context() {
@@ -105,7 +105,7 @@ describe("the board's acts in the activity log", () => {
     form.set("startTime", `${pad(target.hour)}:${pad(target.minute)}`);
     signIn(shop, owner);
 
-    const location = await redirectedTo(() => moveDepartureAction(shop.slug, form));
+    const location = await redirectedTo(() => moveDepartureAction(form));
     expect(location).toContain("builder=moved");
     const result =
       new URL(location, "https://example.test").searchParams.get("result") ?? undefined;
@@ -122,9 +122,7 @@ describe("the board's acts in the activity log", () => {
     form.set("tripId", trip.id);
     signIn(shop, owner);
 
-    expect(await redirectedTo(() => removeDepartureAction(shop.slug, form))).toContain(
-      "builder=removed",
-    );
+    expect(await redirectedTo(() => removeDepartureAction(form))).toContain("builder=removed");
     expect(await linesOn(db, trip.id, "departure_deleted")).toEqual([
       expect.objectContaining({ actorPersonId: owner }),
     ]);
@@ -138,7 +136,7 @@ describe("the board's acts in the activity log", () => {
     // A captain does not define the board (`canConfigureTrips`).
     signIn(shop, captain);
 
-    expect(await redirectedTo(() => removeDepartureAction(shop.slug, form))).toContain(
+    expect(await redirectedTo(() => removeDepartureAction(form))).toContain(
       "builder=not-authorized",
     );
     expect(await linesOn(db, trip.id, "departure_deleted")).toEqual([]);

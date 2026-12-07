@@ -36,14 +36,16 @@ import {
 import {
   addDepartureAction,
   duplicateDepartureAction,
-  loadBuilderOptionsAction,
-  loadMovePreflightAction,
-  loadTideWindowAction,
-  loadWeekdayPatternAction,
   moveDepartureAction,
   removeDepartureAction,
 } from "./actions";
 import { builderNoticeFor, verifiedGearMoveNotice } from "./builder-notices";
+import {
+  loadBuilderOptionsAction,
+  loadMovePreflightAction,
+  loadTideWindowAction,
+  loadWeekdayPatternAction,
+} from "./loader-actions";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
@@ -316,10 +318,10 @@ export default async function ScheduleBoardPage({
           returnWeek,
           week: builderWeek,
           actions: {
-            add: addDepartureAction.bind(null, shopSlug),
-            move: moveDepartureAction.bind(null, shopSlug),
-            duplicate: duplicateDepartureAction.bind(null, shopSlug),
-            remove: removeDepartureAction.bind(null, shopSlug),
+            add: addDepartureAction,
+            move: moveDepartureAction,
+            duplicate: duplicateDepartureAction,
+            remove: removeDepartureAction,
             draft: draftBinding.actions,
           },
         }}

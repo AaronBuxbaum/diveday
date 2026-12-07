@@ -1,12 +1,16 @@
 "use server";
 
+import { z } from "zod";
 import { canPersonReadMedicalAlert, canPersonReadMedicalAnswers } from "@/db/accounts/authz";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { recordMedicalAlertTrailLine } from "@/db/safety/medical-alerts";
 import { getSignedWaiverForDiver } from "@/db/waivers/waivers";
-import { requireShopSurface } from "@/features/accounts/session";
+import { defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
 import { type AnsweredMedicalQuestion, answeredMedicalQuestions } from "@/lib/waivers/medical";
+
+/** The signed record a reveal is bound to; both ids narrowed to uuids in `run`. */
+const waiverBound = z.object({ personId: z.string(), recordId: z.string() });
 
 export type ShowMedicalAnswersResult =
   | { ok: true; answers: AnsweredMedicalQuestion[] }
@@ -28,40 +32,40 @@ export type ShowMedicalAnswersResult =
  * refusal is the same `{ ok: false }`, so a wrong record, another diver's
  * record and a refused role are indistinguishable.
  */
-export async function showMedicalAnswersAction(
-  shopSlug: string,
-  personId: string,
-  recordId: string,
-): Promise<ShowMedicalAnswersResult> {
-  const { session, db, shop } = await requireShopSurface(shopSlug);
-  const diverId = uuidParam(personId);
-  const waiverId = uuidParam(recordId);
-  if (!diverId || !waiverId) return { ok: false };
-  const actor = session.user.personId;
-  if (!(await canPersonReadMedicalAnswers(db, shop.id, actor))) return { ok: false };
-  const waiver = await getSignedWaiverForDiver(db, {
-    shopId: shop.id,
-    personId: diverId,
-    recordId: waiverId,
-    readsMedicalAnswers: true,
-  });
-  // Held seats (H-20260724-one-person-per-email) carry no answers, and a paper release stores none.
-  if (!waiver?.medicalAnswers) return { ok: false };
-  const recorded = await recordDiverActivity(db, {
-    shopId: shop.id,
-    personId: waiver.personId,
-    actorPersonId: actor,
-    code: "medical_answers_read",
-  });
-  if (!recorded) return { ok: false };
-  return {
-    ok: true,
-    // A questionnaire version this build cannot name still says what flagged.
-    answers:
-      answeredMedicalQuestions(waiver.medicalAnswers) ??
-      waiver.flaggedPrompts.map((prompt) => ({ id: prompt, prompt, yes: true })),
-  };
-}
+export const showMedicalAnswersAction = defineAnswer({
+  gate: "staff",
+  bound: waiverBound,
+  run: async (ctx, _input, { personId, recordId }): Promise<ShowMedicalAnswersResult> => {
+    const { db, shopId } = ctx;
+    const diverId = uuidParam(personId);
+    const waiverId = uuidParam(recordId);
+    if (!diverId || !waiverId) return { ok: false };
+    const actor = ctx.personId;
+    if (!(await canPersonReadMedicalAnswers(db, shopId, actor))) return { ok: false };
+    const waiver = await getSignedWaiverForDiver(db, {
+      shopId: shopId,
+      personId: diverId,
+      recordId: waiverId,
+      readsMedicalAnswers: true,
+    });
+    // Held seats (H-20260724-one-person-per-email) carry no answers, and a paper release stores none.
+    if (!waiver?.medicalAnswers) return { ok: false };
+    const recorded = await recordDiverActivity(db, {
+      shopId: shopId,
+      personId: waiver.personId,
+      actorPersonId: actor,
+      code: "medical_answers_read",
+    });
+    if (!recorded) return { ok: false };
+    return {
+      ok: true,
+      // A questionnaire version this build cannot name still says what flagged.
+      answers:
+        answeredMedicalQuestions(waiver.medicalAnswers) ??
+        waiver.flaggedPrompts.map((prompt) => ({ id: prompt, prompt, yes: true })),
+    };
+  },
+});
 
 export type ShowMedicalAlertResult = { ok: true; text: string } | { ok: false };
 
@@ -74,35 +78,35 @@ export type ShowMedicalAlertResult = { ok: true; text: string } | { ok: false };
  * the words are handed back, and a trail that refuses the line shows nothing.
  * Every refusal is the same `{ ok: false }`.
  */
-export async function showMedicalAlertOnRecordAction(
-  shopSlug: string,
-  personId: string,
-  recordId: string,
-): Promise<ShowMedicalAlertResult> {
-  const { session, db, shop } = await requireShopSurface(shopSlug);
-  const diverId = uuidParam(personId);
-  const waiverId = uuidParam(recordId);
-  if (!diverId || !waiverId) return { ok: false };
-  const actor = session.user.personId;
-  if (!(await canPersonReadMedicalAlert(db, shop.id, actor))) return { ok: false };
-  const waiver = await getSignedWaiverForDiver(db, {
-    shopId: shop.id,
-    personId: diverId,
-    recordId: waiverId,
-    readsMedicalAnswers: false,
-    readsMedicalAlert: true,
-  });
-  // A held seat carries none, and a paper or imported release stores none.
-  if (!waiver?.medicalAlert) return { ok: false };
-  // One line per reader and diver within ten minutes
-  // (`recordMedicalAlertTrailLine`); the words come back on every tap.
-  const recorded = await recordMedicalAlertTrailLine(db, {
-    shopId: shop.id,
-    personId: waiver.personId,
-    actorPersonId: actor,
-    code: "medical_alert_read",
-    departureId: null,
-  });
-  if (!recorded) return { ok: false };
-  return { ok: true, text: waiver.medicalAlert };
-}
+export const showMedicalAlertOnRecordAction = defineAnswer({
+  gate: "staff",
+  bound: waiverBound,
+  run: async (ctx, _input, { personId, recordId }): Promise<ShowMedicalAlertResult> => {
+    const { db, shopId } = ctx;
+    const diverId = uuidParam(personId);
+    const waiverId = uuidParam(recordId);
+    if (!diverId || !waiverId) return { ok: false };
+    const actor = ctx.personId;
+    if (!(await canPersonReadMedicalAlert(db, shopId, actor))) return { ok: false };
+    const waiver = await getSignedWaiverForDiver(db, {
+      shopId: shopId,
+      personId: diverId,
+      recordId: waiverId,
+      readsMedicalAnswers: false,
+      readsMedicalAlert: true,
+    });
+    // A held seat carries none, and a paper or imported release stores none.
+    if (!waiver?.medicalAlert) return { ok: false };
+    // One line per reader and diver within ten minutes
+    // (`recordMedicalAlertTrailLine`); the words come back on every tap.
+    const recorded = await recordMedicalAlertTrailLine(db, {
+      shopId: shopId,
+      personId: waiver.personId,
+      actorPersonId: actor,
+      code: "medical_alert_read",
+      departureId: null,
+    });
+    if (!recorded) return { ok: false };
+    return { ok: true, text: waiver.medicalAlert };
+  },
+});

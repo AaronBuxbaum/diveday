@@ -86,7 +86,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
   optional("walletPasses", "bookings", "settings"),
   {
     ...optional("buddyLinks", "bookings", "settings"),
-    link: { path: "/settings#buddy-credit", labelKey: "settings.features.buddyCredit" },
+    link: { path: "/settings#buddyCredit", labelKey: "settings.features.buddyCredit" },
   },
   optional("selfRegistration", "bookings", "settings"),
   optional("waitlist", "bookings", "settings"),
@@ -109,7 +109,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     group: "crew",
     gate: "team",
     headingKey: "settings.main.crewSchedule.heading",
-    link: { path: "/settings#crew-schedule", labelKey: "settings.features.crewTarget" },
+    link: { path: "/settings#crewSchedule", labelKey: "settings.features.crewTarget" },
   },
   optional("coursePulse", "crew", "settings"),
   optional("workOrders", "crew", "settings"),

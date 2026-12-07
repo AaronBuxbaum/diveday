@@ -16,7 +16,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/interests", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/interests")>();
@@ -28,7 +31,7 @@ vi.mock("@/db/bookings/interests", async (importOriginal) => {
 });
 
 const { askForDeparture, askForDepartureAsKnownDiver } = await import("@/db/bookings/interests");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { addKnownDiverToWaitlistAction, addToWaitlistAction } = await import(
   "./roster-seating-actions"
 );
@@ -47,6 +50,13 @@ beforeEach(() => {
       personId: "22222222-2222-4222-8222-222222222222",
     }),
   } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({
+      shopId: "11111111-1111-4111-8111-111111111111",
+      shopSlug: SHOP_SLUG,
+      personId: "22222222-2222-4222-8222-222222222222",
+    }),
+  );
   vi.mocked(askForDeparture).mockResolvedValue({ ok: true } as never);
   vi.mocked(askForDepartureAsKnownDiver).mockResolvedValue({ ok: true } as never);
 });
@@ -71,15 +81,13 @@ const ON_THE_LIST = `${TRIP}?phase=filling#who-wants-in`;
 
 describe("wait-listing from a date request's band", () => {
   it("lands a typed entry back on the request's band", async () => {
-    const to = await redirectedTo(() =>
-      addToWaitlistAction(SHOP_SLUG, TRIP_ID, typedEntry(REQUEST_ID)),
-    );
+    const to = await redirectedTo(() => addToWaitlistAction(TRIP_ID, typedEntry(REQUEST_ID)));
     expect(to).toBe(noticeUrl(`${TRIP}?add=1&request=${REQUEST_ID}`, "diver-waitlisted"));
   });
 
   it("lands a picked diver back on the request's band", async () => {
     const to = await redirectedTo(() =>
-      addKnownDiverToWaitlistAction(SHOP_SLUG, TRIP_ID, pickedEntry(REQUEST_ID)),
+      addKnownDiverToWaitlistAction(TRIP_ID, pickedEntry(REQUEST_ID)),
     );
     expect(to).toBe(noticeUrl(`${TRIP}?add=1&request=${REQUEST_ID}`, "diver-waitlisted"));
   });
@@ -87,22 +95,20 @@ describe("wait-listing from a date request's band", () => {
   it.each(["not-a-uuid", "", `${REQUEST_ID}&evil=1`])(
     "drops a request id of %j and lands on the bare departure",
     async (junk) => {
+      expect(await redirectedTo(() => addToWaitlistAction(TRIP_ID, typedEntry(junk)))).toBe(
+        noticeUrl(ON_THE_LIST, "diver-waitlisted"),
+      );
       expect(
-        await redirectedTo(() => addToWaitlistAction(SHOP_SLUG, TRIP_ID, typedEntry(junk))),
-      ).toBe(noticeUrl(ON_THE_LIST, "diver-waitlisted"));
-      expect(
-        await redirectedTo(() =>
-          addKnownDiverToWaitlistAction(SHOP_SLUG, TRIP_ID, pickedEntry(junk)),
-        ),
+        await redirectedTo(() => addKnownDiverToWaitlistAction(TRIP_ID, pickedEntry(junk))),
       ).toBe(noticeUrl(ON_THE_LIST, "diver-waitlisted"));
     },
   );
 
   it("lands without a request on Filling's wait list, and never hands the request to the wait list", async () => {
-    expect(await redirectedTo(() => addToWaitlistAction(SHOP_SLUG, TRIP_ID, typedEntry()))).toBe(
+    expect(await redirectedTo(() => addToWaitlistAction(TRIP_ID, typedEntry()))).toBe(
       noticeUrl(ON_THE_LIST, "diver-waitlisted"),
     );
-    await redirectedTo(() => addToWaitlistAction(SHOP_SLUG, TRIP_ID, typedEntry(REQUEST_ID)));
+    await redirectedTo(() => addToWaitlistAction(TRIP_ID, typedEntry(REQUEST_ID)));
     expect(JSON.stringify(vi.mocked(askForDeparture).mock.calls.at(-1))).not.toContain(REQUEST_ID);
   });
 });

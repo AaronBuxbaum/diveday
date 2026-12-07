@@ -51,7 +51,7 @@ export type AgencyListedCard = {
 /**
  * **What the extension reads to end a DiveChek record where the judge does**
  * (`DIVECHEK_RECORD` in `extension/protocol.js`, read by `excerptAroundName`
- * in `extension/fill.js`): PADI's words for its levels and cards, the limits,
+ * in `extension/excerpt.js`): PADI's words for its levels and cards, the limits,
  * the lines a record ends at, and how a name splits over labelled lines. The
  * excerpt hands back only the diver's records as the judge reads them, so a
  * word changed here is changed there; `cert-check-extension-excerpt.test.ts`

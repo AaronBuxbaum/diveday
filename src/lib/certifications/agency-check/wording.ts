@@ -164,7 +164,7 @@ export const PASS_OVER_WORDING: Record<JudgedAgency, readonly string[]> = {
  *   birth date and no rating's words (another diver's name and birth date).
  *   Never more than {@link RECORD_LINES} lines under the name. The extension
  *   hands back each such record ended exactly here (`excerptAroundName` in
- *   `extension/fill.js`, reading {@link DIVECHEK_RECORD}), every other line
+ *   `extension/excerpt.js`, reading {@link DIVECHEK_RECORD}), every other line
  *   only as its words saying why or how many, with a "…" line, empty once
  *   folded, between lines that were not neighbors.
  * - **The birth date comes before the level**: on the name line or the line

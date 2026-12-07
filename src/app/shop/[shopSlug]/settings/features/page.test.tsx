@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { claudeUsage } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -9,7 +10,6 @@ import {
   setShopFeature,
 } from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -25,11 +25,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/accounts/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const FeaturesPage = (await import("./page")).default;
@@ -185,7 +185,7 @@ describe("the Features page", () => {
     const base = `/shop/${SHOP_SLUG}`;
     // The seeded demo plans its crew and runs boats.
     const on = hrefsIn(await renderFeatures("owner"));
-    expect(on).toContain(`${base}/settings#crew-schedule`);
+    expect(on).toContain(`${base}/settings#crewSchedule`);
     expect(on).toContain(`${base}/boats`);
 
     const off = hrefsIn(
@@ -198,7 +198,7 @@ describe("the Features page", () => {
         });
       }),
     );
-    expect(off).not.toContain(`${base}/settings#crew-schedule`);
+    expect(off).not.toContain(`${base}/settings#crewSchedule`);
     expect(off).not.toContain(`${base}/boats`);
   });
 

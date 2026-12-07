@@ -110,8 +110,8 @@ describe("computer file review", () => {
     expect(screen.queryByRole("button", { name: copy.cancel })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: copy.retry }));
     expect(actions.commitAction).toHaveBeenCalledTimes(2);
-    const first = actions.commitAction.mock.calls[0][2] as FormData;
-    const retry = actions.commitAction.mock.calls[1][2] as FormData;
+    const first = actions.commitAction.mock.calls[0][1] as FormData;
+    const retry = actions.commitAction.mock.calls[1][1] as FormData;
     expect(retry.get("requestKey")).toBe(first.get("requestKey"));
     expect(first.get("confirmedPersonId")).toBe(personId);
     expect(first.getAll("selected")).toEqual(["fixture-key"]);
@@ -174,22 +174,20 @@ describe("computer file review", () => {
       "Original computer retained",
     );
     await user.click(screen.getByRole("button", { name: copy.save }));
-    expect(actions.changeAction).toHaveBeenCalledWith(
-      "blue-mantis",
+    expect(actions.changeAction).toHaveBeenCalledWith({
       personId,
-      personId,
-      "note",
-      "Original computer retained",
-    );
+      id: personId,
+      intent: "note",
+      note: "Original computer retained",
+    });
     await waitFor(() => expect(screen.getByRole("button", { name: copy.delete })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: copy.delete }));
-    expect(actions.changeAction).toHaveBeenCalledWith(
-      "blue-mantis",
+    expect(actions.changeAction).toHaveBeenCalledWith({
       personId,
-      personId,
-      "delete",
-      "",
-    );
+      id: personId,
+      intent: "delete",
+      note: "",
+    });
   });
 });
 
@@ -230,7 +228,7 @@ it("shows the FIT UTC instant and unknown local clock without offering to reinte
   await user.click(screen.getByRole("checkbox", { name: copy.confirmZone }));
   await user.click(screen.getByRole("checkbox", { name: new RegExp(copy.confirmTarget) }));
   await user.click(screen.getByRole("button", { name: copy.commit }));
-  expect((actions.commitAction.mock.calls[0][2] as FormData).get("timeOffsets")).toBe(
+  expect((actions.commitAction.mock.calls[0][1] as FormData).get("timeOffsets")).toBe(
     '{"fixture-key":null}',
   );
 });
@@ -266,14 +264,14 @@ it("labels online sources beta and preserves the chosen manual source through re
   await openPreview(user);
   expect(screen.getByLabelText(copy.provider)).toBeDisabled();
   expect(
-    JSON.parse((actions.previewAction.mock.calls[0][2] as FormData).get("importOptions") as string),
+    JSON.parse((actions.previewAction.mock.calls[0][1] as FormData).get("importOptions") as string),
   ).toEqual({ provider: "padi" });
   await user.click(screen.getByRole("checkbox", { name: copy.confirmZone }));
   await user.click(screen.getByRole("checkbox", { name: new RegExp(copy.confirmTarget) }));
   await user.click(screen.getByRole("button", { name: copy.commit }));
   await screen.findByRole("button", { name: copy.retry });
   await user.click(screen.getByRole("button", { name: copy.retry }));
-  expect((actions.commitAction.mock.calls[1][2] as FormData).get("importOptions")).toBe(
+  expect((actions.commitAction.mock.calls[1][1] as FormData).get("importOptions")).toBe(
     '{"provider":"padi"}',
   );
   await user.click(screen.getByRole("button", { name: copy.importMore }));
@@ -345,7 +343,7 @@ it("withholds both exports without permission and downloads a summary CSV when a
     value: "date,duration_seconds\n2031-10-14,1800\n",
   });
   await user.click(screen.getByRole("button", { name: copy.exportCsv }));
-  expect(actions.exportCsvAction).toHaveBeenCalledWith("blue-mantis", personId);
+  expect(actions.exportCsvAction).toHaveBeenCalledWith(personId);
   expect(createObjectURL).toHaveBeenCalled();
   click.mockRestore();
   vi.unstubAllGlobals();
@@ -396,7 +394,7 @@ it("requires explicit CSV dates and units, escapes headers, and freezes the exac
     },
   };
   expect(
-    JSON.parse((actions.previewAction.mock.calls[0][2] as FormData).get("importOptions") as string),
+    JSON.parse((actions.previewAction.mock.calls[0][1] as FormData).get("importOptions") as string),
   ).toEqual(mapping);
   expect(screen.getByLabelText(copy.mapping.depthUnit)).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: copy.mapCsv })).toBeDisabled();
@@ -404,7 +402,7 @@ it("requires explicit CSV dates and units, escapes headers, and freezes the exac
   await user.click(screen.getByRole("checkbox", { name: new RegExp(copy.confirmTarget) }));
   await user.click(screen.getByRole("button", { name: copy.commit }));
   expect(
-    JSON.parse((actions.commitAction.mock.calls[0][2] as FormData).get("importOptions") as string),
+    JSON.parse((actions.commitAction.mock.calls[0][1] as FormData).get("importOptions") as string),
   ).toEqual(mapping);
   await screen.findByRole("button", { name: copy.retry });
   await user.click(screen.getByRole("button", { name: copy.importMore }));

@@ -49,6 +49,22 @@
   "overrides": [
     {
       "includes": [
+        "extension/background.js",
+        "extension/lookup-reply.js",
+        "extension/lookup.js",
+        "extension/ssi.js",
+        "extension/card-checks.js"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "e2e/**",
         "scripts/simulate-day/**",
         "scripts/persona-bots/**",

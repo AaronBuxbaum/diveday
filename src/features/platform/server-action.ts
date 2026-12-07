@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
@@ -9,7 +9,7 @@ import {
   type ShopSurfaceGate,
   type ShopSurfaceOptions,
 } from "@/features/accounts/session";
-import { parseForm } from "@/features/platform/form-parse";
+import { parseForm, parseValue } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
@@ -196,9 +196,17 @@ export type NoticeOf<Action> = Action extends { readonly [landsWith]?: infer Cod
   ? Exclude<Code, undefined>
   : never;
 
+/** `"staff"`: any live staff member. Otherwise every gate, asked in order. */
+export type ActionGates = "staff" | readonly [ActionGate, ...ActionGate[]];
+
 type PipelineSpec<Schema extends z.ZodType, Bound extends BoundSchema> = {
-  /** `"staff"`: any live staff member. Otherwise every gate, asked in order. */
-  readonly gate: "staff" | readonly [ActionGate, ...ActionGate[]];
+  /**
+   * The gates, or the gates as the bound value names them (a refusal that
+   * lands back on the departure it was posted from). A gate that reads the
+   * bound value is asked after it parses, so a bound value the schema refuses
+   * is a 404 before any gate.
+   */
+  readonly gate: ActionGates | ((bound: BoundValue<Bound>) => ActionGates);
   /** The value the page binds in front of the form. Absent: the action binds none. */
   readonly bound?: Bound;
   /** The posted form, read through `formFields`. Absent: the action reads no field. */
@@ -258,22 +266,32 @@ export function defineAction<
 /**
  * How an answering action is called. `"form"` (the default): a form action or
  * a plain call, the form optional. `"state"`: under `useActionState`, which
- * hands the previous answer before the form.
+ * hands the previous answer before the form; the pipeline never reads it, so
+ * it is typed `unknown` and a page may start the state at `null`.
+ * `"args"`: a plain call carrying values rather than a form (an assist handed
+ * the text to read, a search box's query); `input` is then a `z.tuple` over
+ * the arguments after the bound value, and arguments it refuses are answered
+ * by `invalid` as a refused form is.
  */
-type Takes = "form" | "state";
+type Takes = "form" | "state" | "args";
 
 /** The action `defineAnswer` builds. */
 export type AnswerAction<
   Answer,
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
-> = T extends "state"
+  Schema extends z.ZodType = typeof noFields,
+> = T extends "args"
   ? Bound extends z.ZodType
-    ? (bound: z.input<Bound>, previous: Answer | undefined, formData: FormData) => Promise<Answer>
-    : (previous: Answer | undefined, formData: FormData) => Promise<Answer>
-  : Bound extends z.ZodType
-    ? (bound: z.input<Bound>, formData?: FormData) => Promise<Answer>
-    : (formData?: FormData) => Promise<Answer>;
+    ? (bound: z.input<Bound>, ...args: Extract<z.input<Schema>, unknown[]>) => Promise<Answer>
+    : (...args: Extract<z.input<Schema>, unknown[]>) => Promise<Answer>
+  : T extends "state"
+    ? Bound extends z.ZodType
+      ? (bound: z.input<Bound>, previous: unknown, formData: FormData) => Promise<Answer>
+      : (previous: unknown, formData: FormData) => Promise<Answer>
+    : Bound extends z.ZodType
+      ? (bound: z.input<Bound>, formData?: FormData) => Promise<Answer>
+      : (formData?: FormData) => Promise<Answer>;
 
 export type AnswerSpec<
   Schema extends z.ZodType,
@@ -301,7 +319,7 @@ export function defineAnswer<
   Schema extends z.ZodType = typeof noFields,
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
->(spec: AnswerSpec<Schema, Answer, Bound, T>): AnswerAction<Answer, Bound, T> {
+>(spec: AnswerSpec<Schema, Answer, Bound, T>): AnswerAction<Answer, Bound, T, Schema> {
   const action = async (...args: unknown[]): Promise<Answer> => {
     const last = args.at(-1);
     const { ctx, bound, form } = await openPipeline(
@@ -309,7 +327,10 @@ export function defineAnswer<
       args,
       last instanceof FormData ? last : undefined,
     );
-    const parsed = parseForm(spec.input ?? noFields, form);
+    const parsed =
+      spec.takes === "args"
+        ? parseValue(spec.input ?? z.tuple([]), args.slice(spec.bound ? 1 : 0))
+        : parseForm(spec.input ?? noFields, form);
     if (!parsed.ok) {
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
       const answer = spec.invalid(ctx, { fields: parsed.fields, form }, bound);
@@ -320,7 +341,7 @@ export function defineAnswer<
     flush(ctx);
     return answer;
   };
-  return action as AnswerAction<Answer, Bound, T>;
+  return action as AnswerAction<Answer, Bound, T, Schema>;
 }
 
 type Pipeline<Bound extends BoundSchema> = {
@@ -335,12 +356,21 @@ async function openPipeline<Bound extends BoundSchema>(
   args: unknown[],
   posted: unknown,
 ): Promise<Pipeline<Bound>> {
-  const opened = await openContext(spec.gate);
-  let bound: unknown;
-  if (spec.bound) {
+  const readBound = (): unknown => {
+    if (!spec.bound) return undefined;
     const read = spec.bound.safeParse(args[0]);
     if (!read.success) notFound();
-    bound = read.data;
+    return read.data;
+  };
+  let opened: OpenContext;
+  let bound: unknown;
+  if (typeof spec.gate === "function") {
+    const session = await requireStaffSession();
+    bound = readBound();
+    opened = await openContext(spec.gate(bound as BoundValue<Bound>), session);
+  } else {
+    opened = await openContext(spec.gate);
+    bound = readBound();
   }
   const form = posted instanceof FormData ? posted : new FormData();
   return { ctx: { ...opened, form }, bound: bound as BoundValue<Bound>, form };
@@ -352,17 +382,15 @@ async function openPipeline<Bound extends BoundSchema>(
  * in-place picker returning `{ ok: true }`). Every refusal throws, as in
  * `defineAction`.
  */
-export async function actionContext(
-  gate: PipelineSpec<z.ZodType, undefined>["gate"],
-): Promise<ActionContext> {
+export async function actionContext(gate: ActionGates): Promise<ActionContext> {
   return openContext(gate);
 }
 
 type Stale = [path: string, type?: "layout" | "page"];
 type OpenContext = ActionContext & { readonly stale: Stale[] };
 
-async function openContext(gate: PipelineSpec<z.ZodType, undefined>["gate"]): Promise<OpenContext> {
-  const session = await requireStaffSession();
+async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<OpenContext> {
+  const session = signedIn ?? (await requireStaffSession());
   const db = await getDb();
   const { shopId, personId, shopSlug } = session.user;
   const path = (...segments: (string | number)[]) => shopPath(shopSlug, ...segments);
@@ -421,6 +449,9 @@ export function arrive<Code extends string>(landing: Landing<Code>): never {
     landing.notice === undefined
       ? landing.path
       : noticeUrl(landing.path, landing.notice, landing.extra);
+  // A hand-off off-site (a checkout, a provider's consent screen) has no page
+  // of ours to mark stale.
+  if (/^https?:\/\//.test(landing.path)) redirect(to);
   revalidateAndRedirect(pathOnly(landing.path), to);
 }
 

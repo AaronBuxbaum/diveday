@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { people, personRoles } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 
 /**
@@ -127,4 +127,19 @@ export async function sessionMockOverStaffSession() {
     };
   });
   return { requireStaffSession, requireShopSurface };
+}
+
+/**
+ * A connection that throws on any use, for a test proving a refused action
+ * asks the database nothing. The declared pipeline hands the connection out
+ * with the session, so the proof is that it is never used, not never opened.
+ */
+export function unreachableDb<Db extends object>(message: string): Db {
+  return new Proxy({} as Db, {
+    get(_target, key) {
+      // Awaiting a value reads `then`; a connection is not a promise.
+      if (key === "then") return undefined;
+      throw new Error(message);
+    },
+  });
 }

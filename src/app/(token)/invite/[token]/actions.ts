@@ -2,13 +2,12 @@
 
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { getAuth } from "@/db/accounts/auth";
 import { claimStaffInvite, getAccountContact } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { getAuth } from "@/lib/accounts/auth";
+import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/token-action";
 import { hashPassword } from "@/lib/accounts/password-hashing";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
 
 /**
@@ -17,48 +16,44 @@ import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop
  * account stuck `invited` (mirrors submitPasswordReset's same reasoning) —
  * then signs the new staff member straight into their shop.
  */
-export async function acceptStaffInvite(token: string, formData: FormData) {
-  const base = `/invite/${token}`;
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("invite-token", ip), RATE_LIMITS.accountTokenAction))
-      .allowed
-  ) {
-    redirect(`${base}?error=rate`);
-  }
-
-  const parsed = passwordConfirmSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const code: PasswordConfirmErrorCode | "invalid_input" =
-      (parsed.error.issues[0]?.message as PasswordConfirmErrorCode | undefined) ?? "invalid_input";
-    redirect(`${base}?error=${encodeURIComponent(code)}`);
-  }
-
-  const db = await getDb();
-  // Hashed before the transaction opens — bcrypt's cost factor is deliberately
-  // slow, and there's no reason to hold the transaction (and its row locks)
-  // open for it.
-  const hashedPassword = await hashPassword(parsed.data.password);
-  const claimed = await claimStaffInvite(db, { token, hashedPassword });
-  if (!claimed) redirect(base);
-
-  const account = await getAccountContact(db, claimed.userAccountId);
-  if (!account) redirect(base);
-
-  let pendingSignIn = false;
-  try {
-    const auth = await getAuth();
-    const signedIn = await auth.api.signInDiveDayCredentials({
-      body: { email: account.email, password: parsed.data.password },
-      headers: await headers(),
-    });
-    pendingSignIn = signedIn.pending;
-  } catch (error) {
-    if (error instanceof APIError) {
-      redirect("/sign-in");
+export const acceptStaffInvite = defineTokenAction({
+  door: throttledLinkDoor(
+    "invite-token",
+    RATE_LIMITS.accountTokenAction,
+    (token) => `/invite/${token}?error=rate`,
+  ),
+  run: async (token, _input, { form }) => {
+    const base = `/invite/${token}`;
+    const parsed = passwordConfirmSchema.safeParse(Object.fromEntries(form));
+    if (!parsed.success) {
+      const code: PasswordConfirmErrorCode | "invalid_input" =
+        (parsed.error.issues[0]?.message as PasswordConfirmErrorCode | undefined) ??
+        "invalid_input";
+      return go(`${base}?error=${encodeURIComponent(code)}`);
     }
-    throw error;
-  }
-  if (pendingSignIn) redirect("/sign-in?error=two-factor");
-  redirect(`/shop/${account.shopSlug}`);
-}
+
+    const db = await getDb();
+    // Hashed before the transaction opens — bcrypt's cost factor is deliberately
+    // slow, and there's no reason to hold the transaction (and its row locks)
+    // open for it.
+    const hashedPassword = await hashPassword(parsed.data.password);
+    const claimed = await claimStaffInvite(db, { token, hashedPassword });
+    if (!claimed) return go(base);
+
+    const account = await getAccountContact(db, claimed.userAccountId);
+    if (!account) return go(base);
+
+    try {
+      const auth = await getAuth();
+      const signedIn = await auth.api.signInDiveDayCredentials({
+        body: { email: account.email, password: parsed.data.password },
+        headers: await headers(),
+      });
+      if (signedIn.pending) return go("/sign-in?error=two-factor");
+    } catch (error) {
+      if (error instanceof APIError) return go("/sign-in");
+      throw error;
+    }
+    return go(`/shop/${account.shopSlug}`);
+  },
+});

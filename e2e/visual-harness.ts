@@ -640,7 +640,7 @@ const PAINT_BUDGET_MS =
  * comparison — is now met in two halves. Here: `screenshotOrGiveUp` bounds the
  * one call that still hung unbounded on a wedged renderer, so the test fails
  * in seconds with an error naming the wedge instead of burning this whole
- * ceiling. In ci.yml's visual job: a failed capture step whose log carries the
+ * ceiling. In visual.yml's visual job: a failed capture step whose log carries the
  * probe's "wedged, not slow" verdict reruns only the failed captures once —
  * the probe is what earns that rerun, by proving the failure was the browser
  * refusing to answer rather than anything a rerun could mask. Any failure
@@ -870,7 +870,7 @@ export async function withRendererBound<T>(
 
   const probeStart = Date.now();
   const responsive = await probeRenderer(page);
-  // The exact phrase "wedged, not slow" is load-bearing: ci.yml's visual job
+  // The exact phrase "wedged, not slow" is load-bearing: visual.yml's visual job
   // greps the capture log for it to decide whether a failed shard earned its
   // one-shot rerun of the failed captures. Reword it here (or in
   // `screenshotOrGiveUp`) and that gate silently stops firing.
@@ -1277,7 +1277,7 @@ export async function settleCaptureFonts(
  * option does not fire on a renderer that has stopped answering. A shot that
  * never returns gets the same alive-probe `withRendererBound` runs, so the
  * thrown error says which half is broken: "wedged, not slow" is the verdict
- * ci.yml's visual job reads to earn a one-shot rerun of the failed captures.
+ * visual.yml's visual job reads to earn a one-shot rerun of the failed captures.
  */
 const visualBuild = captureBuildBoundary(requireFreshBuild);
 export function installVisualBuildGuard() {

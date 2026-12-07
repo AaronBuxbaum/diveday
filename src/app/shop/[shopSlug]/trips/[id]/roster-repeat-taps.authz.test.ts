@@ -28,7 +28,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
@@ -36,7 +39,7 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { trackEvent } = await import("@/lib/platform/analytics");
 const { removeBookingAction } = await import("./roster-seating-actions");
@@ -51,6 +54,7 @@ async function context() {
 function signIn(shop: (typeof ctx)["shop"], personId: string) {
   const { db } = ctx;
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
+  vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
     if (options?.allow && !(await options.allow(db, shop.id, personId))) {
       throw new Error(
@@ -104,7 +108,7 @@ describe("a second tap on Certify", () => {
       formData.set("bookingId", seat.bookingId);
       formData.set("personId", seat.personId);
       formData.set("award", "open_water");
-      return redirectedTo(() => certifyDiverFromRosterAction(shop.slug, seat.tripId, formData));
+      return redirectedTo(() => certifyDiverFromRosterAction(seat.tripId, formData));
     };
     await post();
     const held = async () =>
@@ -132,9 +136,7 @@ describe("a second tap on Certify", () => {
     formData.set("personId", seat.personId);
     formData.set("award", "open_water");
 
-    const to = await redirectedTo(() =>
-      certifyDiverFromRosterAction(shop.slug, seat.tripId, formData),
-    );
+    const to = await redirectedTo(() => certifyDiverFromRosterAction(seat.tripId, formData));
 
     expect(to).toContain("notice=certify-failed");
   });
@@ -172,7 +174,7 @@ describe("removing a paid diver twice", () => {
     const post = () => {
       const formData = new FormData();
       formData.set("bookingId", bookingId);
-      return redirectedTo(() => removeBookingAction(shop.slug, tripId, formData));
+      return redirectedTo(() => removeBookingAction(tripId, formData));
     };
 
     await post();

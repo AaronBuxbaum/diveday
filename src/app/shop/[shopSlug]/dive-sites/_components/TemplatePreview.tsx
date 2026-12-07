@@ -8,7 +8,6 @@ import { sectionCardClass, TONE_PANEL_CLASS } from "@/components/ui/card";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { GlobalDiveSiteTemplateRow } from "@/db/sites/dive-sites";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
@@ -16,6 +15,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 
 /**

@@ -17,16 +17,16 @@ vi.mock("../notes-actions", () => {
 const { noteRosterActions } = await import("./note-roster-actions");
 
 describe("noteRosterActions", () => {
-  it("binds all three note doors to this shop and departure", async () => {
-    const actions = noteRosterActions("blue-mantis", "trip-1");
+  it("binds all three note doors to this departure", async () => {
+    const actions = noteRosterActions("trip-1");
     const form = new FormData();
     await actions.addInternalNoteAction(form);
     await actions.deleteInternalNoteAction(form);
     await actions.restoreInternalNoteAction(form);
     expect(calls).toEqual([
-      ["add", "blue-mantis", "trip-1", form],
-      ["delete", "blue-mantis", "trip-1", form],
-      ["restore", "blue-mantis", "trip-1", form],
+      ["add", "trip-1", form],
+      ["delete", "trip-1", form],
+      ["restore", "trip-1", form],
     ]);
   });
 });

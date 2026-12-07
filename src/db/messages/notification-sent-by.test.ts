@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/messages/notifications/send-actor", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/messages/notifications/send-actor")>()),
+vi.mock("@/db/messages/notifications/send-actor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/messages/notifications/send-actor")>()),
   currentSendActor: vi.fn(),
 }));
 
-const { currentSendActor } = await import("@/lib/messages/notifications/send-actor");
+const { currentSendActor } = await import("@/db/messages/notifications/send-actor");
 const { nowDate } = await import("@/lib/time/clock");
 const { fileScopedShopContext } = await import("@/test/db");
 const { sendNotification, sendNotificationBatch } = await import("./notifications");

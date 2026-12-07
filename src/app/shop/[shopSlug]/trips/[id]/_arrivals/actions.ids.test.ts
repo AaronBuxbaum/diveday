@@ -1,7 +1,9 @@
 // @vitest-environment node
+
 import { describe, expect, it, vi } from "vitest";
+import type { AppDb } from "@/db/client";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
 
 /**
@@ -21,7 +23,7 @@ import { counterQueuePath } from "./focus";
  * (`./focus.ts`), and a notice on the bare queue re-points it at the morning
  * departure while the staffer is working the afternoon one.
  *
- * The database is deliberately unreachable below: `getDb` throws, so an action
+ * The database is deliberately unreachable below: any use of the connection throws, so an action
  * that lost its guard fails loudly here rather than passing on a bad id.
  */
 
@@ -35,9 +37,6 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-// `requireShopSurface` is the gate these actions take; it stands on
-// `requireStaffSession`, which is the seam this file steers. The slug check
-// itself is exercised against the real gate in `src/app/shop/[shopSlug]/slug-actions.authz.test.ts`.
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn() };
@@ -69,9 +68,9 @@ const FOCUS_TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const NOT_A_UUID = "44444444-4444-4444-8444-4444444444";
 
 function signIn() {
-  vi.mocked(getDb).mockImplementation(() => {
-    throw new Error("a refused action must not reach the database");
-  });
+  vi.mocked(getDb).mockResolvedValue(
+    unreachableDb<AppDb>("a refused action must not reach the database"),
+  );
   vi.mocked(requireStaffSession).mockResolvedValue(
     staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
   );
@@ -92,10 +91,9 @@ describe("a malformed booking id at the counter", () => {
   ])("settles %s back on the departure's counter instead of erroring", async (_label, action) => {
     signIn();
 
-    const to = await redirectedTo(() => action(SHOP_SLUG, FOCUS_TRIP_ID, bookingForm(NOT_A_UUID)));
+    const to = await redirectedTo(() => action(FOCUS_TRIP_ID, bookingForm(NOT_A_UUID)));
 
     expect(to).toBe(noticeUrl(counterQueuePath(SHOP_SLUG, FOCUS_TRIP_ID), "invalid"));
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   /**
@@ -112,19 +110,17 @@ describe("a malformed booking id at the counter", () => {
     const form = bookingForm(bookingId);
     form.set("reason", reason);
 
-    const to = await redirectedTo(() => turnAwayAction(SHOP_SLUG, FOCUS_TRIP_ID, form));
+    const to = await redirectedTo(() => turnAwayAction(FOCUS_TRIP_ID, form));
 
     expect(to).toBe(noticeUrl(counterQueuePath(SHOP_SLUG, FOCUS_TRIP_ID), "invalid"));
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it("refuses a form with no booking id at all", async () => {
     signIn();
 
-    const to = await redirectedTo(() => checkInAction(SHOP_SLUG, FOCUS_TRIP_ID, new FormData()));
+    const to = await redirectedTo(() => checkInAction(FOCUS_TRIP_ID, new FormData()));
 
     expect(to).toBe(noticeUrl(counterQueuePath(SHOP_SLUG, FOCUS_TRIP_ID), "invalid"));
-    expect(getDb).not.toHaveBeenCalled();
   });
 });
 
@@ -137,7 +133,7 @@ describe("a booking that sits on another departure", () => {
     vi.mocked(getShopBookingTripId).mockResolvedValue("66666666-6666-4666-8666-666666666666");
 
     const to = await redirectedTo(() =>
-      checkInAction(SHOP_SLUG, FOCUS_TRIP_ID, bookingForm("55555555-5555-4555-8555-555555555555")),
+      checkInAction(FOCUS_TRIP_ID, bookingForm("55555555-5555-4555-8555-555555555555")),
     );
 
     expect(to).toBe(noticeUrl(counterQueuePath(SHOP_SLUG, FOCUS_TRIP_ID), "invalid"));

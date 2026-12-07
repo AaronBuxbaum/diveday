@@ -1,16 +1,14 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
-import { requireShopSurface } from "@/features/accounts/session";
 import { markPartyPaid, previewPartyPayment } from "@/features/money/payment-marks";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { type ActionContext, arrive, defineAction, land } from "@/features/platform/server-action";
 import { readManualPaymentMark } from "@/lib/money/payment-marks";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { requireRosterBooking, tripPath } from "./roster-booking";
+import { requireRosterBooking } from "./roster-booking";
+import { tripBound, tripPage } from "./trip-config";
 
 /** A field read as its first value turned to a string, or `null` when absent. */
 function sentText() {
@@ -26,31 +24,24 @@ const partyPaidForm = z.object({ expectedOwed: text() });
  * blank one is refused: a party mark with no money would be the write-off
  * (`markNeedsWriteOffRight`), which this never does.
  */
-async function readPartyPaymentForm(shopSlug: string, tripId: string, formData: FormData) {
-  const back = tripPath(shopSlug, tripId);
-  const form = readForm(partyPaymentForm, formData);
+async function readPartyPaymentForm(ctx: ActionContext, tripId: string) {
+  const back = tripPage(ctx, tripId);
+  const form = readForm(partyPaymentForm, ctx.form);
   const { bookingId } = form;
-  const db = await getDb();
-  const s = (await requireShopSurface(shopSlug)).session;
+  const { db, session: s } = ctx;
   await requireRosterBooking(db, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
   const currency = await getShopCurrency(db, s.user.shopId);
   const mark = readManualPaymentMark("paid", form.amount, form.method, currency);
   if (mark.kind === "invalid" || mark.kind === "no_money" || mark.kind === "not_money") {
-    redirect(
-      noticeUrl(
-        back,
-        mark.kind === "invalid" && mark.field === "method" ? "payment-method" : "payment-amount",
-        {
-          bid: bookingId,
-        },
-      ),
-    );
+    const code =
+      mark.kind === "invalid" && mark.field === "method" ? "payment-method" : "payment-amount";
+    arrive(land(back, code, { extra: { bid: bookingId } }));
   }
   return { back, bookingId, db, s, currency, mark };
 }
 
 /** Where a refused party payment goes back, with the reason in the notice. */
-function partyRefusalUrl(
+function partyRefusal(
   back: string,
   bookingId: string,
   kind: "over" | "nothing_owed" | "refused" | "not_found" | "changed",
@@ -65,7 +56,7 @@ function partyRefusalUrl(
           : kind === "changed"
             ? "party-changed"
             : "invalid";
-  return noticeUrl(back, code, { bid: bookingId });
+  return land(back, code, { extra: { bid: bookingId } });
 }
 
 /**
@@ -74,29 +65,29 @@ function partyRefusalUrl(
  * Nothing is written. The split shown is the server's own, and the confirm
  * below works it out again from the database rather than trusting this one.
  */
-export async function previewPartyPaymentAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const { back, bookingId, db, s, mark } = await readPartyPaymentForm(shopSlug, tripId, formData);
-  if (mark.kind !== "money") return;
-  const preview = await previewPartyPayment(db, {
-    shopId: s.user.shopId,
-    tripId,
-    leadBookingId: bookingId,
-    amountCents: mark.amountCents,
-  });
-  if (preview.kind !== "split") redirect(partyRefusalUrl(back, bookingId, preview.kind));
-  redirect(
-    noticeUrl(back, "party-preview", {
-      bid: bookingId,
-      partyLead: bookingId,
-      partyAmount: String(mark.amountCents),
-      partyMethod: mark.method,
-    }),
-  );
-}
+export const previewPartyPaymentAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const { back, bookingId, db, s, mark } = await readPartyPaymentForm(ctx, tripId);
+    if (mark.kind !== "money") return land(back);
+    const preview = await previewPartyPayment(db, {
+      shopId: s.user.shopId,
+      tripId,
+      leadBookingId: bookingId,
+      amountCents: mark.amountCents,
+    });
+    if (preview.kind !== "split") return partyRefusal(back, bookingId, preview.kind);
+    return land(back, "party-preview", {
+      extra: {
+        bid: bookingId,
+        partyLead: bookingId,
+        partyAmount: String(mark.amountCents),
+        partyMethod: mark.method,
+      },
+    });
+  },
+});
 
 /**
  * **Step two: take the payment**. One transaction pays the lead's
@@ -107,32 +98,29 @@ export async function previewPartyPaymentAction(
  * its payment trail. The form carries the owed total the preview showed; if
  * the party owes something else by now, nothing is taken.
  */
-export async function markPartyPaidAction(shopSlug: string, tripId: string, formData: FormData) {
-  const { back, bookingId, db, s, currency, mark } = await readPartyPaymentForm(
-    shopSlug,
-    tripId,
-    formData,
-  );
-  if (mark.kind !== "money") return;
-  // What the preview said the party owed. A form without it, or with junk,
-  // cannot be matched against anything, so it is the same "preview again".
-  const expected = readForm(partyPaidForm, formData).expectedOwed;
-  if (!/^\d{1,12}$/.test(expected)) redirect(partyRefusalUrl(back, bookingId, "changed"));
-  const result = await markPartyPaid(db, {
-    expectedOwedCents: Number(expected),
-    shopId: s.user.shopId,
-    tripId,
-    leadBookingId: bookingId,
-    amountCents: mark.amountCents,
-    method: mark.method,
-    currency,
-    recordedByPersonId: s.user.personId,
-  });
-  if (result.kind !== "split") redirect(partyRefusalUrl(back, bookingId, result.kind));
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, result.unspentCents > 0 ? "party-paid-short" : "party-paid", {
-      bid: bookingId,
-    }),
-  );
-}
+export const markPartyPaidAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const { back, bookingId, db, s, currency, mark } = await readPartyPaymentForm(ctx, tripId);
+    if (mark.kind !== "money") return land(back);
+    // What the preview said the party owed. A form without it, or with junk,
+    // cannot be matched against anything, so it is the same "preview again".
+    const expected = readForm(partyPaidForm, ctx.form).expectedOwed;
+    if (!/^\d{1,12}$/.test(expected)) return partyRefusal(back, bookingId, "changed");
+    const result = await markPartyPaid(db, {
+      expectedOwedCents: Number(expected),
+      shopId: s.user.shopId,
+      tripId,
+      leadBookingId: bookingId,
+      amountCents: mark.amountCents,
+      method: mark.method,
+      currency,
+      recordedByPersonId: s.user.personId,
+    });
+    if (result.kind !== "split") return partyRefusal(back, bookingId, result.kind);
+    return land(back, result.unspentCents > 0 ? "party-paid-short" : "party-paid", {
+      extra: { bid: bookingId },
+    });
+  },
+});

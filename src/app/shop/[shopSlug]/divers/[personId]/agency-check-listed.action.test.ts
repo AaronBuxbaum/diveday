@@ -155,17 +155,13 @@ describe("agencyCheckAction on a nitrox or specialty card", () => {
     const deep = await deepCard(db, shop.id, personId);
     const page = NAUI_RECORD("Enriched Air Nitrox Diver 2021-05-12", "Deep Diver 2022-03-01");
 
-    expect(
-      await agencyCheckAction(shop.slug, personId, null, checkCard(gas.id, page, "nitrox")),
-    ).toEqual({
+    expect(await agencyCheckAction(personId, null, checkCard(gas.id, page, "nitrox"))).toEqual({
       ok: true,
       verdict: "match",
       effect: "certified",
       undo: { certificationId: gas.id },
     });
-    expect(
-      await agencyCheckAction(shop.slug, personId, null, checkCard(deep.id, page, "specialty")),
-    ).toEqual({
+    expect(await agencyCheckAction(personId, null, checkCard(deep.id, page, "specialty"))).toEqual({
       ok: true,
       verdict: "match",
       effect: "certified",
@@ -179,12 +175,7 @@ describe("agencyCheckAction on a nitrox or specialty card", () => {
     expect(gasRow?.agencyCheckedAt).toBeInstanceOf(Date);
     expect(gasRow?.reviewNote).toContain("Enriched Air Nitrox Diver");
 
-    const undone = await agencyCheckAction(
-      shop.slug,
-      personId,
-      null,
-      checkCard(gas.id, "", "nitrox", "undo"),
-    );
+    const undone = await agencyCheckAction(personId, null, checkCard(gas.id, "", "nitrox", "undo"));
     expect(undone).toEqual({ ok: true, verdict: "undone" });
     const [after] = await db
       .select()
@@ -203,7 +194,6 @@ describe("agencyCheckAction on a nitrox or specialty card", () => {
     const { db, shop, personId } = await context();
     const gas = await nitroxCard(db, shop.id, personId);
     const result = await agencyCheckAction(
-      shop.slug,
       personId,
       null,
       checkCard(gas.id, NAUI_RECORD("Advanced Scuba Diver", "Deep Diver"), "nitrox"),
@@ -222,7 +212,6 @@ describe("agencyCheckAction on a nitrox or specialty card", () => {
       selfDeclaredAt: new Date("2026-10-01T00:00:00Z"),
     });
     const result = await agencyCheckAction(
-      shop.slug,
       personId,
       null,
       checkCard(claim.id, NAUI_RECORD("Enriched Air Nitrox Diver"), "nitrox"),
@@ -246,13 +235,13 @@ describe("agencyCheckAction on a nitrox or specialty card", () => {
       [gas.id, "garbage"],
     ] as const) {
       expect(
-        await agencyCheckAction(shop.slug, personId, null, checkCard(id, page, cardType)),
+        await agencyCheckAction(personId, null, checkCard(id, page, cardType)),
         cardType,
       ).toEqual({ ok: false, reason: "invalid" });
     }
     // A level card's Undo is not a nitrox card's, nor the other way round.
-    await agencyCheckAction(shop.slug, personId, null, checkCard(gas.id, page, "nitrox"));
-    expect(await agencyCheckAction(shop.slug, personId, null, check(gas.id, "", "undo"))).toEqual({
+    await agencyCheckAction(personId, null, checkCard(gas.id, page, "nitrox"));
+    expect(await agencyCheckAction(personId, null, check(gas.id, "", "undo"))).toEqual({
       ok: false,
       reason: "not-undoable",
     });

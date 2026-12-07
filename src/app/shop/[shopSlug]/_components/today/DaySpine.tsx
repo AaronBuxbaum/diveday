@@ -1013,7 +1013,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
   );
   return (
     <TodayAgencyCheck
-      shopSlug={shopSlug}
       t={t}
       locale={locale}
       timeZone={timeZone}

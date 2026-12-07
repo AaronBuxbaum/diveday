@@ -454,7 +454,7 @@ export function WaiverGroup({
               >
                 {heldForMedical ? null : (
                   <PaperWaiverControl
-                    action={markWaiverInPersonAction.bind(null, shopSlug, personId)}
+                    action={markWaiverInPersonAction.bind(null, personId)}
                     copy={paperWaiverCopy(t, "diver")}
                     // A minor's paper release names its co-signer too — measured
                     // on today, the day the staffer records the signature
@@ -527,7 +527,7 @@ export function WaiverGroup({
                 })}
               </a>
               {/* Turned away: deleted, and the diver may send another. */}
-              <form action={rejectDiverMedicalFormAction.bind(null, shopSlug, personId)}>
+              <form action={rejectDiverMedicalFormAction.bind(null, personId)}>
                 <input type="hidden" name="recordId" value={diver.diverMedicalForm.recordId} />
                 <SubmitButton
                   pendingLabel={t("words.busy.deleting")}
@@ -541,7 +541,7 @@ export function WaiverGroup({
           {heldForMedical ? (
             <div className={FILE_ROW_INSET}>
               <MedicalClearanceControl
-                action={recordMedicalClearanceAction.bind(null, shopSlug, personId)}
+                action={recordMedicalClearanceAction.bind(null, personId)}
                 copy={medicalClearanceCopy(
                   t,
                   diver.medicalEarlierReferral

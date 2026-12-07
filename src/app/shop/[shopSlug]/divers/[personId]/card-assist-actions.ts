@@ -1,7 +1,7 @@
 "use server";
 
+import { z } from "zod";
 import { certificationAgency } from "@/db/schema";
-import { requireShopSurface } from "@/features/accounts/session";
 import { runAssist } from "@/features/ai/assists";
 import { readGearNote } from "@/features/ai/desk-assists";
 import {
@@ -17,9 +17,11 @@ import {
   rentalNoteCall,
   rentalNoteFields,
 } from "@/features/gear/rental-note";
+import { defineAnswer } from "@/features/platform/server-action";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { uuidParam } from "@/lib/platform/uuid";
+import { diverBound } from "./action-helpers";
 
 /**
  * The diver record's assists: a card photo into the add-a-card form
@@ -43,45 +45,50 @@ function deskCardOptions(locale: string) {
   return { agencies: certificationAgency.enumValues, cards };
 }
 
-export async function readCardPhotoAction(
-  shopSlug: string,
-  image: { data: string; mediaType: string },
-): Promise<Record<string, string> | null> {
-  const { db, shop } = await requireShopSurface(shopSlug);
-  const parsed = parseCardImage(image?.data, image?.mediaType);
-  if (!parsed) return null;
-  const options = deskCardOptions(shop.defaultLocale);
-  const value = await scanCard((model) =>
-    runAssist(db, {
-      shopId: shop.id,
-      feature: CERT_SCAN_FEATURE,
-      call: certScanCall(parsed, options, model),
-    }),
-  );
-  const fields = certScanFields(value);
-  const values: Record<string, string> = {};
-  if (fields.agency) values.agency = fields.agency;
-  if (fields.card) values.card = fields.card;
-  if (fields.cardNumber) values.identifier = fields.cardNumber;
-  return Object.keys(values).length > 0 ? values : null;
-}
+export const readCardPhotoAction = defineAnswer({
+  gate: "staff",
+  takes: "args",
+  input: z.tuple([z.custom<{ data: string; mediaType: string }>()]),
+  run: async (ctx, [image]): Promise<Record<string, string> | null> => {
+    const { db } = ctx;
+    const shop = await ctx.shop();
+    const parsed = parseCardImage(image?.data, image?.mediaType);
+    if (!parsed) return null;
+    const options = deskCardOptions(shop.defaultLocale);
+    const value = await scanCard((model) =>
+      runAssist(db, {
+        shopId: shop.id,
+        feature: CERT_SCAN_FEATURE,
+        call: certScanCall(parsed, options, model),
+      }),
+    );
+    const fields = certScanFields(value);
+    const values: Record<string, string> = {};
+    if (fields.agency) values.agency = fields.agency;
+    if (fields.card) values.card = fields.card;
+    if (fields.cardNumber) values.identifier = fields.cardNumber;
+    return Object.keys(values).length > 0 ? values : null;
+  },
+});
 
-export async function readGearNoteAction(
-  shopSlug: string,
-  rawPersonId: string,
-  form: Record<string, string> = {},
-): Promise<Record<string, string> | null> {
-  const personId = uuidParam(rawPersonId);
-  if (!personId) return null;
-  const { db, shop } = await requireShopSurface(shopSlug);
-  const note = await readGearNote(db, shop.id, personId);
-  if (!note) return null;
-  const value = await runAssist(db, {
-    shopId: shop.id,
-    feature: RENTAL_NOTE_FEATURE,
-    call: rentalNoteCall(note.note),
-  });
-  // The form as it stands: a box staff already filled is not overwritten.
-  const fields = rentalNoteFields(value, offeredSizeFields(note.rentalItems), form);
-  return Object.keys(fields).length > 0 ? fields : null;
-}
+export const readGearNoteAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  takes: "args",
+  input: z.tuple([z.custom<Record<string, string>>().optional()]),
+  run: async (ctx, [form = {}], rawPersonId): Promise<Record<string, string> | null> => {
+    const personId = uuidParam(rawPersonId);
+    if (!personId) return null;
+    const { db, shopId } = ctx;
+    const note = await readGearNote(db, shopId, personId);
+    if (!note) return null;
+    const value = await runAssist(db, {
+      shopId,
+      feature: RENTAL_NOTE_FEATURE,
+      call: rentalNoteCall(note.note),
+    });
+    // The form as it stands: a box staff already filled is not overwritten.
+    const fields = rentalNoteFields(value, offeredSizeFields(note.rentalItems), form);
+    return Object.keys(fields).length > 0 ? fields : null;
+  },
+});

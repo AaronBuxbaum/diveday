@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { type CertificationAgency, certificationAgency } from "@/db/schema";
+import type { CertificationAgency } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isPlausibleCardNumber, MAX_CARD_NUMBER_LENGTH } from "./card-number";
-import { NO_CERTIFICATION_ANSWER } from "./certification-options";
+import { CERTIFICATION_AGENCIES, NO_CERTIFICATION_ANSWER } from "./certification-options";
 
 /**
  * **What an anonymous joiner is allowed to say about their own diving**, and
@@ -114,7 +114,7 @@ export const diveDeclarationSchema = z.object({
    * an empty box. These are optional declaration fields, and a mistyped one
    * must never refuse the list join.
    */
-  certificationAgency: z.enum(certificationAgency.enumValues).optional().catch(undefined),
+  certificationAgency: z.enum(CERTIFICATION_AGENCIES).optional().catch(undefined),
   certificationNumber: declaredCardNumberSchema.optional().catch(undefined),
   // The nitrox checkbox wire value is `on` or absent. A literal rather than a coerced
   // boolean so an arbitrary posted string is a *refusal* to parse rather than a

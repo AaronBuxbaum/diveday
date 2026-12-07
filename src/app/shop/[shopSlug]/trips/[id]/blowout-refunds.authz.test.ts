@@ -42,7 +42,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
@@ -57,7 +60,7 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { refundBookingOnShopCancellation, refundBookingsForShopCancelledTrip } = await import(
   "@/db/money/refunds"
 );
@@ -82,6 +85,7 @@ async function signInAs(email: string) {
   vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, email);
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
+  vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
     if (options?.allow && !(await options.allow(db, shop.id, personId))) {
       throw new Error(
@@ -148,7 +152,7 @@ describe("the single-departure blow-out", () => {
   ])("%s cancels it, and refunds %s", async (_who, email, refunds) => {
     const trip = await tomorrowsTrip();
     await signInAs(email);
-    const to = await redirectedTo(() => callBlowoutAction(ctx.shop.slug, trip.id));
+    const to = await redirectedTo(() => callBlowoutAction(trip.id));
     expect(to).toContain("notice=called");
     expect(await statusOf(trip.id)).toBe("cancelled");
     expect(vi.mocked(refundBookingOnShopCancellation).mock.calls.length > 0).toBe(refunds);
@@ -164,7 +168,7 @@ describe("the day weather call", () => {
     await signInAs(email);
     const form = new FormData();
     form.append("tripId", tripId);
-    return redirectedTo(() => callDayBlowoutAction(ctx.shop.slug, date, form));
+    return redirectedTo(() => callDayBlowoutAction(date, form));
   };
 
   it("lets a captain call the day but leaves the money for a refund holder", async () => {
@@ -228,7 +232,7 @@ describe("the run-wide and narrowing cancels", () => {
     const { series, first } = await run();
     await signInAs(email);
     const to = await redirectedTo(() =>
-      cancelSeriesAction(ctx.shop.slug, first.id, series.series.id),
+      cancelSeriesAction({ tripId: first.id, seriesId: series.series.id }),
     );
     expect(to).toContain("notice=series-cancelled");
     expect(await statusOf(first.id)).toBe("cancelled");
@@ -239,7 +243,7 @@ describe("the run-wide and narrowing cancels", () => {
     const { series, first } = await run();
     await signInAs(SEEDED_CAPTAIN_EMAIL);
     const to = await redirectedTo(() =>
-      cancelSeriesAction(ctx.shop.slug, first.id, series.series.id),
+      cancelSeriesAction({ tripId: first.id, seriesId: series.series.id }),
     );
     expect(to).toContain("notice=not-authorized");
     expect(await statusOf(first.id)).toBe("scheduled");
@@ -265,7 +269,7 @@ describe("the run-wide and narrowing cancels", () => {
       const { series, first } = await narrowed();
       await signInAs(email);
       const to = await redirectedTo(() =>
-        cancelOffCadenceSeriesAction(ctx.shop.slug, first.id, series.series.id),
+        cancelOffCadenceSeriesAction({ tripId: first.id, seriesId: series.series.id }),
       );
       expect(to).toContain("notice=series-off-cadence-cancelled");
       expect(await statusOf(first.id)).toBe("cancelled");
@@ -276,7 +280,7 @@ describe("the run-wide and narrowing cancels", () => {
       const { series, first } = await narrowed();
       await signInAs(SEEDED_CAPTAIN_EMAIL);
       const to = await redirectedTo(() =>
-        cancelOffCadenceSeriesAction(ctx.shop.slug, first.id, series.series.id),
+        cancelOffCadenceSeriesAction({ tripId: first.id, seriesId: series.series.id }),
       );
       expect(to).toContain("notice=not-authorized");
       expect(await statusOf(first.id)).toBe("scheduled");
@@ -288,11 +292,11 @@ describe("releasing the refunds a call-off left queued", () => {
   it("sends them back for an owner on a canceled departure", async () => {
     const trip = await tomorrowsTrip();
     await signInAs(SEEDED_CAPTAIN_EMAIL);
-    await redirectedTo(() => callBlowoutAction(ctx.shop.slug, trip.id));
+    await redirectedTo(() => callBlowoutAction(trip.id));
     expect(refundBookingOnShopCancellation).not.toHaveBeenCalled();
 
     await signInAs(SEEDED_OWNER_EMAIL);
-    const to = await redirectedTo(() => releaseBlowoutRefundsAction(ctx.shop.slug, trip.id));
+    const to = await redirectedTo(() => releaseBlowoutRefundsAction(trip.id));
     expect(to).toContain("notice=refunds-released");
     expect(refundBookingsForShopCancelledTrip).toHaveBeenCalledWith(expect.anything(), {
       shopId: ctx.shop.id,
@@ -306,10 +310,10 @@ describe("releasing the refunds a call-off left queued", () => {
   ])("refuses %s", async (_who, email) => {
     const trip = await tomorrowsTrip();
     await signInAs(SEEDED_OWNER_EMAIL);
-    await redirectedTo(() => callBlowoutAction(ctx.shop.slug, trip.id));
+    await redirectedTo(() => callBlowoutAction(trip.id));
     vi.mocked(refundBookingOnShopCancellation).mockClear();
     await signInAs(email);
-    const to = await redirectedTo(() => releaseBlowoutRefundsAction(ctx.shop.slug, trip.id));
+    const to = await redirectedTo(() => releaseBlowoutRefundsAction(trip.id));
     expect(to).toContain(`/trips/${trip.id}?blowout=1&notice=refund-not-authorized`);
     expect(refundBookingsForShopCancelledTrip).not.toHaveBeenCalled();
   });
@@ -317,7 +321,7 @@ describe("releasing the refunds a call-off left queued", () => {
   it("never reaches a departure that is still on the board, even for an owner", async () => {
     const trip = await tomorrowsTrip();
     await signInAs(SEEDED_OWNER_EMAIL);
-    const to = await redirectedTo(() => releaseBlowoutRefundsAction(ctx.shop.slug, trip.id));
+    const to = await redirectedTo(() => releaseBlowoutRefundsAction(trip.id));
     expect(to).toContain("notice=error");
     expect(refundBookingsForShopCancelledTrip).not.toHaveBeenCalled();
     expect(await statusOf(trip.id)).toBe("scheduled");
@@ -329,7 +333,7 @@ describe("releasing the refunds a call-off left queued", () => {
     const trip = await tomorrowsTrip();
     await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
     await signInAs(SEEDED_OWNER_EMAIL);
-    const to = await redirectedTo(() => releaseBlowoutRefundsAction(ctx.shop.slug, trip.id));
+    const to = await redirectedTo(() => releaseBlowoutRefundsAction(trip.id));
     expect(to).toContain("notice=error");
     expect(refundBookingsForShopCancelledTrip).not.toHaveBeenCalled();
   });
@@ -337,7 +341,7 @@ describe("releasing the refunds a call-off left queued", () => {
   it("never reaches another shop's departure", async () => {
     await signInAs(SEEDED_OWNER_EMAIL);
     const to = await redirectedTo(() =>
-      releaseBlowoutRefundsAction(ctx.shop.slug, "00000000-0000-4000-8000-000000000000"),
+      releaseBlowoutRefundsAction("00000000-0000-4000-8000-000000000000"),
     );
     expect(to).toContain("notice=error");
     expect(refundBookingsForShopCancelledTrip).not.toHaveBeenCalled();

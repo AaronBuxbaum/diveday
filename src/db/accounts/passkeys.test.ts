@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createAuth } from "@/db/accounts/auth";
 import type { VerifiedUser } from "@/db/certifications/credentials";
 import type { AppTransaction } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -12,7 +13,6 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
-import { createAuth } from "@/lib/accounts/auth";
 import { passkeyRelyingParty } from "@/lib/accounts/passkeys";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { totpCode } from "@/lib/accounts/totp";

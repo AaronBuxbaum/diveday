@@ -11,12 +11,10 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  * words its own lines.
  */
 export function CrewAwayWorkingList({
-  shopSlug,
   tripId,
   people,
   t,
 }: {
-  shopSlug: string;
   tripId: string;
   /** Each live acknowledgement (`listCrewAwayAcknowledgements`). */
   people: readonly { personId: string; fullName: string; acknowledgedByName: string | null }[];
@@ -36,12 +34,10 @@ export function CrewAwayWorkingList({
               : t("trips.crew.awayWorkingNoActor", { name: person.fullName })}
           </span>
           <form
-            action={withdrawCrewAwayAcknowledgementAction.bind(
-              null,
-              shopSlug,
+            action={withdrawCrewAwayAcknowledgementAction.bind(null, {
               tripId,
-              person.personId,
-            )}
+              personId: person.personId,
+            })}
           >
             <SubmitButton
               pendingLabel={t("words.busy.saving")}

@@ -56,13 +56,11 @@ export async function FlySafeFollowUps({
             )}
             <form
               className="mt-1"
-              action={acknowledgeFlySafeAction.bind(
-                null,
-                shopSlug,
-                item.tripId,
-                item.bookingId,
-                item.fingerprint,
-              )}
+              action={acknowledgeFlySafeAction.bind(null, {
+                tripId: item.tripId,
+                bookingId: item.bookingId,
+                fingerprint: item.fingerprint,
+              })}
             >
               <SubmitButton
                 pendingLabel={t("words.busy.saving")}

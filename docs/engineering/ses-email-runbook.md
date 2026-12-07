@@ -529,7 +529,7 @@ address, SES's `bounceType` and `bounceSubType`, the SMTP codes from the diagnos
 text), the complaint's feedback type, and the `diveday_kind`, `diveday_purpose`, `diveday_shop` and
 `diveday_sender` tags, so each one says which email it was, which shop it was for and which staff
 member's action sent it. `diveday_sender` is the signed-in staff member at the moment of the send
-(`currentSendActor`, `src/lib/messages/notifications/send-actor.ts`) when the mail is for that staff member's
+(`currentSendActor`, `src/db/messages/notifications/send-actor.ts`) when the mail is for that staff member's
 own shop, carried into a queued retry, and absent on mail nobody pressed a button for. Each also logs `ses_webhook.bounce_recorded` with the
 same facts and the recipient's domain, never the address. The founder's Monday digest lists last
 week's rows, newest first, with each address masked (`no***@example.com`): a mailbox outlives the

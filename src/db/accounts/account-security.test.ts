@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { accountSecurity, accountSessions, userAccounts } from "@/db/schema";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import {
   keyringOpensStored,
