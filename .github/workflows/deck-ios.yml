@@ -3,12 +3,17 @@
 # Builds the shell for the simulator with signing off, so no Apple account is
 # needed, then photographs it on an iPhone and an iPad: Today and the Deck with
 # signal, then the Deck and Today with the app server stopped. The PNGs and a
-# summary are the run's artifact. Runs by hand only: on a hosted Mac the app is
-# still compiling when Maestro needs its driver, and a run takes about two hours.
+# summary are the run's artifact. Runs when the shell or the storage under it
+# changes, or by hand; about forty minutes on a hosted Mac.
 
 name: Deck iOS
 
 on:
+  pull_request:
+    paths:
+      - "native/**"
+      - "src/features/boarding/offline/**"
+      - ".github/workflows/deck-ios.yml"
   workflow_dispatch:
 
 concurrency:
