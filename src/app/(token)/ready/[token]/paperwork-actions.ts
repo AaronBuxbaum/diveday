@@ -12,10 +12,12 @@ import {
 } from "@/db/training/course-forms";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineTokenAction, go } from "@/features/platform/token-action";
 import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
+import { base } from "./action-helpers";
+import { readyWriteDoor } from "./ready-doors";
 
 /**
  * **Who to call**, on its own.
@@ -37,28 +39,29 @@ import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helper
  * dials a stranger on the one day it matters (`readEmergencyContact`). Refused
  * here, on its own notice, because the writer can only decline it silently.
  */
-export async function saveEmergencyContactFromReady(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const parsed = emergencyContactSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${base(token)}?error=contact`);
-  const submitted = readEmergencyContact({
-    name: parsed.data.emergencyContactName,
-    phone: parsed.data.emergencyContactPhone,
-  });
-  if (submitted.kind === "half") redirect(`${base(token)}?error=contact-pair`);
-  const saved = await recordBookingEmergencyContact(ctx.db, {
-    shopId: ctx.data.shop.id,
-    bookingId: ctx.bookingId,
-    name: parsed.data.emergencyContactName,
-    phone: parsed.data.emergencyContactPhone,
-    actor: "bearer",
-  });
-  if (!saved) redirect(`${base(token)}?error=contact`);
-  await confirmCarriedFacts(ctx.db, { shopId: ctx.data.shop.id, bookingId: ctx.bookingId });
-  revalidateAndRedirect(base(token), `${base(token)}?saved=contact`);
-}
+export const saveEmergencyContactFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    const parsed = emergencyContactSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return go(`${base(token)}?error=contact`);
+    const submitted = readEmergencyContact({
+      name: parsed.data.emergencyContactName,
+      phone: parsed.data.emergencyContactPhone,
+    });
+    if (submitted.kind === "half") return go(`${base(token)}?error=contact-pair`);
+    const saved = await recordBookingEmergencyContact(ctx.db, {
+      shopId: ctx.data.shop.id,
+      bookingId: ctx.bookingId,
+      name: parsed.data.emergencyContactName,
+      phone: parsed.data.emergencyContactPhone,
+      actor: "bearer",
+    });
+    if (!saved) return go(`${base(token)}?error=contact`);
+    await confirmCarriedFacts(ctx.db, { shopId: ctx.data.shop.id, bookingId: ctx.bookingId });
+    return go(`${base(token)}?saved=contact`, { revalidate: [base(token)] });
+  },
+});
 
 const courseFormSignSchema = z.object({
   formVersionId: z.uuid(),

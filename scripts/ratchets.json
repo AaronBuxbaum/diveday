@@ -193,7 +193,70 @@
     "//": "Hard-coded user-facing strings still awaiting extraction, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs."
   },
   "declared-actions": {
-    "//": "Hand-written exported actions left in staff \"use server\" files, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs.",
+    "//": "Hand-written exported actions left in \"use server\" files under src/app/shop, src/app/(token) and src/app/s, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs.",
+    "//absorbed": [
+      {
+        "why": "the guard now covers the diver links (src/app/(token)) and the public pages (src/app/s); their hand-written actions are banked to fall",
+        "files": {
+          "src/app/(token)/answers/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/claim/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/confirm-contact/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/diver-sign-in/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/group/[token]/actions.ts": "0 -> 5",
+          "src/app/(token)/invite/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/join/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/ready/[token]/booking-actions.ts": "0 -> 2",
+          "src/app/(token)/ready/[token]/day-of-actions.ts": "0 -> 3",
+          "src/app/(token)/ready/[token]/paperwork-actions.ts": "0 -> 1",
+          "src/app/(token)/ready/[token]/party-waiver-actions.ts": "0 -> 4",
+          "src/app/(token)/ready/[token]/person-photo-actions.ts": "0 -> 1",
+          "src/app/(token)/ready/[token]/recap-photo-actions.ts": "0 -> 1",
+          "src/app/(token)/ready/[token]/trip-credit-actions.ts": "0 -> 1",
+          "src/app/(token)/ready/[token]/waiver-actions.ts": "0 -> 4",
+          "src/app/(token)/ready/[token]/your-days-actions.ts": "0 -> 1",
+          "src/app/(token)/recap/[token]/actions.ts": "0 -> 5",
+          "src/app/(token)/reset-password/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/unsubscribe/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/verify/[token]/actions.ts": "0 -> 1",
+          "src/app/(token)/waivers/[token]/actions.ts": "0 -> 4",
+          "src/app/s/[shopSlug]/actions.ts": "0 -> 2",
+          "src/app/s/[shopSlug]/me/actions.ts": "0 -> 1",
+          "src/app/s/[shopSlug]/packages/actions.ts": "0 -> 1",
+          "src/app/s/[shopSlug]/register/actions.ts": "0 -> 1",
+          "src/app/s/[shopSlug]/register/card-photo-action.ts": "0 -> 1",
+          "src/app/s/[shopSlug]/sign-in/actions.ts": "0 -> 1",
+          "src/app/s/[shopSlug]/trips/[id]/actions.ts": "0 -> 3"
+        }
+      }
+    ],
+    "src/app/(token)/answers/[token]/actions.ts": 1,
+    "src/app/(token)/claim/[token]/actions.ts": 1,
+    "src/app/(token)/confirm-contact/[token]/actions.ts": 1,
+    "src/app/(token)/diver-sign-in/[token]/actions.ts": 1,
+    "src/app/(token)/group/[token]/actions.ts": 5,
+    "src/app/(token)/invite/[token]/actions.ts": 1,
+    "src/app/(token)/join/[token]/actions.ts": 1,
+    "src/app/(token)/ready/[token]/booking-actions.ts": 2,
+    "src/app/(token)/ready/[token]/day-of-actions.ts": 3,
+    "src/app/(token)/ready/[token]/paperwork-actions.ts": 1,
+    "src/app/(token)/ready/[token]/party-waiver-actions.ts": 4,
+    "src/app/(token)/ready/[token]/person-photo-actions.ts": 1,
+    "src/app/(token)/ready/[token]/recap-photo-actions.ts": 1,
+    "src/app/(token)/ready/[token]/trip-credit-actions.ts": 1,
+    "src/app/(token)/ready/[token]/waiver-actions.ts": 4,
+    "src/app/(token)/ready/[token]/your-days-actions.ts": 1,
+    "src/app/(token)/recap/[token]/actions.ts": 5,
+    "src/app/(token)/reset-password/[token]/actions.ts": 1,
+    "src/app/(token)/unsubscribe/[token]/actions.ts": 1,
+    "src/app/(token)/verify/[token]/actions.ts": 1,
+    "src/app/(token)/waivers/[token]/actions.ts": 4,
+    "src/app/s/[shopSlug]/actions.ts": 2,
+    "src/app/s/[shopSlug]/me/actions.ts": 1,
+    "src/app/s/[shopSlug]/packages/actions.ts": 1,
+    "src/app/s/[shopSlug]/register/actions.ts": 1,
+    "src/app/s/[shopSlug]/register/card-photo-action.ts": 1,
+    "src/app/s/[shopSlug]/sign-in/actions.ts": 1,
+    "src/app/s/[shopSlug]/trips/[id]/actions.ts": 3,
     "src/app/shop/[shopSlug]/_components/today/first-run-actions.ts": 1,
     "src/app/shop/[shopSlug]/_components/today/fly-safe-follow-up-actions.ts": 1,
     "src/app/shop/[shopSlug]/_components/today/today-catch-up-actions.ts": 1,
@@ -661,7 +724,15 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-surface-size.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-surface-size.mjs.",
-    "src/app/(token)": 21853,
+    "//absorbed": [
+      {
+        "why": "the readiness link's doors (ready-doors.ts): one throttle-and-verify door every declared readiness action opens through",
+        "files": {
+          "src/app/(token)": "21853 -> 21913"
+        }
+      }
+    ],
+    "src/app/(token)": 21913,
     "src/app/s": 21645
   },
   "tokens": {

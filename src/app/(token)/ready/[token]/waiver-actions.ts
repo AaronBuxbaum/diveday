@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { openWaiverInThread, threadWaiverKey } from "@/db/waivers/waivers";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineTokenAction, go } from "@/features/platform/token-action";
 import type { DoctorAnswersState, DoctorFormState } from "../../waivers/[token]/doctor/doctor-core";
 import {
   revealDoctorAnswersFor,
@@ -14,6 +15,7 @@ import {
   saveWaiverDraftThrough,
 } from "../../waivers/[token]/signing";
 import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
+import { readyWriteDoor } from "./ready-doors";
 
 /**
  * **The release is the thread's Sign step, not a second link**.
@@ -59,20 +61,21 @@ async function threadDoor(token: string, drawnRecordId: unknown): Promise<Signin
  * draft typed into it), or starts a fresh one when it has expired, lapsed, or
  * needs a guardian's signature beside the diver's; then opens it on this link.
  */
-export async function openWaiverFromReady(token: string) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const opened = await openWaiverInThread(ctx.db, {
-    shopId: ctx.data.shop.id,
-    bookingId: ctx.bookingId,
-    // The holder and departure this request read: a seat moved since refuses.
-    expectedPersonId: ctx.data.person.id,
-    expectedTripId: ctx.data.detail.trip.id,
-  });
-  if (!opened.ok) redirect(`${base(token)}?error=waiver`);
-  redirect(waiverPath(token));
-}
+export const openWaiverFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, _request) => {
+    const { token } = ctx;
+    const opened = await openWaiverInThread(ctx.db, {
+      shopId: ctx.data.shop.id,
+      bookingId: ctx.bookingId,
+      // The holder and departure this request read: a seat moved since refuses.
+      expectedPersonId: ctx.data.person.id,
+      expectedTripId: ctx.data.detail.trip.id,
+    });
+    if (!opened.ok) return go(`${base(token)}?error=waiver`);
+    return go(waiverPath(token));
+  },
+});
 
 export async function saveWaiverDraftFromReady(
   token: string,

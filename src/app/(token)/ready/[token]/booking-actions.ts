@@ -22,6 +22,7 @@ import {
 import { startPartySeatCheckout } from "@/features/money/party-seat-checkout";
 import { formValue, parseForm, readForm, single, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineTokenAction, go } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
@@ -32,52 +33,49 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-l
 import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
-import {
-  base,
-  bounceTarget,
-  contextFor,
-  refuseWhileHeld,
-  strandedContextFor,
-} from "./action-helpers";
+import { base, bounceTarget, refuseWhileHeld, strandedContextFor } from "./action-helpers";
+import { readyDoor, readyWriteDoor, throttled } from "./ready-doors";
 
 /**
  * Pay for the trip from the page. Abandonment already degrades safely — the
  * seat is held regardless — so a failure here just returns the diver to the
  * page with a gentle notice, never to an error.
  */
-export async function payFromReady(token: string) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  // The page draws no pay step on a held seat, and this refuses the hand-made
-  // post: the address on the record may be the matched person's, not the
-  // booker's, and Stripe would be handed it as the customer.
-  refuseWhileHeld(token, ctx.data);
-  const origin = publicAppUrl();
-  if (!ctx.data.canPay || !origin || !ctx.data.person.email) {
-    redirect(`${base(token)}?error=pay`);
-  }
-  const returnBase = `${origin}${base(token)}`;
-  // The words on the hosted Stripe line come from the diver's own bundle here,
-  // not from `src/db` (docs ADR 20260731-domain-layer-copy-leaks). Only
-  // `startBookingCheckout` knows whether the trip's deposit policy makes this
-  // a deposit or the whole fare, so it asks — the caller supplies the words for
-  // both branches.
-  const t = diverTranslator(recipientLocale(ctx.ownLocale, ctx.data.shop.defaultLocale));
-  const outcome = await startBookingCheckout(ctx.db, {
-    shopId: ctx.data.shop.id,
-    tripId: ctx.data.trip.id,
-    bookingIds: [ctx.bookingId],
-    customerEmail: ctx.data.person.email,
-    successUrl: `${returnBase}?pay=paid`,
-    cancelUrl: `${returnBase}?pay=cancelled`,
-    describeLine: (parts) => describeCheckoutLine(t, parts),
-  }).catch(() => null);
-  if (outcome && !outcome.ok && outcome.reason === "hold_checkout_window")
-    redirect(`${base(token)}?error=hold-pay`);
-  const url = outcome?.ok ? outcome.checkout.checkoutUrl : null;
-  if (!url) redirect(`${base(token)}?error=pay`);
-  redirect(url);
-}
+export const payFromReady = defineTokenAction({
+  door: readyDoor,
+  run: async (ctx, _input, _request) => {
+    const { token } = ctx;
+    // The page draws no pay step on a held seat, and this refuses the hand-made
+    // post: the address on the record may be the matched person's, not the
+    // booker's, and Stripe would be handed it as the customer.
+    refuseWhileHeld(token, ctx.data);
+    const origin = publicAppUrl();
+    if (!ctx.data.canPay || !origin || !ctx.data.person.email) {
+      return go(`${base(token)}?error=pay`);
+    }
+    const returnBase = `${origin}${base(token)}`;
+    // The words on the hosted Stripe line come from the diver's own bundle here,
+    // not from `src/db` (docs ADR 20260731-domain-layer-copy-leaks). Only
+    // `startBookingCheckout` knows whether the trip's deposit policy makes this
+    // a deposit or the whole fare, so it asks — the caller supplies the words for
+    // both branches.
+    const t = diverTranslator(recipientLocale(ctx.ownLocale, ctx.data.shop.defaultLocale));
+    const outcome = await startBookingCheckout(ctx.db, {
+      shopId: ctx.data.shop.id,
+      tripId: ctx.data.trip.id,
+      bookingIds: [ctx.bookingId],
+      customerEmail: ctx.data.person.email,
+      successUrl: `${returnBase}?pay=paid`,
+      cancelUrl: `${returnBase}?pay=cancelled`,
+      describeLine: (parts) => describeCheckoutLine(t, parts),
+    }).catch(() => null);
+    if (outcome && !outcome.ok && outcome.reason === "hold_checkout_window")
+      return go(`${base(token)}?error=hold-pay`);
+    const url = outcome?.ok ? outcome.checkout.checkoutUrl : null;
+    if (!url) return go(`${base(token)}?error=pay`);
+    return go(url);
+  },
+});
 
 /**
  * **Ask to move** (H-20261014-ask-to-move). Past the free-cancellation window, cancelling
@@ -93,45 +91,40 @@ export async function payFromReady(token: string) {
  */
 const moveAskForm = z.object({ note: formValue(), tripId: single(z.uuid()) });
 
-export async function askToMoveAction(token: string, formData: FormData) {
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("booking-move-ask", ip), RATE_LIMITS.bookingSelfCancel))
-      .allowed
-  ) {
-    redirect(bounceTarget(token, "rate_limited"));
-  }
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  if (ctx.data.moveAsk && ctx.data.moveAsk !== "open") redirect(`${base(token)}#move-ask`);
-  if (ctx.data.moveAsk !== "open") redirect(`${base(token)}?error=move-ask`);
-  const parsed = parseForm(moveAskForm, formData);
-  if (!parsed.ok || parsed.data.tripId !== ctx.data.trip.id) {
-    redirect(`${base(token)}?error=move-ask`);
-  }
-  const { note } = parsed.data;
-  const outcome = await recordMoveAsk(ctx.db, {
-    shopId: ctx.data.shop.id,
-    bookingId: ctx.bookingId,
-    expectedTripId: ctx.data.trip.id,
-    note: typeof note === "string" ? note : null,
-    now: nowDate(),
-  }).catch((error: unknown) => {
-    if (isLockWaitRefusal(error)) return { status: "not_found" as const };
-    throw error;
-  });
-  if (outcome.status === "not_found") redirect(`${base(token)}?error=move-ask`);
-  if (outcome.status === "already") revalidateAndRedirect(base(token), `${base(token)}#move-ask`);
-  // Within a day of the boat, owners and managers are emailed too;
-  // farther out the Inbox row is enough. Never throws.
-  await alertStaffToMoveAsk(ctx.db, {
-    shopId: ctx.data.shop.id,
-    messageId: outcome.id,
-    now: nowDate(),
-  });
-  revalidateAndRedirect(base(token), `${base(token)}?saved=move-ask#move-ask`);
-}
+export const askToMoveAction = defineTokenAction({
+  door: throttled("booking-move-ask", RATE_LIMITS.bookingSelfCancel, readyWriteDoor),
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    if (ctx.data.moveAsk && ctx.data.moveAsk !== "open") return go(`${base(token)}#move-ask`);
+    if (ctx.data.moveAsk !== "open") return go(`${base(token)}?error=move-ask`);
+    const parsed = parseForm(moveAskForm, formData);
+    if (!parsed.ok || parsed.data.tripId !== ctx.data.trip.id) {
+      return go(`${base(token)}?error=move-ask`);
+    }
+    const { note } = parsed.data;
+    const outcome = await recordMoveAsk(ctx.db, {
+      shopId: ctx.data.shop.id,
+      bookingId: ctx.bookingId,
+      expectedTripId: ctx.data.trip.id,
+      note: typeof note === "string" ? note : null,
+      now: nowDate(),
+    }).catch((error: unknown) => {
+      if (isLockWaitRefusal(error)) return { status: "not_found" as const };
+      throw error;
+    });
+    if (outcome.status === "not_found") return go(`${base(token)}?error=move-ask`);
+    if (outcome.status === "already")
+      return go(`${base(token)}#move-ask`, { revalidate: [base(token)] });
+    // Within a day of the boat, owners and managers are emailed too;
+    // farther out the Inbox row is enough. Never throws.
+    await alertStaffToMoveAsk(ctx.db, {
+      shopId: ctx.data.shop.id,
+      messageId: outcome.id,
+      now: nowDate(),
+    });
+    return go(`${base(token)}?saved=move-ask#move-ask`, { revalidate: [base(token)] });
+  },
+});
 
 /**
  * **"Ask to move to Thu 12:00" from a called-off departure's card**
@@ -200,42 +193,39 @@ export async function askToMoveFromCancelledAction(token: string, formData: Form
  */
 const partySeatPayForm = z.object({ seatBookingId: formValue() });
 
-export async function payForPartySeatFromReady(token: string, formData: FormData) {
-  const ip = await clientIp();
-  if (!(await checkRateLimit(rateLimitKey("booking", ip), RATE_LIMITS.booking)).allowed) {
-    redirect(bounceTarget(token, "rate_limited"));
-  }
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const origin = publicAppUrl();
-  const { seatBookingId } = readForm(partySeatPayForm, formData);
-  if (
-    !ctx.data.canPayPartySeats ||
-    !origin ||
-    !ctx.data.person.email ||
-    typeof seatBookingId !== "string"
-  ) {
-    redirect(`${base(token)}?error=seat-pay`);
-  }
-  const returnBase = `${origin}${base(token)}`;
-  const t = diverTranslator(recipientLocale(ctx.ownLocale, ctx.data.shop.defaultLocale));
-  const outcome = await startPartySeatCheckout(ctx.db, {
-    shopId: ctx.data.shop.id,
-    tripId: ctx.data.trip.id,
-    leadBookingId: ctx.bookingId,
-    seatBookingId,
-    customerEmail: ctx.data.person.email,
-    successUrl: `${returnBase}?pay=seat-paid#party-seats`,
-    cancelUrl: `${returnBase}?pay=cancelled#party-seats`,
-    describeLine: (parts) => describeCheckoutLine(t, parts),
-  }).catch(() => null);
-  if (outcome && !outcome.ok && outcome.reason === "hold_checkout_window")
-    redirect(`${base(token)}?error=hold-pay#party-seats`);
-  const url = outcome?.ok ? outcome.checkout.checkoutUrl : null;
-  if (!url) redirect(`${base(token)}?error=seat-pay#party-seats`);
-  redirect(url);
-}
+export const payForPartySeatFromReady = defineTokenAction({
+  door: throttled("booking", RATE_LIMITS.booking, readyWriteDoor),
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    const origin = publicAppUrl();
+    const { seatBookingId } = readForm(partySeatPayForm, formData);
+    if (
+      !ctx.data.canPayPartySeats ||
+      !origin ||
+      !ctx.data.person.email ||
+      typeof seatBookingId !== "string"
+    ) {
+      return go(`${base(token)}?error=seat-pay`);
+    }
+    const returnBase = `${origin}${base(token)}`;
+    const t = diverTranslator(recipientLocale(ctx.ownLocale, ctx.data.shop.defaultLocale));
+    const outcome = await startPartySeatCheckout(ctx.db, {
+      shopId: ctx.data.shop.id,
+      tripId: ctx.data.trip.id,
+      leadBookingId: ctx.bookingId,
+      seatBookingId,
+      customerEmail: ctx.data.person.email,
+      successUrl: `${returnBase}?pay=seat-paid#party-seats`,
+      cancelUrl: `${returnBase}?pay=cancelled#party-seats`,
+      describeLine: (parts) => describeCheckoutLine(t, parts),
+    }).catch(() => null);
+    if (outcome && !outcome.ok && outcome.reason === "hold_checkout_window")
+      return go(`${base(token)}?error=hold-pay#party-seats`);
+    const url = outcome?.ok ? outcome.checkout.checkoutUrl : null;
+    if (!url) return go(`${base(token)}?error=seat-pay#party-seats`);
+    return go(url);
+  },
+});
 
 /**
  * Cancel the diver's own booking. Rate-limited harder than the rest of this
@@ -251,45 +241,40 @@ export async function payForPartySeatFromReady(token: string, formData: FormData
  * The move a diver cannot make here is a *move* — rescheduling is the shop's
  * (ADR 20260821-the-diver-may-release-their-own-seat).
  */
-export async function cancelMyBookingAction(token: string) {
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("booking-self-cancel", ip), RATE_LIMITS.bookingSelfCancel))
-      .allowed
-  ) {
-    redirect(bounceTarget(token, "rate_limited"));
-  }
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
+export const cancelMyBookingAction = defineTokenAction({
+  door: throttled("booking-self-cancel", RATE_LIMITS.bookingSelfCancel, readyDoor),
+  run: async (ctx, _input, _request) => {
+    const { token } = ctx;
 
-  const shopId = ctx.data.shop.id;
-  const cancelled = await selfCancelBooking(ctx.db, {
-    shopId,
-    bookingId: ctx.bookingId,
-    withUnclaimedParty: true,
-  });
-  if (!cancelled.ok) redirect(`${base(token)}?error=cancel`);
-  await trackEvent({ name: "booking_cancelled", source: "diver" });
+    const shopId = ctx.data.shop.id;
+    const cancelled = await selfCancelBooking(ctx.db, {
+      shopId,
+      bookingId: ctx.bookingId,
+      withUnclaimedParty: true,
+    });
+    if (!cancelled.ok) return go(`${base(token)}?error=cancel`);
+    await trackEvent({ name: "booking_cancelled", source: "diver" });
 
-  // The refund outcome itself is never trusted back from the client for the
-  // notice: `?cancelled=1` here is only a trigger telling the page to look,
-  // not the source of truth. The page re-derives what actually happened from
-  // the booking's own current payment status — an edited or replayed query
-  // string cannot be used to claim a refund that did not happen, or hide one
-  // that did.
-  await settleSelfCancelledSeat(ctx.db, {
-    shopId,
-    bookingId: ctx.bookingId,
-    notify: true,
-    partyOutcome: cancelled.party,
-  });
-  await settleReleasedPartySeats(ctx.db, {
-    shopId,
-    leadBookingId: ctx.bookingId,
-    party: cancelled.party,
-  });
-  redirect(`${base(token)}?cancelled=1`);
-}
+    // The refund outcome itself is never trusted back from the client for the
+    // notice: `?cancelled=1` here is only a trigger telling the page to look,
+    // not the source of truth. The page re-derives what actually happened from
+    // the booking's own current payment status — an edited or replayed query
+    // string cannot be used to claim a refund that did not happen, or hide one
+    // that did.
+    await settleSelfCancelledSeat(ctx.db, {
+      shopId,
+      bookingId: ctx.bookingId,
+      notify: true,
+      partyOutcome: cancelled.party,
+    });
+    await settleReleasedPartySeats(ctx.db, {
+      shopId,
+      leadBookingId: ctx.bookingId,
+      party: cancelled.party,
+    });
+    return go(`${base(token)}?cancelled=1`);
+  },
+});
 
 /**
  * **The one transactional thing a dead trip-prep link still offers: send its
@@ -357,57 +342,54 @@ export async function emailFreshReadinessLinkAction(token: string) {
  */
 const addSeatForm = z.object({ seatName: single(diverNameSchema) });
 
-export async function addSeatFromReady(token: string, formData: FormData) {
+export const addSeatFromReady = defineTokenAction({
   // A seat is a booking, so it spends the same per-IP budget the schedule's
   // booking form does, on top of the token chokepoint every action here takes.
-  const ip = await clientIp();
-  if (!(await checkRateLimit(rateLimitKey("booking", ip), RATE_LIMITS.booking)).allowed) {
-    redirect(bounceTarget(token, "rate_limited"));
-  }
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  if (!ctx.data.canAddSeat) redirect(`${base(token)}?error=seat`);
-  const parsed = parseForm(addSeatForm, formData);
-  if (!parsed.ok) redirect(`${base(token)}?error=seat-name`);
-  // **Per booking, decided first** (security review of layer 8, D3): the link
-  // is shared by design, so the per-IP bucket above is not the cap on how many
-  // seats one booking can add. Every holder of this link spends from one
-  // bucket, and only once the page has said a seat may be added.
-  if (
-    !(
-      await checkRateLimit(
-        rateLimitKey("ready-add-seat", "booking", ctx.bookingId),
-        RATE_LIMITS.readyAddSeatByBooking,
-      )
-    ).allowed
-  ) {
-    redirect(bounceTarget(token, "rate_limited"));
-  }
-  const outcome = await addPartySeat(ctx.db, {
-    shopId: ctx.data.shop.id,
-    leadBookingId: ctx.bookingId,
-    seatName: parsed.data.seatName,
-  }).catch((error: unknown) => {
-    log("ready.add_seat_failed", "error", {
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+  door: throttled("booking", RATE_LIMITS.booking, readyWriteDoor),
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    if (!ctx.data.canAddSeat) return go(`${base(token)}?error=seat`);
+    const parsed = parseForm(addSeatForm, formData);
+    if (!parsed.ok) return go(`${base(token)}?error=seat-name`);
+    // **Per booking, decided first** (security review of layer 8, D3): the link
+    // is shared by design, so the per-IP bucket above is not the cap on how many
+    // seats one booking can add. Every holder of this link spends from one
+    // bucket, and only once the page has said a seat may be added.
+    if (
+      !(
+        await checkRateLimit(
+          rateLimitKey("ready-add-seat", "booking", ctx.bookingId),
+          RATE_LIMITS.readyAddSeatByBooking,
+        )
+      ).allowed
+    ) {
+      return go(bounceTarget(token, "rate_limited"));
+    }
+    const outcome = await addPartySeat(ctx.db, {
+      shopId: ctx.data.shop.id,
+      leadBookingId: ctx.bookingId,
+      seatName: parsed.data.seatName,
+    }).catch((error: unknown) => {
+      log("ready.add_seat_failed", "error", {
+        errorCode: error instanceof Error ? error.name : "unknown_error",
+      });
+      return null;
     });
-    return null;
-  });
-  if (!outcome) redirect(`${base(token)}?error=seat`);
-  if (!outcome.ok) {
-    const code =
-      outcome.reason === "trip_full" || outcome.reason === "divers_full"
-        ? "seat-full"
-        : outcome.reason === "trip_prerequisite" ||
-            outcome.reason === "course_prerequisite" ||
-            outcome.reason === "course_ratio_full"
-          ? "seat-ask-shop"
-          : outcome.reason === "party_full"
-            ? "seat-party-full"
-            : "seat";
-    redirect(`${base(token)}?error=${code}`);
-  }
-  await trackEvent({ name: "booking_completed", source: "diver", partySize: 1 });
-  revalidateAndRedirect(base(token), `${base(token)}?saved=seat#party-seats`);
-}
+    if (!outcome) return go(`${base(token)}?error=seat`);
+    if (!outcome.ok) {
+      const code =
+        outcome.reason === "trip_full" || outcome.reason === "divers_full"
+          ? "seat-full"
+          : outcome.reason === "trip_prerequisite" ||
+              outcome.reason === "course_prerequisite" ||
+              outcome.reason === "course_ratio_full"
+            ? "seat-ask-shop"
+            : outcome.reason === "party_full"
+              ? "seat-party-full"
+              : "seat";
+      return go(`${base(token)}?error=${code}`);
+    }
+    await trackEvent({ name: "booking_completed", source: "diver", partySize: 1 });
+    return go(`${base(token)}?saved=seat#party-seats`, { revalidate: [base(token)] });
+  },
+});

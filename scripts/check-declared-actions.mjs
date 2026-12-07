@@ -6,18 +6,21 @@ import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
- * A staff mutation is a `defineAction` declaration, never a hand-written action.
+ * A mutation is a declaration, never a hand-written action: `defineAction` for a staff page,
+ * `defineTokenAction` for a page a bearer opens without a staff session (a diver's link, a shop's
+ * public pages).
  *
- * `defineAction` (`src/features/platform/server-action.ts`) is the one place a staff action reads
- * the session, asks its gates, parses its form and lands. A hand-written `export async function`
- * in a staff `"use server"` file assembles those again, and refusals drift between near-identical
- * buttons. The hand-written actions left under `src/app/shop` are counted per file in
+ * The declaration (`src/features/platform/server-action.ts`, `token-action.ts`) is the one place an
+ * action opens its session or its door, parses its form and lands. A hand-written
+ * `export async function` in a `"use server"` file assembles those again, and refusals drift
+ * between near-identical buttons. The hand-written actions left under the scopes below are counted per file in
  * `scripts/ratchets.json`'s `declared-actions` section, and a count may only fall: a new file
  * declares every action, `--write` banks a fall, `--absorb "<why>"` records a rise with its reason.
  */
 
 const ROOT = process.cwd();
-const SCOPE = "src/app/shop";
+/** Staff pages, diver links, a shop's public pages. */
+const SCOPES = ["src/app/shop", "src/app/(token)", "src/app/s"];
 const HAND_WRITTEN = /^export\s+(?:async\s+function\s+\w+|const\s+\w+\s*=\s*async\b)/gm;
 
 /** Whether a module is a server-action file: `"use server"` is its first statement. */
@@ -38,11 +41,16 @@ function isSource(file) {
 
 async function main() {
   const counts = new Map();
-  const files = await filesUnder(
-    SCOPE,
-    (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
-    isSource,
-  );
+  const files = [];
+  for (const scope of SCOPES) {
+    files.push(
+      ...(await filesUnder(
+        scope,
+        (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
+        isSource,
+      )),
+    );
+  }
   for (const file of files) {
     const count = countHandWrittenActions(await readFile(path.join(ROOT, file), "utf8"));
     if (count > 0) counts.set(file.split(path.sep).join("/"), count);
@@ -57,8 +65,9 @@ async function main() {
         counts,
         allowed: baseline,
         exists,
-        note: 'Hand-written exported actions left in staff "use server" files, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs.',
-        refusal: "Declare the action through defineAction (src/features/platform/server-action.ts)",
+        note: 'Hand-written exported actions left in "use server" files under src/app/shop, src/app/(token) and src/app/s, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs.',
+        refusal:
+          "Declare the action through defineAction or defineTokenAction (src/features/platform/)",
         absorb,
         summary: (fileCount, total) => `${fileCount} files, ${total} hand-written actions left`,
       }),
@@ -69,7 +78,7 @@ async function main() {
     const allowed = baseline[file];
     if (allowed === undefined || count > allowed) {
       violations.push(
-        `${file}: ${count} hand-written action${count === 1 ? "" : "s"}, baseline allows ${allowed ?? 0}. Declare it with defineAction (src/features/platform/server-action.ts).`,
+        `${file}: ${count} hand-written action${count === 1 ? "" : "s"}, baseline allows ${allowed ?? 0}. Declare it with defineAction (staff) or defineTokenAction (a link or a public page), in src/features/platform/.`,
       );
     } else if (count < allowed) {
       violations.push(
