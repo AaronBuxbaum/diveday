@@ -36,14 +36,16 @@ import {
 import {
   addDepartureAction,
   duplicateDepartureAction,
-  loadBuilderOptionsAction,
-  loadMovePreflightAction,
-  loadTideWindowAction,
-  loadWeekdayPatternAction,
   moveDepartureAction,
   removeDepartureAction,
 } from "./actions";
 import { builderNoticeFor, verifiedGearMoveNotice } from "./builder-notices";
+import {
+  loadBuilderOptionsAction,
+  loadMovePreflightAction,
+  loadTideWindowAction,
+  loadWeekdayPatternAction,
+} from "./loader-actions";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
