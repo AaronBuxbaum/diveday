@@ -9,7 +9,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/reports/weekly-digest/store", () => ({
   setWeeklyDigestChoice: vi.fn(),
 }));
@@ -20,7 +21,7 @@ vi.mock("@/features/messages/desk-pings", () => ({
   setAfterHoursPingChoice: vi.fn(),
 }));
 
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { setWeeklyDigestChoice } = await import("@/features/reports/weekly-digest/store");
 const { setAfterHoursPingChoice } = await import("@/features/messages/desk-pings");
 const { setSeatSoldEmailChoice } = await import("@/features/bookings/seat-sold-alerts");
@@ -35,16 +36,14 @@ beforeEach(() => {
   vi.mocked(setWeeklyDigestChoice).mockReset();
   vi.mocked(setAfterHoursPingChoice).mockReset();
   vi.mocked(setSeatSoldEmailChoice).mockReset();
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    db: {},
-    shop: { id: SHOP_ID, slug: "reef-life" },
-    session: { user: { personId: PERSON_ID } },
+  vi.mocked(requireStaffSession).mockResolvedValue({
+    user: { shopId: SHOP_ID, shopSlug: "reef-life", personId: PERSON_ID },
   } as never);
 });
 
 describe("setWeeklyDigestAction", () => {
   it.each([true, false])("records %s as the signed-in staffer's own answer", async (wanted) => {
-    await setWeeklyDigestAction("reef-life", wanted);
+    await setWeeklyDigestAction(wanted);
     expect(setWeeklyDigestChoice).toHaveBeenCalledWith(
       {},
       { shopId: SHOP_ID, personId: PERSON_ID, wanted },
@@ -54,7 +53,7 @@ describe("setWeeklyDigestAction", () => {
   it.each([["false"], ["true"], [1], [null], [undefined], [{}]])(
     "refuses %j without writing",
     async (wanted) => {
-      await setWeeklyDigestAction("reef-life", wanted);
+      await setWeeklyDigestAction(wanted as never);
       expect(setWeeklyDigestChoice).not.toHaveBeenCalled();
     },
   );
@@ -62,7 +61,7 @@ describe("setWeeklyDigestAction", () => {
 
 describe("setAfterHoursPingAction", () => {
   it.each([true, false])("records %s as the signed-in staffer's own answer", async (wanted) => {
-    await setAfterHoursPingAction("reef-life", wanted);
+    await setAfterHoursPingAction(wanted);
     expect(setAfterHoursPingChoice).toHaveBeenCalledWith(
       {},
       { shopId: SHOP_ID, personId: PERSON_ID, wanted },
@@ -72,7 +71,7 @@ describe("setAfterHoursPingAction", () => {
   it.each([["false"], ["true"], [1], [null], [undefined], [{}]])(
     "refuses %j without writing",
     async (wanted) => {
-      await setAfterHoursPingAction("reef-life", wanted);
+      await setAfterHoursPingAction(wanted as never);
       expect(setAfterHoursPingChoice).not.toHaveBeenCalled();
     },
   );
@@ -80,7 +79,7 @@ describe("setAfterHoursPingAction", () => {
 
 describe("setSeatSoldEmailAction", () => {
   it.each([true, false])("records %s as the signed-in staffer's own answer", async (wanted) => {
-    await setSeatSoldEmailAction("reef-life", wanted);
+    await setSeatSoldEmailAction(wanted);
     expect(setSeatSoldEmailChoice).toHaveBeenCalledWith(
       {},
       { shopId: SHOP_ID, personId: PERSON_ID, wanted },
@@ -88,7 +87,7 @@ describe("setSeatSoldEmailAction", () => {
   });
 
   it.each([["false"], [1], [null]])("refuses %j without writing", async (wanted) => {
-    await setSeatSoldEmailAction("reef-life", wanted);
+    await setSeatSoldEmailAction(wanted as never);
     expect(setSeatSoldEmailChoice).not.toHaveBeenCalled();
   });
 });

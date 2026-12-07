@@ -19,12 +19,10 @@ import { bookkeeperStatusLine } from "./bookkeeper-status";
  * bounced, the line says so.
  */
 export async function MonthEndSection({
-  shopSlug,
   locale,
   timeZone,
   t,
 }: {
-  shopSlug: string;
   locale: string;
   timeZone: string;
   t: StaffTranslator;
@@ -49,7 +47,7 @@ export async function MonthEndSection({
       className="mt-6 scroll-mt-24"
     >
       <BookkeeperForm
-        action={saveBookkeeperAction.bind(null, shopSlug)}
+        action={saveBookkeeperAction}
         current={bookkeeper?.email ?? null}
         status={status}
         copy={{

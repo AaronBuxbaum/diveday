@@ -168,7 +168,7 @@ describe("the day weather call", () => {
     await signInAs(email);
     const form = new FormData();
     form.append("tripId", tripId);
-    return redirectedTo(() => callDayBlowoutAction(ctx.shop.slug, date, form));
+    return redirectedTo(() => callDayBlowoutAction(date, form));
   };
 
   it("lets a captain call the day but leaves the money for a refund holder", async () => {

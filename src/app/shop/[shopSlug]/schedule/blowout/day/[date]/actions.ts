@@ -1,14 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { z } from "zod";
 import { canPersonCallDayBlowout, canPersonRefund } from "@/db/accounts/authz";
 import { recordTripActivity } from "@/db/platform/operations";
 import { callDayBlowout, listDayBlowoutDepartures } from "@/db/trips/blowouts";
-import { requireShopSurface } from "@/features/accounts/session";
+import { allValues } from "@/features/platform/form-parse";
+import { defineAction, land } from "@/features/platform/server-action";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -33,85 +32,80 @@ import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/trips/day-blowout";
  * refunds and messages are what calling it alone would have made; the day call
  * only orders the work so no diver is offered a sister it is cancelling.
  */
-export async function callDayBlowoutAction(shopSlug: string, date: string, formData: FormData) {
-  const back = shopPath(shopSlug, "schedule", "blowout", "day", date);
-  const { db, shop, session } = await requireShopSurface(shopSlug, {
-    allow: canPersonCallDayBlowout,
-    refusal: { notice: "day-blowout-not-authorized" },
-  });
-  if (!isValidCalendarDate(date)) redirect(noticeUrl(back, "error"));
-  const preferredAlternativeTripIds = parseBlowoutPreferences(formData.getAll("alternativeTripId"));
-  if (!preferredAlternativeTripIds) redirect(noticeUrl(back, "alternatives-invalid"));
-  const submitted = [
-    ...new Set(
-      formData
-        .getAll("tripId")
-        .map((value) => String(value))
-        .filter((value) => uuidParam(value)),
-    ),
-  ];
-  if (submitted.length === 0) redirect(noticeUrl(back, "day-none"));
+export const callDayBlowoutAction = defineAction({
+  gate: [{ allow: canPersonCallDayBlowout, refusal: { notice: "day-blowout-not-authorized" } }],
+  bound: z.string(),
+  input: z.object({ alternativeTripId: allValues(), tripId: allValues() }),
+  run: async (ctx, form, date) => {
+    const { db, session } = ctx;
+    const shop = await ctx.shop();
+    const back = ctx.path("schedule", "blowout", "day", date);
+    if (!isValidCalendarDate(date)) return land(back, "error");
+    const preferredAlternativeTripIds = parseBlowoutPreferences(form.alternativeTripId);
+    if (!preferredAlternativeTripIds) return land(back, "alternatives-invalid");
+    const submitted = [
+      ...new Set(form.tripId.map((value) => String(value)).filter((value) => uuidParam(value))),
+    ];
+    if (submitted.length === 0) return land(back, "day-none");
 
-  const now = nowDate();
-  const departures = await listDayBlowoutDepartures(
-    db,
-    shop.id,
-    dayBlowoutBounds(date, shop.timezone),
-  );
-  const { callable, skipped: refused } = dayBlowoutCallable(departures, submitted, now);
-  const results =
-    callable.length > 0
-      ? await callDayBlowout(db, {
-          shopId: shop.id,
-          tripIds: callable,
-          calledByPersonId: session.user.personId,
-          now,
-          preferredAlternativeTripIds,
-          // A captain may call the day; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
-          refunds: (await canPersonRefund(db, shop.id, session.user.personId))
-            ? "release"
-            : "queue",
-        })
-      : [];
+    const now = nowDate();
+    const departures = await listDayBlowoutDepartures(
+      db,
+      shop.id,
+      dayBlowoutBounds(date, shop.timezone),
+    );
+    const { callable, skipped: refused } = dayBlowoutCallable(departures, submitted, now);
+    const results =
+      callable.length > 0
+        ? await callDayBlowout(db, {
+            shopId: shop.id,
+            tripIds: callable,
+            calledByPersonId: session.user.personId,
+            now,
+            preferredAlternativeTripIds,
+            // A captain may call the day; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
+            refunds: (await canPersonRefund(db, shop.id, session.user.personId))
+              ? "release"
+              : "queue",
+          })
+        : [];
 
-  let called = 0;
-  for (const { tripId, outcome } of results) {
-    if (!outcome.ok) continue;
-    called += 1;
-    // Each departure's own trail, whatever happens to the next one's.
-    try {
-      await trackEvent({
-        name: "blowout_called",
-        resumed: outcome.resumed,
-        total: outcome.total,
-        sent: outcome.sent,
-        failed: outcome.failed,
-        noEmail: outcome.noEmail,
-      });
-      if (!outcome.resumed) {
-        await recordTripActivity(db, {
-          shopId: shop.id,
+    let called = 0;
+    for (const { tripId, outcome } of results) {
+      if (!outcome.ok) continue;
+      called += 1;
+      // Each departure's own trail, whatever happens to the next one's.
+      try {
+        await trackEvent({
+          name: "blowout_called",
+          resumed: outcome.resumed,
+          total: outcome.total,
+          sent: outcome.sent,
+          failed: outcome.failed,
+          noEmail: outcome.noEmail,
+        });
+        if (!outcome.resumed) {
+          await recordTripActivity(db, {
+            shopId: shop.id,
+            tripId,
+            actorPersonId: session.user.personId,
+            entry: { code: "blowout_called" },
+          });
+        }
+      } catch (error) {
+        log("blowout.day_activity_failed", "error", {
           tripId,
-          actorPersonId: session.user.personId,
-          entry: { code: "blowout_called" },
+          errorCode: error instanceof Error ? error.name : "unknown_error",
         });
       }
-    } catch (error) {
-      log("blowout.day_activity_failed", "error", {
-        tripId,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
-      });
+      ctx.revalidate(ctx.path("trips", tripId));
     }
-    revalidatePath(shopPath(shopSlug, "trips", tripId));
-  }
-  revalidatePath(back);
-  revalidatePath(shopPath(shopSlug, "schedule", "board"));
-  revalidatePath(shopPath(shopSlug));
+    ctx.revalidate(ctx.path("schedule", "board"));
+    ctx.revalidate(ctx.path());
 
-  const skipped = refused + (results.length - called);
-  redirect(
-    skipped > 0
-      ? noticeUrl(back, "day-partly", { called, skipped })
-      : noticeUrl(back, "day-called", { count: called }),
-  );
-}
+    const skipped = refused + (results.length - called);
+    return skipped > 0
+      ? land(back, "day-partly", { extra: { called, skipped } })
+      : land(back, "day-called", { extra: { count: called } });
+  },
+});

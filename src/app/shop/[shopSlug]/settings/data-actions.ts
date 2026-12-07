@@ -1,17 +1,14 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { retryMediaDeletion } from "@/db/platform/media-deletions";
-import { requireStaffSession } from "@/features/accounts/session";
-import { parseForm, readForm, single, text } from "@/features/platform/form-parse";
+import { formValue, text } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import {
   dischargeProcessorErasure,
   retryProcessorErasure,
 } from "@/features/records/processor-erasure";
-import { shopPath } from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
  * Data-compliance queues (the "Data" group)
@@ -36,14 +33,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * panel it renders for nobody who would be refused. A hand-made post here gets
  * silence, not an explanation of a control that was never on screen.
  *
- * The path they revalidate comes from `session.user.shopSlug`, never from a
- * bound argument. A server action's arguments are attacker-controlled — the
- * action id ships to the browser and a hand-crafted POST supplies whatever it
- * likes — so a bound slug would let a signed-in staffer of shop A invalidate
- * shop B's cached settings page. The writes above were never at risk (every
- * one is scoped by `session.user.shopId`); this closes the cache-invalidation
- * half, and matches how `defineAction` (`src/features/platform/server-action.ts`) and the rest of
- * this file already derive the slug.
+ * The path they revalidate comes from the session's shop, never from a bound
+ * argument, as every declared action's does.
  * -------------------------------------------------------------------------- */
 
 const attemptForm = z.object({ attemptId: text() });
@@ -51,27 +42,25 @@ const attemptForm = z.object({ attemptId: text() });
  * A uuid or nothing: a hand-made post with anything else is refused here,
  * quietly, rather than reaching Postgres as a failed uuid comparison.
  */
-const obligationForm = z.object({ obligationId: single(z.uuid()) });
-
-function obligationIdFrom(formData: FormData): string | null {
-  const parsed = parseForm(obligationForm, formData);
-  return parsed.ok ? parsed.data.obligationId : null;
-}
+const obligationForm = z.object({
+  obligationId: formValue().transform((value) => z.uuid().safeParse(value).data ?? null),
+});
 
 /**
  * The "Retry" for a stuck provider delete (CR-012) — same owner/manager weight
  * as every other control on this page, so a crew member can't reach it by
  * posting directly to the action.
  */
-export async function retryMediaDeletionAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  if (!(await canPersonManageShopSettings(db, session.user.shopId, session.user.personId))) return;
-  const { attemptId } = readForm(attemptForm, formData);
-  if (!attemptId) return;
-  await retryMediaDeletion(db, session.user.shopId, attemptId);
-  revalidatePath(shopPath(session.user.shopSlug, "settings"));
-}
+export const retryMediaDeletionAction = defineAnswer({
+  gate: "staff",
+  input: attemptForm,
+  run: async (ctx, { attemptId }): Promise<void> => {
+    if (!(await canPersonManageShopSettings(ctx.db, ctx.shopId, ctx.personId))) return;
+    if (!attemptId) return;
+    await retryMediaDeletion(ctx.db, ctx.shopId, attemptId);
+    ctx.revalidate(ctx.path("settings"));
+  },
+});
 
 /**
  * Re-attempt a Stripe customer delete erasure could not land
@@ -83,15 +72,16 @@ export async function retryMediaDeletionAction(formData: FormData) {
  * Same erasure gate as the attestation below: this makes a destructive call
  * against the shop's Stripe account, so it is not a settings-reader's button.
  */
-export async function retryProcessorErasureAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  if (!(await canPersonErasePersonalData(db, session.user.shopId, session.user.personId))) return;
-  const obligationId = obligationIdFrom(formData);
-  if (!obligationId) return;
-  await retryProcessorErasure(db, session.user.shopId, obligationId);
-  revalidatePath(shopPath(session.user.shopSlug, "settings"));
-}
+export const retryProcessorErasureAction = defineAnswer({
+  gate: "staff",
+  input: obligationForm,
+  run: async (ctx, { obligationId }): Promise<void> => {
+    if (!(await canPersonErasePersonalData(ctx.db, ctx.shopId, ctx.personId))) return;
+    if (!obligationId) return;
+    await retryProcessorErasure(ctx.db, ctx.shopId, obligationId);
+    ctx.revalidate(ctx.path("settings"));
+  },
+});
 
 /**
  * Mark a processor-side erasure done (ADR 20260803-processor-erasure-obligations).
@@ -106,16 +96,17 @@ export async function retryProcessorErasureAction(formData: FormData) {
  * finished. A manager who can read the panel sees the outstanding work and
  * cannot sign it off.
  */
-export async function dischargeProcessorErasureAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  if (!(await canPersonErasePersonalData(db, session.user.shopId, session.user.personId))) return;
-  const obligationId = obligationIdFrom(formData);
-  if (!obligationId) return;
-  await dischargeProcessorErasure(db, {
-    shopId: session.user.shopId,
-    obligationId,
-    actorPersonId: session.user.personId,
-  });
-  revalidatePath(shopPath(session.user.shopSlug, "settings"));
-}
+export const dischargeProcessorErasureAction = defineAnswer({
+  gate: "staff",
+  input: obligationForm,
+  run: async (ctx, { obligationId }): Promise<void> => {
+    if (!(await canPersonErasePersonalData(ctx.db, ctx.shopId, ctx.personId))) return;
+    if (!obligationId) return;
+    await dischargeProcessorErasure(ctx.db, {
+      shopId: ctx.shopId,
+      obligationId,
+      actorPersonId: ctx.personId,
+    });
+    ctx.revalidate(ctx.path("settings"));
+  },
+});

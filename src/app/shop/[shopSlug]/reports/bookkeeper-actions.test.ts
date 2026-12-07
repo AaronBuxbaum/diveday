@@ -11,7 +11,12 @@ import {
 import type { Notification } from "@/lib/messages/notifications";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import {
+  SEEDED_CAPTAIN_EMAIL,
+  SEEDED_OWNER_EMAIL,
+  seededStaffPersonId,
+  staffSession,
+} from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -31,7 +36,11 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/client")>()),
+  getDb: vi.fn(),
+}));
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
@@ -65,7 +74,8 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { getDb } = await import("@/db/client");
 const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { saveBookkeeperAction } = await import("./bookkeeper-actions");
 
@@ -80,17 +90,16 @@ async function asOwner({ demo = false } = {}) {
   const [shop] = await db.select().from(shops).where(eq(shops.id, ctx.shop.id));
   if (!shop) throw new Error("shop missing");
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({
+  vi.mocked(getDb).mockResolvedValue(db);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({
       shopId: shop.id,
       shopSlug: shop.slug,
       personId,
       roles: ["owner"],
       name: "Dana Reyes",
     }),
-    db,
-    shop,
-  } as never);
+  );
   return { db, shop, personId };
 }
 
@@ -111,27 +120,31 @@ async function activityCodes(db: typeof ctx.db, shopId: string) {
 }
 
 describe("saveBookkeeperAction", () => {
-  it("asks the surface for the export gate, so a captain is refused before any write", async () => {
-    const { shop } = await asOwner();
-    await saveBookkeeperAction(shop.slug, idle, form("books@ledger.example"));
-    expect(vi.mocked(requireShopSurface).mock.calls[0]?.[1]).toMatchObject({
-      allow: canPersonExportShopData,
-    });
+  it("refuses a captain at the export gate before any write", async () => {
+    const { db, shop } = await asOwner();
+    const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain, roles: ["captain"] }),
+    );
+    await expect(saveBookkeeperAction(idle, form("books@ledger.example"))).rejects.toThrow(
+      "notice=reports-not-authorized",
+    );
+    expect(await readBookkeeper(db, shop.id)).toBeNull();
   });
 
   it("sends a staffer without a fresh step-up to the challenge, and writes nothing", async () => {
     const { db, shop } = await asOwner();
     vi.mocked(hasRequiredStepUp).mockResolvedValueOnce(false);
-    await expect(
-      saveBookkeeperAction(shop.slug, idle, form("books@ledger.example")),
-    ).rejects.toThrow("REDIRECT:/step-up");
+    await expect(saveBookkeeperAction(idle, form("books@ledger.example"))).rejects.toThrow(
+      "REDIRECT:/step-up",
+    );
     expect(await readBookkeeper(db, shop.id)).toBeNull();
     expect(sent.list).toEqual([]);
   });
 
   it("refuses what is not an address, and writes and sends nothing", async () => {
     const { db, shop } = await asOwner();
-    await expect(saveBookkeeperAction(shop.slug, idle, form("not an address"))).resolves.toEqual({
+    await expect(saveBookkeeperAction(idle, form("not an address"))).resolves.toEqual({
       status: "invalid",
     });
     expect(await readBookkeeper(db, shop.id)).toBeNull();
@@ -140,9 +153,9 @@ describe("saveBookkeeperAction", () => {
 
   it("saves a new address unconfirmed, sends it a confirm link with no files, logs it and tells the owners", async () => {
     const { db, shop } = await asOwner();
-    await expect(
-      saveBookkeeperAction(shop.slug, idle, form("  Books@Ledger.example ")),
-    ).resolves.toEqual({ status: "confirmation-sent" });
+    await expect(saveBookkeeperAction(idle, form("  Books@Ledger.example "))).resolves.toEqual({
+      status: "confirmation-sent",
+    });
     expect(await readBookkeeper(db, shop.id)).toMatchObject({
       email: "Books@ledger.example",
       confirmedAt: null,
@@ -162,9 +175,9 @@ describe("saveBookkeeperAction", () => {
 
   it("logs and tells the owners about a change and a removal", async () => {
     const { db, shop } = await asOwner();
-    await saveBookkeeperAction(shop.slug, idle, form("books@ledger.example"));
-    await saveBookkeeperAction(shop.slug, idle, form("new@ledger.example"));
-    await expect(saveBookkeeperAction(shop.slug, idle, form(""))).resolves.toEqual({
+    await saveBookkeeperAction(idle, form("books@ledger.example"));
+    await saveBookkeeperAction(idle, form("new@ledger.example"));
+    await expect(saveBookkeeperAction(idle, form(""))).resolves.toEqual({
       status: "cleared",
     });
     expect(await readBookkeeper(db, shop.id)).toBeNull();
@@ -205,7 +218,7 @@ describe("saveBookkeeperAction", () => {
     await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at, origin: null });
     expect(await canPersonExportShopData(db, shop.id, gone.id)).toBe(false);
 
-    await expect(saveBookkeeperAction(shop.slug, idle, form(email))).resolves.toEqual({
+    await expect(saveBookkeeperAction(idle, form(email))).resolves.toEqual({
       status: "saved",
     });
     expect(await readBookkeeper(db, shop.id)).toMatchObject({ setByPersonId: personId });
@@ -217,7 +230,7 @@ describe("saveBookkeeperAction", () => {
 
     // The same person saving it again is not news.
     sent.list = [];
-    await saveBookkeeperAction(shop.slug, idle, form(email));
+    await saveBookkeeperAction(idle, form(email));
     expect(sent.list).toEqual([]);
     expect(await activityCodes(db, shop.id)).toEqual(["bookkeeper_email_vouched"]);
   });
@@ -225,18 +238,18 @@ describe("saveBookkeeperAction", () => {
   it("says the link could not go when the rate limit refuses it, and the address stays unconfirmed", async () => {
     const { db, shop } = await asOwner();
     limited.allow = false;
-    await expect(
-      saveBookkeeperAction(shop.slug, idle, form("books@ledger.example")),
-    ).resolves.toEqual({ status: "confirmation-not-sent" });
+    await expect(saveBookkeeperAction(idle, form("books@ledger.example"))).resolves.toEqual({
+      status: "confirmation-not-sent",
+    });
     expect(kinds()).not.toContain("bookkeeper_confirmation");
     expect((await readBookkeeper(db, shop.id))?.confirmedAt).toBeNull();
   });
 
   it("sends no link and no owner email from a demo shop", async () => {
-    const { shop } = await asOwner({ demo: true });
-    await expect(
-      saveBookkeeperAction(shop.slug, idle, form("books@ledger.example")),
-    ).resolves.toEqual({ status: "saved" });
+    await asOwner({ demo: true });
+    await expect(saveBookkeeperAction(idle, form("books@ledger.example"))).resolves.toEqual({
+      status: "saved",
+    });
     expect(sent.list).toEqual([]);
   });
 });

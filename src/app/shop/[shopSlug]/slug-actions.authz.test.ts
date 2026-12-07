@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { preDepartureChecklistItems, trips } from "@/db/schema";
+import { trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -43,7 +43,6 @@ const { revalidatePath } = await import("next/cache");
 const { pullCourseTemplateUpdatesAction } = await import("./courses/[slug]/edit/actions");
 const { removeDepartureAction } = await import("./schedule/board/actions");
 const { setTripStageAction } = await import("./trips/[id]/manifest/actions");
-const { addChecklistItemAction } = await import("./safety-checklist/actions");
 
 const ctx = fileScopedShopContext();
 const FOREIGN = "another-shop";
@@ -65,19 +64,6 @@ async function aLiveTrip() {
     .limit(1);
   if (!trip) throw new Error("seeded shop has no live trip");
   return trip;
-}
-
-async function liveChecklistCount() {
-  const rows = await ctx.db
-    .select({ id: preDepartureChecklistItems.id })
-    .from(preDepartureChecklistItems)
-    .where(
-      and(
-        eq(preDepartureChecklistItems.shopId, ctx.shop.id),
-        isNull(preDepartureChecklistItems.deletedAt),
-      ),
-    );
-  return rows.length;
 }
 
 function form(entries: Record<string, string>): FormData {
@@ -112,22 +98,5 @@ describe("a form posted with another shop's slug bound into it", () => {
     expect(answer).toMatchObject({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith(`/shop/${ctx.shop.slug}/trips/${trip.id}/manifest`);
     expect(vi.mocked(revalidatePath).mock.calls.flat().join(" ")).not.toContain(FOREIGN);
-  });
-
-  it("safety checklist: adding an item is a 404 and adds nothing", async () => {
-    const before = await liveChecklistCount();
-    await expect(addChecklistItemAction(FOREIGN, form({ label: "Foreign item" }))).rejects.toThrow(
-      "NOT_FOUND",
-    );
-    expect(await liveChecklistCount()).toBe(before);
-  });
-
-  it("safety checklist, the control: the shop's own slug adds the item", async () => {
-    // Without this, a gate that refused *everyone* would pass the cases above.
-    const before = await liveChecklistCount();
-    await expect(
-      addChecklistItemAction(ctx.shop.slug, form({ label: "Own-shop item" })),
-    ).rejects.toThrow(/REDIRECT:.*checklist-item-added/);
-    expect(await liveChecklistCount()).toBe(before + 1);
   });
 });

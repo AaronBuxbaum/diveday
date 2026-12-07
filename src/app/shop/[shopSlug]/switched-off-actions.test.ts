@@ -349,7 +349,6 @@ describe("actions behind a switched-off feature", () => {
 
     const to = await redirectedTo(() =>
       tookACallAction(
-        shop.slug,
         form({
           outcome: "waitlist",
           fullName: "Calla Caller",

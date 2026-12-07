@@ -25,11 +25,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { revalidatePath } = await import("next/cache");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addChecklistItemAction, deleteChecklistItemAction, moveChecklistItemAction } = await import(
   "./actions"
 );
@@ -39,9 +39,9 @@ describe("the safety checklist actions mark their page stale", () => {
     const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    } as never);
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+    );
     const page = `/shop/${shop.slug}/safety-checklist`;
     for (const label of ["First line", "Second line"]) {
       await createChecklistItem(db, { shopId: shop.id, personId: owner, label });
@@ -50,7 +50,7 @@ describe("the safety checklist actions mark their page stale", () => {
     vi.mocked(revalidatePath).mockClear();
     const add = new FormData();
     add.set("label", "Third line");
-    await redirectedTo(() => addChecklistItemAction(shop.slug, add));
+    await redirectedTo(() => addChecklistItemAction(add));
     expect(revalidatePath).toHaveBeenCalledWith(page);
 
     const items = await listChecklistItems(db, shop.id);
@@ -61,13 +61,13 @@ describe("the safety checklist actions mark their page stale", () => {
     const move = new FormData();
     move.set("itemId", first.id);
     move.set("direction", "up");
-    await redirectedTo(() => moveChecklistItemAction(shop.slug, move));
+    await redirectedTo(() => moveChecklistItemAction(move));
     expect(revalidatePath).toHaveBeenCalledWith(page);
 
     vi.mocked(revalidatePath).mockClear();
     const remove = new FormData();
     remove.set("itemId", first.id);
-    await redirectedTo(() => deleteChecklistItemAction(shop.slug, remove));
+    await redirectedTo(() => deleteChecklistItemAction(remove));
     expect(revalidatePath).toHaveBeenCalledWith(page);
   });
 });

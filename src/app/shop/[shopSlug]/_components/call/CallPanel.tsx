@@ -279,7 +279,7 @@ export async function CallPanel({
         </summary>
         <form
           key={draftBinding.scope}
-          action={tookACallAction.bind(null, shopSlug)}
+          action={tookACallAction}
           className="border-t border-border p-5 sm:p-6"
         >
           <FormDraft

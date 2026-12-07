@@ -77,7 +77,7 @@ export default async function EmailSettingsPage({
               label={t("emailSettings.digest.heading")}
               saving={t("words.busy.saving")}
               failed={t("emailSettings.saveFailed")}
-              save={setWeeklyDigestAction.bind(null, shop.slug)}
+              save={setWeeklyDigestAction}
             />
           </div>
           <p className="mt-2 text-sm text-muted">
@@ -102,7 +102,7 @@ export default async function EmailSettingsPage({
               label={t("emailSettings.afterHours.heading")}
               saving={t("words.busy.saving")}
               failed={t("emailSettings.saveFailed")}
-              save={setAfterHoursPingAction.bind(null, shop.slug)}
+              save={setAfterHoursPingAction}
             />
           </div>
           <p className="mt-2 text-sm text-muted">
@@ -122,7 +122,7 @@ export default async function EmailSettingsPage({
                 label={t("emailSettings.howItWent.heading")}
                 saving={t("words.busy.saving")}
                 failed={t("emailSettings.saveFailed")}
-                save={setHowItWentEmailAction.bind(null, shop.slug)}
+                save={setHowItWentEmailAction}
               />
             </div>
             <p className="mt-2 text-sm text-muted">{t("emailSettings.howItWent.description")}</p>
@@ -137,7 +137,7 @@ export default async function EmailSettingsPage({
                 label={t("emailSettings.seatSold.heading")}
                 saving={t("words.busy.saving")}
                 failed={t("emailSettings.saveFailed")}
-                save={setSeatSoldEmailAction.bind(null, shop.slug)}
+                save={setSeatSoldEmailAction}
               />
             </div>
             <p className="mt-2 text-sm text-muted">{t("emailSettings.seatSold.description")}</p>

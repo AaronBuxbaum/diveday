@@ -54,7 +54,7 @@ export async function CourseFollowUps({
       />
       <CardsToProcess
         cards={cards}
-        markProcessed={markCardProcessedFromCoursesAction.bind(null, shop.slug)}
+        markProcessed={markCardProcessedFromCoursesAction}
         now={now}
         locale={locale}
         timeZone={shop.timezone}
@@ -62,7 +62,7 @@ export async function CourseFollowUps({
       />
       <CourseLadder
         steps={ladder}
-        invite={inviteToCourseSessionAction.bind(null, shop.slug)}
+        invite={inviteToCourseSessionAction}
         locale={locale}
         timeZone={shop.timezone}
         t={t}
