@@ -104,6 +104,8 @@
     "check:env-reads": "node scripts/check-env-reads.mjs",
     "check:harness-env": "node scripts/check-harness-env.mjs",
     "check:repo": "node scripts/check-repo.mjs",
+    "guards:refresh": "node scripts/guard-refusals.mjs --refresh",
+    "guards:stale": "node scripts/guard-refusals.mjs",
     "cost:report": "node scripts/cost-report.mjs",
     "check": "node scripts/check-all.mjs",
     "gates": "node scripts/gate-freshness.mjs",

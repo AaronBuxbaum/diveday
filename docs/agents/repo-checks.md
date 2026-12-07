@@ -31,6 +31,21 @@ count goes stale the day a guard is added, and the index is the count.
 Adding a rule is one act: write the holder with its header sentence, and add a guard's line to
 `GUARDS` (a rule test is found by the `guards` project on its own).
 
+## A guard earns its place
+
+A guard that never refuses anything costs every change its runtime and every reader its rule.
+Every CI run uploads a `check-repo-results` artifact (each guard, passed or failed), and those
+artifacts fold into a checked-in ledger, `scripts/guard-refusals.json`: per guard, the first run
+that ran it, its last refusal and its refusal count. The weekly durations-refresh workflow runs
+`pnpm guards:refresh` and commits the ledger to main with the duration files; the artifacts live
+90 days, the ledger keeps a refusal past that.
+
+`pnpm guards:stale` lists the guards with no refusal in 90 days (`--days <n>` for another span).
+Once a quarter, delete each one or merge it into a guard that does refuse, with its test, its
+`GUARDS` line and its write-up here. Keep one only with a reason in the PR body: the ledger counts
+CI refusals, so a guard agents trip locally and fix before pushing looks idle when it is not. A
+guard the ledger has not seen yet is too new to judge and is listed apart.
+
 ## The guards worth reading about
 
 One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm check:repo` prints its own file's path when it has one.
