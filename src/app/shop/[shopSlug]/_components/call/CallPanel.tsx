@@ -288,7 +288,7 @@ export async function CallPanel({
             actions={draftBinding.actions}
             copy={formDraftCopy(t)}
           />
-          <CallNoteSlot shopId={shop.id} shopSlug={shopSlug} t={t} />
+          <CallNoteSlot shopId={shop.id} t={t} />
           <PersonFieldTrio
             as="div"
             email="optional"

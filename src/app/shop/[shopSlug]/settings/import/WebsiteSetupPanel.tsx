@@ -114,9 +114,9 @@ export function WebsiteSetupPanel({
 }) {
   const banner = noticeFromParam(notice, NOTICES);
   const ctx = { now, locale, shop, courseNames };
-  const read = readWebsiteSetupAction.bind(null, shop.slug);
-  const accept = acceptSetupLineAction.bind(null, shop.slug);
-  const dismiss = dismissSetupLineAction.bind(null, shop.slug);
+  const read = readWebsiteSetupAction;
+  const accept = acceptSetupLineAction;
+  const dismiss = dismissSetupLineAction;
 
   return (
     <>

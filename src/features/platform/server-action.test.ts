@@ -316,6 +316,21 @@ describe("defineAnswer", () => {
     expect(await action({ seat: "a" }, "previous", form({ n: "1" }))).toBe("a:1");
   });
 
+  it("reads a plain call's arguments after the bound value through a tuple", async () => {
+    const action = defineAnswer({
+      gate: "staff",
+      bound: z.string(),
+      takes: "args",
+      input: z.tuple([z.string().max(3), z.number().optional()]),
+      invalid: (_ctx, { fields }) => `refused ${fields.join(",")}`,
+      run: async (_ctx, [text, n = 0], seat) => `${seat}:${text}:${n}`,
+    });
+
+    expect(await action("a", "abc", 2)).toBe("a:abc:2");
+    expect(await action("a", "abc")).toBe("a:abc:0");
+    expect(await action("a", "abcd")).toBe("refused 0");
+  });
+
   it("marks nothing stale when run refuses by throwing", async () => {
     const action = defineAnswer({
       gate: "staff",

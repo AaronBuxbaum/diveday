@@ -268,11 +268,12 @@ export function defineAction<
  * a plain call, the form optional. `"state"`: under `useActionState`, which
  * hands the previous answer before the form; the pipeline never reads it, so
  * it is typed `unknown` and a page may start the state at `null`.
- * `"value"`: a plain call carrying one value rather than a form (an assist
- * handed the text or the photo to read); `input` is then a schema over that
- * value, and a value it refuses is answered by `invalid` as a refused form is.
+ * `"args"`: a plain call carrying values rather than a form (an assist handed
+ * the text to read, a search box's query); `input` is then a `z.tuple` over
+ * the arguments after the bound value, and arguments it refuses are answered
+ * by `invalid` as a refused form is.
  */
-type Takes = "form" | "state" | "value";
+type Takes = "form" | "state" | "args";
 
 /** The action `defineAnswer` builds. */
 export type AnswerAction<
@@ -280,10 +281,10 @@ export type AnswerAction<
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
   Schema extends z.ZodType = typeof noFields,
-> = T extends "value"
+> = T extends "args"
   ? Bound extends z.ZodType
-    ? (bound: z.input<Bound>, value: z.input<Schema>) => Promise<Answer>
-    : (value: z.input<Schema>) => Promise<Answer>
+    ? (bound: z.input<Bound>, ...args: Extract<z.input<Schema>, unknown[]>) => Promise<Answer>
+    : (...args: Extract<z.input<Schema>, unknown[]>) => Promise<Answer>
   : T extends "state"
     ? Bound extends z.ZodType
       ? (bound: z.input<Bound>, previous: unknown, formData: FormData) => Promise<Answer>
@@ -327,8 +328,8 @@ export function defineAnswer<
       last instanceof FormData ? last : undefined,
     );
     const parsed =
-      spec.takes === "value"
-        ? parseValue(spec.input ?? noFields, args[spec.bound ? 1 : 0])
+      spec.takes === "args"
+        ? parseValue(spec.input ?? z.tuple([]), args.slice(spec.bound ? 1 : 0))
         : parseForm(spec.input ?? noFields, form);
     if (!parsed.ok) {
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);

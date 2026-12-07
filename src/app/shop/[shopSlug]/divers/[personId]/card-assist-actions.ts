@@ -47,9 +47,9 @@ function deskCardOptions(locale: string) {
 
 export const readCardPhotoAction = defineAnswer({
   gate: "staff",
-  takes: "value",
-  input: z.custom<{ data: string; mediaType: string }>(),
-  run: async (ctx, image): Promise<Record<string, string> | null> => {
+  takes: "args",
+  input: z.tuple([z.custom<{ data: string; mediaType: string }>()]),
+  run: async (ctx, [image]): Promise<Record<string, string> | null> => {
     const { db } = ctx;
     const shop = await ctx.shop();
     const parsed = parseCardImage(image?.data, image?.mediaType);
@@ -74,9 +74,9 @@ export const readCardPhotoAction = defineAnswer({
 export const readGearNoteAction = defineAnswer({
   gate: "staff",
   bound: diverBound,
-  takes: "value",
-  input: z.custom<Record<string, string> | undefined>().transform((form) => form ?? {}),
-  run: async (ctx, form, rawPersonId): Promise<Record<string, string> | null> => {
+  takes: "args",
+  input: z.tuple([z.custom<Record<string, string>>().optional()]),
+  run: async (ctx, [form = {}], rawPersonId): Promise<Record<string, string> | null> => {
     const personId = uuidParam(rawPersonId);
     if (!personId) return null;
     const { db, shopId } = ctx;

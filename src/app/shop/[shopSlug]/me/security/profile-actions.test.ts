@@ -13,8 +13,13 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-const { requireShopSurface } = await import("@/features/accounts/session");
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/client")>()),
+  getDb: vi.fn(),
+}));
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { getDb } = await import("@/db/client");
 const { saveStaffProfileAction } = await import("./staff-profile-actions");
 const { saveCrewPublicConsentAction } = await import("./profile-actions");
 const ctx = fileScopedShopContext();
@@ -30,11 +35,10 @@ beforeEach(async () => {
 async function captain() {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, "sal@demo.invalid");
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    db,
-    shop,
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["captain"] }),
-  } as never);
+  vi.mocked(getDb).mockResolvedValue(db);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["captain"] }),
+  );
   return personId;
 }
 function form(personId: string, consent = true) {
@@ -48,13 +52,13 @@ function form(personId: string, consent = true) {
 describe("account public profile", () => {
   it("lets ordinary staff save and withdraw their own consent at Account settings", async () => {
     const id = await captain();
-    await expect(saveCrewPublicConsentAction(ctx.shop.slug, form(id))).rejects.toThrow(
+    await expect(saveCrewPublicConsentAction(form(id))).rejects.toThrow(
       `/me/security?notice=crew-consent-saved`,
     );
     let [person] = await ctx.db.select().from(people).where(eq(people.id, id));
     expect(person?.crewPublicName).toBe("Sal Public");
     expect(person?.crewPublicConsentAt).not.toBeNull();
-    await expect(saveCrewPublicConsentAction(ctx.shop.slug, form(id, false))).rejects.toThrow(
+    await expect(saveCrewPublicConsentAction(form(id, false))).rejects.toThrow(
       `/me/security?notice=crew-consent-withdrawn`,
     );
     [person] = await ctx.db.select().from(people).where(eq(people.id, id));
@@ -64,7 +68,7 @@ describe("account public profile", () => {
     await captain();
     const other = await seededStaffPersonId(ctx.db, ctx.shop.id, "dana@demo.invalid");
     const [before] = await ctx.db.select().from(people).where(eq(people.id, other));
-    await expect(saveCrewPublicConsentAction(ctx.shop.slug, form(other))).rejects.toThrow(
+    await expect(saveCrewPublicConsentAction(form(other))).rejects.toThrow(
       `/me/security?notice=invalid`,
     );
     const [after] = await ctx.db.select().from(people).where(eq(people.id, other));
@@ -92,14 +96,12 @@ function profileForm(personId: string, enabled = true) {
 describe("self-authored staff introductions", () => {
   it("allows an ordinary staff member to publish and withdraw a separate profile", async () => {
     const id = await captain();
-    await expect(saveStaffProfileAction(ctx.shop.slug, profileForm(id))).rejects.toThrow(
-      "staff-profile-saved",
-    );
+    await expect(saveStaffProfileAction(profileForm(id))).rejects.toThrow("staff-profile-saved");
     let [person] = await ctx.db.select().from(people).where(eq(people.id, id));
     expect(person?.publicStaffProfileEnabled).toBe(true);
     expect(person?.publicStaffProfile?.description).toBe("I like the early reef.");
     expect(person?.crewPublicConsentAt).toBeNull();
-    await expect(saveStaffProfileAction(ctx.shop.slug, profileForm(id, false))).rejects.toThrow(
+    await expect(saveStaffProfileAction(profileForm(id, false))).rejects.toThrow(
       "staff-profile-withdrawn",
     );
     [person] = await ctx.db.select().from(people).where(eq(people.id, id));
@@ -109,14 +111,10 @@ describe("self-authored staff introductions", () => {
   it("refuses another person's edit and ignores arbitrary photo URLs", async () => {
     const id = await captain();
     const other = await seededStaffPersonId(ctx.db, ctx.shop.id, "dana@demo.invalid");
-    await expect(saveStaffProfileAction(ctx.shop.slug, profileForm(other))).rejects.toThrow(
-      "notice=invalid",
-    );
+    await expect(saveStaffProfileAction(profileForm(other))).rejects.toThrow("notice=invalid");
     const data = profileForm(id);
     data.set("photoUrls", "https://other.invalid/private.jpg");
-    await expect(saveStaffProfileAction(ctx.shop.slug, data)).rejects.toThrow(
-      "staff-profile-saved",
-    );
+    await expect(saveStaffProfileAction(data)).rejects.toThrow("staff-profile-saved");
     const [person] = await ctx.db.select().from(people).where(eq(people.id, id));
     expect(person?.publicStaffProfile?.photoUrls).toEqual([]);
   });

@@ -84,10 +84,10 @@ export const assistConversationAction = defineAnswer({
 export const translateReplyAction = defineAnswer({
   gate: "staff",
   bound: diverBound,
-  takes: "value",
-  input: z.string().max(REPLY_BODY_MAX_LENGTH),
+  takes: "args",
+  input: z.tuple([z.string().max(REPLY_BODY_MAX_LENGTH)]),
   invalid: () => null,
-  run: async (ctx, text, personId): Promise<string | null> => {
+  run: async (ctx, [text], personId): Promise<string | null> => {
     const context = await composerContext(ctx, personId);
     if (!context) return null;
     return translateReplyFor(context.db, {

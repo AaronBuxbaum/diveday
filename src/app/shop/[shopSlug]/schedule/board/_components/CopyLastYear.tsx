@@ -30,17 +30,15 @@ export function LastYearTally({ text }: { text: string | null | undefined }) {
  */
 export function CopyLastYear({
   copy,
-  shopSlug,
 }: {
   /** Null for a reader who does not build the board, or a week with nothing to offer. */
   copy: LastYearWeekView["copyLastYear"];
-  shopSlug: string;
 }) {
   if (!copy) return null;
   return (
     <form
       data-week-copy-last-year=""
-      action={copyLastYearWeekAction.bind(null, shopSlug)}
+      action={copyLastYearWeekAction}
       className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pt-6 text-sm"
     >
       <input type="hidden" name="weekStart" value={copy.weekStart} />

@@ -31,9 +31,7 @@ export function TodayFirstRun({
       shopSlug={shopSlug}
       scheduleUrl={scheduleUrl}
       {...firstRun.steps}
-      hideAction={
-        canManageShopSettings(roles) ? hideFirstRunAction.bind(null, shopSlug) : undefined
-      }
+      hideAction={canManageShopSettings(roles) ? hideFirstRunAction : undefined}
       copy={firstRunChecklistCopy(t, shop, {
         diveSiteCount: firstRun.steps.diveSiteCount,
         doneCount: firstRun.doneCount,

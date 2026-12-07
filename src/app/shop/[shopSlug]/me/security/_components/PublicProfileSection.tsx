@@ -18,11 +18,9 @@ import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile"
 import { saveCrewPublicConsentAction } from "../profile-actions";
 import { saveStaffProfileAction } from "../staff-profile-actions";
 export function PublicProfileSection({
-  shopSlug,
   person,
   t,
 }: {
-  shopSlug: string;
   person: {
     id: string;
     fullName: string;
@@ -45,10 +43,7 @@ export function PublicProfileSection({
             : t("staffing.crewConsent.notShown")
         }
       >
-        <form
-          action={saveCrewPublicConsentAction.bind(null, shopSlug)}
-          className="flex flex-col gap-3"
-        >
+        <form action={saveCrewPublicConsentAction} className="flex flex-col gap-3">
           <input type="hidden" name="personId" value={person.id} />
           <ChoiceRow
             type="checkbox"
@@ -85,7 +80,7 @@ export function PublicProfileSection({
             : "staffing.publicProfile.hidden",
         )}
       >
-        <form action={saveStaffProfileAction.bind(null, shopSlug)} className="flex flex-col gap-3">
+        <form action={saveStaffProfileAction} className="flex flex-col gap-3">
           <input type="hidden" name="personId" value={person.id} />
           <ChoiceRow
             type="checkbox"

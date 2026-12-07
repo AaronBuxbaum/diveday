@@ -971,7 +971,7 @@ export function WeekBoard({
 
       {/* A week of empty rows and no way forward is a dead end. One line, and
           it is a link to the week that has something in it. */}
-      <CopyLastYear copy={canConfigure ? week.copyLastYear : null} shopSlug={shopSlug} />
+      <CopyLastYear copy={canConfigure ? week.copyLastYear : null} />
       {week.nextDeparture ? (
         <p className="px-2 py-6 text-sm text-muted">
           <Link href={week.nextDeparture.href} scroll={false} className="hover:underline">

@@ -208,9 +208,7 @@ export default async function SecurityPage({
           (docs/design/forms-and-controls.md). The cards stood 24px apart,
           and the step-up card and the notice hung `mt-6` of their own (K-521). */}
       <div className="space-y-10">
-        {!purpose && account.person ? (
-          <PublicProfileSection shopSlug={shopSlug} person={account.person} t={t} />
-        ) : null}
+        {!purpose && account.person ? <PublicProfileSection person={account.person} t={t} /> : null}
         <StepUpSection
           shopSlug={shopSlug}
           purpose={purpose}
