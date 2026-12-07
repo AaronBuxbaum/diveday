@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -17,7 +17,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // Same reasoning as src/app/api/offline-manifests/sync/route.test.ts: a bare
 // mock avoids ever loading the real better-auth module outside Next's bundler.
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves
 // inside a real Next request scope — absent here since the page is invoked
 // directly. An empty header set negotiates down to the shop's default
@@ -25,7 +25,7 @@ vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/accounts/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;

@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createAuth, DIGEST_BLIND_SESSION_PATHS } from "@/db/accounts/auth";
 import { accountSessions, people, personRoles, shops, userAccounts } from "@/db/schema";
-import { createAuth, DIGEST_BLIND_SESSION_PATHS } from "@/lib/accounts/auth";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { fileScopedShopContext } from "@/test/db";
 

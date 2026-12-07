@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { bookings, rollCallEvents } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
@@ -16,7 +17,6 @@ import {
 } from "@/features/boarding/offline";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
@@ -27,10 +27,10 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/accounts/auth")) as unknown as {
+const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("./route");

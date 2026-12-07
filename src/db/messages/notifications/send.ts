@@ -3,15 +3,12 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { shops } from "@/db/schema";
 import {
-  currentSendActor,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
   type NotificationSender,
   notificationSchema,
   notify,
-  type SendActor,
-  sentByFor,
   shopSenderOf,
   shopVoiceOf,
 } from "@/lib/messages/notifications";
@@ -22,6 +19,7 @@ import {
   queueRetryOrLog,
   thrownErrorDetail,
 } from "./queue";
+import { currentSendActor, type SendActor, sentByFor } from "./send-actor";
 
 /**
  * The shop's `Reply-To` and postal footer (ADR

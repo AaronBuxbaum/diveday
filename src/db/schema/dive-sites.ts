@@ -409,7 +409,7 @@ export const globalDiveSites = pgTable("global_dive_sites", {
  * of this shape held eight fields, so importing "Molasses Reef" produced a site
  * with no cert gate, no landmarks worth reading, and an empty field guide. The
  * two lists are the same shapes the form posts, and `creatureSlugs` names rows
- * of `./marine-life-catalog.ts` rather than repeating their words — the import
+ * of `src/lib/sites/marine-life-catalog.ts` rather than repeating their words — the import
  * copies those words onto the shop's own rows, where the shop edits them.
  */
 export type GlobalDiveSiteBriefing = {

@@ -34,7 +34,7 @@ security audit re-confirming the gap.
   overhead for the common case); the Upstash store does a real network call and returns a genuine
   `Promise`. Every one of `checkRateLimit`'s ~20 call sites was already inside an async server
   action, route handler, or the Credentials `authorize()` callback, so this is a mechanical `await`
-  addition at each site, not a control-flow change. Two call sites (`src/lib/accounts/auth.ts`'s
+  addition at each site, not a control-flow change. Two call sites (`src/db/accounts/auth.ts`'s
   sign-in-by-IP/by-email pair, `src/app/forgot-password/actions.ts`'s reset-by-IP/by-email pair) run
   their two independent checks with `Promise.all` instead of sequentially, so the distributed store's
   added network latency doesn't stack — both files' existing comments note the *response-time*

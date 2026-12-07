@@ -1,5 +1,6 @@
 import { count, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createAuth } from "@/db/accounts/auth";
 import type { VerifiedUser } from "@/db/certifications/credentials";
 import type { AppTransaction } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -13,7 +14,6 @@ import {
 } from "@/db/schema";
 import { removeStaffMember, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { createAuth } from "@/lib/accounts/auth";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { hashPendingHandle } from "@/lib/accounts/pending-sign-in";
 import { totpCode } from "@/lib/accounts/totp";

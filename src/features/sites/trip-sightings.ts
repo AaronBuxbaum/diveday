@@ -10,8 +10,8 @@ import {
   tripSightings,
   trips,
 } from "@/db/schema/index";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips/trips";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import {
   rankSiteSightings,
   type SiteSightings,

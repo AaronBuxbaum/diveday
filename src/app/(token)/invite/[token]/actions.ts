@@ -3,9 +3,9 @@
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getAuth } from "@/db/accounts/auth";
 import { claimStaffInvite, getAccountContact } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { getAuth } from "@/lib/accounts/auth";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";

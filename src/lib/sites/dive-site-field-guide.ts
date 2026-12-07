@@ -17,8 +17,8 @@
  * `MAX_SITE_CREATURES` and the ordering are unchanged; what left is the text.
  */
 
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { safeJson } from "@/lib/platform/safe-json";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 
 /**
  * The most species one site's guide may hold. Eight fills two rows of the

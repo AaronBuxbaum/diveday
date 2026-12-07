@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
@@ -8,6 +7,7 @@ import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-label
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
 import type { DiveSiteTemplateDiff } from "@/lib/sites/dive-site-template-sync";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 import { TEMPLATE_FIELD_KEYS } from "./template-field-keys";
 

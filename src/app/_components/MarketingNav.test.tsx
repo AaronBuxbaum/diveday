@@ -4,7 +4,7 @@ import type { DiverLocale } from "@/i18n/settings";
 const auth = vi.fn();
 const requestLocale = vi.fn<() => Promise<DiverLocale>>();
 
-vi.mock("@/lib/accounts/auth", () => ({ auth: () => auth() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: () => auth() }));
 vi.mock("@/i18n/request", () => ({ requestLocale: () => requestLocale() }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
 

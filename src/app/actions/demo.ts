@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { auth, getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
@@ -28,7 +29,6 @@ import {
 import { demoStartDeparture, demoStartFrom } from "@/features/demo/demo-starts";
 import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
-import { auth, getAuth } from "@/lib/accounts/auth";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";

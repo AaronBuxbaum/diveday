@@ -38,7 +38,6 @@ export {
 export {
   canAcceptPayments,
   daySummaryBlocked,
-  getHomeShop,
   getShopHome,
   type HomeShop,
 } from "./shop-home";

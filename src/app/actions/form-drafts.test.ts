@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { people, shops } from "@/db/schema";
 import { readFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { staffSession } from "@/test/staff-session";
 

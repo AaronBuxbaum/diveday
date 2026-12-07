@@ -59,7 +59,7 @@ export const accountSignInChallenges = pgTable(
  * name.
  *
  * `personId`/`shopId`/`shopSlug`/`roles` are a snapshot taken once, at
- * sign-in, by the credentials plugin (src/lib/accounts/auth.ts) — exactly what
+ * sign-in, by the credentials plugin (src/db/accounts/auth.ts) — exactly what
  * next-auth's `jwt()` callback used to snapshot onto the token. A role change
  * takes effect on next sign-in, not instantly; ADR-0006 already accepted this
  * and this migration does not change it. `roles` only ever backs the edge

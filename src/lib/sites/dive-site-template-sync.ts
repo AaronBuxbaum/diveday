@@ -1,6 +1,6 @@
 import type { DiveSpecialty } from "@/db/schema";
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type { DiveSiteDifficulty } from "./dive-site-difficulty";
 import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "./dive-site-landmarks";
 import { sameTemplateValue } from "./template-value-comparison";

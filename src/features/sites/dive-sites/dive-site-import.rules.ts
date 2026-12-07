@@ -1,4 +1,3 @@
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { isManagedStorageUrl } from "@/lib/platform/blob-host";
 import { unguardFormula } from "@/lib/platform/csv-formula";
 import {
@@ -15,6 +14,7 @@ import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "@/lib/sites/div
 import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
 import { parseRoutePoints, parseRouteZoom, type RoutePoint } from "@/lib/sites/dive-site-route";
 import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { TIDE_PREFERENCES, type TidePreference } from "@/lib/sites/tides";
 import { parseServiceWindow, type ServiceWindow } from "@/lib/trips/service-window";
 import { MAX_SITE_IMAGES } from "./rules";

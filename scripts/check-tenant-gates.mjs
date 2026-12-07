@@ -55,11 +55,7 @@ export const GATES = [
  * helper is being worked around rather than used: adding to this list is a
  * decision, not a fix.
  */
-export const BY_HAND = [
-  // The home resolves its own shop from the session (`getShopById`) inside the
-  // page's own boundary, so the slug is the half it has to check.
-  "page.tsx",
-];
+export const BY_HAND = [];
 
 /** `source` with its comments out, keeping a `//` straight after a colon (a URL). */
 export function stripComments(source) {

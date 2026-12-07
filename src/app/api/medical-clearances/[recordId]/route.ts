@@ -1,9 +1,9 @@
+import { auth } from "@/db/accounts/auth";
 import { canPersonReadMedicalClearanceDocument } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getMedicalClearanceDocument } from "@/db/waivers/waivers";
-import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";

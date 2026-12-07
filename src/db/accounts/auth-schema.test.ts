@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createAuth } from "@/lib/accounts/auth";
+import { createAuth } from "@/db/accounts/auth";
 import { unseededTestDb } from "@/test/db";
 
 /**

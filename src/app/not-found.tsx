@@ -15,13 +15,13 @@ import { MarketingFooter, MarketingFooterFallback } from "@/components/Marketing
 import { ShopSearchField } from "@/components/ShopSearchField";
 import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
+import { auth } from "@/db/accounts/auth";
 import { staffHomeSlug } from "@/features/day/staff-home";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/accounts/auth";
 import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/public-site/embed-routes";

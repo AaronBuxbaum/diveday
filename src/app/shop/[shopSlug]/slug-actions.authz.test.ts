@@ -34,11 +34,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { revalidatePath } = await import("next/cache");
 const { pullCourseTemplateUpdatesAction } = await import("./courses/[slug]/edit/actions");
 const { callBlowoutAction } = await import("./trips/[id]/blowout-actions");

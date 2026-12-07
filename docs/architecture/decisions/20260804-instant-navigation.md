@@ -172,7 +172,7 @@ covers all ten boundaries.
   `cookies`) on every validated route, which is fifty declarations against an explicitly `unstable_`
   API for a check the dev overlay already gives. The framework default `'warning'` stays.
 - **Restructure `/shop/[shopSlug]/layout.tsx` too, moving the tenant gate into `src/proxy.ts`** —
-  genuinely attractive: the session already carries the shop (`src/lib/accounts/auth.ts`, read through
+  genuinely attractive: the session already carries the shop (`src/db/accounts/auth.ts`, read through
   `session.user.shopId`), so
   the gate could run at the edge with no database read, *earlier* and stronger than it does now, and
   the whole staff namespace would gain a static shell. Not taken here. It converts a rendered

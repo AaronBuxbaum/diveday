@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import {
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
@@ -9,7 +10,6 @@ import {
 import type { AppDb } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -24,10 +24,10 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // Same reasoning as src/app/api/offline-manifests/sync/route.test.ts: a bare
 // mock avoids ever loading the real better-auth module outside Next's bundler.
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/accounts/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -416,7 +416,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
    * The same window `/api/offline-manifests/identity` and `/upcoming` closed
    * (78ba3c4). The gate used to read the roles baked into the JWT at sign-in,
    * and the session it came from lasted thirty days (NextAuth's default, before
-   * the move to Better Auth; src/lib/accounts/auth.ts sets no `expiresIn` now, so the
+   * the move to Better Auth; src/db/accounts/auth.ts sets no `expiresIn` now, so the
    * default is seven days, renewed while in use). `/api/**` is excluded from
    * the edge gate (src/proxy.ts), so this handler is the only wall — which
    * meant a staffer removed from the shop kept a live push channel onto its

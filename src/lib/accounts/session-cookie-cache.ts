@@ -10,7 +10,7 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
  * One reader for both of its consumers, so they cannot disagree about whether
  * the cache is warm: the edge proxy, which reads it for its convenience
  * redirects (`src/proxy.ts`), and the server-side session read, which rewrites
- * it only when this says it is cold or stale (`src/lib/accounts/auth.ts`).
+ * it only when this says it is cold or stale (`src/db/accounts/auth.ts`).
  * Never a security decision: the session row is.
  *
  * `isSecure` follows `buildAuth().advanced.useSecureCookies`: the e2e fleet

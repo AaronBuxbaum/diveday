@@ -1,29 +1,7 @@
 {
   "//": "Every ratcheted check:repo guard's counts, keyed by guard. A count may only fall: `node scripts/check-<guard>.mjs --write` banks a fall and refuses a rise; `--absorb \"<why>\"` records a deliberate rise with its reason. Shared code: scripts/ratchet.mjs.",
   "architecture": {
-    "//": "architecture: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas.",
-    "//absorbed": [
-      {
-        "why": "Three new seams (lib to db values, app to drizzle-orm, the trips barrel): what was left after draining the 2026-10-10 review's list",
-        "files": {
-          "src/lib/accounts/auth.ts": "0 -> 3",
-          "src/lib/certifications/dive-declaration.ts": "0 -> 1",
-          "src/lib/sites/dive-site-field-guide.ts": "0 -> 1",
-          "src/lib/sites/dive-site-template-sync.ts": "0 -> 1"
-        }
-      },
-      {
-        "why": "Rule 5, an index is a door (issue #2754): every src/lib and src/db directory with an index.ts is a module, and these are the imports that reach past it today; the unwinding is the follow-up waves",
-        "files": {
-          "src/app/shop/[shopSlug]/page.tsx": "0 -> 1"
-        }
-      }
-    ],
-    "src/app/shop/[shopSlug]/page.tsx": 1,
-    "src/lib/accounts/auth.ts": 3,
-    "src/lib/certifications/dive-declaration.ts": 1,
-    "src/lib/sites/dive-site-field-guide.ts": 1,
-    "src/lib/sites/dive-site-template-sync.ts": 1
+    "//": "architecture: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas."
   },
   "architecture-leaves": {
     "//": "architecture-leaves: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas."
@@ -722,7 +700,7 @@
     "src/app/s/[shopSlug]/page.tsx": 583,
     "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
     "src/app/shop/[shopSlug]/orders/page.tsx": 426,
-    "src/app/shop/[shopSlug]/page.tsx": 568,
+    "src/app/shop/[shopSlug]/page.tsx": 556,
     "src/app/shop/[shopSlug]/promos/page.tsx": 403,
     "src/app/shop/[shopSlug]/reports/page.tsx": 404,
     "src/app/shop/[shopSlug]/settings/team/page.tsx": 512
@@ -749,7 +727,7 @@
     "src/db/platform/query-helpers.ts": 1,
     "src/features/platform/log-shipping/cloudwatch.ts": 1,
     "src/i18n/use-staff-translations.ts": 1,
-    "src/lib/accounts/auth.ts": 4,
+    "src/db/accounts/auth.ts": 4,
     "src/lib/after-the-dive/computer-import/archive.ts": 1,
     "src/lib/messages/notifications/revive-dates.ts": 3,
     "src/lib/bookings/returning-diver.ts": 2,

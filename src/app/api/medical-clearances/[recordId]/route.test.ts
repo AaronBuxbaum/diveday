@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * What cannot be tested anywhere else is who gets that far.
  */
 
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
@@ -24,7 +24,7 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
   return { ...actual, readS3Object: vi.fn() };
 });
 
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { getDb } = await import("@/db/client");
 const { getShopById } = await import("@/db/shop-setup/shops");
 const { canPersonReadMedicalClearanceDocument } = await import("@/db/accounts/authz");

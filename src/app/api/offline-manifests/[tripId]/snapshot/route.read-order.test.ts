@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, people, trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
@@ -15,7 +16,6 @@ import {
   nextOfflineManifestSnapshotRevision,
   readOfflineManifestRoster,
 } from "@/features/boarding/offline-manifest-snapshots";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   claimOfflineManifestSnapshot,
@@ -32,10 +32,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/accounts/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("./route");

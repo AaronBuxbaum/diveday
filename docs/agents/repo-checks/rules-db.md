@@ -43,7 +43,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
 - **Starting content a shop copies and then owns**: `src/content/dive-site-templates.ts` and
   `src/content/course-templates.ts`, both `i18n-exempt-file` — picking one **copies** its words onto the
   shop's row, and nothing is read back at render, so a later correction never rewrites what a shop
-  published. The **opposite** contract is `src/db/sites/marine-life-catalog.ts`: 148 species as slug +
+  published. The **opposite** contract is `src/lib/sites/marine-life-catalog.ts`: 148 species as slug +
   Latin binomial + category code and no prose; DiveDay writes the words once in every language
   (`marineLife.*` in `diver.json`), and `MARINE_LIFE_CATALOG` is `as const`, so a species added
   without its copy is a **compile** error (ADR 20260813-marine-life-is-diveday-copy). A species

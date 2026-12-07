@@ -59,11 +59,11 @@ import {
   mergedDiveSiteTemplateSnapshot,
 } from "@/lib/sites/dive-site-template-sync";
 import type { DiveMode } from "@/lib/sites/diver-planning";
+import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/sites/site-prose-units";
 import type { TidePreference } from "@/lib/sites/tides";
 import { nowDate } from "@/lib/time/clock";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
-import { isMarineLifeSlug, type MarineLifeSlug } from "./marine-life-catalog";
 
 export type DiveSiteInput = {
   shopId: string;

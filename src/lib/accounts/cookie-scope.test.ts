@@ -82,7 +82,7 @@ describe("cookie scope", () => {
     // cookie. None is present today; the `advanced` block carries only
     // `database.generateId` and `useSecureCookies`.
     for (const knob of ["crossSubDomainCookies", "cookieDomain", "defaultCookieAttributes"]) {
-      expect(auth, `src/lib/accounts/auth.ts sets ${knob}`).not.toContain(knob);
+      expect(auth, `src/db/accounts/auth.ts sets ${knob}`).not.toContain(knob);
     }
     // The read is only meaningful if it found the config at all.
     expect(auth).toContain("useSecureCookies");

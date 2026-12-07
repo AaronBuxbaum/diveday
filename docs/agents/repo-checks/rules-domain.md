@@ -43,7 +43,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   resolved once per page by `resolveCourseContentDepths` as a lookup into the agency pairs. A
   *broken* marker is refused when the editor saves (`courseDepthPlaceholderIssues`), never rendered
   — shop prose deliberately never touches ICU (ADR 20260814-course-depth-markers).
-- **Auth**: `src/lib/accounts/auth.ts` (better-auth + credentials plugin) / `auth-secret.ts` / `authz.ts` +
+- **Auth**: `src/db/accounts/auth.ts` (better-auth + credentials plugin) / `auth-secret.ts` / `authz.ts` +
   `session.ts`; edge layer in `src/proxy.ts`. `/shop/**` is staff-only end to end — there is no
   public-route allowlist any more. The proxy is convenience, not the security boundary.
 - **Staff destinations**: one registry, `src/lib/platform/staff-destinations.ts` — path, permission gate,

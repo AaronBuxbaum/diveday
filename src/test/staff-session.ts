@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { people, personRoles } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/accounts/auth";
 import type { Role } from "@/lib/accounts/authz";
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { DIVE_AREA_BY_CODE } from "./dive-areas";
 import { DIVE_SITE_TEMPLATES } from "./dive-site-templates";
 

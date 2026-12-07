@@ -10,10 +10,10 @@ import {
   replaceDiveSiteCreatures,
   SITE_NAME_TAKEN,
 } from "@/db/sites/dive-sites";
-import type { MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
+import type { MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type {
   PreparedDiveSiteCreaturesImport,
   PreparedDiveSiteImport,

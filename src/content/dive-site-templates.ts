@@ -11,7 +11,7 @@
  * Every template cites the public sources its facts were checked against.
  *
  * **These are starting words, not app copy** — the same contract
- * `./course-templates.ts` and `./marine-life-catalog.ts` have, and the reason
+ * `./course-templates.ts` and `src/lib/sites/marine-life-catalog.ts` have, and the reason
  * this file is exempt from the message-bundle rule. Importing copies the whole
  * briefing into the shop's own row (`importGlobalDiveSiteTemplate`), where the
  * shop rewrites whatever it likes in its own language. The shop owns that copy:

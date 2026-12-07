@@ -3,7 +3,6 @@ import { TripActions } from "@/app/s/[shopSlug]/trips/[id]/_components/TripActio
 import { EarnedMoment } from "@/components/EarnedMoment";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { ThreadShell } from "@/components/thread/ThreadShell";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
@@ -14,6 +13,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { firstNameOf } from "@/lib/people/person-name";
 import type { DiveDayMilestone } from "@/lib/people/visit-milestones";
 import { publicTripCalendarPath, publicTripPath } from "@/lib/public-site/public-routes";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type { TicketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import {

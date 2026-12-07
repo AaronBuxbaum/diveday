@@ -1,8 +1,8 @@
+import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { medicalAlertsForOfflineSave } from "@/db/safety/medical-alerts";
 import { getShopById } from "@/db/shop-setup/shops";
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
-import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { uuidParam } from "@/lib/platform/uuid";

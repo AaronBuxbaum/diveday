@@ -41,7 +41,7 @@ vi.mock("next/headers", () =>
     },
   }),
 );
-vi.mock("@/lib/accounts/auth", () => ({
+vi.mock("@/db/accounts/auth", () => ({
   auth: vi.fn(),
   getAuth: vi.fn(async () => ({
     api: {
@@ -60,7 +60,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { cookies } = await import("next/headers");
 const { DEMO_SEAT_COOKIE, signDemoSeat } = await import("@/features/demo/demo-seat");
 const { resetDemoAction, switchDemoRoleAction } = await import("./demo");

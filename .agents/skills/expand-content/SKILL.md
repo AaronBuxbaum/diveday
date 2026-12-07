@@ -8,7 +8,7 @@ description: Cover a new dive area with sourced sites, species and vetted photos
 The contract is ADR
 [20261014-starting-content-is-measured-and-vetted](../../../docs/architecture/decisions/20261014-starting-content-is-measured-and-vetted.md).
 Run the steps in this order for each area. An area is done when `pnpm content:coverage` shows it
-**promised** at 80% or more, and `pnpm test src/content` and `pnpm test src/db/sites/marine-life-catalog.test.ts`
+**promised** at 80% or more, and `pnpm test src/content` and `pnpm test src/lib/sites/marine-life-catalog.test.ts`
 pass.
 
 ## 1. Name the area
@@ -60,7 +60,7 @@ The denominator is REEF's Tropical Western Atlantic sighting data for the area's
 invertebrate, coral, turtle and mammal lists named in `src/content/coverage/species-*.json`. Each
 species needs:
 
-- a row in `src/db/sites/marine-life-catalog.ts`;
+- a row in `src/lib/sites/marine-life-catalog.ts`;
 - a name, a description and a tip in both `src/i18n/locales/*/diver.json`, in the voice the
   **i18n-copy** skill describes. Run `pnpm check:voice` and `pnpm check:locale`; a name that is
   the same in Spanish goes in `DELIBERATELY_IDENTICAL`.

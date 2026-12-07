@@ -56,7 +56,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   (`src/app/(token)/waivers/[token]/page.tsx`) don't share a helper function, so they're checked
   individually with the same policy.
 - **Sign-in is enforced in the Credentials provider's `authorize()` callback
-  (`src/lib/accounts/auth.ts`), not the sign-in page.** NextAuth invokes `authorize()` for every credentials
+  (`src/db/accounts/auth.ts`), not the sign-in page.** NextAuth invokes `authorize()` for every credentials
   attempt regardless of entry path — the page's server action, or a direct POST to
   `/api/auth/callback/credentials` — so it is the one chokepoint that can't be bypassed. (An earlier
   draft of this change also checked in the page action; it was removed because both checks used the

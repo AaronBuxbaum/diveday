@@ -145,7 +145,7 @@ const storeErrors = { lastReportedAt: Number.NEGATIVE_INFINITY, swallowed: 0 };
  * belongs.
  *
  * Sentry is imported lazily, only on the report that actually goes out: this
- * module is imported by every public write boundary and by `src/lib/accounts/auth.ts`,
+ * module is imported by every public write boundary and by `src/db/accounts/auth.ts`,
  * and a static import would pull the Sentry SDK into all of them (and into
  * every unit test that touches one) to serve a path that should never run.
  *

@@ -20,7 +20,7 @@ them. Nothing was read back at render, so a later correction to the catalog coul
 a shop had published.
 
 The same day's review filed the hole that reasoning leaves
-(`FU-20260813-marine-life-catalog-has-no-spanish`): `src/db/sites/marine-life-catalog.ts` is English only,
+(`FU-20260813-marine-life-catalog-has-no-spanish`): `src/lib/sites/marine-life-catalog.ts` is English only,
 and copy-at-pick-time means a Spanish-speaking shop that picks a species and saves — the overwhelmingly
 common path, since the whole point of a starting catalog is that most shops keep what it gives them
 — publishes an English card inside a Spanish briefing. The picker's own chrome was translated. Its
@@ -37,7 +37,7 @@ is the one taken here: stop making the shop the author of this particular thing.
 in what order, and nothing else. Every word on the card is DiveDay's, held in both locales'
 message bundles, and resolved for whoever is reading.**
 
-- `src/db/sites/marine-life-catalog.ts` becomes a key registry — slug, Latin binomial, category code. No
+- `src/lib/sites/marine-life-catalog.ts` becomes a key registry — slug, Latin binomial, category code. No
   prose. The 93 × 3 strings move to `marineLife.species.<slug>` in `diver.json`, English and Spanish,
   with the 18 category words under `marineLife.kinds.<code>`.
 - `MARINE_LIFE_CATALOG` is `as const`, so `MarineLifeSlug` is a union of the 93 slugs and

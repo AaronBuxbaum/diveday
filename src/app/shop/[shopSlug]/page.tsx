@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";
 import { DayHeader } from "@/app/shop/[shopSlug]/_components/day/DayHeader";
@@ -30,13 +29,12 @@ import { YourWeek } from "@/app/shop/[shopSlug]/_components/today/YourWeek";
 import { FlashParams } from "@/components/FlashParams";
 import type { NoticeTone } from "@/components/ui/tone";
 import type { ConfirmRentalFitOutcome } from "@/db/gear/rental-fit";
-import { requireStaffSession } from "@/features/accounts/session";
+import { requireShopSurface, type ShopSurface } from "@/features/accounts/session";
 import {
   assembleDaySpine,
   canAcceptPayments,
   daySummaryBlocked,
   factOfScaleFor,
-  getHomeShop,
   getShopHome,
   readNeedsYou,
   spineIsQuiet,
@@ -145,8 +143,11 @@ export default async function ShopPage({
     q?: string;
   }>;
 }) {
-  const [session, { shopSlug }, { created, series, reset, email, notice, noted, q }] =
-    await Promise.all([requireStaffSession(), params, searchParams]);
+  const [{ shopSlug }, { created, series, reset, email, notice, noted, q }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const { session, db, shop } = await requireShopSurface(shopSlug);
   const seriesCount = series ? Number.parseInt(series, 10) : 0;
 
   return (
@@ -158,6 +159,8 @@ export default async function ShopPage({
       <Suspense fallback={<TodaySkeleton />}>
         <TodayBody
           session={session}
+          db={db}
+          shop={shop}
           shopSlug={shopSlug}
           created={created}
           seriesCount={seriesCount}
@@ -174,6 +177,8 @@ export default async function ShopPage({
 
 async function TodayBody({
   session,
+  db,
+  shop,
   shopSlug,
   created,
   seriesCount,
@@ -183,7 +188,9 @@ async function TodayBody({
   noted,
   arrivalQuery,
 }: {
-  session: Awaited<ReturnType<typeof requireStaffSession>>;
+  session: ShopSurface["session"];
+  db: ShopSurface["db"];
+  shop: ShopSurface["shop"];
   shopSlug: string;
   created?: string;
   seriesCount: number;
@@ -195,26 +202,7 @@ async function TodayBody({
   /** What the desk typed into the arrival lookup; `""` for none. */
   arrivalQuery: string;
 }) {
-  const { db, shop } = await getHomeShop(session.user.shopId);
-  const locale = await requestLocale(shop?.defaultLocale);
-  // A session pointing at a shop row that is gone is a page that does not
-  // exist, not a blank 200. Settled on `notFound()` app-wide alongside
-  // `requireShopSurface` (src/features/accounts/session.ts); this body cannot use that helper
-  // itself because it runs inside the page's `<Suspense>` boundary, with the
-  // session already resolved above it.
-  if (!shop) notFound();
-  // **And the slug has to be this shop's own.** Every other staff page asks
-  // `requireShopSurface` for both halves — the session's shop exists, and the
-  // URL names it — and this one only ever asked the first, because the staff
-  // shell above it asked the second. That shell is now an App Shell (issue
-  // 1446): its refusal streams beside this body rather than resolving above
-  // it, so a page that relies on it is relying on a race. The consequence is
-  // not a cross-tenant read — `getShopById` reads the *session's* shop, so the
-  // rows are the reader's own — it is this console rendering under another
-  // shop's slug, with all fifteen of its links built from that slug. Refusing
-  // is the same answer `requireShopSurface` gives, spelled out here because
-  // the helper cannot run inside this boundary.
-  if (shop.slug !== shopSlug) notFound();
+  const locale = await requestLocale(shop.defaultLocale);
   reportRenderQueries("/shop/[shopSlug]", after);
   const t = staffTranslator(locale);
   // `Object.hasOwn`, not `AUTH_NOTICES[notice]`: `notice` is an attacker-supplied

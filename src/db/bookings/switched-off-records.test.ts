@@ -23,7 +23,6 @@ import {
   pullDiveSiteTemplateUpdates,
   undoDiveSiteTemplateUpdate,
 } from "@/db/sites/dive-sites";
-import { MARINE_LIFE_CATALOG } from "@/db/sites/marine-life-catalog";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
@@ -37,6 +36,7 @@ import {
 import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { getTripGuests } from "@/features/trips/trip-guests/store";
+import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";

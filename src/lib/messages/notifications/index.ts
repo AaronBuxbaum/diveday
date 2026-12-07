@@ -134,13 +134,6 @@ export { type RescheduledTextInput, rescheduledText } from "./rescheduled-text";
 export { reviveDates } from "./revive-dates";
 export { seatConfirmationText } from "./seat-confirmation-text";
 export {
-  currentSendActor,
-  type SendActor,
-  scopedSendActor,
-  sentByFor,
-  withSendActor,
-} from "./send-actor";
-export {
   deliverableShopContactEmail,
   type ShopSenderSource,
   shopSenderOf,

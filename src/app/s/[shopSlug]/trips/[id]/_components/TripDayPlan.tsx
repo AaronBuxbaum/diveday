@@ -7,7 +7,6 @@ import {
   ledgerRowBoxClass,
   ledgerRowOpenBoxClass,
 } from "@/components/ui/ledger";
-import { isMarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import type { SiteReview } from "@/features/after-the-dive/reviews";
 import { dayProfileRows } from "@/features/trips/day-profile";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
@@ -18,6 +17,7 @@ import type { RentableItemKind } from "@/lib/gear/rentals";
 import { publicDiveSitePath } from "@/lib/public-site/public-routes";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { type DiveMode, type DockDayRhythm, dockDayTimeline } from "@/lib/sites/diver-planning";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type { SiteSightings } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { formatShortDate, formatTime } from "@/lib/time/format";

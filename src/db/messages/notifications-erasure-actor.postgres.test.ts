@@ -2,20 +2,20 @@ import { eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/lib/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 
-const { auth } = await import("@/lib/accounts/auth");
+const { auth } = await import("@/db/accounts/auth");
 
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, shops } from "@/db/schema";
-import { createTrip } from "@/db/trips/trips";
-import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import {
   currentSendActor,
   type SendActor,
   withSendActor,
-} from "@/lib/messages/notifications/send-actor";
+} from "@/db/messages/notifications/send-actor";
+import { bookings, shops } from "@/db/schema";
+import { createTrip } from "@/db/trips/trips";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { sendNotification } from "./notifications";
 

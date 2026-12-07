@@ -1,4 +1,4 @@
-import { auth } from "@/lib/accounts/auth";
+import { auth } from "@/db/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { shopSlugFromStaffUrl } from "@/lib/public-site/public-routes";

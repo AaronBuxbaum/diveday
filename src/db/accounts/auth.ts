@@ -25,6 +25,11 @@ import {
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
+  passkeyAssertionSchema,
+  passkeyCookie,
+  passkeyRelyingParty,
+} from "@/lib/accounts/passkeys";
+import {
   pendingCookie,
   readPendingHandle,
   signInOrigins,
@@ -45,7 +50,6 @@ import {
 import { clientIp } from "@/lib/platform/request-ip";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowMs } from "@/lib/time/clock";
-import { passkeyAssertionSchema, passkeyCookie, passkeyRelyingParty } from "./passkeys";
 
 /**
  * Our own credentials chokepoint as a better-auth plugin, rather than
@@ -173,10 +177,9 @@ function diveDayCredentialsPlugin(db: DbExecutor) {
             throw new APIError("FORBIDDEN", { message: "invalid_origin" });
           const ip = await clientIp(ctx.headers ?? null);
           const emailKey = rateLimitKey("sign-in-email", ctx.body.email.toLowerCase());
-          const [byIp, byEmail] = await Promise.all([
-            checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp),
-            checkRateLimit(emailKey, RATE_LIMITS.signInByEmail),
-          ]);
+          const ipCheck = checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp);
+          const emailCheck = checkRateLimit(emailKey, RATE_LIMITS.signInByEmail);
+          const [byIp, byEmail] = await Promise.all([ipCheck, emailCheck]); // diveday:allow-db-concurrency: the rate-limit store, not a transaction
           if (!byIp.allowed || !byEmail.allowed) {
             void trackEvent({ name: "sign_in_attempted", outcome: "rate_limited" });
             log("auth.sign_in_refused", "warn", { code: "rate_limited" });
@@ -562,7 +565,7 @@ export async function readSessionFrom(
 /**
  * Kept the same name and shape as the old next-auth `auth()` export so
  * `src/features/accounts/session.ts`'s `requireStaffSession()` and every test that mocks
- * `@/lib/accounts/auth` need no changes — only where the fields come from changed
+ * `@/db/accounts/auth` need no changes — only where the fields come from changed
  * (a better-auth session row, not a JWT).
  */
 async function readSession(): Promise<DiveDaySession | null> {

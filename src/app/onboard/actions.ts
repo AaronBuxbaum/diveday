@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { parseForm } from "@/features/platform/form-parse";
@@ -14,7 +15,6 @@ import { createSignedUpShop, type ShopSignupOutcome } from "@/features/shop-setu
 import { DEFAULT_DIVER_LOCALE, toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
-import { getAuth } from "@/lib/accounts/auth";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";

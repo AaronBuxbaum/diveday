@@ -1,8 +1,8 @@
 import { isOrientationDismissed } from "@/db/accounts/user-accounts";
-import { type AppDb, getDb } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
 import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
-import { shopByIdCached } from "@/db/shop-setup/shops";
+import type { shopByIdCached } from "@/db/shop-setup/shops";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { readArrivalLookup } from "@/features/boarding/check-in";
 import { shopFirstBooking } from "@/features/bookings/first-booking";
@@ -79,7 +79,7 @@ async function readTodayFirstWave({
     // the same rows inside the close-out, and the day's takings below. All three read
     // `canPersonViewShopReports` now; two of them read `canViewShopReports(session.user.roles)`
     // until this change, and that is the **JWT's** roles — snapshotted once at sign-in and never
-    // re-derived (`src/lib/accounts/auth.ts`, `input: false`). A manager demoted to captain this morning
+    // re-derived (`src/db/accounts/auth.ts`, `input: false`). A manager demoted to captain this morning
     // still passes `requireStaffSession` as staff, so the stale claim kept handing them owed-refund
     // rows naming a diver and an amount for the life of the session. The live read closes that
     // window, the way export and import already close theirs.
@@ -211,16 +211,6 @@ async function readTodaySecondWave({
     }),
   ]);
   return { work, tomorrowDepartures, headCountCloses, sailedBefore, dayMoney };
-}
-
-/**
- * The session's shop row, once per render (`shopByIdCached`), with the handle
- * every read below takes. `shop` is `null` when the row is gone; the page
- * answers that with `notFound()`.
- */
-export async function getHomeShop(shopId: string) {
-  const db = await getDb();
-  return { db, shop: await shopByIdCached(db, shopId) };
 }
 
 /**

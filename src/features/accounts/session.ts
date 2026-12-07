@@ -2,12 +2,12 @@ import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
+import { auth, type DiveDaySession } from "@/db/accounts/auth";
 import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
 import { type getShopById, shopByIdCached } from "@/db/shop-setup/shops";
 import { type ShopClock, shopClock } from "@/features/day/shop-clock";
-import { auth, type DiveDaySession } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import {
@@ -24,7 +24,7 @@ import {
  *
  * **Every call re-reads the account live**, not only the H-20260724-staff-role-reach
  * role-specific gates. Sessions are better-auth database sessions
- * (`account_sessions`, configured in `src/lib/accounts/auth.ts`) whose
+ * (`account_sessions`, configured in `src/db/accounts/auth.ts`) whose
  * `personId`/`shopId`/`roles` fields are written once at sign-in, and read
  * back through a JWE cookie cache (five minutes) that the edge proxy decodes
  * without a database round trip. Nothing re-derives those roles from the

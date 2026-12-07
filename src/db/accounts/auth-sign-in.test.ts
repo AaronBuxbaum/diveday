@@ -27,7 +27,7 @@ vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }
 
 const { getDb } = await import("@/db/client");
 const { checkRateLimit, rateLimitKey, refundRateLimit } = await import("@/lib/platform/rate-limit");
-const { createAuth } = await import("@/lib/accounts/auth");
+const { createAuth } = await import("@/db/accounts/auth");
 
 const OWNER = DEV_STAFF_LOGINS.owner;
 

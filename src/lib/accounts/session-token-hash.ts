@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
  * neither: the security settings page revokes by session id
  * (`src/db/accounts/account-security.ts`), and every other sign-out path deletes by
  * account; those endpoints are disabled and no source may call them
- * (`DIGEST_BLIND_SESSION_PATHS`, src/lib/accounts/auth.ts). A digest is never accepted as a token, so this can only fail
+ * (`DIGEST_BLIND_SESSION_PATHS`, src/db/accounts/auth.ts). A digest is never accepted as a token, so this can only fail
  * closed: a `where` value is always hashed, never trusted as "already hashed".
  */
 

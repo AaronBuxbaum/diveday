@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { DiveSpecialty } from "@/db/schema/index";
-import type { MarineLifeSlug } from "@/db/sites/marine-life-catalog";
 import { MAX_PLANNING_NOTE_LENGTH } from "@/features/sites/dive-site-memory";
 import {
   type CertificationLevel,
@@ -23,6 +22,7 @@ import {
   type RoutePoint,
 } from "@/lib/sites/dive-site-route";
 import { DOCK_DAY_LIMITS, type SiteFitTone } from "@/lib/sites/diver-planning";
+import type { MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { isTideStationId, TIDE_PREFERENCES } from "@/lib/sites/tides";
 
 /**

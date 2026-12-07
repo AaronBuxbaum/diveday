@@ -26,8 +26,8 @@ export function withSendActor<T>(actor: SendActor | null, run: () => T): T {
  * (`sentByFor`): a staffer booking on another shop's public page is a
  * customer there, not its sender.
  *
- * `@/lib/accounts/auth` is imported lazily: the send path lives under `src/db/`, which
- * `@/lib/accounts/auth` itself imports, and most sends run where no request exists.
+ * `@/db/accounts/auth` is imported lazily: the send path lives under `src/db/`, which
+ * `@/db/accounts/auth` itself imports, and most sends run where no request exists.
  * Any failure reads as "nobody", because a send must never fail over who sent
  * it. Nothing sends mail while a page renders, so there is no prerender
  * signal here to pass through; a server action or route is where sends run.
@@ -40,7 +40,7 @@ export async function currentSendActor(): Promise<SendActor | null> {
     // loading the auth graph, which is expensive for workers and tests.
     const { headers } = await import("next/headers");
     await headers();
-    const { auth } = await import("@/lib/accounts/auth");
+    const { auth } = await import("@/db/accounts/auth");
     const session = await auth();
     return session?.user && isStaff(session.user.roles)
       ? { personId: session.user.personId, shopId: session.user.shopId }

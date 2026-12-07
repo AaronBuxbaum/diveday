@@ -1,7 +1,7 @@
+import { auth } from "@/db/accounts/auth";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { auth } from "@/lib/accounts/auth";
 import { isStaff } from "@/lib/accounts/authz";
 
 /** These identity and roster responses are private to the signed-in staffer. */
