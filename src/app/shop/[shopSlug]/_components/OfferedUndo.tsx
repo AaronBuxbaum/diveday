@@ -14,12 +14,10 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  * the name of whoever removed a card, when the landing carried it.
  */
 export function OfferedUndo({
-  shopSlug,
   offer,
   by,
   t,
 }: {
-  shopSlug: string;
   offer: UndoOffer;
   by?: string;
   t: StaffTranslator;
@@ -27,7 +25,7 @@ export function OfferedUndo({
   return (
     <UndoToast
       message={undoMessage(offer, by, t)}
-      action={undoAction.bind(null, shopSlug)}
+      action={undoAction}
       fields={{ ...offer }}
       pendingLabel={t("words.busy.undoing")}
       undoLabel={t("shared.undoToast.undo")}

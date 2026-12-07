@@ -303,7 +303,7 @@ export function GearAndSizes({
             </summary>
             <FieldGrid
               as="form"
-              action={saveProfileAction.bind(null, shopSlug, personId)}
+              action={saveProfileAction.bind(null, personId)}
               columns={2}
               className="mt-4 gap-y-3"
             >
@@ -325,7 +325,7 @@ export function GearAndSizes({
               <FieldActions>
                 {canAssist && profile?.note?.trim() ? (
                   <AssistFillButton
-                    draft={readGearNoteAction.bind(null, shopSlug, personId)}
+                    draft={readGearNoteAction.bind(null, personId)}
                     label={t("deskAssists.gearNote")}
                     pendingLabel={t("deskAssists.gearNotePending")}
                     emptyLabel={t("deskAssists.nothing")}
@@ -365,7 +365,7 @@ export function GearAndSizes({
         {profile ? (
           flagged ? (
             <form
-              action={setNeedsStaffFitAction.bind(null, shopSlug, personId)}
+              action={setNeedsStaffFitAction.bind(null, personId)}
               className="px-5 py-4 sm:px-6"
             >
               <p className="font-medium text-warning-strong">
@@ -407,7 +407,7 @@ export function GearAndSizes({
               </summary>
               <FieldGrid
                 as="form"
-                action={setNeedsStaffFitAction.bind(null, shopSlug, personId)}
+                action={setNeedsStaffFitAction.bind(null, personId)}
                 columns={1}
                 className="mt-3"
               >

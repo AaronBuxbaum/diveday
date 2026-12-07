@@ -13,7 +13,6 @@ import type { DiverProfile, Shop } from "./shared";
 export function NoCertificationRows({
   diver,
   shop,
-  shopSlug,
   personId,
   locale,
   t,
@@ -22,7 +21,6 @@ export function NoCertificationRows({
 }: {
   diver: DiverProfile;
   shop: Shop;
-  shopSlug: string;
   personId: string;
   locale: string;
   t: StaffTranslator;
@@ -65,7 +63,7 @@ export function NoCertificationRows({
               </p>
             ) : null}
           </div>
-          <form action={clearNoCertificationAction.bind(null, shopSlug, personId)}>
+          <form action={clearNoCertificationAction.bind(null, personId)}>
             <SubmitButton
               pendingLabel={t("divers.certifications.clearingNoCertification")}
               className={buttonClass({ variant: "secondary", size: "sm" })}

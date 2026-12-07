@@ -24,14 +24,12 @@ import type { DiverProfile, Shop } from "./shared";
 export function DrysuitExperienceRow({
   diver,
   shop,
-  shopSlug,
   personId,
   locale,
   t,
 }: {
   diver: DiverProfile;
   shop: Shop;
-  shopSlug: string;
   personId: string;
   locale: string;
   t: StaffTranslator;
@@ -54,7 +52,7 @@ export function DrysuitExperienceRow({
             <p className="mt-1 text-sm">{diver.person.drysuitExperienceSeenNote}</p>
           ) : null}
         </div>
-        <form action={clearDrysuitExperienceAction.bind(null, shopSlug, personId)}>
+        <form action={clearDrysuitExperienceAction.bind(null, personId)}>
           <SubmitButton
             pendingLabel={t("divers.certifications.clearingDrysuitSeen")}
             className={buttonClass({ variant: "secondary", size: "sm" })}
@@ -74,7 +72,7 @@ export function DrysuitExperienceRow({
     <li className="flex flex-col gap-3 px-5 py-4 sm:px-6">
       <p className="min-w-0 text-sm text-muted">{t("divers.certifications.drysuitSeenHint")}</p>
       <form
-        action={recordDrysuitExperienceAction.bind(null, shopSlug, personId)}
+        action={recordDrysuitExperienceAction.bind(null, personId)}
         className="flex flex-col gap-2 sm:flex-row sm:items-end"
       >
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">

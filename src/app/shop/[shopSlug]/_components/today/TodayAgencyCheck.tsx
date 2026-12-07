@@ -22,14 +22,12 @@ import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queu
  * with a link to their record.
  */
 export function TodayAgencyCheck({
-  shopSlug,
   t,
   locale,
   timeZone,
   cards,
   children,
 }: {
-  shopSlug: string;
   t: StaffTranslator;
   locale: string;
   timeZone: string;
@@ -39,8 +37,8 @@ export function TodayAgencyCheck({
 }) {
   return (
     <AgencyCheckHost
-      action={agencyCheckAction.bind(null, shopSlug)}
-      addListedAction={addAgencyListedCardsAction.bind(null, shopSlug)}
+      action={agencyCheckAction}
+      addListedAction={addAgencyListedCardsAction}
       offersAt="slot"
       copies={agencyCheckCopies(t)}
       locale={locale}

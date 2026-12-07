@@ -145,7 +145,6 @@ describe("a staff member past the hourly send bound", () => {
     const booking = await aSeatedBooking();
     const to = await redirectedTo(() =>
       replyToDiverAction(
-        ctx.shop.slug,
         booking.personId,
         form({ messageId: randomUUID(), body: "See you at seven." }),
       ),

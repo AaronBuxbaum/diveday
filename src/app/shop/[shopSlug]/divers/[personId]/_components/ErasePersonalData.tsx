@@ -25,13 +25,11 @@ import type { DiverProfile } from "./shared";
  */
 export function ErasePersonalData({
   diver,
-  shopSlug,
   personId,
   locale,
   status,
 }: {
   diver: DiverProfile;
-  shopSlug: string;
   personId: string;
   locale: string;
   /**
@@ -71,7 +69,7 @@ export function ErasePersonalData({
             is level with the box in every state. On a phone it stacks under
             the box, as the wrapping row did. */}
         <form
-          action={erasePersonAction.bind(null, shopSlug, personId)}
+          action={erasePersonAction.bind(null, personId)}
           className="mt-4 grid justify-start gap-x-3 gap-y-3 sm:grid-cols-[auto_auto]"
         >
           <Field

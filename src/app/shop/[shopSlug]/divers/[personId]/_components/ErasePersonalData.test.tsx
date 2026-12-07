@@ -24,9 +24,7 @@ const diver = {
  */
 describe("ErasePersonalData", () => {
   it("gives the typed-name box the md height of the erase button beside it", () => {
-    render(
-      <ErasePersonalData diver={diver} shopSlug="blue-mantis" personId="person-1" locale="en-US" />,
-    );
+    render(<ErasePersonalData diver={diver} personId="person-1" locale="en-US" />);
     const box = screen.getByPlaceholderText("Mira Castellanos");
     const erase = screen.getByRole("button", { name: "Erase personal data", hidden: true });
     expect(erase).toHaveClass("min-h-12", "text-base");
@@ -44,7 +42,7 @@ describe("ErasePersonalData", () => {
    */
   it("is the shared danger band, shut until its own outcome opens it", () => {
     const { container, rerender } = render(
-      <ErasePersonalData diver={diver} shopSlug="blue-mantis" personId="person-1" locale="en-US" />,
+      <ErasePersonalData diver={diver} personId="person-1" locale="en-US" />,
     );
     const details = container.querySelector("details");
     expect(details).toHaveClass("rounded-panel", "border-danger/30");
@@ -58,7 +56,6 @@ describe("ErasePersonalData", () => {
     rerender(
       <ErasePersonalData
         diver={diver}
-        shopSlug="blue-mantis"
         personId="person-1"
         locale="en-US"
         status={{ form: "erase", tone: "danger", text: "Type the name exactly." }}
@@ -80,7 +77,6 @@ describe("ErasePersonalData", () => {
     render(
       <ErasePersonalData
         diver={diver}
-        shopSlug="blue-mantis"
         personId="person-1"
         locale="en-US"
         status={{

@@ -251,7 +251,7 @@ export default async function DiversPage({
       </AddPanel>
 
       {undoRemoval ? (
-        <OfferedUndo shopSlug={shopSlug} offer={undoRemoval} t={t} />
+        <OfferedUndo offer={undoRemoval} t={t} />
       ) : noticeText ? (
         <ShopNotice tone={noticeIsError ? "danger" : "success"} className="mt-6">
           <p role="status">{noticeText}</p>

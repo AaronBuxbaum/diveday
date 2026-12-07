@@ -102,10 +102,9 @@ describe("undoing a one-tap card review", () => {
     });
     if (!card) throw new Error("card insert failed");
 
-    const tapped = await markCertifiedAction(shop.slug, personId, null, tap(card.id, "level"));
+    const tapped = await markCertifiedAction(personId, null, tap(card.id, "level"));
     expect(tapped).toMatchObject({ ok: true, effect: "certified" });
     const undone = await markCertifiedAction(
-      shop.slug,
       personId,
       null,
       tap(card.id, "level", "undo", offeredUndo(tapped).reviewedAt),
@@ -130,9 +129,8 @@ describe("undoing a one-tap card review", () => {
     });
     if (!card) throw new Error("card insert failed");
 
-    const tapped = await markCertifiedAction(shop.slug, personId, null, tap(card.id, "specialty"));
+    const tapped = await markCertifiedAction(personId, null, tap(card.id, "specialty"));
     const undone = await markCertifiedAction(
-      shop.slug,
       personId,
       null,
       tap(card.id, "specialty", "undo", offeredUndo(tapped).reviewedAt),
@@ -156,10 +154,9 @@ describe("undoing a one-tap card review", () => {
     });
     if (!card) throw new Error("card insert failed");
 
-    const tapped = await markCertifiedAction(shop.slug, personId, null, tap(card.id, "nitrox"));
+    const tapped = await markCertifiedAction(personId, null, tap(card.id, "nitrox"));
     expect(await verifiedNitroxPersonIds(db, shop.id)).toContain(personId);
     const undone = await markCertifiedAction(
-      shop.slug,
       personId,
       null,
       tap(card.id, "nitrox", "undo", offeredUndo(tapped).reviewedAt),
@@ -195,7 +192,6 @@ describe("undoing a one-tap card review", () => {
       .where(and(eq(cards.kind, "level"), eq(cards.id, claim.id)));
 
     const undone = await markCertifiedAction(
-      shop.slug,
       personId,
       null,
       tap(claim.id, "level", "undo", "2026-07-20T12:00:00.000Z"),
@@ -219,11 +215,10 @@ describe("undoing a one-tap card review", () => {
       identifier: "UNDO-NO-STAMP",
     });
     if (!card) throw new Error("card insert failed");
-    await markCertifiedAction(shop.slug, personId, null, tap(card.id, "level"));
+    await markCertifiedAction(personId, null, tap(card.id, "level"));
 
     for (const reviewedAt of [undefined, "", "not a date"]) {
       const undone = await markCertifiedAction(
-        shop.slug,
         personId,
         null,
         tap(card.id, "level", "undo", reviewedAt),
@@ -253,7 +248,7 @@ describe("undoing a one-tap card review", () => {
       identifier: "UNDO-STALE-LEVEL",
     });
     if (!card) throw new Error("card insert failed");
-    const tapped = await markCertifiedAction(shop.slug, personId, null, tap(card.id, "level"));
+    const tapped = await markCertifiedAction(personId, null, tap(card.id, "level"));
     const stale = offeredUndo(tapped).reviewedAt;
 
     // The agency check re-reviews it a moment later and files its evidence.
@@ -267,12 +262,7 @@ describe("undoing a one-tap card review", () => {
     });
     expect(rechecked.ok).toBe(true);
 
-    const undone = await markCertifiedAction(
-      shop.slug,
-      personId,
-      null,
-      tap(card.id, "level", "undo", stale),
-    );
+    const undone = await markCertifiedAction(personId, null, tap(card.id, "level", "undo", stale));
 
     expect(undone).toEqual({ ok: false, reason: "not-undoable" });
     const [row] = await db
@@ -305,7 +295,6 @@ describe("undoing a one-tap card review", () => {
     if (!checked.ok || !checked.certification.reviewedAt) throw new Error("agency review failed");
 
     const undone = await markCertifiedAction(
-      shop.slug,
       personId,
       null,
       tap(card.id, "level", "undo", checked.certification.reviewedAt.toISOString()),
@@ -337,10 +326,10 @@ describe("undoing a one-tap card review", () => {
     });
     if (!specialty || !nitrox) throw new Error("card insert failed");
     const specialtyTap = offeredUndo(
-      await markCertifiedAction(shop.slug, personId, null, tap(specialty.id, "specialty")),
+      await markCertifiedAction(personId, null, tap(specialty.id, "specialty")),
     );
     const nitroxTap = offeredUndo(
-      await markCertifiedAction(shop.slug, personId, null, tap(nitrox.id, "nitrox")),
+      await markCertifiedAction(personId, null, tap(nitrox.id, "nitrox")),
     );
 
     // Each is undone and certified again: a newer review than the toasts' own.
@@ -349,16 +338,10 @@ describe("undoing a one-tap card review", () => {
       [specialty.id, "specialty", specialtyTap],
       [nitrox.id, "nitrox", nitroxTap],
     ] as const) {
-      await markCertifiedAction(
-        shop.slug,
-        personId,
-        null,
-        tap(id, cardType, "undo", offered.reviewedAt),
-      );
+      await markCertifiedAction(personId, null, tap(id, cardType, "undo", offered.reviewedAt));
       laterBy(1);
-      await markCertifiedAction(shop.slug, personId, null, tap(id, cardType));
+      await markCertifiedAction(personId, null, tap(id, cardType));
       const replay = await markCertifiedAction(
-        shop.slug,
         personId,
         null,
         tap(id, cardType, "undo", offered.reviewedAt),

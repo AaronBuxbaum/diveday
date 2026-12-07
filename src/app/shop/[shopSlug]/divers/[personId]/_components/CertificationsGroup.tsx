@@ -394,11 +394,11 @@ export function CertificationsGroup({
   const groupStatus = numberError && status?.cardId ? undefined : status;
 
   const markCertified = markCertifiedCopy(t);
-  const markCertify = markCertifiedAction.bind(null, shopSlug, personId);
-  const agencyCheck = agencyCheckActions(shopSlug, personId);
+  const markCertify = markCertifiedAction.bind(null, personId);
+  const agencyCheck = agencyCheckActions(personId);
   const listed = listedChecks(diver.person, { ...shop, locale }, agencyCheck);
-  const deleteLevel = deleteCertificationAction.bind(null, shopSlug, personId);
-  const deleteSpecialty = deleteSpecialtyAction.bind(null, shopSlug, personId);
+  const deleteLevel = deleteCertificationAction.bind(null, personId);
+  const deleteSpecialty = deleteSpecialtyAction.bind(null, personId);
   // The diver's own "I hold no card", still standing: set, never cleared by
   // staff, and not yet refuted by a card the shop holds.
   const noCertificationDeclared =
@@ -517,7 +517,7 @@ export function CertificationsGroup({
             {selfDeclared ? (
               <CardSightingForm
                 t={t}
-                action={reviewAction.bind(null, shopSlug, personId)}
+                action={reviewAction.bind(null, personId)}
                 certificationId={card.id}
                 claimedLevel={card.level}
                 numberError={numberErrorFor(card.id)}
@@ -576,7 +576,7 @@ export function CertificationsGroup({
             {selfDeclared || listedWithoutANumber(card) ? (
               <CardSightingForm
                 t={t}
-                action={reviewSpecialtyAction.bind(null, shopSlug, personId)}
+                action={reviewSpecialtyAction.bind(null, personId)}
                 certificationId={card.id}
                 numberError={numberErrorFor(card.id)}
               />
@@ -636,7 +636,7 @@ export function CertificationsGroup({
             {selfDeclared || listedWithoutANumber(card) ? (
               <CardSightingForm
                 t={t}
-                action={reviewSpecialtyAction.bind(null, shopSlug, personId)}
+                action={reviewSpecialtyAction.bind(null, personId)}
                 certificationId={card.id}
                 cardType="nitrox"
                 numberError={numberErrorFor(card.id)}
@@ -684,24 +684,15 @@ export function CertificationsGroup({
         <NoCertificationRows
           diver={diver}
           shop={shop}
-          shopSlug={shopSlug}
           personId={personId}
           locale={locale}
           t={t}
           declared={noCertificationDeclared}
           empty={rows.length === 0}
         />
-        <DrysuitExperienceRow
-          diver={diver}
-          shop={shop}
-          shopSlug={shopSlug}
-          personId={personId}
-          locale={locale}
-          t={t}
-        />
+        <DrysuitExperienceRow diver={diver} shop={shop} personId={personId} locale={locale} t={t} />
         <AddCertificationForm
           t={t}
-          shopSlug={shopSlug}
           personId={personId}
           groupStatus={groupStatus}
           canAssist={canAssist}

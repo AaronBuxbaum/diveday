@@ -6,7 +6,9 @@ vi.mock("next/navigation", () => ({
     throw new Error("not_found");
   }),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 vi.mock("@/features/after-the-dive/computer-dives", () => ({
   annotateComputerDive: vi.fn(),
   commitComputerFiles: vi.fn(),
@@ -16,7 +18,9 @@ vi.mock("@/features/after-the-dive/computer-dives", () => ({
   previewComputerFiles: vi.fn(),
   restoreComputerDive: vi.fn(),
 }));
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { getDb } = await import("@/db/client");
+const { shopByIdCached } = await import("@/db/shop-setup/shops");
 const { previewComputerFiles, commitComputerFiles, exportComputerDiveSummaryCsv } = await import(
   "@/features/after-the-dive/computer-dives"
 );
@@ -34,11 +38,11 @@ function form(options?: string | File) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    db,
-    session: { user: { shopId: scope.shopId, personId: scope.actorPersonId } },
-    shop: { computerDivesEnabled: true },
+  vi.mocked(requireStaffSession).mockResolvedValue({
+    user: { shopId: scope.shopId, personId: scope.actorPersonId, shopSlug: "blue-mantis" },
   } as never);
+  vi.mocked(getDb).mockResolvedValue(db as never);
+  vi.mocked(shopByIdCached).mockResolvedValue({ computerDivesEnabled: true } as never);
 });
 describe("computer-import action boundary", () => {
   it("derives scope from the live session while forwarding source choices for store validation", async () => {
@@ -56,10 +60,8 @@ describe("computer-import action boundary", () => {
       files: [],
       dives: [],
     });
-    expect((await previewAction("blue-mantis", personId, form(JSON.stringify(options)))).ok).toBe(
-      true,
-    );
-    expect(requireShopSurface).toHaveBeenCalledWith("blue-mantis");
+    expect((await previewAction(personId, form(JSON.stringify(options)))).ok).toBe(true);
+    expect(requireStaffSession).toHaveBeenCalled();
     expect(previewComputerFiles).toHaveBeenCalledWith(
       db,
       scope,
@@ -70,7 +72,7 @@ describe("computer-import action boundary", () => {
   it.each(["{", "x".repeat(8193), new File(["{}"], "options.json")])(
     "rejects malformed or oversized serialized options before preview: %s",
     async (options) => {
-      expect(await previewAction("blue-mantis", personId, form(options))).toEqual({ ok: false });
+      expect(await previewAction(personId, form(options))).toEqual({ ok: false });
       expect(previewComputerFiles).not.toHaveBeenCalled();
     },
   );
@@ -81,7 +83,7 @@ describe("computer-import action boundary", () => {
     data.set("confirmedPersonId", personId);
     data.set("timeOffsets", '{"file-row":null}');
     vi.mocked(commitComputerFiles).mockResolvedValue({ imported: 1, skipped: 0 });
-    expect(await commitAction("blue-mantis", personId, data)).toEqual({
+    expect(await commitAction(personId, data)).toEqual({
       ok: true,
       value: { imported: 1, skipped: 0 },
     });
@@ -98,20 +100,20 @@ describe("computer-import action boundary", () => {
     );
   });
   it("never calls preview or export after the live session gate refuses", async () => {
-    vi.mocked(requireShopSurface).mockRejectedValue(new Error("not_authorized"));
-    await expect(previewAction("blue-mantis", personId, form())).rejects.toThrow("not_authorized");
-    await expect(exportCsvAction("blue-mantis", personId)).rejects.toThrow("not_authorized");
+    vi.mocked(requireStaffSession).mockRejectedValue(new Error("not_authorized"));
+    await expect(previewAction(personId, form())).rejects.toThrow("not_authorized");
+    await expect(exportCsvAction(personId)).rejects.toThrow("not_authorized");
     expect(previewComputerFiles).not.toHaveBeenCalled();
     expect(exportComputerDiveSummaryCsv).not.toHaveBeenCalled();
   });
   it("exports only through the scoped live store and returns a refusal without data", async () => {
     vi.mocked(exportComputerDiveSummaryCsv).mockResolvedValue("header\r\n");
-    expect(await exportCsvAction("blue-mantis", personId)).toEqual({
+    expect(await exportCsvAction(personId)).toEqual({
       ok: true,
       value: "header\r\n",
     });
     expect(exportComputerDiveSummaryCsv).toHaveBeenCalledWith(db, scope);
     vi.mocked(exportComputerDiveSummaryCsv).mockRejectedValue(new Error("not_authorized"));
-    expect(await exportCsvAction("blue-mantis", personId)).toEqual({ ok: false });
+    expect(await exportCsvAction(personId)).toEqual({ ok: false });
   });
 });

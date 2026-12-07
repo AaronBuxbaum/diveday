@@ -72,7 +72,6 @@ function renderSection(entries: ThreadEntry[], removed = false, status?: DiverNo
     <ConversationSection
       entries={entries}
       diverName="Priya Sharma"
-      shopSlug="blue-mantis"
       personId="af000000-1111-4222-8333-444444444444"
       locale="en-US"
       timezone="America/Cancun"

@@ -258,7 +258,7 @@ function PreviewFacts({ record, copy }: { record: ParsedComputerDive; copy: Copy
   );
 }
 
-function useComputerDives(shopSlug: string, personId: string) {
+function useComputerDives(personId: string) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const source = useImportSource(files);
@@ -319,7 +319,7 @@ function useComputerDives(shopSlug: string, personId: string) {
     event.preventDefault();
     if (!source.valid) return;
     run(async () => {
-      const response = await previewAction(shopSlug, personId, payload());
+      const response = await previewAction(personId, payload());
       if (!response.ok) {
         setError((value) => value + 1);
         return;
@@ -346,7 +346,7 @@ function useComputerDives(shopSlug: string, personId: string) {
         timeOffsets[key] = offsets[key]?.trim() ? Number(offsets[key]) : null;
       }
       data.set("timeOffsets", JSON.stringify(timeOffsets));
-      const response = await commitAction(shopSlug, personId, data);
+      const response = await commitAction(personId, data);
       if (!response.ok) {
         setError((value) => value + 1);
         return;
@@ -361,7 +361,7 @@ function useComputerDives(shopSlug: string, personId: string) {
   };
   const mutate = (dive: HistoryDive, intent: "note" | "delete" | "restore", note = "") =>
     run(async () => {
-      const response = await changeAction(shopSlug, personId, dive.id, intent, note);
+      const response = await changeAction({ personId, id: dive.id, intent, note });
       if (!response.ok) {
         setError((value) => value + 1);
         return;
@@ -371,10 +371,7 @@ function useComputerDives(shopSlug: string, personId: string) {
     });
   const download = (format: "json" | "csv") =>
     run(async () => {
-      const response = await (format === "csv" ? exportCsvAction : exportAction)(
-        shopSlug,
-        personId,
-      );
+      const response = await (format === "csv" ? exportCsvAction : exportAction)(personId);
       if (!response.ok) {
         setError((value) => value + 1);
         return;
@@ -570,7 +567,7 @@ export function ComputerDives({
     change,
     mutate,
     download,
-  } = useComputerDives(shopSlug, personId);
+  } = useComputerDives(personId);
   // Upload, review and history own independent actions. Their buttons align to each section,
   // not one repeated column: history downloads sit beside the history heading on desktop.
   const hasFileErrors = preview?.files.some((file) => file.error);

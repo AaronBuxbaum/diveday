@@ -9,7 +9,7 @@ import {
   type ShopSurfaceGate,
   type ShopSurfaceOptions,
 } from "@/features/accounts/session";
-import { parseForm } from "@/features/platform/form-parse";
+import { parseForm, parseValue } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
@@ -268,21 +268,29 @@ export function defineAction<
  * a plain call, the form optional. `"state"`: under `useActionState`, which
  * hands the previous answer before the form; the pipeline never reads it, so
  * it is typed `unknown` and a page may start the state at `null`.
+ * `"value"`: a plain call carrying one value rather than a form (an assist
+ * handed the text or the photo to read); `input` is then a schema over that
+ * value, and a value it refuses is answered by `invalid` as a refused form is.
  */
-type Takes = "form" | "state";
+type Takes = "form" | "state" | "value";
 
 /** The action `defineAnswer` builds. */
 export type AnswerAction<
   Answer,
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
-> = T extends "state"
+  Schema extends z.ZodType = typeof noFields,
+> = T extends "value"
   ? Bound extends z.ZodType
-    ? (bound: z.input<Bound>, previous: unknown, formData: FormData) => Promise<Answer>
-    : (previous: unknown, formData: FormData) => Promise<Answer>
-  : Bound extends z.ZodType
-    ? (bound: z.input<Bound>, formData?: FormData) => Promise<Answer>
-    : (formData?: FormData) => Promise<Answer>;
+    ? (bound: z.input<Bound>, value: z.input<Schema>) => Promise<Answer>
+    : (value: z.input<Schema>) => Promise<Answer>
+  : T extends "state"
+    ? Bound extends z.ZodType
+      ? (bound: z.input<Bound>, previous: unknown, formData: FormData) => Promise<Answer>
+      : (previous: unknown, formData: FormData) => Promise<Answer>
+    : Bound extends z.ZodType
+      ? (bound: z.input<Bound>, formData?: FormData) => Promise<Answer>
+      : (formData?: FormData) => Promise<Answer>;
 
 export type AnswerSpec<
   Schema extends z.ZodType,
@@ -310,7 +318,7 @@ export function defineAnswer<
   Schema extends z.ZodType = typeof noFields,
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
->(spec: AnswerSpec<Schema, Answer, Bound, T>): AnswerAction<Answer, Bound, T> {
+>(spec: AnswerSpec<Schema, Answer, Bound, T>): AnswerAction<Answer, Bound, T, Schema> {
   const action = async (...args: unknown[]): Promise<Answer> => {
     const last = args.at(-1);
     const { ctx, bound, form } = await openPipeline(
@@ -318,7 +326,10 @@ export function defineAnswer<
       args,
       last instanceof FormData ? last : undefined,
     );
-    const parsed = parseForm(spec.input ?? noFields, form);
+    const parsed =
+      spec.takes === "value"
+        ? parseValue(spec.input ?? noFields, args[spec.bound ? 1 : 0])
+        : parseForm(spec.input ?? noFields, form);
     if (!parsed.ok) {
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
       const answer = spec.invalid(ctx, { fields: parsed.fields, form }, bound);
@@ -329,7 +340,7 @@ export function defineAnswer<
     flush(ctx);
     return answer;
   };
-  return action as AnswerAction<Answer, Bound, T>;
+  return action as AnswerAction<Answer, Bound, T, Schema>;
 }
 
 type Pipeline<Bound extends BoundSchema> = {

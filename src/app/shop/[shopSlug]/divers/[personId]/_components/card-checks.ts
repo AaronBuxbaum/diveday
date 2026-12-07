@@ -12,10 +12,10 @@ import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-a
 import type { Shop } from "./shared";
 
 /** The agency check's two actions, bound to this diver: the check, and filing the page's other cards. */
-export function agencyCheckActions(shopSlug: string, personId: string) {
+export function agencyCheckActions(personId: string) {
   return {
-    action: agencyCheckAction.bind(null, shopSlug, personId),
-    addListed: addAgencyListedCardsAction.bind(null, shopSlug, personId),
+    action: agencyCheckAction.bind(null, personId),
+    addListed: addAgencyListedCardsAction.bind(null, personId),
   };
 }
 

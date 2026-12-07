@@ -88,8 +88,8 @@ export async function tripRosterActions({
     // The diver record's own check, bound to the shop only: each card names
     // its diver, and the action re-proves card, diver and staffer as it does
     // there (H-20261008-cert-check-extension).
-    agencyCheckAction: agencyCheckAction.bind(null, shopSlug),
-    agencyListedAction: addAgencyListedCardsAction.bind(null, shopSlug),
+    agencyCheckAction,
+    agencyListedAction: addAgencyListedCardsAction,
     moveSeat: await seatMoveFor({
       db,
       shopId: shop.id,

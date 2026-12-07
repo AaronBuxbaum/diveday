@@ -19,14 +19,12 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
  */
 export function GuardianEmailErasure({
   emails,
-  shopSlug,
   personId,
   locale,
   status,
 }: {
   /** The distinct guardian addresses on this diver's releases (`listGuardianEmails`). */
   emails: string[];
-  shopSlug: string;
   personId: string;
   locale: string;
   status?: DiverNotice;
@@ -50,7 +48,7 @@ export function GuardianEmailErasure({
             summary={t("divers.guardianEmail.summary", { email })}
           >
             <form
-              action={eraseGuardianEmailAction.bind(null, shopSlug, personId)}
+              action={eraseGuardianEmailAction.bind(null, personId)}
               className="flex flex-wrap items-end gap-3"
             >
               <input type="hidden" name="email" value={email} />

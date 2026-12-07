@@ -48,7 +48,6 @@ function renderGroup({
   return render(
     <DiverDetailsGroup
       diver={diver(emergency, emergencyPhone)}
-      shopSlug="blue-mantis"
       personId="person-1"
       t={t}
       locale="en-US"
@@ -243,7 +242,6 @@ describe("DiverDetailsGroup", () => {
     const minor = diver(null);
     const { getByLabelText } = render(
       <DiverDetailsGroup
-        shopSlug="blue-mantis"
         personId="person-1"
         t={t}
         locale="en-US"

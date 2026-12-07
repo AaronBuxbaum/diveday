@@ -128,7 +128,7 @@ describe("agencyCheckAction with PADI DiveChek", () => {
     const { db, shop, personId, card } = await padiCard();
     await db.update(shops).set({ padiChecksEnabled: false }).where(eq(shops.id, shop.id));
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, DIVECHEK));
+    const result = await agencyCheckAction(personId, null, check(card.id, DIVECHEK));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     const row = await cardRow(db, card.id);
@@ -137,9 +137,9 @@ describe("agencyCheckAction with PADI DiveChek", () => {
   });
 
   it("certifies a PADI card when DiveChek shows this diver, born that day, at that level", async () => {
-    const { db, shop, owner, personId, card } = await padiCard();
+    const { db, owner, personId, card } = await padiCard();
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, DIVECHEK));
+    const result = await agencyCheckAction(personId, null, check(card.id, DIVECHEK));
 
     expect(result).toEqual({
       ok: true,
@@ -155,10 +155,9 @@ describe("agencyCheckAction with PADI DiveChek", () => {
   });
 
   it("writes nothing for a namesake born on another day", async () => {
-    const { db, shop, personId, card } = await padiCard();
+    const { db, personId, card } = await padiCard();
 
     const result = await agencyCheckAction(
-      shop.slug,
       personId,
       null,
       check(card.id, DIVECHEK.replace("12 Apr 1990", "3 Sep 1987")),
@@ -170,10 +169,9 @@ describe("agencyCheckAction with PADI DiveChek", () => {
   });
 
   it("needs the card's number on DiveChek's record when the card has one", async () => {
-    const { db, shop, personId, card } = await padiCard();
+    const { db, personId, card } = await padiCard();
 
     const result = await agencyCheckAction(
-      shop.slug,
       personId,
       null,
       check(card.id, DIVECHEK.replace("1506AB1234", "1712CD5678")),
@@ -191,17 +189,17 @@ describe("agencyCheckAction with PADI DiveChek", () => {
       identifier: "1506AB1234",
     });
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, DIVECHEK));
+    const result = await agencyCheckAction(personId, null, check(card.id, DIVECHEK));
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect((await cardRow(db, card.id))?.status).toBe("pending");
   });
 
   it("writes nothing when DiveChek lists several divers", async () => {
-    const { db, shop, personId, card } = await padiCard();
+    const { db, personId, card } = await padiCard();
     const several = `${DIVECHEK}\nLena Ortiz\nDate of Birth: 3 Sep 1987\nRescue Diver`;
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, several));
+    const result = await agencyCheckAction(personId, null, check(card.id, several));
 
     expect(result).toEqual({ ok: true, verdict: "several_records" });
     expect((await cardRow(db, card.id))?.status).toBe("pending");
@@ -215,17 +213,16 @@ describe("agencyCheckAction with PADI DiveChek", () => {
       identifier: "1506AB1234",
     });
 
-    const result = await agencyCheckAction(shop.slug, personId, null, check(card.id, DIVECHEK));
+    const result = await agencyCheckAction(personId, null, check(card.id, DIVECHEK));
 
     expect(result).toMatchObject({ ok: true, verdict: "level_unconfirmed" });
     expect((await cardRow(db, card.id))?.status).toBe("pending");
   });
 
   it("reads PADI's sign-in page as unreadable and writes nothing", async () => {
-    const { db, shop, personId, card } = await padiCard();
+    const { db, personId, card } = await padiCard();
 
     const result = await agencyCheckAction(
-      shop.slug,
       personId,
       null,
       check(card.id, "PADI Pros’ Site\nSign in\nEmail\nPassword"),
@@ -248,7 +245,7 @@ describe("agencyCheckAction with PADI DiveChek", () => {
       identifier: "1506AB1234",
     });
 
-    expect(await agencyCheckAction(shop.slug, undated.id, null, check(card.id, DIVECHEK))).toEqual({
+    expect(await agencyCheckAction(undated.id, null, check(card.id, DIVECHEK))).toEqual({
       ok: false,
       reason: "invalid",
     });

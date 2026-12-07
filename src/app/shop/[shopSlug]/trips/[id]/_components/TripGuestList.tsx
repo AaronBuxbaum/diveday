@@ -46,13 +46,7 @@ export function TripGuestList({
           still take the stack's gap above the guest list. */}
       <div className="space-y-6 empty:hidden">
         <GuestBands {...{ overview, showMinimum, shopSlug, locale, timeZone, t }} />
-        <CoursePulse
-          shopSlug={shopSlug}
-          pulse={coursePulse}
-          tripId={tripId}
-          locale={locale}
-          timeZone={timeZone}
-        />
+        <CoursePulse pulse={coursePulse} tripId={tripId} locale={locale} timeZone={timeZone} />
       </div>
       {roster}
     </DeskRefresh>

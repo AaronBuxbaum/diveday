@@ -12,12 +12,18 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// A write the form is handed on to lands the staffer itself, so it never returns.
+const handedOn = () =>
+  vi.fn(async () => {
+    throw new Error("HANDED_ON");
+  });
 vi.mock("@/app/actions/seat-diver", () => ({
-  seatNewDiverAction: vi.fn(),
-  seatPartyAction: vi.fn(),
+  seatNewDiverAction: handedOn(),
+  seatPartyAction: handedOn(),
 }));
 vi.mock("@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions", () => ({
-  addToWaitlistAction: vi.fn(),
+  addToWaitlistAction: handedOn(),
 }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/people/divers/store", () => ({
@@ -39,6 +45,7 @@ const { addToWaitlistAction } = await import(
 const { createDiver, findSimilarDivers } = await import("@/features/people/divers/store");
 const { discardFormDraft } = await import("@/features/platform/form-drafts");
 const { revalidateAndRedirect } = await import("@/features/platform/navigation");
+const { revalidatePath } = await import("next/cache");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { createDiverFormAction } = await import("./add-diver-actions");
 
@@ -59,6 +66,7 @@ async function landing(fields: Record<string, string>): Promise<string | null> {
     return null;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    if (message === "HANDED_ON") return null;
     if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
     throw error;
   }
@@ -83,8 +91,9 @@ describe("createDiverFormAction", () => {
       { db: "handle" },
       expect.objectContaining({ shopId: SHOP_ID, fullName: "Nadia Ruiz" }),
     );
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/divers");
     expect(revalidateAndRedirect).toHaveBeenCalledWith(
-      "/shop/blue-mantis/divers",
+      `/shop/blue-mantis/divers/${DIVER_ID}`,
       `/shop/blue-mantis/divers/${DIVER_ID}?edit=1`,
     );
     // The form was accepted, so its kept draft is finished with.
@@ -163,7 +172,7 @@ describe("createDiverFormAction", () => {
       waitlist: "true",
     };
     expect(await landing(fields)).toBeNull();
-    expect(addToWaitlistAction).toHaveBeenCalledWith("blue-mantis", TRIP_ID, expect.any(FormData));
+    expect(addToWaitlistAction).toHaveBeenCalledWith(TRIP_ID, expect.any(FormData));
     expect(createDiver).not.toHaveBeenCalled();
   });
 

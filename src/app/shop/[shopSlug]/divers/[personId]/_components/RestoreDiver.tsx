@@ -23,13 +23,11 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
  * they cannot act on it, rather than a button that bounces.
  */
 export function RestoreDiver({
-  shopSlug,
   personId,
   canRestore,
   t,
   status,
 }: {
-  shopSlug: string;
   personId: string;
   /** Owner/manager, same gate as removal. The action re-checks regardless. */
   canRestore: boolean;
@@ -62,10 +60,7 @@ export function RestoreDiver({
       {canRestore ? (
         // The same Undo the roster's toast offers right after the removal
         // (`src/features/platform/undo.ts`), still here once that toast is long gone.
-        <form
-          action={undoAction.bind(null, shopSlug)}
-          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"
-        >
+        <form action={undoAction} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           {Object.entries(
             undoParams({ undo: "diver-removal", undoPerson: personId, undoFrom: "record" }) ?? {},
           ).map(([name, value]) => (

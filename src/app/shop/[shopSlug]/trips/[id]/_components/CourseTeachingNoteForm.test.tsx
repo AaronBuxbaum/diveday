@@ -13,7 +13,6 @@ it("offers an id-based Undo for a deleted note without sending its words back", 
   render(
     <CourseTeachingNoteForm
       tripId="departure"
-      shopSlug="blue-mantis"
       note="Private teaching plan"
       action={action}
       words={{
@@ -44,7 +43,7 @@ it("offers an id-based Undo for a deleted note without sending its words back", 
   expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
   await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(""));
   await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
-  const form = undo.mock.calls.at(-1)?.[1] as FormData;
+  const form = undo.mock.calls.at(-1)?.[0] as FormData;
   expect(Object.fromEntries(form)).toEqual({
     undo: "course-teaching-note",
     undoTrip: "departure",

@@ -112,7 +112,6 @@ export function DiverFile({
       <LastDiveGroup
         diver={diver}
         known={lastDive}
-        shopSlug={shopSlug}
         personId={personId}
         today={calendarDateInTimezone(now, shop.timezone)}
         timezoneDay={(date) => calendarDateInTimezone(date, shop.timezone)}
@@ -123,7 +122,6 @@ export function DiverFile({
       />
       <DiverDetailsGroup
         diver={diver}
-        shopSlug={shopSlug}
         personId={personId}
         t={t}
         locale={locale}
@@ -143,7 +141,6 @@ export function DiverFile({
       <ConversationWithAssists
         entries={thread}
         diverName={diver.person.fullName}
-        shopSlug={shopSlug}
         personId={personId}
         locale={locale}
         timezone={shop.timezone}

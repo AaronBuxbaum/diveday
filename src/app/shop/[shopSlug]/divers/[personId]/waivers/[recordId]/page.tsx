@@ -156,7 +156,10 @@ export default async function SignedWaiverPage({
             flagged={flagged}
             show={
               showsAnswers
-                ? showMedicalAnswersAction.bind(null, shopSlug, waiver.personId, waiver.id)
+                ? showMedicalAnswersAction.bind(null, {
+                    personId: waiver.personId,
+                    recordId: waiver.id,
+                  })
                 : undefined
             }
             emptyText={noAnswersText}
@@ -191,7 +194,10 @@ export default async function SignedWaiverPage({
           onFile={waiver.medicalAlertOnFile}
           show={
             readsMedicalAlert && waiver.medicalAlertOnFile
-              ? showMedicalAlertOnRecordAction.bind(null, shopSlug, waiver.personId, waiver.id)
+              ? showMedicalAlertOnRecordAction.bind(null, {
+                  personId: waiver.personId,
+                  recordId: waiver.id,
+                })
               : undefined
           }
           identityHeld={waiver.identityHeld}

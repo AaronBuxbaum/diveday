@@ -9,14 +9,12 @@ import { type ConservationCopy, ConservationForm } from "./ConservationForm";
 export function ConservationPanel({
   panel,
   tripId,
-  shopSlug,
   t,
   locale,
   timeZone,
 }: {
   panel: Awaited<ReturnType<typeof getTripConservationPanel>>;
   tripId: string;
-  shopSlug: string;
   t: StaffTranslator;
   locale: string;
   timeZone: string;
@@ -54,7 +52,7 @@ export function ConservationPanel({
   return (
     <div className="space-y-4">
       <p className="max-w-prose text-sm text-muted">{t("trips.conservation.hint")}</p>
-      <ConservationActions tripId={tripId} shopSlug={shopSlug} copy={copy}>
+      <ConservationActions tripId={tripId} copy={copy}>
         {panel.rows.length === 0 ? (
           <p className="text-sm text-muted">{t("trips.conservation.empty")}</p>
         ) : (

@@ -30,7 +30,6 @@ export function JuniorCardStatus({
 /** A staff sighting, attached to the card it describes; the empty choice is never evidence. */
 export function JuniorCardControl({
   card,
-  shopSlug,
   personId,
   locale,
   timezone,
@@ -41,7 +40,6 @@ export function JuniorCardControl({
     juniorStatusVerifiedAt: Date | null;
     juniorStatusVerifiedByName: string | null;
   };
-  shopSlug: string;
   personId: string;
   locale: string;
   timezone: string;
@@ -69,10 +67,7 @@ export function JuniorCardControl({
         </p>
       ) : null}
       <p className="mt-2">{t("divers.certifications.juniorCardHint")}</p>
-      <form
-        action={recordJuniorStatusAction.bind(null, shopSlug, personId)}
-        className="mt-2 space-y-2"
-      >
+      <form action={recordJuniorStatusAction.bind(null, personId)} className="mt-2 space-y-2">
         <input type="hidden" name="certificationId" value={card.id} />
         <Field label={t("divers.certifications.juniorCardSelect")}>
           <select name="juniorStatus" required defaultValue="" className={controlClass}>

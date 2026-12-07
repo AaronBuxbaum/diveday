@@ -42,7 +42,6 @@ function renderGroup(profile: DiverProfile, lastDive: LastKnownDive) {
     <LastDiveGroup
       diver={profile}
       known={lastDive}
-      shopSlug="blue-mantis"
       personId="p1"
       today="2026-10-23"
       timezoneDay={day}

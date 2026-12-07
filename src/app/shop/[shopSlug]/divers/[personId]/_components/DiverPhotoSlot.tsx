@@ -5,13 +5,11 @@ import { DiverPhotoControl } from "./DiverPhotoControl";
 
 /** The diver page's photo control, wired to its action and copy. */
 export function DiverPhotoSlot({
-  shopSlug,
   personId,
   name,
   photoPath,
   t,
 }: {
-  shopSlug: string;
   personId: string;
   name: string;
   photoPath: string | null;
@@ -21,7 +19,7 @@ export function DiverPhotoSlot({
     <DiverPhotoControl
       name={name}
       photoPath={photoPath}
-      action={savePersonPhotoAction.bind(null, shopSlug, personId)}
+      action={savePersonPhotoAction.bind(null, personId)}
       copy={{
         add: t("divers.header.photoAdd"),
         change: t("divers.header.photoChange"),

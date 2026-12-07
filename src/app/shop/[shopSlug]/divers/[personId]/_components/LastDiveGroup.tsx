@@ -59,7 +59,6 @@ export function newerSaid(
 export function LastDiveGroup({
   diver,
   known,
-  shopSlug,
   personId,
   today,
   timezoneDay,
@@ -70,7 +69,6 @@ export function LastDiveGroup({
 }: {
   diver: DiverProfile;
   known: LastKnownDive;
-  shopSlug: string;
   personId: string;
   /** The shop's today, the latest day the box accepts. */
   today: CalendarDate;
@@ -134,7 +132,7 @@ export function LastDiveGroup({
         ) : null}
         {removed ? null : (
           <form
-            action={saveLastDiveAction.bind(null, shopSlug, personId)}
+            action={saveLastDiveAction.bind(null, personId)}
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
           >
             <Field

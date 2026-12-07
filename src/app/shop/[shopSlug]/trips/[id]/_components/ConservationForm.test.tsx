@@ -49,7 +49,7 @@ it.each(["invalid", "stale"] as const)(
   async (reason) => {
     save.mockResolvedValue({ ok: false, reason });
     render(
-      <ConservationActions shopSlug="blue-mantis" tripId="departure" copy={copy}>
+      <ConservationActions tripId="departure" copy={copy}>
         <ConservationForm tripId="departure" copy={copy} />
       </ConservationActions>,
     );
@@ -66,7 +66,7 @@ it.each(["invalid", "stale"] as const)(
 it("deletes immediately and keeps an Undo action above the removed row", async () => {
   save.mockResolvedValue({ ok: true, targetId: "record", undo: { id: "record", revision: 2 } });
   const view = render(
-    <ConservationActions shopSlug="blue-mantis" tripId="departure" copy={copy}>
+    <ConservationActions tripId="departure" copy={copy}>
       <ConservationForm
         tripId="departure"
         copy={copy}
@@ -84,21 +84,21 @@ it("deletes immediately and keeps an Undo action above the removed row", async (
   await userEvent.setup().click(screen.getByRole("button", { name: "Delete" }));
   expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
   view.rerender(
-    <ConservationActions shopSlug="blue-mantis" tripId="departure" copy={copy}>
+    <ConservationActions tripId="departure" copy={copy}>
       <p>Empty</p>
     </ConservationActions>,
   );
   expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
   save.mockResolvedValue({ ok: true, targetId: "record" });
   await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
-  const form = undo.mock.calls.at(-1)?.[1] as FormData;
+  const form = undo.mock.calls.at(-1)?.[0] as FormData;
   expect(form.get("undo")).toBe("trip-conservation");
   expect(form.get("undoRevision")).toBe("2");
 });
 
 it("uses whole counts and local guidance only for lionfish, and preserves a draft on kind changes", async () => {
   render(
-    <ConservationActions shopSlug="blue-mantis" tripId="departure" copy={copy}>
+    <ConservationActions tripId="departure" copy={copy}>
       <ConservationForm tripId="departure" copy={copy} />
     </ConservationActions>,
   );
