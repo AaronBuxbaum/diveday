@@ -48,7 +48,7 @@ jobs:
           brew tap mobile-dev-inc/tap
           brew install mobile-dev-inc/tap/maestro
       - name: Photograph iPhone and iPad, online and offline
-        timeout-minutes: 80
+        timeout-minutes: 100
         working-directory: native/deck
         run: node scripts/capture-simulator.mjs
       - name: Put the summary on the run
