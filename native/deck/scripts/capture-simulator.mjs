@@ -135,24 +135,28 @@ function maestro(device, steps, timeout) {
   return sh("maestro", ["--device", device.udid, "test", flow], timeout);
 }
 
-/** Wait for the demo button, then tap it. False when it never shows. */
+/** Wait for the demo button, then tap it. Two tries; false when it never shows. */
 function tapDemo(device) {
-  try {
-    maestro(
-      device,
-      [
-        "- extendedWaitUntil:",
-        '    visible: "(?i).*try the live demo.*"',
-        "    timeout: 300000",
-        '- tapOn: "(?i).*try the live demo.*"',
-      ],
-      8 * 60_000,
-    );
-    return true;
-  } catch (error) {
-    note(`maestro on ${device.name}: ${String(error.message).split("\n")[0]}`);
-    return false;
+  for (const attempt of [1, 2]) {
+    try {
+      maestro(
+        device,
+        [
+          "- extendedWaitUntil:",
+          '    visible: "(?i).*try the live demo.*"',
+          "    timeout: 300000",
+          '- tapOn: "(?i).*try the live demo.*"',
+        ],
+        8 * 60_000,
+      );
+      return true;
+    } catch (error) {
+      const said = `${error.stdout ?? ""}\n${error.stderr ?? ""}`.trim().slice(-1500);
+      note(`maestro on ${device.name}, try ${attempt}: ${String(error.message).split("\n")[0]}`);
+      if (said) note(said.replaceAll("\n", " | "));
+    }
   }
+  return false;
 }
 
 function shot(device, name) {
@@ -205,6 +209,7 @@ try {
         `${device.name}: no "Try the live demo" button found; the rest shows a signed-out shell.`,
       );
       shot(device, "0-home");
+      process.exitCode = 1;
       continue;
     }
     // Minting the demo shop and opening Today; Today then saves the day's boats to the device.
