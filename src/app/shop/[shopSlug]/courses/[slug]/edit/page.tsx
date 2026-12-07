@@ -93,10 +93,10 @@ export default async function EditCoursePage({
   const currency = toShopCurrency(shop.currency);
   const t = staffTranslator(locale);
 
-  const saveAction = saveCourseContentAction.bind(null, shopSlug, slug);
+  const saveAction = saveCourseContentAction.bind(null, slug);
 
   // The catalog toggle's course, bound rather than posted (`setCourseVisibilityAction`).
-  const visibilityAction = setCourseVisibilityAction.bind(null, slug, course.id);
+  const visibilityAction = setCourseVisibilityAction.bind(null, { slug, courseId: course.id });
   const canAssist = page.can.assist;
   const summaryTranslation = await loadTranslationBox(
     db,
@@ -109,18 +109,14 @@ export default async function EditCoursePage({
     { shopId: shop.id, courseId: course.id, notice },
     t,
   );
-  const preserveTemplateAction = pullCourseTemplateUpdatesAction.bind(
-    null,
-    shopSlug,
+  const preserveTemplateAction = pullCourseTemplateUpdatesAction.bind(null, {
     slug,
-    "preserve-shop-edits",
-  );
-  const replaceTemplateAction = pullCourseTemplateUpdatesAction.bind(
-    null,
-    shopSlug,
+    mode: "preserve-shop-edits",
+  });
+  const replaceTemplateAction = pullCourseTemplateUpdatesAction.bind(null, {
     slug,
-    "replace-template-copy",
-  );
+    mode: "replace-template-copy",
+  });
 
   const { messages, errors } = courseEditNotices(t);
   // `Object.hasOwn`, not `messages[notice]` / `errors[error]`: both params are

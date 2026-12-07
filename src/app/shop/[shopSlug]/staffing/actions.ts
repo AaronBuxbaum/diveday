@@ -1,9 +1,7 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import {
   decideCrewAssignmentRequest,
@@ -15,12 +13,17 @@ import {
 } from "@/db/crew-and-boats/crew-requests";
 import { getShopById } from "@/db/shop-setup/shops";
 import { changeTripCrew } from "@/db/trips/trips";
-import { requireStaffSession } from "@/features/accounts/session";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";
 import { readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import {
+  type ActionContext,
+  arrive,
+  defineAction,
+  land,
+  reasonNotice,
+  type StaffSession,
+} from "@/features/platform/server-action";
 import { WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-board";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
@@ -53,79 +56,82 @@ function weekExtra(week: string): { week?: string } {
   return isValidCalendarDate(week) ? { [WEEK_PARAM]: weekStartOf(week) } : {};
 }
 
-async function requireStaffingManager(week: Record<string, string | undefined>) {
-  const session = await requireStaffSession();
-  const allowed = await canPersonManageStaffAccounts(
-    await getDb(),
-    session.user.shopId,
-    session.user.personId,
-  );
-  if (!allowed) {
-    redirect(noticeUrl(shopPath(session.user.shopSlug, "staffing"), "not-authorized", week));
+async function requireStaffingManager(
+  ctx: ActionContext,
+  week: Record<string, string | undefined>,
+): Promise<StaffSession> {
+  if (!(await canPersonManageStaffAccounts(ctx.db, ctx.shopId, ctx.personId))) {
+    arrive(land(ctx.path("staffing"), "not-authorized", { extra: week }));
   }
-  return session;
+  return ctx.session;
 }
 
 /** Staff of any role; whether they may manage the roster decides whose shifts they may write. */
-async function requireStaffingActor() {
-  const session = await requireStaffSession();
-  const canManage = await canPersonManageStaffAccounts(
-    await getDb(),
-    session.user.shopId,
-    session.user.personId,
-  );
-  return { session, canManage };
+async function requireStaffingActor(ctx: ActionContext) {
+  const canManage = await canPersonManageStaffAccounts(ctx.db, ctx.shopId, ctx.personId);
+  return { session: ctx.session, canManage };
 }
 
-export async function createShiftAction(week: string, formData: FormData) {
-  const at = { ...weekExtra(week), view: "plan" };
-  // Anyone on the team adds their own shift; adding one for somebody else is the manager's.
-  const { session, canManage } = await requireStaffingActor();
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const parsed = shiftSchema.safeParse(Object.fromEntries(formData));
-  const shop = await getShopById(await getDb(), session.user.shopId);
-  if (!parsed.success || !shop) redirect(noticeUrl(path, "invalid", at));
-  if (!canManage && parsed.data.personId !== session.user.personId) {
-    redirect(noticeUrl(path, "not-authorized", at));
-  }
-  const starts = parseWallTime(parsed.data.date, parsed.data.startTime);
-  const ends = parseWallTime(parsed.data.date, parsed.data.endTime);
-  if (!starts || !ends) redirect(noticeUrl(path, "invalid", at));
-  const result = await createStaffShift(await getDb(), {
-    shopId: session.user.shopId,
-    personId: parsed.data.personId,
-    startsAt: wallTimeToUtc(starts, shop.timezone),
-    endsAt: wallTimeToUtc(ends, shop.timezone),
-    note: parsed.data.note,
-    createdByPersonId: session.user.personId,
-  });
-  // `result.reason` is a domain code in the domain's own casing (`staff_not_found`);
-  // `noticeUrl` encodes it and normalises it to the one spelling the page's
-  // notice map holds, so it is no longer interpolated raw.
-  const notice = result.ok ? "shift-saved" : result.reason;
-  revalidateAndRedirect(path, noticeUrl(path, notice, at));
-}
+export const createShiftAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    const at = { ...weekExtra(week), view: "plan" };
+    // Anyone on the team adds their own shift; adding one for somebody else is the manager's.
+    const { session, canManage } = await requireStaffingActor(ctx);
+    const path = ctx.path("staffing");
+    const parsed = shiftSchema.safeParse(Object.fromEntries(formData));
+    const shop = await getShopById(ctx.db, session.user.shopId);
+    if (!parsed.success || !shop) return land(path, reasonNotice("invalid"), { extra: at });
+    if (!canManage && parsed.data.personId !== session.user.personId) {
+      return land(path, reasonNotice("not-authorized"), { extra: at });
+    }
+    const starts = parseWallTime(parsed.data.date, parsed.data.startTime);
+    const ends = parseWallTime(parsed.data.date, parsed.data.endTime);
+    if (!starts || !ends) return land(path, reasonNotice("invalid"), { extra: at });
+    const result = await createStaffShift(ctx.db, {
+      shopId: session.user.shopId,
+      personId: parsed.data.personId,
+      startsAt: wallTimeToUtc(starts, shop.timezone),
+      endsAt: wallTimeToUtc(ends, shop.timezone),
+      note: parsed.data.note,
+      createdByPersonId: session.user.personId,
+    });
+    // `result.reason` is a domain code in the domain's own casing (`staff_not_found`);
+    // `noticeUrl` encodes it and normalises it to the one spelling the page's
+    // notice map holds, so it is no longer interpolated raw.
+    const notice = result.ok ? "shift-saved" : result.reason;
+    return land(path, reasonNotice(notice), { extra: at });
+  },
+});
 
 const shiftIdForm = z.object({ shiftId: text() });
 const blockIdForm = z.object({ blockId: text() });
 const tripIdForm = z.object({ tripId: text() });
 const crewDecisionForm = z.object({ requestId: text(), decision: text() });
 
-export async function deleteShiftAction(week: string, formData: FormData) {
-  // A Remove on the Shifts tab lands back on it; one on the week stays on the week.
-  const at = { ...weekExtra(week), ...(formData.get("view") === "plan" ? { view: "plan" } : {}) };
-  const { session, canManage } = await requireStaffingActor();
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const { shiftId } = readForm(shiftIdForm, formData);
-  if (!z.string().uuid().safeParse(shiftId).success) redirect(noticeUrl(path, "invalid", at));
-  const deleted = await deleteStaffShift(
-    await getDb(),
-    session.user.shopId,
-    shiftId,
-    canManage ? undefined : session.user.personId,
-  );
-  revalidateAndRedirect(path, noticeUrl(path, deleted ? "shift-deleted" : "invalid", at));
-}
+export const deleteShiftAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    // A Remove on the Shifts tab lands back on it; one on the week stays on the week.
+    const at = { ...weekExtra(week), ...(formData.get("view") === "plan" ? { view: "plan" } : {}) };
+    const { session, canManage } = await requireStaffingActor(ctx);
+    const path = ctx.path("staffing");
+    const { shiftId } = readForm(shiftIdForm, formData);
+    if (!z.string().uuid().safeParse(shiftId).success)
+      return land(path, reasonNotice("invalid"), { extra: at });
+    const deleted = await deleteStaffShift(
+      ctx.db,
+      session.user.shopId,
+      shiftId,
+      canManage ? undefined : session.user.personId,
+    );
+    return land(path, reasonNotice(deleted ? "shift-deleted" : "invalid"), { extra: at });
+  },
+});
 
 /**
  * **Crew requests and availability, with a manager's answer** (ADR
@@ -144,98 +150,121 @@ const awaySchema = z.object({
   note: z.string().trim().max(120),
 });
 
-export async function saveAwayAction(week: string, formData: FormData) {
-  const at = { ...weekExtra(week), view: "plan" };
-  const session = await requireStaffSession();
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const parsed = awaySchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(path, "invalid", at));
-  const db = await getDb();
-  const canManageRoster = await canPersonManageStaffAccounts(
-    db,
-    session.user.shopId,
-    session.user.personId,
-  );
-  const shop = await getShopById(db, session.user.shopId);
-  const approvalRequired = shop?.timeOffApprovalEnabled ?? false;
-  const outcome = await recordCrewAvailabilityBlock(db, {
-    shopId: session.user.shopId,
-    personId: parsed.data.personId,
-    actorPersonId: session.user.personId,
-    canManageRoster,
-    startsOn: parsed.data.startsOn,
-    endsOn: parsed.data.endsOn,
-    note: parsed.data.note,
-    approvalRequired,
-  });
-  // A held ask says it is waiting; an owner's own days, or a shop that asks nobody, just save.
-  const saved = approvalRequired && !canManageRoster ? "away-requested" : "away-saved";
-  revalidateAndRedirect(path, noticeUrl(path, outcome.ok ? saved : outcome.reason, at));
-}
+export const saveAwayAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    const at = { ...weekExtra(week), view: "plan" };
+    const { session } = ctx;
+    const path = ctx.path("staffing");
+    const parsed = awaySchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return land(path, reasonNotice("invalid"), { extra: at });
+    const db = ctx.db;
+    const canManageRoster = await canPersonManageStaffAccounts(
+      db,
+      session.user.shopId,
+      session.user.personId,
+    );
+    const shop = await getShopById(db, session.user.shopId);
+    const approvalRequired = shop?.timeOffApprovalEnabled ?? false;
+    const outcome = await recordCrewAvailabilityBlock(db, {
+      shopId: session.user.shopId,
+      personId: parsed.data.personId,
+      actorPersonId: session.user.personId,
+      canManageRoster,
+      startsOn: parsed.data.startsOn,
+      endsOn: parsed.data.endsOn,
+      note: parsed.data.note,
+      approvalRequired,
+    });
+    // A held ask says it is waiting; an owner's own days, or a shop that asks nobody, just save.
+    const saved = approvalRequired && !canManageRoster ? "away-requested" : "away-saved";
+    return land(path, reasonNotice(outcome.ok ? saved : outcome.reason), { extra: at });
+  },
+});
 
 const awayDecisionForm = z.object({ blockId: text(), decision: text(), reason: text() });
 
 /** The owner's answer to a crew member's days off, with an optional reason the asker reads. */
-export async function decideAwayAction(week: string, formData: FormData) {
-  const at = { ...weekExtra(week), view: "plan" };
-  const session = await requireStaffingManager(at);
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const { blockId, decision, reason } = readForm(awayDecisionForm, formData);
-  if (!z.string().uuid().safeParse(blockId).success) redirect(noticeUrl(path, "invalid", at));
-  if (decision !== "approved" && decision !== "declined") {
-    redirect(noticeUrl(path, "invalid", at));
-  }
-  const outcome = await decideCrewAvailabilityBlock(await getDb(), {
-    shopId: session.user.shopId,
-    blockId,
-    decision,
-    reason: reason.slice(0, 200),
-    decidedByPersonId: session.user.personId,
-    canManageRoster: true,
-  });
-  const done = decision === "approved" ? "away-approved" : "away-declined";
-  revalidateAndRedirect(path, noticeUrl(path, outcome.ok ? done : outcome.reason, at));
-}
+export const decideAwayAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    const at = { ...weekExtra(week), view: "plan" };
+    const session = await requireStaffingManager(ctx, at);
+    const path = ctx.path("staffing");
+    const { blockId, decision, reason } = readForm(awayDecisionForm, formData);
+    if (!z.string().uuid().safeParse(blockId).success)
+      return land(path, reasonNotice("invalid"), { extra: at });
+    if (decision !== "approved" && decision !== "declined") {
+      return land(path, reasonNotice("invalid"), { extra: at });
+    }
+    const outcome = await decideCrewAvailabilityBlock(ctx.db, {
+      shopId: session.user.shopId,
+      blockId,
+      decision,
+      reason: reason.slice(0, 200),
+      decidedByPersonId: session.user.personId,
+      canManageRoster: true,
+    });
+    const done = decision === "approved" ? "away-approved" : "away-declined";
+    return land(path, reasonNotice(outcome.ok ? done : outcome.reason), { extra: at });
+  },
+});
 
-export async function deleteAwayAction(week: string, formData: FormData) {
-  const at = { ...weekExtra(week), view: "plan" };
-  const session = await requireStaffSession();
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const { blockId } = readForm(blockIdForm, formData);
-  if (!z.string().uuid().safeParse(blockId).success) redirect(noticeUrl(path, "invalid", at));
-  const db = await getDb();
-  const outcome = await deleteCrewAvailabilityBlock(db, {
-    shopId: session.user.shopId,
-    blockId,
-    actorPersonId: session.user.personId,
-    canManageRoster: await canPersonManageStaffAccounts(
-      db,
-      session.user.shopId,
-      session.user.personId,
-    ),
-  });
-  revalidateAndRedirect(path, noticeUrl(path, outcome.ok ? "away-deleted" : outcome.reason, at));
-}
+export const deleteAwayAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    const at = { ...weekExtra(week), view: "plan" };
+    const { session } = ctx;
+    const path = ctx.path("staffing");
+    const { blockId } = readForm(blockIdForm, formData);
+    if (!z.string().uuid().safeParse(blockId).success)
+      return land(path, reasonNotice("invalid"), { extra: at });
+    const db = ctx.db;
+    const outcome = await deleteCrewAvailabilityBlock(db, {
+      shopId: session.user.shopId,
+      blockId,
+      actorPersonId: session.user.personId,
+      canManageRoster: await canPersonManageStaffAccounts(
+        db,
+        session.user.shopId,
+        session.user.personId,
+      ),
+    });
+    return land(path, reasonNotice(outcome.ok ? "away-deleted" : outcome.reason), { extra: at });
+  },
+});
 
 /**
  * A crew member asks to work one departure. **Always for themselves** — the
  * person is the session's own, never a form field, so there is nothing here for
  * a client to name somebody else with.
  */
-export async function requestCrewAction(week: string, formData: FormData) {
-  const at = weekExtra(week);
-  const session = await requireStaffSession();
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const { tripId } = readForm(tripIdForm, formData);
-  if (!z.string().uuid().safeParse(tripId).success) redirect(noticeUrl(path, "invalid", at));
-  const outcome = await requestCrewAssignment(await getDb(), {
-    shopId: session.user.shopId,
-    tripId,
-    personId: session.user.personId,
-    actorPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(path, noticeUrl(path, outcome.ok ? "request-sent" : outcome.reason, at));
-}
+export const requestCrewAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    const at = weekExtra(week);
+    const { session } = ctx;
+    const path = ctx.path("staffing");
+    const { tripId } = readForm(tripIdForm, formData);
+    if (!z.string().uuid().safeParse(tripId).success)
+      return land(path, reasonNotice("invalid"), { extra: at });
+    const outcome = await requestCrewAssignment(ctx.db, {
+      shopId: session.user.shopId,
+      tripId,
+      personId: session.user.personId,
+      actorPersonId: session.user.personId,
+    });
+    return land(path, reasonNotice(outcome.ok ? "request-sent" : outcome.reason), { extra: at });
+  },
+});
 
 /**
  * The owner answers. An approval stamps the decision and then runs the
@@ -247,70 +276,74 @@ export async function requestCrewAction(week: string, formData: FormData) {
  * as a success: the decision is recorded either way, and a shop that thinks it
  * has crewed a departure it has not is the failure worth being loud about.
  */
-export async function decideCrewRequestAction(week: string, formData: FormData) {
-  const at = weekExtra(week);
-  const session = await requireStaffingManager(at);
-  const path = shopPath(session.user.shopSlug, "staffing");
-  const { requestId, decision } = readForm(crewDecisionForm, formData);
-  if (!z.string().uuid().safeParse(requestId).success) redirect(noticeUrl(path, "invalid", at));
-  if (decision !== "approved" && decision !== "declined") {
-    redirect(noticeUrl(path, "invalid", at));
-  }
-  const db = await getDb();
-  const outcome = await decideCrewAssignmentRequest(db, {
-    shopId: session.user.shopId,
-    requestId,
-    decision,
-    decidedByPersonId: session.user.personId,
-    canManageRoster: true,
-  });
-  if (!outcome.ok) {
-    revalidateAndRedirect(path, noticeUrl(path, outcome.reason, at));
-    return;
-  }
-  if (decision === "declined") {
-    await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
-    revalidateAndRedirect(path, noticeUrl(path, "request-declined", at));
-    return;
-  }
-  const assigned = await changeTripCrew(
-    db,
-    session.user.shopId,
-    outcome.tripId,
-    { operation: "assign", personId: outcome.personId },
-    { actorPersonId: session.user.personId, requireScheduledShift: true },
-  );
-  if (!assigned) {
-    // The asker was approved and is still not aboard: they hear that, not the
-    // approval (ADR 20261009-crew-hear-about-their-boats).
-    await recordCrewNotices(db, [
-      {
-        shopId: session.user.shopId,
-        tripId: outcome.tripId,
-        personId: outcome.personId,
-        change: "request_refused",
-        actorPersonId: session.user.personId,
-      },
-    ]);
-    await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
-    revalidateAndRedirect(path, noticeUrl(path, "request-approved-not-assigned", at));
-    return;
-  }
-  // **An approval that changed nothing says so**. A real
-  // assignment can move a session's capacity by not one seat (an intro session,
-  // or an entry-level one past its per-instructor ceiling), and the
-  // plain "Approved, and they're on the crew" was the last thing the queue said
-  // about it — at 06:40 on a Saturday nobody re-reads the chip afterwards. Why
-  // the boat is asked here rather than the requester's roles inferred from is
-  // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-and-boats/crew-requests.ts); this
-  // call site only turns its answer into the notice.
-  const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
-    db,
-    session.user.shopId,
-    outcome.tripId,
-  );
-  revalidateAndRedirect(
-    path,
-    noticeUrl(path, stillNeedsInstructor ? "request-approved-ratio-open" : "request-approved", at),
-  );
-}
+export const decideCrewRequestAction = defineAction({
+  gate: "staff",
+  bound: z.string(),
+  run: async (ctx, _input, week) => {
+    const formData = ctx.form;
+    const at = weekExtra(week);
+    const session = await requireStaffingManager(ctx, at);
+    const path = ctx.path("staffing");
+    const { requestId, decision } = readForm(crewDecisionForm, formData);
+    if (!z.string().uuid().safeParse(requestId).success)
+      return land(path, reasonNotice("invalid"), { extra: at });
+    if (decision !== "approved" && decision !== "declined") {
+      return land(path, reasonNotice("invalid"), { extra: at });
+    }
+    const db = ctx.db;
+    const outcome = await decideCrewAssignmentRequest(db, {
+      shopId: session.user.shopId,
+      requestId,
+      decision,
+      decidedByPersonId: session.user.personId,
+      canManageRoster: true,
+    });
+    if (!outcome.ok) {
+      return land(path, reasonNotice(outcome.reason), { extra: at });
+    }
+    if (decision === "declined") {
+      await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
+      return land(path, reasonNotice("request-declined"), { extra: at });
+    }
+    const assigned = await changeTripCrew(
+      db,
+      session.user.shopId,
+      outcome.tripId,
+      { operation: "assign", personId: outcome.personId },
+      { actorPersonId: session.user.personId, requireScheduledShift: true },
+    );
+    if (!assigned) {
+      // The asker was approved and is still not aboard: they hear that, not the
+      // approval (ADR 20261009-crew-hear-about-their-boats).
+      await recordCrewNotices(db, [
+        {
+          shopId: session.user.shopId,
+          tripId: outcome.tripId,
+          personId: outcome.personId,
+          change: "request_refused",
+          actorPersonId: session.user.personId,
+        },
+      ]);
+      await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
+      return land(path, reasonNotice("request-approved-not-assigned"), { extra: at });
+    }
+    // **An approval that changed nothing says so**. A real
+    // assignment can move a session's capacity by not one seat (an intro session,
+    // or an entry-level one past its per-instructor ceiling), and the
+    // plain "Approved, and they're on the crew" was the last thing the queue said
+    // about it — at 06:40 on a Saturday nobody re-reads the chip afterwards. Why
+    // the boat is asked here rather than the requester's roles inferred from is
+    // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-and-boats/crew-requests.ts); this
+    // call site only turns its answer into the notice.
+    const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
+      db,
+      session.user.shopId,
+      outcome.tripId,
+    );
+    return land(
+      path,
+      reasonNotice(stillNeedsInstructor ? "request-approved-ratio-open" : "request-approved"),
+      { extra: at },
+    );
+  },
+});

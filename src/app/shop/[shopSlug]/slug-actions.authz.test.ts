@@ -40,7 +40,6 @@ vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 const { getDb } = await import("@/db/client");
 const { auth } = await import("@/db/accounts/auth");
 const { revalidatePath } = await import("next/cache");
-const { pullCourseTemplateUpdatesAction } = await import("./courses/[slug]/edit/actions");
 const { removeDepartureAction } = await import("./schedule/board/actions");
 const { setTripStageAction } = await import("./trips/[id]/manifest/actions");
 
@@ -73,13 +72,6 @@ function form(entries: Record<string, string>): FormData {
 }
 
 describe("a form posted with another shop's slug bound into it", () => {
-  it("course editor: pulling a template update is a 404 and revalidates nothing", async () => {
-    await expect(
-      pullCourseTemplateUpdatesAction(FOREIGN, "open-water-diver", "preserve-shop-edits", form({})),
-    ).rejects.toThrow("NOT_FOUND");
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
-
   it("schedule board: removing a departure is a 404 and the departure stays", async () => {
     const trip = await aLiveTrip();
     await expect(removeDepartureAction(FOREIGN, form({ tripId: trip.id }))).rejects.toThrow(
