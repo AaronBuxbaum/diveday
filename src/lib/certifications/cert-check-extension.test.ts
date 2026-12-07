@@ -79,10 +79,20 @@ describe("the extension's copy of the protocol", () => {
 
   it("gives only reasons the app knows, so a signed-out PADI page says so", async () => {
     const { readFile } = await import("node:fs/promises");
-    const worker = await readFile(
-      new URL("../../../extension/background.js", import.meta.url),
-      "utf8",
-    );
+    const workerFiles = [
+      "background.js",
+      "lookup-reply.js",
+      "lookup.js",
+      "ssi.js",
+      "card-checks.js",
+    ];
+    const worker = (
+      await Promise.all(
+        workerFiles.map((file) =>
+          readFile(new URL(`../../../extension/${file}`, import.meta.url), "utf8"),
+        ),
+      )
+    ).join("\n");
     const reasons = new Set(
       [...worker.matchAll(/(?:reason: |failed\()"([a-z_]+)"/g)].map((m) => m[1]),
     );
@@ -94,8 +104,8 @@ describe("the extension's copy of the protocol", () => {
 
   it("loads its service worker the way Chrome does, every script into one global scope", async () => {
     // `importScripts` runs each file as a classic script in the worker's own
-    // global scope, so a top-level `const` in background.js and a function of
-    // the same name in fill.js collide, the import throws, and the worker never
+    // global scope, so a top-level `const` in one worker script and a function of
+    // the same name in another collide, the import throws, and the worker never
     // listens. Loaded one by one, as above, they never meet.
     const { readFileSync } = await import("node:fs");
     const vm = await import("node:vm");
@@ -752,7 +762,12 @@ describe("the extension's agencies", () => {
   it("spells the sign-in address rule once, in protocol.js", async () => {
     const { readFile } = await import("node:fs/promises");
     expect(typeof extension.SIGN_IN_PATH).toBe("string");
-    for (const file of ["background.js", "fill.js"]) {
+    const { readdir } = await import("node:fs/promises");
+    const scripts = (await readdir(new URL("../../../extension/", import.meta.url))).filter(
+      (file) => file.endsWith(".js") && file !== "protocol.js",
+    );
+    expect(scripts).toContain("lookup-reply.js");
+    for (const file of scripts) {
       const source = await readFile(new URL(`../../../extension/${file}`, import.meta.url), "utf8");
       expect(source, file).not.toContain("sign-?up");
     }

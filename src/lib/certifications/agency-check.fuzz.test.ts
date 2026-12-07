@@ -30,7 +30,7 @@ import { certificationRank } from "./certification-levels";
  * - **Deterministic, and blind to unrelated rows**: the verdict is the same
  *   when the blocks are shuffled and when noise is appended after them.
  * - **The extension's DiveChek excerpt judges as the whole page does**, verdict and evidence
- *   (`excerptAroundName` in `extension/fill.js`).
+ *   (`excerptAroundName` in `extension/excerpt.js`).
  *
  * On a public lookup the diver's record is followed by neutral lines and the
  * agency's own furniture ("Request Certification"), which ends it: a public
@@ -43,7 +43,7 @@ import { certificationRank } from "./certification-levels";
  */
 
 await import(/* @vite-ignore */ new URL("../../../extension/protocol.js", import.meta.url).href);
-await import(/* @vite-ignore */ new URL("../../../extension/fill.js", import.meta.url).href);
+await import(/* @vite-ignore */ new URL("../../../extension/excerpt.js", import.meta.url).href);
 const { excerptAroundName } = (
   globalThis as unknown as {
     DiveDayCertCheck: {

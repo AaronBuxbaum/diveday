@@ -5,7 +5,7 @@ import { DIVECHEK_RECORD, judgeAgencyPage, RECORD_LINES } from "./agency-check";
 
 /**
  * What the extension hands back from a page behind the shop's own sign-in
- * (`excerptAround`, `excerptAroundName` in `extension/fill.js`): only the
+ * (`excerptAround`, `excerptAroundName` in `extension/excerpt.js`): only the
  * student's or diver's own lines, never another person's. And the sample
  * page the Card checks Details fills (`extension/sample.js`).
  */
@@ -13,7 +13,9 @@ async function loadExtensionScript(file: string): Promise<void> {
   await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
 }
 await loadExtensionScript("protocol.js");
+await loadExtensionScript("fill-ssi.js");
 await loadExtensionScript("fill.js");
+await loadExtensionScript("excerpt.js");
 await loadExtensionScript("agencies.js");
 await loadExtensionScript("shape.js");
 const {

@@ -182,7 +182,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
           (extension/store/listing.md), so the id is part of a published
           address. Every sentence is readable off extension/ and
           src/lib/certifications/agency-check/: what agencyCheckQuery sends, the signed-in
-          excerpt in fill.js, and the review note a match writes. */}
+          excerpt in excerpt.js, and the review note a match writes. */}
       <LegalSection id="extension" heading={p("extension.heading")}>
         <p>{p("extension.intro")}</p>
         <LegalTermList

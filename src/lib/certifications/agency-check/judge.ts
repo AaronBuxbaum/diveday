@@ -402,7 +402,7 @@ export function readAgencyPage(input: AgencyPageInput): {
 /**
  * Labels a page may print before a diver's given names or family name, folded:
  * the same labels the extension's DiveChek excerpt keeps (`excerptAroundName`
- * in `extension/fill.js`). A label says which part of the name its line holds.
+ * in `extension/excerpt.js`). A label says which part of the name its line holds.
  */
 export const NAME_PART_LABELS = {
   given: ["first name", "given name", "forename", "nombre"],
@@ -461,7 +461,7 @@ function labelledNamePart(raw: string, folded: string): NamePart | null {
  * particles at most, no digit, and no word a rating, limit or trainer's title
  * could be.
  *
- * `excerptAroundName` in `extension/fill.js` reads pairs the same way, so the
+ * `excerptAroundName` in `extension/excerpt.js` reads pairs the same way, so the
  * DiveChek excerpt judges as the whole page does: a change here is a change
  * there, held by `agency-check.fuzz.test.ts`.
  */
