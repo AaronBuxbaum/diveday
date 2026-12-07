@@ -45,7 +45,7 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
   }) => {
     test.setTimeout(60_000);
     // The fragment opens the row by itself (`AutoOpenDetails`).
-    await page.goto(`${settingsFor(privateShop.slug)}#desk-hours`);
+    await page.goto(`${settingsFor(privateShop.slug)}#deskHours`);
     await expect(page.getByLabel("Opens")).toBeVisible();
     await page.getByLabel("Opens").fill("07:30");
     await page.getByLabel("Closes").fill("17:00");

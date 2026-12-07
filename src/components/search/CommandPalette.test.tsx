@@ -270,7 +270,7 @@ describe("CommandPalette settings shortcuts", () => {
       id: "deskHours",
       label: "Desk hours",
       group: "Notifications",
-      href: "/shop/blue-mantis/settings#desk-hours",
+      href: "/shop/blue-mantis/settings#deskHours",
     },
     // The same page as the `team` destination: offered once, as that.
     { id: "team", label: "Team", group: "Team", href: "/shop/blue-mantis/settings/team" },
@@ -315,7 +315,7 @@ describe("CommandPalette settings shortcuts", () => {
         id: "crewSchedule",
         label: "Crew schedule",
         group: "Rarely changed",
-        href: "/shop/blue-mantis/settings#crew-schedule",
+        href: "/shop/blue-mantis/settings#crewSchedule",
       },
     ]);
     await userEvent.click(screen.getByRole("button", { name: /Search/ }));

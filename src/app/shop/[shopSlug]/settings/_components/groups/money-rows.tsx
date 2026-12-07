@@ -15,7 +15,7 @@ import { SectionNotice, type SettingsView } from "./kit";
  * pays for something it passes on (a park fee, a harbour due). It sat in a
  * "Rarely changed" group; it is money, so it lives with the other money
  * settings. A function rather than a component, so the row is part of its
- * group's own element tree. The `#pass-through` fragment and `?saved=` id are
+ * group's own element tree. The `#passThrough` fragment and `?saved=` id are
  * unchanged. Payment-settings work: the group draws it only for a reader who
  * may manage payments.
  */

@@ -31,7 +31,7 @@ import { nextHeadersStub } from "@/test/next-headers";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import { SettingsSelection } from "./_components/SettingsSelection";
 import { CounterQrCard } from "./CounterQrCard";
-import { SETTINGS_RAIL_ROWS, type SectionId, settingsSectionFragment } from "./settings-groups";
+import { SETTINGS_RAIL_ROWS, type SectionId } from "./settings-groups";
 
 const ctx = fileScopedShopContext();
 
@@ -194,9 +194,7 @@ describe("deep links into settings", () => {
     // its `#anchor` *and* what opens it on that hash, so a row cannot be
     // linkable and unopenable at the same time (`SettingsRows.tsx`).
     const openable = new Set(
-      rows.flatMap((row) =>
-        row.props.sectionId ? [settingsSectionFragment(row.props.sectionId)] : [],
-      ),
+      rows.flatMap((row) => (row.props.sectionId ? [row.props.sectionId] : [])),
     );
     const anchored = openable;
     // A link may also point at a whole *group* — a plain `<h2 id>` outside any
@@ -208,7 +206,7 @@ describe("deep links into settings", () => {
     for (const file of await readdirDeep("src")) {
       if (!/\.tsx?$/.test(file) || file.includes(".test.")) continue;
       const source = await readFile(file, "utf8");
-      for (const [, fragment] of source.matchAll(/\/settings#([a-z-]+)/g)) linked.add(fragment);
+      for (const [, fragment] of source.matchAll(/\/settings#([A-Za-z-]+)/g)) linked.add(fragment);
     }
     // A guard on the guard: if the scan finds nothing, the assertion below is
     // vacuously true and this test is worthless.

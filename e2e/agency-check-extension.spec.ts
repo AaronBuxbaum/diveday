@@ -621,7 +621,7 @@ test("DiveDay sees the installed extension, and settings says this browser has i
 }) => {
   test.setTimeout(30_000);
   expect(extensionId).toMatch(/^[a-p]{32}$/);
-  await page.goto(`/shop/${SHOP}/settings#cert-check`);
+  await page.goto(`/shop/${SHOP}/settings#certCheck`);
   await expect(page.locator("html")).toHaveAttribute("data-diveday-cert-check", extensionVersion);
   const row = page
     .locator("details")
@@ -846,13 +846,13 @@ test("the Card checks Details run every sample lookup in the extension, read PAD
 }) => {
   test.setTimeout(90_000);
   void extensionId;
-  await page.goto(`/shop/${SHOP}/settings#cert-check`);
+  await page.goto(`/shop/${SHOP}/settings#certCheck`);
   const row = page
     .locator("details")
     .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
   await expect(row).toHaveAttribute("open", "");
   await row.getByText("Details", { exact: true }).click();
-  await expect(page).toHaveURL(`/shop/${SHOP}/settings#cert-check`);
+  await expect(page).toHaveURL(`/shop/${SHOP}/settings#certCheck`);
   await expect(row.getByRole("button", { name: "Run the checks" })).toBeEnabled();
 
   await page.getByRole("button", { name: "Run the checks" }).click();
@@ -1003,7 +1003,7 @@ test.describe("an agency site Chrome keeps the extension off", () => {
   }) => {
     test.setTimeout(90_000);
     void extensionId;
-    await page.goto(`/shop/${SHOP}/settings#cert-check`);
+    await page.goto(`/shop/${SHOP}/settings#certCheck`);
     const row = page
       .locator("details")
       .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
@@ -1029,7 +1029,7 @@ test.describe("a copy older than DiveDay needs", () => {
   }) => {
     test.setTimeout(60_000);
     void extensionId;
-    await page.goto(`/shop/${SHOP}/settings#cert-check`);
+    await page.goto(`/shop/${SHOP}/settings#certCheck`);
     await expect(page.locator("html")).toHaveAttribute("data-diveday-cert-check", "1.0.0");
     await expect(page.getByText(/^Update the extension: this browser has 1\.0\.0, /)).toBeVisible();
 

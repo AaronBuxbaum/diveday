@@ -21,7 +21,7 @@ describe("settingsShortcutsFor", () => {
       href: "/shop/blue-mantis/settings/features#tips",
     });
     expect(rows.find((row) => row.id === "deskHours")?.href).toBe(
-      "/shop/blue-mantis/settings#desk-hours",
+      "/shop/blue-mantis/settings#deskHours",
     );
     expect(rows.find((row) => row.id === "rentals")?.href).toBe(
       "/shop/blue-mantis/settings/rentals",

@@ -185,7 +185,7 @@ describe("the Features page", () => {
     const base = `/shop/${SHOP_SLUG}`;
     // The seeded demo plans its crew and runs boats.
     const on = hrefsIn(await renderFeatures("owner"));
-    expect(on).toContain(`${base}/settings#crew-schedule`);
+    expect(on).toContain(`${base}/settings#crewSchedule`);
     expect(on).toContain(`${base}/boats`);
 
     const off = hrefsIn(
@@ -198,7 +198,7 @@ describe("the Features page", () => {
         });
       }),
     );
-    expect(off).not.toContain(`${base}/settings#crew-schedule`);
+    expect(off).not.toContain(`${base}/settings#crewSchedule`);
     expect(off).not.toContain(`${base}/boats`);
   });
 

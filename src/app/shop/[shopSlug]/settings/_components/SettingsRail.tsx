@@ -7,11 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { GroupLabel } from "@/components/ui/group-label";
 import { DoorChevron } from "@/components/ui/ledger";
 import { RAIL_ROW_CLASS, RAIL_ROW_CURRENT, RAIL_ROW_IDLE } from "@/components/ui/rail";
-import {
-  currentSettingsRailRowId,
-  type SettingsRailRow,
-  settingsSectionFragment,
-} from "../settings-groups";
+import { currentSettingsRailRowId, type SettingsRailRow } from "../settings-groups";
 import { SETTINGS_SELECTION_EVENT } from "./SettingsSelection";
 import {
   SETTINGS_RAIL_COLUMN_CLASS,
@@ -189,7 +185,7 @@ export function SettingsRail({
                           href={
                             row.target.kind === "route"
                               ? `${shopBasePath}${row.target.path}`
-                              : `${onHub ? "" : hubPath}#${settingsSectionFragment(row.target.id)}`
+                              : `${onHub ? "" : hubPath}#${row.target.id}`
                           }
                           sameDocument={row.target.kind === "section" && onHub}
                           selected={selected}
@@ -393,34 +389,24 @@ function RailLink({
 function useSelectedSection(groups: readonly SettingsRailGroupView[]): string | null {
   const key = groups
     .flatMap((group) => group.rows)
-    .flatMap((row) =>
-      row.target.kind === "section"
-        ? [`${row.target.id}:${settingsSectionFragment(row.target.id)}`]
-        : [],
-    )
+    .flatMap((row) => (row.target.kind === "section" ? [row.target.id] : []))
     .join(",");
   const [sectionId, setSectionId] = useState<string | null>(null);
   useEffect(() => {
-    const sections = key
-      .split(",")
-      .filter(Boolean)
-      .map((pair) => {
-        const [id, fragment] = pair.split(":");
-        return { id: id ?? "", fragment: fragment ?? "" };
-      });
+    const sections = key.split(",").filter(Boolean);
     const sync = () => {
       const fragment = window.location.hash.slice(1);
       const saved = new URLSearchParams(window.location.search).get("saved");
       setSectionId(
-        sections.find((section) => section.fragment === fragment)?.id ??
-          sections.find((section) => section.id === saved)?.id ??
-          sections.find((section) => section.id === "timezone")?.id ??
+        sections.find((id) => id === fragment) ??
+          sections.find((id) => id === saved) ??
+          sections.find((id) => id === "timezone") ??
           null,
       );
     };
     const selectionChanged = (event: Event) => {
       const selected = (event as CustomEvent<unknown>).detail;
-      setSectionId(sections.find((section) => section.fragment === selected)?.id ?? null);
+      setSectionId(sections.find((id) => id === selected) ?? null);
     };
     sync();
     window.addEventListener("hashchange", sync);
