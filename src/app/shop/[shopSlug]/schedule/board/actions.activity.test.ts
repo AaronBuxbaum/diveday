@@ -105,7 +105,7 @@ describe("the board's acts in the activity log", () => {
     form.set("startTime", `${pad(target.hour)}:${pad(target.minute)}`);
     signIn(shop, owner);
 
-    const location = await redirectedTo(() => moveDepartureAction(shop.slug, form));
+    const location = await redirectedTo(() => moveDepartureAction(form));
     expect(location).toContain("builder=moved");
     const result =
       new URL(location, "https://example.test").searchParams.get("result") ?? undefined;
@@ -122,9 +122,7 @@ describe("the board's acts in the activity log", () => {
     form.set("tripId", trip.id);
     signIn(shop, owner);
 
-    expect(await redirectedTo(() => removeDepartureAction(shop.slug, form))).toContain(
-      "builder=removed",
-    );
+    expect(await redirectedTo(() => removeDepartureAction(form))).toContain("builder=removed");
     expect(await linesOn(db, trip.id, "departure_deleted")).toEqual([
       expect.objectContaining({ actorPersonId: owner }),
     ]);
@@ -138,7 +136,7 @@ describe("the board's acts in the activity log", () => {
     // A captain does not define the board (`canConfigureTrips`).
     signIn(shop, captain);
 
-    expect(await redirectedTo(() => removeDepartureAction(shop.slug, form))).toContain(
+    expect(await redirectedTo(() => removeDepartureAction(form))).toContain(
       "builder=not-authorized",
     );
     expect(await linesOn(db, trip.id, "departure_deleted")).toEqual([]);

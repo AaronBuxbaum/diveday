@@ -129,7 +129,7 @@ async function copyAWeekOn(
   form.set("date", `${target.year}-${pad(target.month)}-${pad(target.day)}`);
   form.set("startTime", `${pad(target.hour)}:${pad(target.minute)}`);
   if (sameCrew) form.set("sameCrew", "on");
-  const to = await redirectedTo(() => duplicateDepartureAction(shop.slug, form));
+  const to = await redirectedTo(() => duplicateDepartureAction(form));
   const [copy] = await db
     .select({ id: trips.id })
     .from(trips)

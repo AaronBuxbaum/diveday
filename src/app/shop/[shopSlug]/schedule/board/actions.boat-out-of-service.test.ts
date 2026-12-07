@@ -33,11 +33,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addDepartureAction, duplicateDepartureAction, moveDepartureAction } = await import(
   "./actions"
 );
@@ -51,11 +51,9 @@ async function ownerWithHullInTheYard() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    db,
-    shop,
-  } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   const boat = await createBoat(db, shop.id, "Hull B", 12);
   // In the yard three days, a fortnight out.
   await db
@@ -105,7 +103,6 @@ describe("a hull in the yard, at every builder door", () => {
     const { db, shop, boat, trip } = await ownerWithHullInTheYard();
     const to = await redirectedTo(() =>
       moveDepartureAction(
-        shop.slug,
         form({ tripId: trip.id, date: dayFromNow(shop.timezone, 18), startTime: "08:00" }),
       ),
     );
@@ -119,7 +116,6 @@ describe("a hull in the yard, at every builder door", () => {
     const { db, shop, boat, trip } = await ownerWithHullInTheYard();
     const to = await redirectedTo(() =>
       duplicateDepartureAction(
-        shop.slug,
         form({ tripId: trip.id, date: dayFromNow(shop.timezone, 19), startTime: "08:00" }),
       ),
     );
@@ -131,7 +127,6 @@ describe("a hull in the yard, at every builder door", () => {
     const { db, shop, boat, trip } = await ownerWithHullInTheYard();
     const to = await redirectedTo(() =>
       duplicateDepartureAction(
-        shop.slug,
         form({ tripId: trip.id, date: dayFromNow(shop.timezone, 20), startTime: "08:00" }),
       ),
     );
@@ -145,7 +140,6 @@ describe("a hull in the yard, at every builder door", () => {
     const day = dayFromNow(shop.timezone, 17);
     const to = await redirectedTo(() =>
       addDepartureAction(
-        shop.slug,
         form({
           title: "One more on Hull B",
           date: day,
@@ -171,7 +165,6 @@ describe("a hull in the yard, at every builder door", () => {
     const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     const to = await redirectedTo(() =>
       addDepartureAction(
-        shop.slug,
         form(
           {
             title: "Weekly on Hull B",

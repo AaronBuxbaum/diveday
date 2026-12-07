@@ -30,11 +30,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addDepartureAction } = await import("./actions");
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -43,11 +43,9 @@ async function signedInOwner() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    db,
-    shop,
-  } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   return { db, shop };
 }
 
@@ -83,9 +81,7 @@ describe("building a departure from a request", () => {
     const { db, shop } = await signedInOwner();
     const id = await addInterest(db, shop.id, { interest: "Our own boat", charter: true });
     const form = departureForm(shop.timezone, "Sharma family charter", id);
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     expect(await privacyOf(db, shop.id, "Sharma family charter")).toBe(true);
   });
 
@@ -93,9 +89,7 @@ describe("building a departure from a request", () => {
     const { db, shop } = await signedInOwner();
     const id = await addInterest(db, shop.id, { interest: "Two-tank reef" });
     const form = departureForm(shop.timezone, "Saturday reef", id);
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     expect(await privacyOf(db, shop.id, "Saturday reef")).toBe(false);
   });
 });

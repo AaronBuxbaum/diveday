@@ -32,11 +32,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addDepartureAction } = await import("./actions");
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -46,11 +46,9 @@ async function signedInOwner() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    db,
-    shop,
-  } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   return { db, shop };
 }
 
@@ -119,7 +117,7 @@ async function addedTripId(db: typeof ctx.db, shopId: string, title = TITLE) {
 describe("adding a departure from the demand banner", () => {
   it("carries the source's wait list and lands on the new departure", async () => {
     const { db, shop, source, diver } = await fullDepartureWithOneWaiting();
-    const to = await redirectedTo(() => addDepartureAction(shop.slug, addForm(shop, source.id)));
+    const to = await redirectedTo(() => addDepartureAction(addForm(shop, source.id)));
     const addedId = await addedTripId(db, shop.id);
     if (!addedId) throw new Error("the departure was not added");
     expect(to).toContain(`/trips/${addedId}`);
@@ -143,9 +141,7 @@ describe("adding a departure from the demand banner", () => {
     const sources = [undefined, "", "not-an-id", "00000000-0000-4000-8000-000000000000"];
     for (const [index, carryFrom] of sources.entries()) {
       const title = `${TITLE} ${index}`;
-      const to = await redirectedTo(() =>
-        addDepartureAction(shop.slug, addForm(shop, carryFrom, title)),
-      );
+      const to = await redirectedTo(() => addDepartureAction(addForm(shop, carryFrom, title)));
       expect(to).toContain("builder=added");
       const addedId = await addedTripId(db, shop.id, title);
       if (!addedId) throw new Error("the departure was not added");
@@ -165,7 +161,7 @@ it("warns when off-shift crew are not assigned without losing a requested waitli
   const form = addForm(shop, source.id, "Crew shift refusal");
   form.set("date", dayFromNow(shop.timezone, 200));
   form.append("crewPersonIds", owner);
-  const to = await redirectedTo(() => addDepartureAction(shop.slug, form));
+  const to = await redirectedTo(() => addDepartureAction(form));
   expect(to).toContain("builder=added-no-crew");
   const id = await addedTripId(db, shop.id, "Crew shift refusal");
   if (!id) throw new Error("departure missing");

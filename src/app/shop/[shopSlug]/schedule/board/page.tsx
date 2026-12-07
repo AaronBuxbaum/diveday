@@ -316,10 +316,10 @@ export default async function ScheduleBoardPage({
           returnWeek,
           week: builderWeek,
           actions: {
-            add: addDepartureAction.bind(null, shopSlug),
-            move: moveDepartureAction.bind(null, shopSlug),
-            duplicate: duplicateDepartureAction.bind(null, shopSlug),
-            remove: removeDepartureAction.bind(null, shopSlug),
+            add: addDepartureAction,
+            move: moveDepartureAction,
+            duplicate: duplicateDepartureAction,
+            remove: removeDepartureAction,
             draft: draftBinding.actions,
           },
         }}

@@ -103,12 +103,8 @@ describe("moving a departure to the time it already holds", () => {
     };
     signIn(shop, owner);
 
-    expect(await redirectedTo(() => moveDepartureAction(shop.slug, form()))).toContain(
-      "builder=moved",
-    );
-    expect(await redirectedTo(() => moveDepartureAction(shop.slug, form()))).toContain(
-      "builder=moved",
-    );
+    expect(await redirectedTo(() => moveDepartureAction(form()))).toContain("builder=moved");
+    expect(await redirectedTo(() => moveDepartureAction(form()))).toContain("builder=moved");
     expect(await linesOn(db, trip.id, "departure_moved")).toHaveLength(1);
   });
 });
