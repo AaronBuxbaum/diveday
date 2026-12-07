@@ -28,8 +28,7 @@ export default async function DiverSignInLanding({
   const t = diverTranslator(await requestLocale());
   return (
     <EntryShell wordmark title={t("diverSignIn.confirmTitle")}>
-      <form action={redeemDiverSignIn}>
-        <input type="hidden" name="token" value={token} />
+      <form action={redeemDiverSignIn.bind(null, token)}>
         <OpenOnArrival />
         <SubmitButton pendingLabel={t("diverSignIn.confirmTitle")} className={buttonClass()}>
           {t("diverSignIn.confirm")}

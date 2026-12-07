@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { redirectedTo } from "@/test/staff-session";
 
-const mocks = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
+const mocks = vi.hoisted(() => ({ revalidatePath: vi.fn(), allowed: true }));
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
@@ -15,8 +15,15 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
+vi.mock("@/lib/platform/rate-limit", () => ({
+  checkRateLimit: async () => ({ allowed: mocks.allowed }),
+  rateLimitKey: (...parts: string[]) => parts.join(":"),
+}));
 
-const { defineTokenAction, defineTokenAnswer, go, leave } = await import("./token-action");
+const { defineTokenAction, defineTokenAnswer, go, leave, throttledLinkDoor } = await import(
+  "./token-action"
+);
 type TokenDoor<Opened> = import("./token-action").TokenDoor<z.ZodString, Opened>;
 
 type Opened = { bookingId: string; token: string };
@@ -154,5 +161,27 @@ describe("leave", () => {
       await redirectedTo(async () => leave(go("/waivers/t?error=signed", { revalidate: ["/a"] }))),
     ).toBe("/waivers/t?error=signed");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/a");
+  });
+});
+
+describe("throttledLinkDoor", () => {
+  const action = defineTokenAction({
+    door: throttledLinkDoor(
+      "test-link",
+      { capacity: 1, refillPerMs: 1 },
+      (token) => `/link/${token}?error=rate`,
+    ),
+    run: async (token) => go(`/link/${token}?done=1`),
+  });
+
+  it("opens as the token itself within the budget", async () => {
+    mocks.allowed = true;
+    expect(await redirectedTo(() => action("abc"))).toBe("/link/abc?done=1");
+  });
+
+  it("lands an address over its budget on the page's refusal, running nothing", async () => {
+    mocks.allowed = false;
+    expect(await redirectedTo(() => action("abc"))).toBe("/link/abc?error=rate");
+    mocks.allowed = true;
   });
 });

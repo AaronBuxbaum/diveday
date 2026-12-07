@@ -1,8 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import type { z } from "zod";
+import { z } from "zod";
 import { type FormParse, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { checkRateLimit, type RateLimitConfig, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 
 /* ----------------------------------------------------------------------------
  * **Declared actions for the pages a bearer opens without a staff session**:
@@ -62,6 +64,37 @@ export type TokenDoor<Bound extends z.ZodType, Opened> = {
   /** Where a bound value the schema refuses lands. Absent: a 404. */
   readonly unnamed?: (raw: unknown) => TokenLanding;
 };
+
+/**
+ * The door of a link whose action needs nothing but its token (an unsubscribe,
+ * an email confirmation): every string opens it, as the token itself, and the
+ * action's own lookup decides what it names.
+ */
+export const linkDoor: TokenDoor<z.ZodString, string> = {
+  bound: z.string(),
+  open: async (token) => ({ ok: true, opened: token }),
+};
+
+/**
+ * {@link linkDoor} with a per-address budget: an address over it lands where
+ * the link's page says so (`refused`), before the token is looked up.
+ */
+export function throttledLinkDoor(
+  bucket: string,
+  limit: RateLimitConfig,
+  refused: (token: string) => string,
+): TokenDoor<z.ZodString, string> {
+  return {
+    bound: z.string(),
+    open: async (token) => {
+      const ip = await clientIp();
+      if (!(await checkRateLimit(rateLimitKey(bucket, ip), limit)).allowed) {
+        return { ok: false, landing: go(refused(token)) };
+      }
+      return { ok: true, opened: token };
+    },
+  };
+}
 
 /** What `run` is told besides the opened door: the bound value as parsed, and the form as posted. */
 export type TokenRequest<Bound extends z.ZodType> = {
