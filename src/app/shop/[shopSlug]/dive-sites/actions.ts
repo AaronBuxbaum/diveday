@@ -1,10 +1,8 @@
 "use server";
 
-import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { defineAction, land } from "@/features/platform/server-action";
-import { shopPath } from "@/lib/platform/staff-notices";
 import { importTemplateFromForm } from "./site-forms";
-import { requireSiteEditor } from "./site-gate";
+import { SITE_EDITOR } from "./site-gate";
 
 /**
  * Copy a DiveDay catalog template into the session's own shop and open the new
@@ -14,13 +12,11 @@ import { requireSiteEditor } from "./site-gate";
  * session, never from the page's URL.
  */
 export const importDiveSiteTemplateAction = defineAction({
-  gate: "staff",
+  gate: [SITE_EDITOR],
   run: async (ctx, _input) => {
-    const active = ctx.session;
-    await requireSiteEditor(active);
-    const back = shopPath(active.user.shopSlug, "dive-sites");
-    const site = await importTemplateFromForm(ctx.db, active.user.shopId, ctx.form);
-    if (!site) revalidateAndRedirect(back);
+    const back = ctx.path("dive-sites");
+    const site = await importTemplateFromForm(ctx.db, ctx.shopId, ctx.form);
+    if (!site) return land(back);
     return land(`${back}/${site.id}`, "imported");
   },
 });

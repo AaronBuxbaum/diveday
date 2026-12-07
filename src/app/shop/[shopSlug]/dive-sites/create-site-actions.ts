@@ -17,7 +17,7 @@ import { readRequiredSpecialties } from "@/features/waivers/requirement-form";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { SiteFormState } from "./_components/SiteFormShell";
 import { siteFormExtras } from "./site-forms";
-import { requireSiteEditor } from "./site-gate";
+import { SITE_EDITOR } from "./site-gate";
 
 /**
  * Create a dive site from the new-site form, in the session's own shop, and open
@@ -26,11 +26,10 @@ import { requireSiteEditor } from "./site-gate";
  * The shop and the way back come from the session, never from the page's URL.
  */
 export const createDiveSiteAction = defineAnswer({
-  gate: "staff",
+  gate: [SITE_EDITOR],
   takes: "state",
   run: async (ctx, _input): Promise<SiteFormState> => {
     const activeSession = ctx.session;
-    await requireSiteEditor(activeSession);
     const back = shopPath(activeSession.user.shopSlug, "dive-sites");
     // Every refusal carries the whole submission back to the form, which is
     // what lets a staffer fix the one field that was wrong instead of retyping

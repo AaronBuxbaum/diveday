@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
@@ -20,10 +19,9 @@ import {
   setShopTimezone,
 } from "@/db/shop-setup/shops";
 import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/sites/dive-sites";
-import { requireStaffSession } from "@/features/accounts/session";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { formValue, trimmedText } from "@/features/platform/form-parse";
-import { actionContext, arrive, defineAction, land } from "@/features/platform/server-action";
+import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
 import { reopensOnTooFar } from "@/features/trips/off-season";
 import { toDiverLocale } from "@/i18n/settings";
@@ -292,33 +290,26 @@ export const resendContactConfirmationAction = defineAction({
  * An all-empty address is the Remove control, and it says so rather than
  * reporting "saved" for a thing that is now gone.
  *
- * Not a `defineAction` declaration: it answers inline (`{ ok: true }`), which
- * the declaration's `"navigate"` answer does not cover yet, so it takes the
- * pipeline's first half (`actionContext`) and states its one refusal below.
+ * It answers in place (`{ ok: true }`): AddressSearch is an in-place picker,
+ * and returning after the write keeps the settings shell and viewport mounted
+ * instead of turning a suggestion tap into a full route navigation. Its one
+ * refusal, a post the schema refuses, still lands on the hub's row.
  */
-export async function saveAddressAction(formData: FormData): Promise<{ ok: true }> {
-  const { db, shopId, path } = await actionContext([SETTINGS_GATE]);
-  const settings = path("settings");
-  const parsed = addressSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) refuseAddress(settings);
-  const { latitude, longitude, ...textFields } = parsed.data;
-  await setShopAddress(db, shopId, {
-    ...textFields,
-    latitude: typeof latitude === "number" ? latitude : null,
-    longitude: typeof longitude === "number" ? longitude : null,
-  });
-  revalidatePath(settings);
-  // AddressSearch is an in-place picker. Returning after the write keeps the
-  // settings shell and viewport mounted instead of turning a suggestion tap
-  // into a full route navigation; the component already has the exact fields
-  // that were just persisted.
-  return { ok: true };
-}
-
-/** The address card's one refusal: a post the schema refuses lands on the hub's row. */
-function refuseAddress(settings: string): never {
-  return arrive(land(settings, "address-invalid", { extra: { saved: "address" } }));
-}
+export const saveAddressAction = defineAnswer({
+  gate: [SETTINGS_GATE],
+  input: addressSchema,
+  invalid: (ctx): { ok: true } =>
+    arrive(land(ctx.path("settings"), "address-invalid", { extra: { saved: "address" } })),
+  run: async (ctx, { latitude, longitude, ...textFields }): Promise<{ ok: true }> => {
+    await setShopAddress(ctx.db, ctx.shopId, {
+      ...textFields,
+      latitude: typeof latitude === "number" ? latitude : null,
+      longitude: typeof longitude === "number" ? longitude : null,
+    });
+    ctx.revalidate(ctx.path("settings"));
+    return { ok: true };
+  },
+});
 
 /**
  * The zone this shop's whole schedule is read and written in.
@@ -428,57 +419,61 @@ export const saveReopensOnAction = defineAction({
  * name of the deployment mistake. It is a category, never the provider's
  * message.
  */
-export async function suggestAddressAction(query: string): Promise<AddressLookupResult> {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  if (!(await canPersonManageShopSettings(db, session.user.shopId, session.user.personId))) {
-    // The staffer reads the same sentence either way — the boxes below still
-    // work — but the reason separates a demoted actor from a sick geocoder for
-    // whoever is looking at the response.
-    return { status: "failed", reason: "not_permitted" };
-  }
-  if (typeof query !== "string" || !isLookupWorthy(query)) return { status: "too_short" };
+export const suggestAddressAction = defineAnswer({
+  gate: "staff",
+  takes: "args",
+  input: z.tuple([z.string()]),
+  invalid: (): AddressLookupResult => ({ status: "too_short" }),
+  run: async ({ session, db }, [query]): Promise<AddressLookupResult> => {
+    if (!(await canPersonManageShopSettings(db, session.user.shopId, session.user.personId))) {
+      // The staffer reads the same sentence either way — the boxes below still
+      // work — but the reason separates a demoted actor from a sick geocoder for
+      // whoever is looking at the response.
+      return { status: "failed", reason: "not_permitted" };
+    }
+    if (!isLookupWorthy(query)) return { status: "too_short" };
 
-  const allowed = await checkRateLimit(
-    rateLimitKey("address-lookup", session.user.personId),
-    RATE_LIMITS.addressLookup,
-  );
-  // Its own answer, not `failed`: the hour's billed-request budget being spent
-  // is a temporary, self-healing state, and reporting it as the same dead-end
-  // sentence a broken geocoder shows is what made a resting lookup read as one
-  // that simply does not work.
-  if (!allowed.allowed) return { status: "rate_limited" };
+    const allowed = await checkRateLimit(
+      rateLimitKey("address-lookup", session.user.personId),
+      RATE_LIMITS.addressLookup,
+    );
+    // Its own answer, not `failed`: the hour's billed-request budget being spent
+    // is a temporary, self-healing state, and reporting it as the same dead-end
+    // sentence a broken geocoder shows is what made a resting lookup read as one
+    // that simply does not work.
+    if (!allowed.allowed) return { status: "rate_limited" };
 
-  const config = addressLookupConfigFromEnvironment();
-  // The ordinary local and self-hosted case, not an error: the card says so
-  // in a sentence rather than offering a box that answers nothing.
-  if (!config) return { status: "not_configured" };
+    const config = addressLookupConfigFromEnvironment();
+    // The ordinary local and self-hosted case, not an error: the card says so
+    // in a sentence rather than offering a box that answers nothing.
+    if (!config) return { status: "not_configured" };
 
-  // Where to look from. `Suggest` refuses a request with no geographic anchor
-  // at all, so this ladder always tries to produce one, best signal first:
-  //
-  //  1. **A dive site's own coordinate.** The most precise thing this app
-  //     holds — a shop's storefront is near the water it takes people to.
-  //     Frequently absent, though: the field is the *offshore forecast point*
-  //     and is optional ("Leave both blank to keep crew-only conditions"), so
-  //     a shop that never wanted marine forecasts has none.
-  //  2. **The shop's timezone.** Coarse — a longitude band, not a street — but
-  //     `shops.timezone` is `notNull`, so every shop has one. A bias only
-  //     ranks and never excludes, which is what makes a rough anchor safe and
-  //     still useful: it puts the right region ahead of the wrong hemisphere.
-  //
-  // Null only for a timezone the anchor table has never placed; the adapter
-  // then searches the whole globe rather than inventing a centre.
-  const shop = await getShopById(db, session.user.shopId);
-  const bias =
-    (await shopSearchAnchor(db, session.user.shopId)) ??
-    (shop ? timeZoneAnchor(shop.timezone) : null);
-  // Never confined to the saved country: this box is how a shop *changes* its
-  // address, and a country filter taken from the old one hid every place abroad (a Cozumel
-  // shop saved in the US). The bias above still ranks the shop's own region first.
+    // Where to look from. `Suggest` refuses a request with no geographic anchor
+    // at all, so this ladder always tries to produce one, best signal first:
+    //
+    //  1. **A dive site's own coordinate.** The most precise thing this app
+    //     holds — a shop's storefront is near the water it takes people to.
+    //     Frequently absent, though: the field is the *offshore forecast point*
+    //     and is optional ("Leave both blank to keep crew-only conditions"), so
+    //     a shop that never wanted marine forecasts has none.
+    //  2. **The shop's timezone.** Coarse — a longitude band, not a street — but
+    //     `shops.timezone` is `notNull`, so every shop has one. A bias only
+    //     ranks and never excludes, which is what makes a rough anchor safe and
+    //     still useful: it puts the right region ahead of the wrong hemisphere.
+    //
+    // Null only for a timezone the anchor table has never placed; the adapter
+    // then searches the whole globe rather than inventing a centre.
+    const shop = await getShopById(db, session.user.shopId);
+    const bias =
+      (await shopSearchAnchor(db, session.user.shopId)) ??
+      (shop ? timeZoneAnchor(shop.timezone) : null);
+    // Never confined to the saved country: this box is how a shop *changes* its
+    // address, and a country filter taken from the old one hid every place abroad (a Cozumel
+    // shop saved in the US). The bias above still ranks the shop's own region first.
 
-  // Imported here rather than at module scope so a deployment with no
-  // credentials never loads the AWS SDK at all.
-  const { awsAddressLookupProvider } = await import("@/features/platform/address-lookup-aws");
-  return awsAddressLookupProvider(config).suggest(query, { bias });
-}
+    // Imported here rather than at module scope so a deployment with no
+    // credentials never loads the AWS SDK at all.
+    const { awsAddressLookupProvider } = await import("@/features/platform/address-lookup-aws");
+    return awsAddressLookupProvider(config).suggest(query, { bias });
+  },
+});

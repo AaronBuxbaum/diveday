@@ -1,8 +1,5 @@
 import { canPersonEditDiveSites } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
-import type { requireStaffSession } from "@/features/accounts/session";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { shopPath } from "@/lib/platform/staff-notices";
+import type { ActionGate } from "@/features/platform/server-action";
 
 /**
  * **Editing the dive-site library is owner/manager work** (`canEditDiveSites`).
@@ -11,11 +8,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * tab or a forged post, which lands quietly back on the library with nothing
  * written, and no sentence to explain it.
  */
-export async function requireSiteEditor(session: Awaited<ReturnType<typeof requireStaffSession>>) {
-  const allowed = await canPersonEditDiveSites(
-    await getDb(),
-    session.user.shopId,
-    session.user.personId,
-  );
-  if (!allowed) revalidateAndRedirect(shopPath(session.user.shopSlug, "dive-sites"));
-}
+export const SITE_EDITOR: ActionGate = {
+  allow: canPersonEditDiveSites,
+  refusal: { landing: ["dive-sites"] },
+};
