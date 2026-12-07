@@ -15,7 +15,7 @@ import {
   type WaiverKey,
 } from "@/db/waivers/waivers";
 import { formValue, parseForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { go, type TokenLanding } from "@/features/platform/token-action";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
 import {
@@ -349,15 +349,17 @@ type DraftOutcome =
   | { status: "invalid"; field: ReturnType<typeof firstInvalidWaiverField> }
   | { status: "unavailable" };
 
-export async function saveWaiverDraftThrough(door: SigningDoor, formData: FormData) {
+export async function saveWaiverDraftThrough(
+  door: SigningDoor,
+  formData: FormData,
+): Promise<TokenLanding> {
   const outcome = await recordDraftFrom(door.key, formData);
-  if (outcome.status === "invalid") redirect(refusedSubmitPath(door.path, outcome.field));
+  if (outcome.status === "invalid") return go(refusedSubmitPath(door.path, outcome.field));
   if (outcome.status === "saved" && outcome.refusedContact)
-    redirect(refusedSubmitPath(door.path, outcome.refusedContact));
-  revalidateAndRedirect(
-    door.path,
-    `${door.path}${outcome.status === "saved" ? "?saved=1" : "?error=unavailable"}`,
-  );
+    return go(refusedSubmitPath(door.path, outcome.refusedContact));
+  return go(`${door.path}${outcome.status === "saved" ? "?saved=1" : "?error=unavailable"}`, {
+    revalidate: [door.path],
+  });
 }
 
 /**

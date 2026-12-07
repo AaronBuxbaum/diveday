@@ -19,7 +19,9 @@ import { clientIp } from "@/lib/platform/request-ip";
  * "link unavailable"), so every action behind one door refuses identically.
  *
  * - `door` — the bound value's schema and how it opens. A bound value the
- *   schema refuses names nothing: the door's `unnamed` landing, or a 404.
+ *   schema refuses names nothing: the door's `unnamed` landing, or a 404. A
+ *   `z.tuple` binds several values, each its own argument (a link's token and
+ *   the release the page drew), and the door opens them as one.
  * - `input` — a zod schema over the posted form (`formFields`).
  * - `run(opened, input, request)` — the work, answering with where the bearer
  *   lands (`go(…)`). Every branch answers; none redirects itself.
@@ -118,10 +120,14 @@ type TokenSpec<Bound extends z.ZodType, Opened, Schema extends z.ZodType, Answer
   ) => Promise<Answer>;
 };
 
+/** The bound values as the action is called with them: one argument, or a tuple's each. */
+type BoundArgs<Bound extends z.ZodType> = Bound extends z.ZodTuple
+  ? Extract<z.input<Bound>, unknown[]>
+  : [bound: z.input<Bound>];
+
 /** A token action: called with the bound value, then the form. */
 export type TokenAction<Bound extends z.ZodType> = (
-  bound: z.input<Bound>,
-  formData?: FormData,
+  ...args: [...BoundArgs<Bound>, formData?: FormData]
 ) => Promise<never>;
 
 /**
@@ -132,8 +138,8 @@ export type TokenAction<Bound extends z.ZodType> = (
 type Takes = "form" | "state";
 
 export type TokenAnswerAction<Answer, Bound extends z.ZodType, T extends Takes> = T extends "state"
-  ? (bound: z.input<Bound>, previous: unknown, formData: FormData) => Promise<Answer>
-  : (bound: z.input<Bound>, formData?: FormData) => Promise<Answer>;
+  ? (...args: [...BoundArgs<Bound>, previous: unknown, formData: FormData]) => Promise<Answer>
+  : (...args: [...BoundArgs<Bound>, formData?: FormData]) => Promise<Answer>;
 
 type Opening<Bound extends z.ZodType, Opened> =
   | { ok: true; opened: Opened; request: TokenRequest<Bound>; parsed: FormParse<unknown> }
@@ -143,10 +149,12 @@ async function openDoor<Bound extends z.ZodType, Opened>(
   spec: TokenSpec<Bound, Opened, z.ZodType, unknown>,
   args: unknown[],
 ): Promise<Opening<Bound, Opened>> {
-  const read = spec.door.bound.safeParse(args[0]);
+  const bound = spec.door.bound;
+  const raw = bound instanceof z.ZodTuple ? args.slice(0, bound.def.items.length) : args[0];
+  const read = bound.safeParse(raw);
   if (!read.success) {
     if (!spec.door.unnamed) notFound();
-    return { ok: false, landing: spec.door.unnamed(args[0]) };
+    return { ok: false, landing: spec.door.unnamed(raw) };
   }
   const opening = await spec.door.open(read.data);
   if (!opening.ok) return opening;

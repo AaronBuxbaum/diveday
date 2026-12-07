@@ -108,6 +108,27 @@ describe("defineTokenAction", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("binds a tuple's values as their own arguments, the form after them", async () => {
+    const run = vi.fn(async (opened: { token: string; drawn: string }) =>
+      go(`/ready/${opened.token}?drawn=${opened.drawn}`),
+    );
+    const action = defineTokenAction({
+      door: {
+        bound: z.tuple([z.string(), z.uuid()]),
+        open: async ([token, drawn]) => ({ ok: true, opened: { token, drawn } }),
+      },
+      run,
+    });
+    const drawn = "00000000-0000-4000-8000-000000000001";
+
+    expect(await redirectedTo(() => action("live", drawn, form({})))).toBe(
+      `/ready/live?drawn=${drawn}`,
+    );
+    await expect(
+      (action as unknown as (...args: unknown[]) => Promise<never>)("live", "forged", form({})),
+    ).rejects.toThrow("NOT_FOUND");
+  });
+
   it("throws a refused form with no invalid, as readForm does", async () => {
     const action = defineTokenAction({
       door,

@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   setBookingDietaryNote,
@@ -13,7 +12,7 @@ import { setWelcomeConsent } from "@/db/day/welcome-cues";
 import { recordRentalFitNote } from "@/db/gear/rental-fit";
 import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boarding/running-late";
 import { recordHelpRequest } from "@/features/messages/help-requests";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineTokenAction, go } from "@/features/platform/token-action";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
 import { WELCOME_HELLOS } from "@/lib/day/welcome-cue";
@@ -21,7 +20,8 @@ import { nowDate } from "@/lib/time/clock";
 import { RE_ENTRY_ASKS, reEntryOffersFor } from "@/lib/training/re-entry";
 import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
 import { cleanDietaryNote, DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
-import { base, bounceTarget, contextFor } from "./action-helpers";
+import { base } from "./action-helpers";
+import { readyDoor } from "./ready-doors";
 
 /**
  * **Day-of details, one form and one Save**.
@@ -64,94 +64,100 @@ const dayOfSchema = z.object({
   welcomeHello: z.union([z.enum(WELCOME_HELLOS), z.literal("")]).optional(),
 });
 
-export async function saveDayOfDetailsFromReady(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  const parsed = dayOfSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${base(token)}?error=day-of`);
-  const answers = parsed.data;
-  const { data } = ctx;
-  const shopId = data.shop.id;
-  const bookingId = ctx.bookingId;
-  const diving = isDiver(data.participantType);
-  const writes: Array<Promise<boolean>> = [];
+export const saveDayOfDetailsFromReady = defineTokenAction({
+  door: readyDoor,
+  run: async (ctx, _input, { form }) => {
+    const { token } = ctx;
+    const parsed = dayOfSchema.safeParse(Object.fromEntries(form));
+    if (!parsed.success) return go(`${base(token)}?error=day-of`);
+    const answers = parsed.data;
+    const { data } = ctx;
+    const shopId = data.shop.id;
+    const bookingId = ctx.bookingId;
+    const diving = isDiver(data.participantType);
+    const writes: Array<Promise<boolean>> = [];
 
-  if (diving && answers.lastDivedBand && answers.lastDivedBand !== data.lastDivedBand) {
-    writes.push(setBookingLastDived(ctx.db, { shopId, bookingId, band: answers.lastDivedBand }));
-  }
-  const intent = diving && answers.diveIntent ? answers.diveIntent : null;
-  if (intent && intent !== data.diveIntent) {
-    writes.push(setBookingDiveIntent(ctx.db, { shopId, bookingId, intent }));
-  }
-  if (
-    diving &&
-    answers.reEntryAsk &&
-    answers.reEntryAsk !== data.reEntryAsk &&
-    data.reEntryOffersOpen &&
-    (intent === null || intent === "easing_back") &&
-    reEntryOffersFor(data.refresherCourseOffered).includes(answers.reEntryAsk)
-  ) {
-    writes.push(setBookingReEntryAsk(ctx.db, { shopId, bookingId, ask: answers.reEntryAsk }));
-  }
-  // Only a shop that runs pickups asks, and the server, not the hidden field,
-  // is what keeps a hand-made post from storing one (security review N5).
-  if (answers.hotelPickupLocation !== undefined && data.offersHotelPickup) {
-    const location = answers.hotelPickupLocation || null;
-    if (location !== (data.hotelPickupLocation ?? null)) {
-      writes.push(
-        setBookingHotelPickup(ctx.db, { shopId, bookingId, hotelPickupLocation: location }),
-      );
+    if (diving && answers.lastDivedBand && answers.lastDivedBand !== data.lastDivedBand) {
+      writes.push(setBookingLastDived(ctx.db, { shopId, bookingId, band: answers.lastDivedBand }));
     }
-  }
-  // Asked only on a departure that serves lunch aboard, and the server, not
-  // the form, is what keeps a hand-made post from storing one elsewhere.
-  if (answers.dietaryNote !== undefined && data.lunchAboard) {
-    const note = cleanDietaryNote(answers.dietaryNote);
-    if (note !== (data.dietaryNote ?? null)) {
-      writes.push(setBookingDietaryNote(ctx.db, { shopId, bookingId, note }));
+    const intent = diving && answers.diveIntent ? answers.diveIntent : null;
+    if (intent && intent !== data.diveIntent) {
+      writes.push(setBookingDiveIntent(ctx.db, { shopId, bookingId, intent }));
     }
-  }
-  if (!data.identityHeld) {
-    if (answers.note !== undefined && answers.note !== (data.rentalFit?.note ?? "")) {
-      writes.push(
-        recordRentalFitNote(ctx.db, { shopId, personId: data.person.id, note: answers.note }).then(
-          Boolean,
-        ),
-      );
+    if (
+      diving &&
+      answers.reEntryAsk &&
+      answers.reEntryAsk !== data.reEntryAsk &&
+      data.reEntryOffersOpen &&
+      (intent === null || intent === "easing_back") &&
+      reEntryOffersFor(data.refresherCourseOffered).includes(answers.reEntryAsk)
+    ) {
+      writes.push(setBookingReEntryAsk(ctx.db, { shopId, bookingId, ask: answers.reEntryAsk }));
     }
-    if (answers.welcomeAsked && data.welcomeOffer) {
-      const shared = answers.welcomeShare === "on";
-      // The word that goes with the yes: kept only with the yes, so an
-      // unticked box clears it in the write. The day-of step asks only for the crew note, so a
-      // save without the field leaves a word already on
-      // file where it was rather than clearing it.
-      const hello =
-        shared && data.welcomeOffer.kind === "first_trip"
-          ? answers.welcomeHello === undefined
-            ? data.welcomeHello
-            : answers.welcomeHello || null
-          : null;
-      if (shared !== data.welcomeShared || (shared && hello !== data.welcomeHello)) {
+    // Only a shop that runs pickups asks, and the server, not the hidden field,
+    // is what keeps a hand-made post from storing one (security review N5).
+    if (answers.hotelPickupLocation !== undefined && data.offersHotelPickup) {
+      const location = answers.hotelPickupLocation || null;
+      if (location !== (data.hotelPickupLocation ?? null)) {
         writes.push(
-          setWelcomeConsent(ctx.db, { shopId, bookingId, shared, hello }).then(
-            (result) => result.ok,
-          ),
+          setBookingHotelPickup(ctx.db, { shopId, bookingId, hotelPickupLocation: location }),
         );
       }
     }
-  }
-  // Last, and alone: the one write with a refusal of its own to report.
-  let helpHandled = false;
-  const currentHelp = data.helpRequest?.kind ?? "none";
-  if (answers.kind && answers.kind !== currentHelp) {
-    const result = await recordHelpRequest(ctx.db, { shopId, bookingId, kind: answers.kind });
-    if (!result.ok && result.reason === "handled") helpHandled = true;
-    else writes.push(Promise.resolve(result.ok));
-  }
-  const saved = (await Promise.all(writes)).every(Boolean);
-  if (helpHandled) revalidateAndRedirect(base(token), `${base(token)}?error=help-handled`);
-  revalidateAndRedirect(base(token), `${base(token)}?${saved ? "saved=day-of" : "error=day-of"}`);
-}
+    // Asked only on a departure that serves lunch aboard, and the server, not
+    // the form, is what keeps a hand-made post from storing one elsewhere.
+    if (answers.dietaryNote !== undefined && data.lunchAboard) {
+      const note = cleanDietaryNote(answers.dietaryNote);
+      if (note !== (data.dietaryNote ?? null)) {
+        writes.push(setBookingDietaryNote(ctx.db, { shopId, bookingId, note }));
+      }
+    }
+    if (!data.identityHeld) {
+      if (answers.note !== undefined && answers.note !== (data.rentalFit?.note ?? "")) {
+        writes.push(
+          recordRentalFitNote(ctx.db, {
+            shopId,
+            personId: data.person.id,
+            note: answers.note,
+          }).then(Boolean),
+        );
+      }
+      if (answers.welcomeAsked && data.welcomeOffer) {
+        const shared = answers.welcomeShare === "on";
+        // The word that goes with the yes: kept only with the yes, so an
+        // unticked box clears it in the write. The day-of step asks only for the crew note, so a
+        // save without the field leaves a word already on
+        // file where it was rather than clearing it.
+        const hello =
+          shared && data.welcomeOffer.kind === "first_trip"
+            ? answers.welcomeHello === undefined
+              ? data.welcomeHello
+              : answers.welcomeHello || null
+            : null;
+        if (shared !== data.welcomeShared || (shared && hello !== data.welcomeHello)) {
+          writes.push(
+            setWelcomeConsent(ctx.db, { shopId, bookingId, shared, hello }).then(
+              (result) => result.ok,
+            ),
+          );
+        }
+      }
+    }
+    // Last, and alone: the one write with a refusal of its own to report.
+    let helpHandled = false;
+    const currentHelp = data.helpRequest?.kind ?? "none";
+    if (answers.kind && answers.kind !== currentHelp) {
+      const result = await recordHelpRequest(ctx.db, { shopId, bookingId, kind: answers.kind });
+      if (!result.ok && result.reason === "handled") helpHandled = true;
+      else writes.push(Promise.resolve(result.ok));
+    }
+    const saved = (await Promise.all(writes)).every(Boolean);
+    if (helpHandled) return go(`${base(token)}?error=help-handled`, { revalidate: [base(token)] });
+    return go(`${base(token)}?${saved ? "saved=day-of" : "error=day-of"}`, {
+      revalidate: [base(token)],
+    });
+  },
+});
 
 /**
  * **"Running late"** (J3): the diver tells the shop from their own link. Not
@@ -159,33 +165,37 @@ export async function saveDayOfDetailsFromReady(token: string, formData: FormDat
  * whoever holds this seat is on the way. The write re-checks the window, so a
  * stale page tapped after check-in or after the boat sailed changes nothing.
  */
-export async function sayRunningLateAction(token: string) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  const outcome = await markBookingRunningLate(ctx.db, {
-    shopId: ctx.data.shop.id,
-    bookingId: ctx.bookingId,
-    now: nowDate(),
-  });
-  if (outcome.status === "closed") {
-    revalidateAndRedirect(base(token), `${base(token)}?error=late`);
-  }
-  // No banner: the block's own line now says what was said and when.
-  revalidateAndRedirect(base(token));
-}
+export const sayRunningLateAction = defineTokenAction({
+  door: readyDoor,
+  run: async (ctx) => {
+    const { token } = ctx;
+    const outcome = await markBookingRunningLate(ctx.db, {
+      shopId: ctx.data.shop.id,
+      bookingId: ctx.bookingId,
+      now: nowDate(),
+    });
+    if (outcome.status === "closed") {
+      return go(`${base(token)}?error=late`, { revalidate: [base(token)] });
+    }
+    // No banner: the block's own line now says what was said and when.
+    return go(base(token), { revalidate: [base(token)] });
+  },
+});
 
 /**
  * **Taking "running late" back**: the second tap
  * on the same control. A closed seat (checked in, the boat gone) keeps its
  * record and the page simply reloads, since the block is no longer drawn.
  */
-export async function clearRunningLateAction(token: string) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  await clearBookingRunningLate(ctx.db, {
-    shopId: ctx.data.shop.id,
-    bookingId: ctx.bookingId,
-    now: nowDate(),
-  });
-  revalidateAndRedirect(base(token));
-}
+export const clearRunningLateAction = defineTokenAction({
+  door: readyDoor,
+  run: async (ctx) => {
+    const { token } = ctx;
+    await clearBookingRunningLate(ctx.db, {
+      shopId: ctx.data.shop.id,
+      bookingId: ctx.bookingId,
+      now: nowDate(),
+    });
+    return go(base(token), { revalidate: [base(token)] });
+  },
+});

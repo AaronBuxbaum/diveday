@@ -1,8 +1,21 @@
 import { z } from "zod";
 import { go, type TokenDoor } from "@/features/platform/token-action";
-import { checkRateLimit, type RateLimitConfig, rateLimitKey } from "@/lib/platform/rate-limit";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  type RateLimitConfig,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
-import { base, bounceTarget, contextFor, type ReadyContext } from "./action-helpers";
+import {
+  type AwaitedDb,
+  base,
+  bounceTarget,
+  contextFor,
+  type ReadyContext,
+  type ReadyContextResult,
+  strandedContextFor,
+} from "./action-helpers";
 
 /** What every readiness action runs with: the link's booking, opened, and the token that opened it. */
 export type ReadyOpened = ReadyContext & { readonly token: string };
@@ -59,3 +72,44 @@ export function throttled(
     },
   };
 }
+
+/** What the called-off card's ask opens: the stranded booking and its shop, nothing more. */
+export type StrandedOpened = {
+  readonly db: AwaitedDb;
+  readonly bookingId: string;
+  readonly shopId: string;
+  readonly token: string;
+};
+
+/**
+ * The one door a called-off departure's link opens (`strandedContextFor`),
+ * behind the move ask's own budget, whose refusal lands on the ask's card.
+ */
+export const strandedMoveAskDoor: TokenDoor<z.ZodString, StrandedOpened> = {
+  bound: z.string(),
+  open: async (token) => {
+    const ip = await clientIp();
+    if (
+      !(await checkRateLimit(rateLimitKey("booking-move-ask", ip), RATE_LIMITS.bookingSelfCancel))
+        .allowed
+    ) {
+      return { ok: false, landing: go(`${base(token)}?error=rate#move-ask`) };
+    }
+    const opened = await strandedContextFor(token);
+    if (!opened.ok) return { ok: false, landing: go(bounceTarget(token, opened.reason)) };
+    return {
+      ok: true,
+      opened: { db: opened.db, bookingId: opened.bookingId, shopId: opened.shopId, token },
+    };
+  },
+};
+
+/**
+ * The readiness link's door for an action that answers in place (a photo, a
+ * row of the diver's other days): it always opens, with `contextFor`'s answer
+ * as it is, so the form words a throttle apart from a dead link.
+ */
+export const readyAnswerDoor: TokenDoor<z.ZodString, ReadyContextResult & { token: string }> = {
+  bound: z.string(),
+  open: async (token) => ({ ok: true, opened: { ...(await contextFor(token)), token } }),
+};

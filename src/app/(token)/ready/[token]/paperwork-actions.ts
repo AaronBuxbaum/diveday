@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { confirmCarriedFacts } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
@@ -11,8 +10,7 @@ import {
   verifyCourseFormsLink,
 } from "@/db/training/course-forms";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { defineTokenAction, go } from "@/features/platform/token-action";
+import { defineTokenAction, go, type TokenDoor } from "@/features/platform/token-action";
 import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
@@ -93,42 +91,67 @@ const COURSE_FORM_ERROR: Record<Exclude<SignCourseFormOutcome, { ok: true }>["re
  * course asks for, a minor's form carries a guardian. Back to the forms page
  * while any are owed, then to the prep page when the link can open it.
  */
-export async function signCourseFormFromReady(token: string, formData: FormData) {
-  const forms = `${base(token)}/forms`;
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("readiness-token", ip), RATE_LIMITS.capabilityAction))
-      .allowed
-  ) {
-    redirect(`${forms}?error=rate`);
-  }
-  const db = await getDb();
-  const link = await verifyCourseFormsLink(db, token);
-  if (!link) redirect(forms);
-  const parsed = courseFormSignSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${forms}?error=agreement`);
-  const guardianPosted =
-    parsed.data.guardianName !== undefined || parsed.data.guardianRelationship !== undefined;
-  const signed = await signCourseFormForLink(db, {
-    token,
-    shopId: link.shopId,
-    bookingId: link.bookingId,
-    formVersionId: parsed.data.formVersionId,
-    displayedDigest: parsed.data.displayedDigest,
-    signerName: parsed.data.signerName,
-    agreed: parsed.data.acknowledged === "on",
-    guardian: guardianPosted
-      ? {
-          name: parsed.data.guardianName ?? "",
-          relationship: parsed.data.guardianRelationship ?? "",
-          agreed: parsed.data.guardianAcknowledged === "on",
-        }
-      : undefined,
-  });
-  if (!signed.ok) redirect(`${forms}?error=${COURSE_FORM_ERROR[signed.reason]}`);
-  const left = await getCourseFormsForBooking(db, link.shopId, link.bookingId);
-  if (left && left.outstanding.length > 0) revalidateAndRedirect(forms, `${forms}?signed=1`);
-  // A forms-only link has no prep page to return to; its forms page says done.
-  if (link.formsOnly) revalidateAndRedirect(forms, forms);
-  revalidateAndRedirect(base(token), `${base(token)}?saved=course-forms`);
+export const signCourseFormFromReady = defineTokenAction({
+  door: courseFormsDoor(),
+  run: async ({ db, link, token }, _input, { form }) => {
+    const forms = `${base(token)}/forms`;
+    const parsed = courseFormSignSchema.safeParse(Object.fromEntries(form));
+    if (!parsed.success) return go(`${forms}?error=agreement`);
+    const guardianPosted =
+      parsed.data.guardianName !== undefined || parsed.data.guardianRelationship !== undefined;
+    const signed = await signCourseFormForLink(db, {
+      token,
+      shopId: link.shopId,
+      bookingId: link.bookingId,
+      formVersionId: parsed.data.formVersionId,
+      displayedDigest: parsed.data.displayedDigest,
+      signerName: parsed.data.signerName,
+      agreed: parsed.data.acknowledged === "on",
+      guardian: guardianPosted
+        ? {
+            name: parsed.data.guardianName ?? "",
+            relationship: parsed.data.guardianRelationship ?? "",
+            agreed: parsed.data.guardianAcknowledged === "on",
+          }
+        : undefined,
+    });
+    if (!signed.ok) return go(`${forms}?error=${COURSE_FORM_ERROR[signed.reason]}`);
+    const left = await getCourseFormsForBooking(db, link.shopId, link.bookingId);
+    if (left && left.outstanding.length > 0) {
+      return go(`${forms}?signed=1`, { revalidate: [forms] });
+    }
+    // A forms-only link has no prep page to return to; its forms page says done.
+    if (link.formsOnly) return go(forms, { revalidate: [forms] });
+    return go(`${base(token)}?saved=course-forms`, { revalidate: [base(token)] });
+  },
+});
+
+type CourseFormsLink = NonNullable<Awaited<ReturnType<typeof verifyCourseFormsLink>>>;
+
+/**
+ * The course forms' door: the readiness link's throttle, then
+ * `verifyCourseFormsLink`, which also opens the forms-only link. Both
+ * refusals land on the forms page.
+ */
+function courseFormsDoor(): TokenDoor<
+  z.ZodString,
+  { db: Awaited<ReturnType<typeof getDb>>; link: CourseFormsLink; token: string }
+> {
+  return {
+    bound: z.string(),
+    open: async (token) => {
+      const forms = `${base(token)}/forms`;
+      const ip = await clientIp();
+      if (
+        !(await checkRateLimit(rateLimitKey("readiness-token", ip), RATE_LIMITS.capabilityAction))
+          .allowed
+      ) {
+        return { ok: false, landing: go(`${forms}?error=rate`) };
+      }
+      const db = await getDb();
+      const link = await verifyCourseFormsLink(db, token);
+      if (!link) return { ok: false, landing: go(forms) };
+      return { ok: true, opened: { db, link, token } };
+    },
+  };
 }

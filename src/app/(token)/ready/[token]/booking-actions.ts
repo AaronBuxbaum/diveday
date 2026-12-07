@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { addPartySeat, selfCancelBooking } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
@@ -21,8 +20,7 @@ import {
 } from "@/features/bookings/self-cancel-settle";
 import { startPartySeatCheckout } from "@/features/money/party-seat-checkout";
 import { formValue, parseForm, readForm, single, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { defineTokenAction, go } from "@/features/platform/token-action";
+import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
@@ -30,11 +28,10 @@ import { diverNameSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
-import { base, bounceTarget, refuseWhileHeld, strandedContextFor } from "./action-helpers";
-import { readyDoor, readyWriteDoor, throttled } from "./ready-doors";
+import { base, bounceTarget, refuseWhileHeld } from "./action-helpers";
+import { readyDoor, readyWriteDoor, strandedMoveAskDoor, throttled } from "./ready-doors";
 
 /**
  * Pay for the trip from the page. Abandonment already degrades safely — the
@@ -140,48 +137,49 @@ export const askToMoveAction = defineTokenAction({
  */
 const moveOfferForm = z.object({ tripId: text() });
 
-export async function askToMoveFromCancelledAction(token: string, formData: FormData) {
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("booking-move-ask", ip), RATE_LIMITS.bookingSelfCancel))
-      .allowed
-  ) {
-    redirect(`${base(token)}?error=rate#move-ask`);
-  }
-  const ctx = await strandedContextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  const now = nowDate();
-  const ask = await strandedMoveAsk(ctx.db, { shopId: ctx.shopId, bookingId: ctx.bookingId, now });
-  if (ask?.state === "asked") redirect(`${base(token)}#move-ask`);
-  const { tripId } = readForm(moveOfferForm, formData);
-  if (ask?.state !== "open" || ask.offer.tripId !== tripId) {
-    redirect(`${base(token)}?error=move-ask#move-ask`);
-  }
-  const shop = await getShopById(ctx.db, ctx.shopId);
-  if (!shop) redirect(`${base(token)}?error=move-ask#move-ask`);
-  // In the shop's own language: the desk reads it, and it names the boat the
-  // card offered so nobody has to work out which one.
-  const locale = recipientLocale(null, shop.defaultLocale);
-  const note = diverTranslator(locale)("ready.moveOffer.note", {
-    title: ask.offer.title,
-    when: formatPlannedDateTimeTz(ask.offer.startsAt, locale, shop.timezone),
-  });
-  const outcome = await recordMoveAsk(ctx.db, {
-    shopId: ctx.shopId,
-    bookingId: ctx.bookingId,
-    calledOff: true,
-    note,
-    now,
-  }).catch((error: unknown) => {
-    // A bounded lock wait is the same quiet notice as `askToMoveAction`'s.
-    if (isLockWaitRefusal(error)) return { status: "not_found" as const };
-    throw error;
-  });
-  if (outcome.status === "not_found") redirect(`${base(token)}?error=move-ask#move-ask`);
-  if (outcome.status === "already") revalidateAndRedirect(base(token), `${base(token)}#move-ask`);
-  await alertStaffToMoveAsk(ctx.db, { shopId: ctx.shopId, messageId: outcome.id, now });
-  revalidateAndRedirect(base(token), `${base(token)}?saved=move-ask#move-ask`);
-}
+export const askToMoveFromCancelledAction = defineTokenAction({
+  door: strandedMoveAskDoor,
+  run: async (ctx, _input, { form }) => {
+    const { token } = ctx;
+    const now = nowDate();
+    const ask = await strandedMoveAsk(ctx.db, {
+      shopId: ctx.shopId,
+      bookingId: ctx.bookingId,
+      now,
+    });
+    if (ask?.state === "asked") return go(`${base(token)}#move-ask`);
+    const { tripId } = readForm(moveOfferForm, form);
+    if (ask?.state !== "open" || ask.offer.tripId !== tripId) {
+      return go(`${base(token)}?error=move-ask#move-ask`);
+    }
+    const shop = await getShopById(ctx.db, ctx.shopId);
+    if (!shop) return go(`${base(token)}?error=move-ask#move-ask`);
+    // In the shop's own language: the desk reads it, and it names the boat the
+    // card offered so nobody has to work out which one.
+    const locale = recipientLocale(null, shop.defaultLocale);
+    const note = diverTranslator(locale)("ready.moveOffer.note", {
+      title: ask.offer.title,
+      when: formatPlannedDateTimeTz(ask.offer.startsAt, locale, shop.timezone),
+    });
+    const outcome = await recordMoveAsk(ctx.db, {
+      shopId: ctx.shopId,
+      bookingId: ctx.bookingId,
+      calledOff: true,
+      note,
+      now,
+    }).catch((error: unknown) => {
+      // A bounded lock wait is the same quiet notice as `askToMoveAction`'s.
+      if (isLockWaitRefusal(error)) return { status: "not_found" as const };
+      throw error;
+    });
+    if (outcome.status === "not_found") return go(`${base(token)}?error=move-ask#move-ask`);
+    if (outcome.status === "already") {
+      return go(`${base(token)}#move-ask`, { revalidate: [base(token)] });
+    }
+    await alertStaffToMoveAsk(ctx.db, { shopId: ctx.shopId, messageId: outcome.id, now });
+    return go(`${base(token)}?saved=move-ask#move-ask`, { revalidate: [base(token)] });
+  },
+});
 
 /**
  * **A party lead pays for one seat they added**. The seat's id
@@ -294,43 +292,42 @@ const RESCUE_PARAM: Record<ReadinessLinkRescue, string> = {
   failed: "failed",
 };
 
-export async function emailFreshReadinessLinkAction(token: string) {
-  const ip = await clientIp();
+export const emailFreshReadinessLinkAction = defineTokenAction({
   // Two nets, because they bound different abuses: the shared per-IP bucket —
   // the same one every other action on this page spends from — stops one client
   // hammering many tokens, and the narrow bucket below stops many clients
   // hammering one diver's inbox.
-  if (
-    !(await checkRateLimit(rateLimitKey("readiness-token", ip), RATE_LIMITS.capabilityAction))
-      .allowed
-  ) {
-    redirect(`${base(token)}?sent=rate`);
-  }
+  door: throttledLinkDoor(
+    "readiness-token",
+    RATE_LIMITS.capabilityAction,
+    (token) => `${base(token)}?sent=rate`,
+  ),
+  run: async (token) => {
+    const db = await getDb();
+    // **Decide first, spend second.** Every refusal is reached from reads alone,
+    // and none of them costs the diver anything. Spending the per-inbox budget
+    // before deciding meant a leaked dead URL could burn it on answers that sent
+    // nothing — five taps at a booking holding a live link returned
+    // `current_link_live` five times and left the real diver rate-limited for the
+    // hour.
+    const plan = await planReadinessLinkRescue(db, token);
+    if (!plan.ok) return go(`${base(token)}?sent=${RESCUE_PARAM[plan.reason]}`);
 
-  const db = await getDb();
-  // **Decide first, spend second.** Every refusal is reached from reads alone,
-  // and none of them costs the diver anything. Spending the per-inbox budget
-  // before deciding meant a leaked dead URL could burn it on answers that sent
-  // nothing — five taps at a booking holding a live link returned
-  // `current_link_live` five times and left the real diver rate-limited for the
-  // hour.
-  const plan = await planReadinessLinkRescue(db, token);
-  if (!plan.ok) redirect(`${base(token)}?sent=${RESCUE_PARAM[plan.reason]}`);
+    // The narrow bucket belongs to the **inbox**, so it is keyed by the booking
+    // the stale link resolves to — not by the URL. A booking accumulates a dead
+    // capability every time one is issued, and keying by token would hand each of
+    // those leaked URLs its own full budget: one holder with a handful of old
+    // links could spray the same mailbox N times over. Keyed by booking, every
+    // link ever issued for it spends from one budget. `rateLimitKey` hashes it,
+    // so a booking id is never held as a literal key.
+    const inboxKey = rateLimitKey("readiness-link-resend", "booking", plan.bookingId);
+    if (!(await checkRateLimit(inboxKey, RATE_LIMITS.readinessLinkResendByBooking)).allowed) {
+      return go(`${base(token)}?sent=rate`);
+    }
 
-  // The narrow bucket belongs to the **inbox**, so it is keyed by the booking
-  // the stale link resolves to — not by the URL. A booking accumulates a dead
-  // capability every time one is issued, and keying by token would hand each of
-  // those leaked URLs its own full budget: one holder with a handful of old
-  // links could spray the same mailbox N times over. Keyed by booking, every
-  // link ever issued for it spends from one budget. `rateLimitKey` hashes it,
-  // so a booking id is never held as a literal key.
-  const inboxKey = rateLimitKey("readiness-link-resend", "booking", plan.bookingId);
-  if (!(await checkRateLimit(inboxKey, RATE_LIMITS.readinessLinkResendByBooking)).allowed) {
-    redirect(`${base(token)}?sent=rate`);
-  }
-
-  redirect(`${base(token)}?sent=${RESCUE_PARAM[await sendPlannedReadinessLink(db, plan)]}`);
-}
+    return go(`${base(token)}?sent=${RESCUE_PARAM[await sendPlannedReadinessLink(db, plan)]}`);
+  },
+});
 
 /**
  * **"Add a seat"**: bring a friend on the

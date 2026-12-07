@@ -198,23 +198,7 @@
       {
         "why": "the guard now covers the diver links (src/app/(token)) and the public pages (src/app/s); their hand-written actions are banked to fall",
         "files": {
-          "src/app/(token)/claim/[token]/actions.ts": "0 -> 1",
-          "src/app/(token)/confirm-contact/[token]/actions.ts": "0 -> 1",
           "src/app/(token)/group/[token]/actions.ts": "0 -> 5",
-          "src/app/(token)/invite/[token]/actions.ts": "0 -> 1",
-          "src/app/(token)/join/[token]/actions.ts": "0 -> 1",
-          "src/app/(token)/ready/[token]/booking-actions.ts": "0 -> 2",
-          "src/app/(token)/ready/[token]/day-of-actions.ts": "0 -> 3",
-          "src/app/(token)/ready/[token]/paperwork-actions.ts": "0 -> 1",
-          "src/app/(token)/ready/[token]/party-waiver-actions.ts": "0 -> 4",
-          "src/app/(token)/ready/[token]/person-photo-actions.ts": "0 -> 1",
-          "src/app/(token)/ready/[token]/recap-photo-actions.ts": "0 -> 1",
-          "src/app/(token)/ready/[token]/trip-credit-actions.ts": "0 -> 1",
-          "src/app/(token)/ready/[token]/waiver-actions.ts": "0 -> 4",
-          "src/app/(token)/ready/[token]/your-days-actions.ts": "0 -> 1",
-          "src/app/(token)/recap/[token]/actions.ts": "0 -> 5",
-          "src/app/(token)/reset-password/[token]/actions.ts": "0 -> 1",
-          "src/app/(token)/waivers/[token]/actions.ts": "0 -> 4",
           "src/app/s/[shopSlug]/actions.ts": "0 -> 2",
           "src/app/s/[shopSlug]/me/actions.ts": "0 -> 1",
           "src/app/s/[shopSlug]/packages/actions.ts": "0 -> 1",
@@ -225,23 +209,7 @@
         }
       }
     ],
-    "src/app/(token)/claim/[token]/actions.ts": 1,
-    "src/app/(token)/confirm-contact/[token]/actions.ts": 1,
     "src/app/(token)/group/[token]/actions.ts": 5,
-    "src/app/(token)/invite/[token]/actions.ts": 1,
-    "src/app/(token)/join/[token]/actions.ts": 1,
-    "src/app/(token)/ready/[token]/booking-actions.ts": 2,
-    "src/app/(token)/ready/[token]/day-of-actions.ts": 3,
-    "src/app/(token)/ready/[token]/paperwork-actions.ts": 1,
-    "src/app/(token)/ready/[token]/party-waiver-actions.ts": 4,
-    "src/app/(token)/ready/[token]/person-photo-actions.ts": 1,
-    "src/app/(token)/ready/[token]/recap-photo-actions.ts": 1,
-    "src/app/(token)/ready/[token]/trip-credit-actions.ts": 1,
-    "src/app/(token)/ready/[token]/waiver-actions.ts": 4,
-    "src/app/(token)/ready/[token]/your-days-actions.ts": 1,
-    "src/app/(token)/recap/[token]/actions.ts": 5,
-    "src/app/(token)/reset-password/[token]/actions.ts": 1,
-    "src/app/(token)/waivers/[token]/actions.ts": 4,
     "src/app/s/[shopSlug]/actions.ts": 2,
     "src/app/s/[shopSlug]/me/actions.ts": 1,
     "src/app/s/[shopSlug]/packages/actions.ts": 1,
@@ -664,9 +632,15 @@
         "files": {
           "src/app/(token)": "21853 -> 21913"
         }
+      },
+      {
+        "why": "Each token link's door is now a declared value (throttle, verify, refusal landing) shared by its actions, replacing the hand-written prologue in every action",
+        "files": {
+          "src/app/(token)": "21913 -> 22038"
+        }
       }
     ],
-    "src/app/(token)": 21913,
+    "src/app/(token)": 22038,
     "src/app/s": 21645
   },
   "tokens": {
