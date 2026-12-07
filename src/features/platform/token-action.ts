@@ -68,14 +68,19 @@ export type TokenDoor<Bound extends z.ZodType, Opened> = {
 };
 
 /**
- * The door of a link whose action needs nothing but its token (an unsubscribe,
- * an email confirmation): every string opens it, as the token itself, and the
- * action's own lookup decides what it names.
+ * The door of a page that verifies nothing before the action runs (a shop's
+ * public page, a link whose writers take the token themselves): every value
+ * the schema accepts opens as itself, and the action's own lookup decides
+ * what it names.
  */
-export const linkDoor: TokenDoor<z.ZodString, string> = {
-  bound: z.string(),
-  open: async (token) => ({ ok: true, opened: token }),
-};
+export function publicDoor<Bound extends z.ZodType>(
+  bound: Bound,
+): TokenDoor<Bound, z.output<Bound>> {
+  return { bound, open: async (value) => ({ ok: true, opened: value }) };
+}
+
+/** {@link publicDoor} over a link's token (an unsubscribe, an email confirmation). */
+export const linkDoor: TokenDoor<z.ZodString, string> = publicDoor(z.string());
 
 /**
  * {@link linkDoor} with a per-address budget: an address over it lands where

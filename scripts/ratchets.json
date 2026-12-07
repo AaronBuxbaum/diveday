@@ -193,30 +193,7 @@
     "//": "Hard-coded user-facing strings still awaiting extraction, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs."
   },
   "declared-actions": {
-    "//": "Hand-written exported actions left in \"use server\" files under src/app/shop, src/app/(token) and src/app/s, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs.",
-    "//absorbed": [
-      {
-        "why": "the guard now covers the diver links (src/app/(token)) and the public pages (src/app/s); their hand-written actions are banked to fall",
-        "files": {
-          "src/app/(token)/group/[token]/actions.ts": "0 -> 5",
-          "src/app/s/[shopSlug]/actions.ts": "0 -> 2",
-          "src/app/s/[shopSlug]/me/actions.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/packages/actions.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/register/actions.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/register/card-photo-action.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/sign-in/actions.ts": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/actions.ts": "0 -> 3"
-        }
-      }
-    ],
-    "src/app/(token)/group/[token]/actions.ts": 5,
-    "src/app/s/[shopSlug]/actions.ts": 2,
-    "src/app/s/[shopSlug]/me/actions.ts": 1,
-    "src/app/s/[shopSlug]/packages/actions.ts": 1,
-    "src/app/s/[shopSlug]/register/actions.ts": 1,
-    "src/app/s/[shopSlug]/register/card-photo-action.ts": 1,
-    "src/app/s/[shopSlug]/sign-in/actions.ts": 1,
-    "src/app/s/[shopSlug]/trips/[id]/actions.ts": 3
+    "//": "Hand-written exported actions left in \"use server\" files under src/app/shop, src/app/(token) and src/app/s, per file. Written by `node scripts/check-declared-actions.mjs --write`. This number may only go down — see scripts/check-declared-actions.mjs."
   },
   "domain-strings": {
     "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-domain-strings.mjs --write`. This number may only go down — see scripts/check-domain-strings.mjs.",
@@ -638,10 +615,17 @@
         "files": {
           "src/app/(token)": "21913 -> 22038"
         }
+      },
+      {
+        "why": "The public pages and the group link declare their actions through a door (defineTokenAction/defineTokenAnswer), which adds the spec's few lines per action",
+        "files": {
+          "src/app/(token)": "22038 -> 22054",
+          "src/app/s": "21645 -> 21685"
+        }
       }
     ],
-    "src/app/(token)": 22038,
-    "src/app/s": 21645
+    "src/app/(token)": 22054,
+    "src/app/s": 21685
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."

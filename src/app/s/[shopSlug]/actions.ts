@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
+import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import {
@@ -39,62 +40,62 @@ export type LastMinuteListFormState = { error?: string; success?: boolean };
  * checks capacity or a specific trip; it's a standing preference a diver can
  * update anytime by submitting again.
  */
-export async function askAnytimeAction(
-  shopSlug: string,
-  _prev: LastMinuteListFormState,
-  formData: FormData,
-): Promise<LastMinuteListFormState> {
-  // Resolved here, not passed back as a code: this state reaches
-  // LastMinuteListForm.tsx straight off `useActionState`, with no Server
-  // Component render in between to translate it first.
-  const t = diverTranslator(await requestLocale());
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("last-minute-list", ip), RATE_LIMITS.lastMinuteListJoin))
-      .allowed
-  ) {
-    return { error: t("common.rateLimited") };
-  }
+export const askAnytimeAction = defineTokenAnswer({
+  door: publicDoor(z.string()),
+  takes: "state",
+  run: async (shopSlug, _input, { form: formData }): Promise<LastMinuteListFormState> => {
+    // Resolved here, not passed back as a code: this state reaches
+    // LastMinuteListForm.tsx straight off `useActionState`, with no Server
+    // Component render in between to translate it first.
+    const t = diverTranslator(await requestLocale());
+    const ip = await clientIp();
+    if (
+      !(await checkRateLimit(rateLimitKey("last-minute-list", ip), RATE_LIMITS.lastMinuteListJoin))
+        .allowed
+    ) {
+      return { error: t("common.rateLimited") };
+    }
 
-  const parsed = parseForm(joinSchema, formData);
-  // Parsed apart from the identity fields on purpose: the "what can you dive?"
-  // pair is optional, so a level code that fails validation is *not said* — it
-  // must never be the reason a sign-up is refused (src/lib/certifications/dive-declaration.ts).
-  const declaration = diveDeclarationSchema.safeParse(diveDeclarationInput(formData));
-  if (!parsed.ok) return { error: t("lastMinute.errors.invalid") };
-  if (
-    parsed.data.availableFrom &&
-    parsed.data.availableUntil &&
-    parsed.data.availableFrom > parsed.data.availableUntil
-  ) {
-    return { error: t("lastMinute.errors.dateRange") };
-  }
+    const parsed = parseForm(joinSchema, formData);
+    // Parsed apart from the identity fields on purpose: the "what can you dive?"
+    // pair is optional, so a level code that fails validation is *not said* — it
+    // must never be the reason a sign-up is refused (src/lib/certifications/dive-declaration.ts).
+    const declaration = diveDeclarationSchema.safeParse(diveDeclarationInput(formData));
+    if (!parsed.ok) return { error: t("lastMinute.errors.invalid") };
+    if (
+      parsed.data.availableFrom &&
+      parsed.data.availableUntil &&
+      parsed.data.availableFrom > parsed.data.availableUntil
+    ) {
+      return { error: t("lastMinute.errors.dateRange") };
+    }
 
-  const dbi = await getDb();
-  const shop = await getShopBySlug(dbi, shopSlug);
-  // A shop that switched the list off takes no new names, whatever an open
-  // tab still shows (ADR 20261005-optional-shop-features).
-  if (!shop?.lastMinuteListEnabled) return { error: t("lastMinute.errors.shopUnavailable") };
+    const dbi = await getDb();
+    const shop = await getShopBySlug(dbi, shopSlug);
+    // A shop that switched the list off takes no new names, whatever an open
+    // tab still shows (ADR 20261005-optional-shop-features).
+    if (!shop?.lastMinuteListEnabled) return { error: t("lastMinute.errors.shopUnavailable") };
 
-  await askAnytime(dbi, {
-    shopId: shop.id,
-    fullName: parsed.data.fullName,
-    email: parsed.data.email,
-    phone: parsed.data.phone,
-    availableFrom: parsed.data.availableFrom,
-    availableUntil: parsed.data.availableUntil,
-    // Recorded against the resolved person as a self-declared pending card, and
-    // shown to staff before a blast goes out — never used to filter one
-    // (src/db/certifications/self-declared-cards.ts). Bounded per *subject* address rather
-    // than per IP, which is the only key a rotating set of submitters cannot
-    // clear; an exhausted budget drops the claim and lets the sign-up through.
-    declaration: await declarationWithinPersonBudget(
-      declaration.success ? toDiveDeclaration(declaration.data) : undefined,
-      { shopId: shop.id, email: parsed.data.email },
-    ),
-  });
-  return { success: true };
-}
+    await askAnytime(dbi, {
+      shopId: shop.id,
+      fullName: parsed.data.fullName,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      availableFrom: parsed.data.availableFrom,
+      availableUntil: parsed.data.availableUntil,
+      // Recorded against the resolved person as a self-declared pending card, and
+      // shown to staff before a blast goes out — never used to filter one
+      // (src/db/certifications/self-declared-cards.ts). Bounded per *subject* address rather
+      // than per IP, which is the only key a rotating set of submitters cannot
+      // clear; an exhausted budget drops the claim and lets the sign-up through.
+      declaration: await declarationWithinPersonBudget(
+        declaration.success ? toDiveDeclaration(declaration.data) : undefined,
+        { shopId: shop.id, email: parsed.data.email },
+      ),
+    });
+    return { success: true };
+  },
+});
 
 const findMyBookingSchema = z.object({ email: diverEmailSchema });
 
@@ -129,29 +130,29 @@ export type FindMyBookingFormState = { success?: boolean };
  * happens in `sendFindMyBookingLinks`, `after()`-deferred past the response
  * so a match is never measurably slower than a miss.
  */
-export async function requestFindMyBookingAction(
-  shopSlug: string,
-  _prev: FindMyBookingFormState,
-  formData: FormData,
-): Promise<FindMyBookingFormState> {
-  const parsed = parseForm(findMyBookingSchema, formData);
-  if (!parsed.ok) return { success: true };
-  const email = parsed.data.email.trim().toLowerCase();
+export const requestFindMyBookingAction = defineTokenAnswer({
+  door: publicDoor(z.string()),
+  takes: "state",
+  run: async (shopSlug, _input, { form: formData }): Promise<FindMyBookingFormState> => {
+    const parsed = parseForm(findMyBookingSchema, formData);
+    if (!parsed.ok) return { success: true };
+    const email = parsed.data.email.trim().toLowerCase();
 
-  const dbi = await getDb();
-  const [shop, ip] = await Promise.all([getShopBySlug(dbi, shopSlug), clientIp()]);
-  const origin = publicAppUrl();
-  const byIp = await checkRateLimit(
-    rateLimitKey("find-my-booking-ip", ip),
-    RATE_LIMITS.findMyBookingByIp,
-  );
+    const dbi = await getDb();
+    const [shop, ip] = await Promise.all([getShopBySlug(dbi, shopSlug), clientIp()]);
+    const origin = publicAppUrl();
+    const byIp = await checkRateLimit(
+      rateLimitKey("find-my-booking-ip", ip),
+      RATE_LIMITS.findMyBookingByIp,
+    );
 
-  // Always scheduled, matched or not, throttled or not — only what happens
-  // inside varies, and that happens after the response is already sent.
-  after(() => {
-    if (byIp.allowed && shop && origin) {
-      sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }).catch(() => {});
-    }
-  });
-  return { success: true };
-}
+    // Always scheduled, matched or not, throttled or not — only what happens
+    // inside varies, and that happens after the response is already sent.
+    after(() => {
+      if (byIp.allowed && shop && origin) {
+        sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }).catch(() => {});
+      }
+    });
+    return { success: true };
+  },
+});
