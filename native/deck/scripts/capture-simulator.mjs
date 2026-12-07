@@ -5,9 +5,9 @@
  * does the offline Deck survive inside WKWebView?
  *
  * It serves the repository's app with `pnpm dev`, opens the live demo in the
- * shell (one tap, found through idb's accessibility tree), lets Today save the
+ * shell (one tap, made with Maestro), lets Today save the
  * day's boats to the phone, then stops the server and reopens the Deck.
- * macOS only; needs the built App.app (build-simulator.mjs) and `idb`.
+ * macOS only; needs the built App.app (build-simulator.mjs) and `maestro`.
  *
  * Screens land in native/deck/screenshots/ with a summary.md beside them.
  */
@@ -128,39 +128,31 @@ async function open(device, pathname, settleMs) {
   await sleep(settleMs);
 }
 
-function elements(device) {
-  const raw = sh("idb", ["ui", "describe-all", "--udid", device.udid, "--json"]).trim();
-  if (raw.startsWith("[")) return JSON.parse(raw);
-  return raw
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+/** Maestro drives the simulator through XCTest, which tracks each iOS release. */
+function maestro(device, steps, timeout) {
+  const flow = path.join(OUT, `flow-${device.kind}.yaml`);
+  writeFileSync(flow, `appId: ${BUNDLE}\n---\n${steps.join("\n")}\n`);
+  return sh("maestro", ["--device", device.udid, "test", flow], timeout);
 }
 
-async function find(device, label, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const match = elements(device).find((el) => label.test(el.AXLabel ?? ""));
-      if (match) return match;
-    } catch (error) {
-      note(`idb on ${device.name}: ${error.message.split("\n")[0]}`);
-    }
-    await sleep(3_000);
+/** Wait for the demo button, then tap it. False when it never shows. */
+function tapDemo(device) {
+  try {
+    maestro(
+      device,
+      [
+        "- extendedWaitUntil:",
+        '    visible: "(?i).*try the live demo.*"',
+        "    timeout: 300000",
+        '- tapOn: "(?i).*try the live demo.*"',
+      ],
+      8 * 60_000,
+    );
+    return true;
+  } catch (error) {
+    note(`maestro on ${device.name}: ${String(error.message).split("\n")[0]}`);
+    return false;
   }
-  return null;
-}
-
-function tap(device, element) {
-  const { x, y, width, height } = element.frame;
-  sh("idb", [
-    "ui",
-    "tap",
-    "--udid",
-    device.udid,
-    String(Math.round(x + width / 2)),
-    String(Math.round(y + height / 2)),
-  ]);
 }
 
 function shot(device, name) {
@@ -201,7 +193,6 @@ try {
   }
   for (const device of devices) {
     sh("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 15 * 60_000);
-    sh("idb", ["connect", device.udid], 120_000);
     simctl("install", device.udid, APP);
     statusBar(device, true);
   }
@@ -209,18 +200,14 @@ try {
 
   for (const device of devices) {
     await open(device, "/", 10_000);
-    const demo = await find(device, /try the live demo/i, 5 * 60_000);
-    if (!demo) {
+    if (!tapDemo(device)) {
       note(
         `${device.name}: no "Try the live demo" button found; the rest shows a signed-out shell.`,
       );
       shot(device, "0-home");
       continue;
     }
-    tap(device, demo);
     // Minting the demo shop and opening Today; Today then saves the day's boats to the device.
-    for (let i = 0; i < 60 && (await find(device, /try the live demo/i, 1)); i += 1)
-      await sleep(3_000);
     await sleep(45_000);
     shot(device, "1-today-online");
     await open(device, "/offline-manifest", 30_000);

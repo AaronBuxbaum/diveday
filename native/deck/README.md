@@ -43,4 +43,4 @@ The same membership signs the wallet passes that are already built.
 
 ## Working on it
 
-On a Mac: `pnpm --dir native/deck install --ignore-workspace`, then `pnpm --dir native/deck ios:simulator`, then `pnpm --dir native/deck capture` (needs `idb`: `brew install facebook/fb/idb-companion` and `pipx install fb-idb`). Set `DECK_SERVER_URL` before `ios:project` to start somewhere other than production; it lands only in the generated `capacitor.config.json`, never in `deck.config.json`.
+On a Mac: `pnpm --dir native/deck install --ignore-workspace`, then `pnpm --dir native/deck ios:simulator`, then `pnpm --dir native/deck capture` (needs Maestro: `brew tap mobile-dev-inc/tap` and `brew install mobile-dev-inc/tap/maestro`). Set `DECK_SERVER_URL` before `ios:project` to start somewhere other than production; it lands only in the generated `capacitor.config.json`, never in `deck.config.json`.

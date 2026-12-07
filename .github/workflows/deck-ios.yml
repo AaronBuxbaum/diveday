@@ -3,12 +3,17 @@
 # Builds the shell for the simulator with signing off, so no Apple account is
 # needed, then photographs it on an iPhone and an iPad: Today and the Deck with
 # signal, then the Deck and Today with the app server stopped. The PNGs and a
-# summary are the run's artifact. Runs by hand only until the simulator
-# accessibility read (idb on iOS 26.5) is fixed; then restore the pull_request paths.
+# summary are the run's artifact. Runs only when the shell or the storage port
+# under it changes, or by hand.
 
 name: Deck iOS
 
 on:
+  pull_request:
+    paths:
+      - "native/**"
+      - "src/features/boarding/offline/**"
+      - ".github/workflows/deck-ios.yml"
   workflow_dispatch:
 
 concurrency:
@@ -38,11 +43,10 @@ jobs:
         timeout-minutes: 30
         working-directory: native/deck
         run: node scripts/build-simulator.mjs
-      - name: Install idb, which taps inside the simulator
+      - name: Install Maestro, which taps inside the simulator
         run: |
-          brew tap facebook/fb
-          brew install facebook/fb/idb-companion
-          pipx install fb-idb
+          brew tap mobile-dev-inc/tap
+          brew install mobile-dev-inc/tap/maestro
       - name: Photograph iPhone and iPad, online and offline
         timeout-minutes: 80
         working-directory: native/deck
