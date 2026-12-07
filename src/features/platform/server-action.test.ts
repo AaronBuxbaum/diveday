@@ -50,6 +50,18 @@ beforeEach(() => {
 });
 
 describe("defineAction", () => {
+  it("hands off off-site without revalidating a page of ours", async () => {
+    const action = defineAction({
+      gate: "staff",
+      run: async () => land("https://checkout.example/session?id=1"),
+    });
+
+    expect(await redirectedTo(() => action(form({})))).toBe(
+      "https://checkout.example/session?id=1",
+    );
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("lands where run says, with the notice and extras, revalidating the pathname", async () => {
     const run = vi.fn(
       async ({ path }: { path: (...s: string[]) => string }, input: { n: string }) =>

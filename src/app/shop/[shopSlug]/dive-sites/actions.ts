@@ -1,9 +1,8 @@
 "use server";
 
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { defineAction, land } from "@/features/platform/server-action";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { importTemplateFromForm } from "./site-forms";
 import { requireSiteEditor } from "./site-gate";
 
@@ -14,11 +13,14 @@ import { requireSiteEditor } from "./site-gate";
  * comes from the
  * session, never from the page's URL.
  */
-export async function importDiveSiteTemplateAction(formData: FormData) {
-  const active = await requireStaffSession();
-  await requireSiteEditor(active);
-  const back = shopPath(active.user.shopSlug, "dive-sites");
-  const site = await importTemplateFromForm(await getDb(), active.user.shopId, formData);
-  if (!site) revalidateAndRedirect(back);
-  revalidateAndRedirect(back, noticeUrl(`${back}/${site.id}`, "imported"));
-}
+export const importDiveSiteTemplateAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const active = ctx.session;
+    await requireSiteEditor(active);
+    const back = shopPath(active.user.shopSlug, "dive-sites");
+    const site = await importTemplateFromForm(ctx.db, active.user.shopId, ctx.form);
+    if (!site) revalidateAndRedirect(back);
+    return land(`${back}/${site.id}`, "imported");
+  },
+});

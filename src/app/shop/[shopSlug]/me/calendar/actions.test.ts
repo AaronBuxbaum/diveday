@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { staffSession } from "@/test/staff-session";
+import { staffSession, unreachableDb } from "@/test/staff-session";
 
 /**
  * **A scope the panel never offers mints nothing.** Whose calendar a feed is
@@ -37,9 +37,9 @@ describe("calendarFeedAction", () => {
     ["a scope it does not offer", form([["scope", "everyone"]])],
     ["no scope at all", form([["intent", "revoke"]])],
   ])("refuses %s without reaching the database", async (_label, data) => {
-    vi.mocked(getDb).mockImplementation(() => {
-      throw new Error("a refused feed must not reach the database");
-    });
+    vi.mocked(getDb).mockResolvedValue(
+      unreachableDb("a refused feed must not reach the database") as never,
+    );
     vi.mocked(requireStaffSession).mockResolvedValue(
       staffSession({
         shopId: "11111111-1111-4111-8111-111111111111",
@@ -49,7 +49,6 @@ describe("calendarFeedAction", () => {
     );
 
     expect(await calendarFeedAction({ status: "idle" }, data)).toEqual({ status: "denied" });
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it("revokes from the panel's turn-off form, which carries no rotating flag", async () => {

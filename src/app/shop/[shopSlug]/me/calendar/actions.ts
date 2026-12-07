@@ -1,10 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   type FeedScope,
   feedPath,
@@ -13,6 +10,7 @@ import {
   revokeCalendarFeeds,
 } from "@/features/crew-and-boats/calendar-sync";
 import { parseForm } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { FeedIssueState } from "./feed-panel-types";
 
@@ -60,42 +58,43 @@ async function requestOrigin(): Promise<string> {
  * long-lived bearer credential, and a URL would put it in browser history, the
  * referrer of the next outbound click, and any proxy log in between.
  */
-export async function calendarFeedAction(
-  _previous: FeedIssueState,
-  formData: FormData,
-): Promise<FeedIssueState> {
-  const session = await requireStaffSession();
-  const parsed = parseForm(feedForm, formData);
-  if (!parsed.ok) return { status: "denied" };
-  const { scope, intent, rotating } = parsed.data;
+export const calendarFeedAction = defineAnswer({
+  gate: "staff",
+  takes: "state",
+  run: async (ctx, _input): Promise<FeedIssueState> => {
+    const session = ctx.session;
+    const parsed = parseForm(feedForm, ctx.form);
+    if (!parsed.ok) return { status: "denied" };
+    const { scope, intent, rotating } = parsed.data;
 
-  const db = await getDb();
-  const path = shopPath(session.user.shopSlug, "me", "calendar");
+    const db = ctx.db;
+    const path = shopPath(session.user.shopSlug, "me", "calendar");
 
-  if (intent === "revoke") {
-    await revokeCalendarFeeds(db, {
+    if (intent === "revoke") {
+      await revokeCalendarFeeds(db, {
+        shopId: session.user.shopId,
+        personId: session.user.personId,
+        scope,
+      });
+      ctx.revalidate(path);
+      return { status: "revoked", scope };
+    }
+
+    const issued = await issueCalendarFeed(db, {
       shopId: session.user.shopId,
       personId: session.user.personId,
       scope,
     });
-    revalidatePath(path);
-    return { status: "revoked", scope };
-  }
+    if (!issued) return { status: "denied" };
 
-  const issued = await issueCalendarFeed(db, {
-    shopId: session.user.shopId,
-    personId: session.user.personId,
-    scope,
-  });
-  if (!issued) return { status: "denied" };
-
-  const origin = await requestOrigin();
-  revalidatePath(path);
-  return {
-    status: "issued",
-    scope,
-    webcalUrl: feedSubscribeUrl(origin, issued.token),
-    httpsUrl: `${origin}${feedPath(issued.token)}`,
-    rotated: rotating === "true",
-  };
-}
+    const origin = await requestOrigin();
+    ctx.revalidate(path);
+    return {
+      status: "issued",
+      scope,
+      webcalUrl: feedSubscribeUrl(origin, issued.token),
+      httpsUrl: `${origin}${feedPath(issued.token)}`,
+      rotated: rotating === "true",
+    };
+  },
+});

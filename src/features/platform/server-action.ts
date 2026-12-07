@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
@@ -448,6 +448,9 @@ export function arrive<Code extends string>(landing: Landing<Code>): never {
     landing.notice === undefined
       ? landing.path
       : noticeUrl(landing.path, landing.notice, landing.extra);
+  // A hand-off off-site (a checkout, a provider's consent screen) has no page
+  // of ours to mark stale.
+  if (/^https?:\/\//.test(landing.path)) redirect(to);
   revalidateAndRedirect(pathOnly(landing.path), to);
 }
 
