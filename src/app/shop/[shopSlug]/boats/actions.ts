@@ -1,13 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canPersonManageBoats } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   type BoatPapersInput,
   createBoat,
@@ -15,8 +12,8 @@ import {
   editBoatWithinCertificate,
   replaceBoatPhoto,
 } from "@/features/crew-and-boats/boats";
-import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { formValue, trimmedText } from "@/features/platform/form-parse";
+import { arrive, defineAction, land } from "@/features/platform/server-action";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { MAX_SHOP_HERO_BYTES, storeShopHeroImage } from "@/lib/platform/storage";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -195,131 +192,143 @@ function boatCapacity(raw: unknown): number {
 }
 
 /** Creates a new boat for the shop. */
-export async function createBoatAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const page = shopPath(session.user.shopSlug, "boats");
-  await registerBlock(session, canPersonManageBoats);
-  const form = readForm(boatForm, formData);
+export const createBoatAction = defineAction({
+  gate: "staff",
+  input: boatForm,
+  run: async (ctx, form) => {
+    const session = ctx.session;
+    const page = shopPath(session.user.shopSlug, "boats");
+    await registerBlock(session, canPersonManageBoats);
 
-  const name = form.name;
-  const capacity = boatCapacity(form.capacity);
-  const description = boatDescription(form);
-  const papers = boatPapers(form);
+    const name = form.name;
+    const capacity = boatCapacity(form.capacity);
+    const description = boatDescription(form);
+    const papers = boatPapers(form);
 
-  if (papers === "radio-invalid") validationRefusal(page, "new", "boat-radio-invalid");
-  if (papers === "channel-distress") validationRefusal(page, "new", "boat-channel-distress");
-  if (!name || Number.isNaN(capacity) || papers === "invalid") {
-    validationRefusal(page, "new", "boat-invalid");
-  }
+    if (papers === "radio-invalid") validationRefusal(page, "new", "boat-radio-invalid");
+    if (papers === "channel-distress") validationRefusal(page, "new", "boat-channel-distress");
+    if (!name || Number.isNaN(capacity) || papers === "invalid") {
+      validationRefusal(page, "new", "boat-invalid");
+    }
 
-  // H-20261009-certificate-caps-seats: no seat above the certificate is sold, so none is put on sale.
-  certificateRefusal(page, "new", boatSeatsRefusal({ capacity, ...papers }));
+    // H-20261009-certificate-caps-seats: no seat above the certificate is sold, so none is put on sale.
+    certificateRefusal(page, "new", boatSeatsRefusal({ capacity, ...papers }));
 
-  const db = await getDb();
-  await createBoat(
-    db,
-    session.user.shopId,
-    name,
-    capacity,
-    description,
-    papers,
-    session.user.personId,
-  );
-
-  revalidateAndRedirect(page, noticeUrl(page, "boat-created"));
-}
-
-/** Updates an existing boat: its name, seats, line, certificate and papers. */
-export async function updateBoatAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const page = shopPath(session.user.shopSlug, "boats");
-  await registerBlock(session, canPersonManageBoats);
-  const form = readForm(boatForm, formData);
-
-  const rawBoatId = form.boatId;
-  const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;
-  const name = form.name;
-  const capacity = boatCapacity(form.capacity);
-  const description = boatDescription(form);
-  const papers = boatPapers(form);
-
-  if (papers === "radio-invalid") validationRefusal(page, boatId, "boat-radio-invalid");
-  if (papers === "channel-distress") validationRefusal(page, boatId, "boat-channel-distress");
-  if (!boatId || !name || Number.isNaN(capacity) || papers === "invalid") {
-    validationRefusal(page, boatId, "boat-invalid");
-  }
-
-  const db = await getDb();
-  // H-20261009-certificate-caps-seats, on every save of the row: a hull already over its certificate
-  // keeps sailing, but this is the save that has to put it right. Upcoming
-  // departures are read too, so a certificate cannot be lowered under seats
-  // a departure is still selling — checked and written in one transaction.
-  const saved = await editBoatWithinCertificate(db, {
-    shopId: session.user.shopId,
-    boatId,
-    name,
-    capacity,
-    description,
-    papers,
-    timeZone: (await getShopById(db, session.user.shopId))?.timezone ?? "UTC",
-    actorPersonId: session.user.personId,
-  });
-  if (!saved.ok && saved.reason === "certificate") certificateRefusal(page, boatId, saved.refusal);
-  if (!saved.ok) validationRefusal(page, boatId, "boat-invalid");
-
-  const file = formData.get("boatPhoto");
-  const picked = file instanceof File && file.size > 0 ? file : null;
-  const remove = formData.get("removeBoatPhoto") === "true";
-  if (picked || remove) {
-    const refusePhoto = () =>
-      redirect(noticeUrl(`${page}#${boatRowId(boatId)}`, "boat-photo-invalid", { boat: boatId }));
-    if (picked && picked.size > MAX_SHOP_HERO_BYTES) refusePhoto();
-    const result = picked
-      ? await storeShopHeroImage({
-          filename: picked.name,
-          contentType: picked.type,
-          bytes: await picked.arrayBuffer(),
-        })
-      : null;
-    if (result && result.status !== "stored") refusePhoto();
-    const photoUrl = result?.status === "stored" ? result.url : null;
-    const replaced = await replaceBoatPhoto(
+    const db = ctx.db;
+    await createBoat(
       db,
       session.user.shopId,
-      boatId,
-      saved.boat.photoUrl,
-      photoUrl,
+      name,
+      capacity,
+      description,
+      papers,
+      session.user.personId,
     );
-    if (!replaced) {
-      if (photoUrl)
-        await queueAndAttemptMediaDeletion(db, {
-          shopId: session.user.shopId,
-          kind: "boat_photo",
-          url: photoUrl,
-        });
-      refusePhoto();
-    }
-    revalidatePath(`/s/${session.user.shopSlug}`);
-  }
 
-  revalidateAndRedirect(page, noticeUrl(page, "boat-updated"));
-}
+    return land(page, "boat-created");
+  },
+});
+
+/** Updates an existing boat: its name, seats, line, certificate and papers. */
+export const updateBoatAction = defineAction({
+  gate: "staff",
+  input: boatForm,
+  run: async (ctx, form) => {
+    const session = ctx.session;
+    const page = shopPath(session.user.shopSlug, "boats");
+    await registerBlock(session, canPersonManageBoats);
+
+    const rawBoatId = form.boatId;
+    const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;
+    const name = form.name;
+    const capacity = boatCapacity(form.capacity);
+    const description = boatDescription(form);
+    const papers = boatPapers(form);
+
+    if (papers === "radio-invalid") validationRefusal(page, boatId, "boat-radio-invalid");
+    if (papers === "channel-distress") validationRefusal(page, boatId, "boat-channel-distress");
+    if (!boatId || !name || Number.isNaN(capacity) || papers === "invalid") {
+      validationRefusal(page, boatId, "boat-invalid");
+    }
+
+    const db = ctx.db;
+    // H-20261009-certificate-caps-seats, on every save of the row: a hull already over its certificate
+    // keeps sailing, but this is the save that has to put it right. Upcoming
+    // departures are read too, so a certificate cannot be lowered under seats
+    // a departure is still selling — checked and written in one transaction.
+    const saved = await editBoatWithinCertificate(db, {
+      shopId: session.user.shopId,
+      boatId,
+      name,
+      capacity,
+      description,
+      papers,
+      timeZone: (await getShopById(db, session.user.shopId))?.timezone ?? "UTC",
+      actorPersonId: session.user.personId,
+    });
+    if (!saved.ok && saved.reason === "certificate")
+      certificateRefusal(page, boatId, saved.refusal);
+    if (!saved.ok) validationRefusal(page, boatId, "boat-invalid");
+
+    const file = ctx.form.get("boatPhoto");
+    const picked = file instanceof File && file.size > 0 ? file : null;
+    const remove = ctx.form.get("removeBoatPhoto") === "true";
+    if (picked || remove) {
+      const refusePhoto = () =>
+        arrive(
+          land(`${page}#${boatRowId(boatId)}`, "boat-photo-invalid", { extra: { boat: boatId } }),
+        );
+      if (picked && picked.size > MAX_SHOP_HERO_BYTES) refusePhoto();
+      const result = picked
+        ? await storeShopHeroImage({
+            filename: picked.name,
+            contentType: picked.type,
+            bytes: await picked.arrayBuffer(),
+          })
+        : null;
+      if (result && result.status !== "stored") refusePhoto();
+      const photoUrl = result?.status === "stored" ? result.url : null;
+      const replaced = await replaceBoatPhoto(
+        db,
+        session.user.shopId,
+        boatId,
+        saved.boat.photoUrl,
+        photoUrl,
+      );
+      if (!replaced) {
+        if (photoUrl)
+          await queueAndAttemptMediaDeletion(db, {
+            shopId: session.user.shopId,
+            kind: "boat_photo",
+            url: photoUrl,
+          });
+        refusePhoto();
+      }
+      ctx.revalidate(`/s/${session.user.shopSlug}`);
+    }
+
+    return land(page, "boat-updated");
+  },
+});
 
 /** Deletes a boat from the shop. */
-export async function deleteBoatAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const page = shopPath(session.user.shopSlug, "boats");
-  await registerBlock(session, canPersonManageBoats);
-  const form = readForm(boatForm, formData);
+export const deleteBoatAction = defineAction({
+  gate: "staff",
+  input: boatForm,
+  run: async (ctx, form) => {
+    const session = ctx.session;
+    const page = shopPath(session.user.shopSlug, "boats");
+    await registerBlock(session, canPersonManageBoats);
 
-  const rawBoatId = form.boatId;
-  const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;
-  if (!boatId) {
-    redirect(noticeUrl(page, "boat-invalid"));
-  }
+    const rawBoatId = form.boatId;
+    const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;
+    if (!boatId) {
+      return land(page, "boat-invalid");
+    }
 
-  const db = await getDb();
-  await deleteBoat(db, session.user.shopId, boatId);
+    const db = ctx.db;
+    await deleteBoat(db, session.user.shopId, boatId);
 
-  revalidateAndRedirect(page, noticeUrl(page, "boat-deleted"));
-}
+    return land(page, "boat-deleted");
+  },
+});

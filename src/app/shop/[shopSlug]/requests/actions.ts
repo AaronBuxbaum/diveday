@@ -2,12 +2,10 @@
 
 import { z } from "zod";
 import { setDateInterestOutcome } from "@/db/bookings/interests";
-import { requireShopSurface } from "@/features/accounts/session";
 import { sendInterestReply } from "@/features/bookings/interest-replies";
 import { parseForm, single } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineAction, land } from "@/features/platform/server-action";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 const outcomeForm = z.object({
@@ -21,20 +19,23 @@ const outcomeForm = z.object({
  * staff role reads the Requests page, so every one may tick a
  * lead it has answered. The id is scoped to the session's shop in the writer.
  */
-export async function setRequestOutcomeAction(shopSlug: string, formData: FormData) {
-  const { shop, db } = await requireShopSurface(shopSlug);
-  const back = shopPath(shopSlug, "requests");
-  const parsed = parseForm(outcomeForm, formData);
-  if (parsed.ok) {
-    await setDateInterestOutcome(db, {
-      shopId: shop.id,
-      interestId: parsed.data.requestId,
-      outcome: parsed.data.outcome === "done" ? "done" : null,
-      now: nowDate(),
-    });
-  }
-  revalidateAndRedirect(back);
-}
+export const setRequestOutcomeAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { shopId, db } = ctx;
+    const back = ctx.path("requests");
+    const parsed = parseForm(outcomeForm, ctx.form);
+    if (parsed.ok) {
+      await setDateInterestOutcome(db, {
+        shopId,
+        interestId: parsed.data.requestId,
+        outcome: parsed.data.outcome === "done" ? "done" : null,
+        now: nowDate(),
+      });
+    }
+    return land(back);
+  },
+});
 
 const replyForm = z.object({
   requestId: single(z.uuid()),
@@ -67,47 +68,44 @@ export type RequestReplyNotice =
  * `sendInterestReply`, so an id from another shop is "not found"; the address
  * is the request's own and the form never names one.
  */
-export async function replyToRequestAction(shopSlug: string, formData: FormData) {
-  const { session, shop, db } = await requireShopSurface(shopSlug);
-  const back = shopPath(shopSlug, "requests");
-  const parsed = parseForm(replyForm, formData);
-  if (!parsed.ok) revalidateAndRedirect(back, noticeUrl(back, "reply-refused"));
-  // Bounded per staffer like every other one-tap send outside the shop.
-  const sendAllowed = await checkRateLimit(
-    rateLimitKey("staff-send", "interest-reply", session.user.personId),
-    RATE_LIMITS.staffSendByActor,
-  );
-  if (!sendAllowed.allowed) {
-    revalidateAndRedirect(
-      back,
-      noticeUrl(back, "reply-send-limit", { request: parsed.data.requestId }),
+export const replyToRequestAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, shopId, db } = ctx;
+    const back = ctx.path("requests");
+    const parsed = parseForm(replyForm, ctx.form);
+    if (!parsed.ok) return land(back, "reply-refused");
+    // Bounded per staffer like every other one-tap send outside the shop.
+    const sendAllowed = await checkRateLimit(
+      rateLimitKey("staff-send", "interest-reply", session.user.personId),
+      RATE_LIMITS.staffSendByActor,
     );
-  }
-  const result = await sendInterestReply(db, {
-    shopId: shop.id,
-    interestId: parsed.data.requestId,
-    body: parsed.data.body,
-    quote: parsed.data.quote ?? null,
-    sentByPersonId: session.user.personId,
-    now: nowDate(),
-  });
-  const notice: RequestReplyNotice =
-    result.status === "sent"
-      ? "reply-sent"
-      : result.status === "failed"
-        ? "reply-failed"
-        : result.reason === "not_open"
-          ? "reply-closed"
-          : result.reason === "capped"
-            ? "reply-capped"
-            : result.reason === "bad_quote"
-              ? "reply-bad-quote"
-              : result.reason === "quote_not_allowed"
-                ? "reply-quote-not-allowed"
-                : "reply-refused";
-  const row = notice !== "reply-sent" && notice !== "reply-closed";
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, notice, row ? { request: parsed.data.requestId } : undefined),
-  );
-}
+    if (!sendAllowed.allowed) {
+      return land(back, "reply-send-limit", { extra: { request: parsed.data.requestId } });
+    }
+    const result = await sendInterestReply(db, {
+      shopId,
+      interestId: parsed.data.requestId,
+      body: parsed.data.body,
+      quote: parsed.data.quote ?? null,
+      sentByPersonId: session.user.personId,
+      now: nowDate(),
+    });
+    const notice: RequestReplyNotice =
+      result.status === "sent"
+        ? "reply-sent"
+        : result.status === "failed"
+          ? "reply-failed"
+          : result.reason === "not_open"
+            ? "reply-closed"
+            : result.reason === "capped"
+              ? "reply-capped"
+              : result.reason === "bad_quote"
+                ? "reply-bad-quote"
+                : result.reason === "quote_not_allowed"
+                  ? "reply-quote-not-allowed"
+                  : "reply-refused";
+    const row = notice !== "reply-sent" && notice !== "reply-closed";
+    return land(back, notice, { extra: row ? { request: parsed.data.requestId } : undefined });
+  },
+});

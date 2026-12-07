@@ -157,7 +157,7 @@ describe("a staff member past the hourly send bound", () => {
   it("a reply to a date request is refused before it is sent", async () => {
     const requestId = randomUUID();
     const to = await redirectedTo(() =>
-      replyToRequestAction(ctx.shop.slug, form({ requestId, body: "The 3rd works." })),
+      replyToRequestAction(form({ requestId, body: "The 3rd works." })),
     );
     expect(to).toContain("notice=reply-send-limit");
     expect(to).toContain(`request=${requestId}`);

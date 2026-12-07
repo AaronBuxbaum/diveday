@@ -12,8 +12,9 @@ import {
 } from "@/db/money/shop-promos";
 import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
-import { checkbox, formValue, readForm, text } from "@/features/platform/form-parse";
+import { checkbox, formValue, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineAction, land, reasonNotice } from "@/features/platform/server-action";
 import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
@@ -92,60 +93,65 @@ async function shopZone(shopId: string): Promise<{ timezone: string }> {
 const promoWindowForm = z.object({ startsAt: formValue(), expiresAt: formValue() });
 const promoIdForm = z.object({ promoId: text(), enable: checkbox("true") });
 
-export async function createPromoAction(formData: FormData) {
-  const { session, promos } = await requirePromoManager();
+export const createPromoAction = defineAction({
+  gate: "staff",
+  input: promoWindowForm,
+  run: async (ctx, window) => {
+    const { session, promos } = await requirePromoManager();
 
-  const parsed = promoFormSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(promos, noticeUrl(promos, "invalid"));
-  const window = readForm(promoWindowForm, formData);
-  const { timezone } = await shopZone(session.user.shopId);
-  const startsAt = parseInstant(window.startsAt, timezone);
-  const expiresAt = parseInstant(window.expiresAt, timezone);
-  if (startsAt === undefined || expiresAt === undefined) {
-    revalidateAndRedirect(promos, noticeUrl(promos, "invalid"));
-  }
+    const parsed = promoFormSchema.safeParse(Object.fromEntries(ctx.form));
+    if (!parsed.success) return land(promos, "invalid");
+    const { timezone } = await shopZone(session.user.shopId);
+    const startsAt = parseInstant(window.startsAt, timezone);
+    const expiresAt = parseInstant(window.expiresAt, timezone);
+    if (startsAt === undefined || expiresAt === undefined) {
+      return land(promos, "invalid");
+    }
 
-  const outcome = await createShopPromoCode(await getDb(), {
-    shopId: session.user.shopId,
-    code: parsed.data.code,
-    description: parsed.data.description,
-    ...(await discountFromForm(session.user.shopId, parsed.data)),
-    scope: parsed.data.scope,
-    startsAt,
-    expiresAt,
-    maxRedemptions: parsed.data.maxRedemptions === "" ? null : parsed.data.maxRedemptions,
-    createdByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(promos, noticeUrl(promos, outcome.ok ? "created" : outcome.reason));
-}
+    const outcome = await createShopPromoCode(ctx.db, {
+      shopId: session.user.shopId,
+      code: parsed.data.code,
+      description: parsed.data.description,
+      ...(await discountFromForm(session.user.shopId, parsed.data)),
+      scope: parsed.data.scope,
+      startsAt,
+      expiresAt,
+      maxRedemptions: parsed.data.maxRedemptions === "" ? null : parsed.data.maxRedemptions,
+      createdByPersonId: session.user.personId,
+    });
+    return land(promos, outcome.ok ? "created" : reasonNotice(outcome.reason));
+  },
+});
 
-export async function setPromoEnabledAction(formData: FormData) {
-  const { session, promos } = await requirePromoManager();
-
-  const { promoId, enable } = readForm(promoIdForm, formData);
-  if (!promoId) revalidateAndRedirect(promos, noticeUrl(promos, "invalid"));
-  const changed = await setShopPromoEnabled(await getDb(), session.user.shopId, promoId, enable);
-  revalidateAndRedirect(
-    promos,
-    noticeUrl(promos, changed ? (enable ? "enabled" : "disabled") : "invalid"),
-  );
-}
+export const setPromoEnabledAction = defineAction({
+  gate: "staff",
+  input: promoIdForm,
+  run: async (ctx, { promoId, enable }) => {
+    const { session, promos } = await requirePromoManager();
+    if (!promoId) return land(promos, "invalid");
+    const changed = await setShopPromoEnabled(ctx.db, session.user.shopId, promoId, enable);
+    return land(promos, changed ? (enable ? "enabled" : "disabled") : "invalid");
+  },
+});
 
 /** Re-run Stripe creation for a `failed` code, unchanged from how it was entered. */
-export async function retryPromoAction(formData: FormData) {
-  const { session, promos } = await requirePromoManager();
-
-  const { promoId } = readForm(promoIdForm, formData);
-  if (!promoId) revalidateAndRedirect(promos, noticeUrl(promos, "invalid"));
-  const outcome = await retryShopPromoCode(await getDb(), session.user.shopId, promoId);
-  revalidateAndRedirect(
-    promos,
-    noticeUrl(
+export const retryPromoAction = defineAction({
+  gate: "staff",
+  input: promoIdForm,
+  run: async (ctx, { promoId }) => {
+    const { session, promos } = await requirePromoManager();
+    if (!promoId) return land(promos, "invalid");
+    const outcome = await retryShopPromoCode(ctx.db, session.user.shopId, promoId);
+    return land(
       promos,
-      outcome.ok ? "created" : outcome.reason === "not_found" ? "invalid" : outcome.reason,
-    ),
-  );
-}
+      outcome.ok
+        ? "created"
+        : outcome.reason === "not_found"
+          ? "invalid"
+          : reasonNotice(outcome.reason),
+    );
+  },
+});
 
 /**
  * Remove a code that never went live — `pending` or `failed` only. No confirm
@@ -157,47 +163,48 @@ export async function retryPromoAction(formData: FormData) {
  * `restorePromoAction`, which calls `createShopPromoCode` again with them,
  * same as an ordinary "add a promo".
  */
-export async function deletePromoAction(formData: FormData) {
-  const { session, promos } = await requirePromoManager();
+export const deletePromoAction = defineAction({
+  gate: "staff",
+  input: promoIdForm,
+  run: async (ctx, { promoId }) => {
+    const { session, promos } = await requirePromoManager();
+    if (!promoId) return land(promos, "invalid");
+    const db = ctx.db;
+    const existing = await getShopPromoCodeById(db, session.user.shopId, promoId);
+    const deleted = await deleteShopPromoCode(db, session.user.shopId, promoId);
+    if (!deleted || !existing) {
+      return land(promos, deleted ? "deleted" : "invalid");
+    }
 
-  const { promoId } = readForm(promoIdForm, formData);
-  if (!promoId) revalidateAndRedirect(promos, noticeUrl(promos, "invalid"));
-  const db = await getDb();
-  const existing = await getShopPromoCodeById(db, session.user.shopId, promoId);
-  const deleted = await deleteShopPromoCode(db, session.user.shopId, promoId);
-  if (!deleted || !existing) {
-    revalidateAndRedirect(promos, noticeUrl(promos, deleted ? "deleted" : "invalid"));
-  }
-
-  // The row's fields ride back as `noticeUrl`'s `extra` rather than a
-  // hand-assembled `URLSearchParams`: an `undefined` value drops out of the
-  // query on its own, which is what the four conditional `.set()` calls this
-  // replaced were for.
-  // The discount rides back the way the form spelled it: a percent, or the
-  // amount in whole currency units, beside which of the two it is.
-  const undoDiscount =
-    existing.discountAmountCents !== null
-      ? {
-          undoDiscount: minorToMajor(
-            existing.discountAmountCents,
-            toShopCurrency((await getShopById(db, session.user.shopId))?.currency),
-          ),
-          undoDiscountKind: "amount",
-        }
-      : { undoDiscount: existing.discountPercent ?? undefined, undoDiscountKind: "percent" };
-  revalidateAndRedirect(
-    promos,
-    noticeUrl(promos, "deleted", {
-      undoCode: existing.code,
-      ...undoDiscount,
-      undoScope: existing.scope,
-      undoDescription: existing.description || undefined,
-      undoStartsAt: existing.startsAt?.toISOString(),
-      undoExpiresAt: existing.expiresAt?.toISOString(),
-      undoMaxRedemptions: existing.maxRedemptions === null ? undefined : existing.maxRedemptions,
-    }),
-  );
-}
+    // The row's fields ride back as `noticeUrl`'s `extra` rather than a
+    // hand-assembled `URLSearchParams`: an `undefined` value drops out of the
+    // query on its own, which is what the four conditional `.set()` calls this
+    // replaced were for.
+    // The discount rides back the way the form spelled it: a percent, or the
+    // amount in whole currency units, beside which of the two it is.
+    const undoDiscount =
+      existing.discountAmountCents !== null
+        ? {
+            undoDiscount: minorToMajor(
+              existing.discountAmountCents,
+              toShopCurrency((await getShopById(db, session.user.shopId))?.currency),
+            ),
+            undoDiscountKind: "amount",
+          }
+        : { undoDiscount: existing.discountPercent ?? undefined, undoDiscountKind: "percent" };
+    return land(promos, "deleted", {
+      extra: {
+        undoCode: existing.code,
+        ...undoDiscount,
+        undoScope: existing.scope,
+        undoDescription: existing.description || undefined,
+        undoStartsAt: existing.startsAt?.toISOString(),
+        undoExpiresAt: existing.expiresAt?.toISOString(),
+        undoMaxRedemptions: existing.maxRedemptions === null ? undefined : existing.maxRedemptions,
+      },
+    });
+  },
+});
 
 /**
  * Undo a promo delete from the land-then-undo toast. There is no raw-row
@@ -207,29 +214,32 @@ export async function deletePromoAction(formData: FormData) {
  * the exact fields the toast carried through the redirect, the same path an
  * ordinary "create a promo" takes.
  */
-export async function restorePromoAction(formData: FormData) {
-  const { session, promos } = await requirePromoManager();
+export const restorePromoAction = defineAction({
+  gate: "staff",
+  input: promoWindowForm,
+  run: async (ctx, window) => {
+    const { session, promos } = await requirePromoManager();
 
-  const parsed = promoFormSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) revalidateAndRedirect(promos, noticeUrl(promos, "restore-failed"));
-  const window = readForm(promoWindowForm, formData);
-  const { timezone } = await shopZone(session.user.shopId);
-  const startsAt = parseInstant(window.startsAt, timezone);
-  const expiresAt = parseInstant(window.expiresAt, timezone);
-  if (startsAt === undefined || expiresAt === undefined) {
-    revalidateAndRedirect(promos, noticeUrl(promos, "restore-failed"));
-  }
+    const parsed = promoFormSchema.safeParse(Object.fromEntries(ctx.form));
+    if (!parsed.success) return land(promos, "restore-failed");
+    const { timezone } = await shopZone(session.user.shopId);
+    const startsAt = parseInstant(window.startsAt, timezone);
+    const expiresAt = parseInstant(window.expiresAt, timezone);
+    if (startsAt === undefined || expiresAt === undefined) {
+      return land(promos, "restore-failed");
+    }
 
-  const outcome = await createShopPromoCode(await getDb(), {
-    shopId: session.user.shopId,
-    code: parsed.data.code,
-    description: parsed.data.description,
-    ...(await discountFromForm(session.user.shopId, parsed.data)),
-    scope: parsed.data.scope,
-    startsAt,
-    expiresAt,
-    maxRedemptions: parsed.data.maxRedemptions === "" ? null : parsed.data.maxRedemptions,
-    createdByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(promos, noticeUrl(promos, outcome.ok ? "restored" : "restore-failed"));
-}
+    const outcome = await createShopPromoCode(ctx.db, {
+      shopId: session.user.shopId,
+      code: parsed.data.code,
+      description: parsed.data.description,
+      ...(await discountFromForm(session.user.shopId, parsed.data)),
+      scope: parsed.data.scope,
+      startsAt,
+      expiresAt,
+      maxRedemptions: parsed.data.maxRedemptions === "" ? null : parsed.data.maxRedemptions,
+      createdByPersonId: session.user.personId,
+    });
+    return land(promos, outcome.ok ? "restored" : "restore-failed");
+  },
+});
