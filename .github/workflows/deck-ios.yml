@@ -64,6 +64,8 @@ jobs:
         with:
           name: deck-app-build
           path: .next
+      - name: Point the build's server packages at this machine's install
+        run: node native/deck/scripts/relink-externals.mjs
       - name: Build the offline worker for that build
         run: pnpm build:sw:assets
       - name: Install Maestro, which taps inside the simulator
