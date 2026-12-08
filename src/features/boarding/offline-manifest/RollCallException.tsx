@@ -138,10 +138,9 @@ export function OfflineRollCallException({
                 {isCrew ? t("manifest.crewNotAboardCheck") : t("shared.presence.notBoarded")}
               </OfflineStatusLabel>
             ) : (
+              // Crew and divers read the same words once a dive is over.
               <OfflineStatusLabel variant="danger">
-                {isCrew
-                  ? t("manifest.crewNotBackAboardActive")
-                  : t("shared.offlineManifest.single.notBackAboardActive")}
+                {t("shared.offlineManifest.single.notBackAboardActive")}
               </OfflineStatusLabel>
             )
           ) : isDeparture ? (
@@ -150,8 +149,6 @@ export function OfflineRollCallException({
             ) : (
               t("shared.offlineManifest.single.markNotBoarded")
             )
-          ) : isCrew ? (
-            t("manifest.crewMarkNotBackAboard")
           ) : (
             t("shared.offlineManifest.single.markNotBackAboard")
           )}

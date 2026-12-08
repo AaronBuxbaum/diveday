@@ -38,6 +38,7 @@ export function OfflineTripHeader({
             <ConnectivityStatus
               offlineLabel={t("shared.connectivity.offlineWithCopy")}
               unanswered={
+                // mutation-ok: online, this chip is drawn only when the site did not answer
                 servedWithoutAnswer
                   ? {
                       label: t("shared.connectivity.unansweredWithCopy"),

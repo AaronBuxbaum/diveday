@@ -228,10 +228,12 @@ describe("what sits in More", () => {
     screenFor(derived(), { noteLossMessage: "Notes were taken off two marks" });
     more();
     expect(screen.getByText("Notes were taken off two marks")).toBeVisible();
+    const withNotice = screen.getAllByRole("status").length;
     cleanup();
     screenFor(derived());
     more();
     expect(screen.queryByText("Notes were taken off two marks")).toBeNull();
+    expect(screen.getAllByRole("status")).toHaveLength(withNotice - 1);
   });
 
   it("says another shop's changes still wait, only when they do", () => {

@@ -104,3 +104,38 @@ it.each(["capacity", "prior missing"] as const)(
     expect(ctx.record).not.toHaveBeenCalled();
   },
 );
+
+it("raises no safety attention for a prior count that was left open but lost nobody", () => {
+  const copy = savedCopy();
+  const departure = copy.snapshot.manifests[0];
+  for (const row of [...departure.divers, ...departure.crew]) {
+    row.rollCall = { state: "boarded", occurredAt: copy.snapshot.savedAt, recordedByName: "Dana" };
+    withSavedMark(row);
+  }
+  departure.trip.plannedDives = 2;
+  const previous = structuredClone(departure);
+  previous.checkpoint = "after_dive_1";
+  previous.divers[0].rollCall = undefined;
+  previous.divers[0].rollCallContext = undefined;
+  const current = structuredClone(departure);
+  current.checkpoint = "after_dive_2";
+  copy.snapshot.manifests = [departure, previous, current];
+  const view = offlineTripView(withSavedEnvelope(copy), "after_dive_2");
+  if (!view) throw new Error("expected saved count");
+  expect(view.previousGaps.get(view.checkpoint)).toMatchObject({ kind: "unmarked", missing: 0 });
+  const ctx = controls();
+  render(
+    <OfflineTripScreen
+      view={view}
+      controls={ctx}
+      tripId="trip-1"
+      foreignPendingChanges={false}
+      noteLossMessage=""
+      shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
+      discardNotice={null}
+      reconcile={async () => {}}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Review reports" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Needs attention" })).toBeNull();
+});

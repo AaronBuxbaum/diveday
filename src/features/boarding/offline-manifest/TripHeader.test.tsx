@@ -133,6 +133,13 @@ describe("what the header says about notes and delivery", () => {
     expect(screen.getByText(t("shared.offlineManifest.freshnessPill.currentOnline"))).toBeVisible();
     expect(
       screen.getByText(
+        t("shared.offlineManifest.single.freshnessBanner", {
+          freshnessNote: t("shared.offlineManifest.freshnessCopy.current"),
+        }),
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
         t("shared.offlineManifest.single.pendingRejectedCounts", { pending: 0, rejected: 0 }),
       ),
     ).toBeVisible();

@@ -183,12 +183,16 @@ export function OfflineTripScreen({
               details={
                 <>
                   <OfflineTripHeader view={view} controls={controls} />
-                  {(envelope.snapshot.rollCallMeetingDays?.length ?? 0) > 1 ? (
+                  {envelope.snapshot.rollCallMeetingDays &&
+                  envelope.snapshot.rollCallMeetingDays.length > 1 ? (
                     <Field label={t("manifest.conflicts.meetingDay")} htmlFor="offline-meeting-day">
                       <select
                         id="offline-meeting-day"
                         className={controlClass}
-                        value={controls.selectedMeetingDay ?? 0}
+                        value={
+                          // mutation-ok: no day chosen and the first day are both 0
+                          controls.selectedMeetingDay ?? 0
+                        }
                         onChange={(event) => controls.setMeetingDay?.(Number(event.target.value))}
                       >
                         {envelope.snapshot.rollCallMeetingDays?.map((day, index) => (
