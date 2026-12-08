@@ -28,6 +28,7 @@ describe("offline manifest gates", () => {
     expect(refusedOfflineArrival("ready", [refused, older])).toEqual({
       status: "arrived",
       reason: "",
+      clientEventId: "a",
     });
   });
 

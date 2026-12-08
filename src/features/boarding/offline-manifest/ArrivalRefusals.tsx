@@ -10,18 +10,9 @@ export function OfflineArrivalRefusals({
   controls: OfflineTripControls;
 }) {
   const events = view.envelope.arrivalEvents;
-  const represented = new Set<string>();
-  for (const { diver, refused } of view.counterSeats) {
-    if (!refused) continue;
-    const newest = events.reduce<(typeof events)[number] | undefined>(
-      (found, event) =>
-        event.bookingId === diver.bookingId && (!found || event.occurredAt >= found.occurredAt)
-          ? event
-          : found,
-      undefined,
-    );
-    if (newest?.syncStatus === "rejected") represented.add(newest.clientEventId);
-  }
+  const represented = new Set(
+    view.counterSeats.flatMap(({ refused }) => (refused ? [refused.clientEventId] : [])),
+  );
   const rejected = events.filter(
     (event) => event.syncStatus === "rejected" && !represented.has(event.clientEventId),
   );

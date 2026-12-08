@@ -1667,7 +1667,12 @@ export function offlineCounterIsOver(
  *
  * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "RefusedOfflineArrival".
  */
-export type RefusedOfflineArrival = { status: ArrivalStatus; reason: string };
+export type RefusedOfflineArrival = {
+  status: ArrivalStatus;
+  reason: string;
+  /** The refused tap, so a list of refusals can leave this one to its seat. */
+  clientEventId: string;
+};
 
 export function refusedOfflineArrival(
   bookingId: string,
@@ -1681,7 +1686,11 @@ export function refusedOfflineArrival(
     if (!newest || event.occurredAt >= newest.occurredAt) newest = event;
   }
   if (newest?.syncStatus !== "rejected") return undefined;
-  return { status: newest.status, reason: newest.rejectionReason ?? "" };
+  return {
+    status: newest.status,
+    reason: newest.rejectionReason ?? "",
+    clientEventId: newest.clientEventId,
+  };
 }
 
 /**
