@@ -16,6 +16,7 @@ import { shopDayOf } from "@/lib/day/shop-day";
 import { generateDemoShopIdentity } from "@/lib/demo/demo-identity";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import { resealCopiedEvidence } from "./copied-evidence";
 
 /**
  * A visitor's demo shop, minted by copying a shop this process already built
@@ -323,6 +324,13 @@ async function writeCopy(tx: DbExecutor, template: Template): Promise<MintedDemo
       sql`insert into ${sql.raw(target)} (${sql.raw(table.columns)}) select ${sql.raw(table.columns)} from jsonb_populate_recordset(null::${sql.raw(target)}, ${swap(json.get(table.name) as string)}::jsonb)`,
     );
   }
+  // A seal covers the ids and names just swapped: the copy's evidence is sealed over its own rows.
+  const [shop] = await rows<{ id: string }>(
+    tx,
+    sql`select id from public.shops where slug = ${identity.slug}`,
+  );
+  if (!shop) throw new Error("the copied shop is not there to seal");
+  await resealCopiedEvidence(tx, shop.id);
   return {
     slug: identity.slug,
     ownerEmail: template.ownerEmail.replaceAll(template.slug, identity.slug),
