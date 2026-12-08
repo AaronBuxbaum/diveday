@@ -77,7 +77,7 @@ export function useOfflineManifestSaved(
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
-      if (reloadRef.current === reload) reloadRef.current = () => {};
+      reloadRef.current = () => {};
       unsubscribe();
       window.removeEventListener("focus", invalidateAndReload);
       document.removeEventListener("visibilitychange", onVisible);
