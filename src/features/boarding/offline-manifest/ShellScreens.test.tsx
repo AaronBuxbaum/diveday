@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import {
+  OfflineManifestSkeleton,
   OfflineNoSavedTrip,
   OfflineOpeningScreen,
   OfflineTenantVerificationScreen,
@@ -97,5 +98,54 @@ describe("OfflineNoSavedTrip", () => {
       t("shared.offlineManifest.single.removedOtherShopMessage"),
     );
     expect(screen.queryByText(t("shared.offlineManifest.single.emptyHint"))).toBeNull();
+  });
+
+  it("says nothing was saved for this trip once the cross-shop check found none taken", () => {
+    render(
+      <OfflineNoSavedTrip
+        t={t}
+        message="Nothing here"
+        removedForOtherShop={false}
+        readFailed={false}
+        discardNotice={null}
+      />,
+    );
+    expect(screen.getAllByRole("status").at(-1)?.textContent).toBe(
+      t("shared.offlineManifest.reconcile.noneForTrip"),
+    );
+    expect(screen.queryByText("Nothing here")).toBeNull();
+  });
+
+  it("says another shop's changes still wait on this device, and only then", () => {
+    const { unmount } = render(
+      <OfflineNoSavedTrip
+        t={t}
+        message=""
+        removedForOtherShop={null}
+        readFailed={false}
+        discardNotice={null}
+        foreignPendingChanges
+      />,
+    );
+    expect(screen.getByText(t("shared.offlineManifest.reconcile.foreignPending"))).toBeTruthy();
+    unmount();
+    render(
+      <OfflineNoSavedTrip
+        t={t}
+        message=""
+        removedForOtherShop={null}
+        readFailed={false}
+        discardNotice={null}
+      />,
+    );
+    expect(screen.queryByText(t("shared.offlineManifest.reconcile.foreignPending"))).toBeNull();
+  });
+});
+
+describe("OfflineManifestSkeleton", () => {
+  it("draws the page's shape with no words in it", () => {
+    const { container } = render(<OfflineManifestSkeleton />);
+    expect(container.querySelector("main.boat-mode")).not.toBeNull();
+    expect(container.textContent).toBe("");
   });
 });
