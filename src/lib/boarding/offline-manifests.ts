@@ -1676,8 +1676,7 @@ export function refusedOfflineArrival(
   let newest: OfflineArrivalEvent | undefined;
   for (const event of queuedEvents) {
     if (event.bookingId !== bookingId) continue;
-    // The same `>=`-in-queue-order tie-break `latestArrival` and the sync route
-    // apply, so "the newest tap" means one thing on this page.
+    // `latestArrival`'s and the sync route's `>=` tie-break: one "newest tap" on this page.
     if (!newest || event.occurredAt >= newest.occurredAt) newest = event;
   }
   if (newest?.syncStatus !== "rejected") return undefined;
