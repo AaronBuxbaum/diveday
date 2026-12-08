@@ -20,14 +20,6 @@ import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
 
 /**
- * The device's own language. This is the one surface that cannot use
- * `requestLocale` (src/i18n/request.ts): it renders from an encrypted snapshot
- * in IndexedDB with the radio off, so there is no request and no
- * `Accept-Language` header to negotiate from. Both call sites run after the
- * snapshot has loaded from storage, so `navigator` is always defined by then —
- * the guard is for safety, not for a real server render.
- */
-/**
  * The dock target, built from the same wrapper the live manifest's roll-call
  * buttons use — `w-full` on a phone, auto-width beside the row from `sm` up.
  *
@@ -107,6 +99,14 @@ export function OfflineStatusLabel({
   );
 }
 
+/**
+ * The device's own language. This is the one surface that cannot use
+ * `requestLocale` (src/i18n/request.ts): it renders from an encrypted snapshot
+ * in IndexedDB with the radio off, so there is no request and no
+ * `Accept-Language` header to negotiate from. Both call sites run after the
+ * snapshot has loaded from storage, so `navigator` is always defined by then —
+ * the guard is for safety, not for a real server render.
+ */
 export function deviceLocale(): string | undefined {
   return typeof navigator === "undefined" ? undefined : navigator.language;
 }
@@ -147,39 +147,12 @@ export function relativeAge(savedAt: Date): string {
 export function translatorForThisDevice() {
   const requested = deviceLocale();
   const resolved: DiverLocale = requested
-    ? (matchLocale([{ tag: requested, quality: 1 }]) ?? DEFAULT_DIVER_LOCALE)
+    ? // mutation-ok: matchLocale reads only the tag, and returns a locale or null, so the weight and `||` change nothing
+      (matchLocale([{ tag: requested, quality: 1 }]) ?? DEFAULT_DIVER_LOCALE)
     : DEFAULT_DIVER_LOCALE;
   return { t: offlineManifestTranslator(resolved), locale: resolved };
 }
 
-/**
- * What re-tapping a control that already carries its own state should queue: the
- * **retraction**, naming the event being undone, or a fresh statement.
- *
- * One function for all four controls (diver and crew × aboard and not-aboard),
- * so the rule cannot hold on three of them and lapse on the fourth. `active` is
- * "this control is the one showing the current reading" — the caller's own
- * question, since the aboard control asks about `state === "boarded"` and the
- * exception control asks `rollCallRowState`'s `recordedNotBoarded`.
- *
- * Two conditions, and both are load-bearing:
- *
- * - `local` — the reading came from an event **this device queued** (ADR
- *   20260815-offline-can-unsay-a-missing-diver). A snapshot reading is somebody
- *   else's statement, and the row says where to undo it.
- * - `clientEventId` — the id the server compares against before applying the
- *   retraction (ADR 20260815-an-offline-retraction-names-its-target). The two
- *   are dropped together when a retraction of this reading has already been
- *   refused, so a row whose undo cannot succeed stops offering one.
- *
- * With neither, the tap falls through to `otherwise` — a **fresh statement**,
- * not a retraction, and that is the right reading of the state it happens in: a
- * row this device did not record, or one the server has told us belongs to
- * somebody else now. Re-stating "not back aboard" there re-raises the same
- * alarm and holds the count open; re-stating "boarded" is a new sighting by
- * somebody who can see the person. Never a bare `cleared`, which the server
- * would apply blind.
- */
 /**
  * The box a crew member writes "surfaced 200 m north, picked up by the rescue boat"
  * into, on the copy they are actually holding when a diver does not come back
@@ -222,6 +195,34 @@ export function OfflineRollCallNote({
   );
 }
 
+/**
+ * What re-tapping a control that already carries its own state should queue: the
+ * **retraction**, naming the event being undone, or a fresh statement.
+ *
+ * One function for all four controls (diver and crew × aboard and not-aboard),
+ * so the rule cannot hold on three of them and lapse on the fourth. `active` is
+ * "this control is the one showing the current reading" — the caller's own
+ * question, since the aboard control asks about `state === "boarded"` and the
+ * exception control asks `rollCallRowState`'s `recordedNotBoarded`.
+ *
+ * Two conditions, and both are load-bearing:
+ *
+ * - `local` — the reading came from an event **this device queued** (ADR
+ *   20260815-offline-can-unsay-a-missing-diver). A snapshot reading is somebody
+ *   else's statement, and the row says where to undo it.
+ * - `clientEventId` — the id the server compares against before applying the
+ *   retraction (ADR 20260815-an-offline-retraction-names-its-target). The two
+ *   are dropped together when a retraction of this reading has already been
+ *   refused, so a row whose undo cannot succeed stops offering one.
+ *
+ * With neither, the tap falls through to `otherwise` — a **fresh statement**,
+ * not a retraction, and that is the right reading of the state it happens in: a
+ * row this device did not record, or one the server has told us belongs to
+ * somebody else now. Re-stating "not back aboard" there re-raises the same
+ * alarm and holds the count open; re-stating "boarded" is a new sighting by
+ * somebody who can see the person. Never a bare `cleared`, which the server
+ * would apply blind.
+ */
 export function reTap(
   state: OfflineRollCallResult | undefined,
   active: boolean,
@@ -232,25 +233,6 @@ export function reTap(
     : { status: otherwise };
 }
 
-/**
- * What this device threw away at the retention ceiling
- * (`OFFLINE_MANIFEST_PENDING_GRACE_MS`): roll
- * call a crew member recorded offline that never reached DiveDay, on a saved
- * copy too old to keep. Deleting that silently would be its own harm — it is
- * unsynced evidence of who came back from a dive — so the store writes the loss
- * down and this says it out loud.
- *
- * Rendered on every branch of the shell, not only the one that happened to
- * trigger the delete: the delete usually happens with no page open at all (the
- * service worker's push refresh, the staff layout's auto-save), so "wherever a
- * human next looks" is the only delivery that works. It carries the shop and
- * trip so the loss is actionable, and no diver, contact or booking id — the
- * notice must not re-retain the roster the discard removed.
- *
- * Danger-toned and dismissed by hand rather than on display: this is the one
- * thing on this surface that cannot be recovered by reconnecting, and a captain
- * who was ashore that day should still find it waiting.
- */
 /**
  * Roll call is waiting on a sign-in, not on signal (mobile-dock-04): the
  * staff session ended, so no retry sends it until someone signs in. The link
@@ -279,6 +261,25 @@ export function SignInToSendNotice({
   );
 }
 
+/**
+ * What this device threw away at the retention ceiling
+ * (`OFFLINE_MANIFEST_PENDING_GRACE_MS`): roll
+ * call a crew member recorded offline that never reached DiveDay, on a saved
+ * copy too old to keep. Deleting that silently would be its own harm — it is
+ * unsynced evidence of who came back from a dive — so the store writes the loss
+ * down and this says it out loud.
+ *
+ * Rendered on every branch of the shell, not only the one that happened to
+ * trigger the delete: the delete usually happens with no page open at all (the
+ * service worker's push refresh, the staff layout's auto-save), so "wherever a
+ * human next looks" is the only delivery that works. It carries the shop and
+ * trip so the loss is actionable, and no diver, contact or booking id — the
+ * notice must not re-retain the roster the discard removed.
+ *
+ * Danger-toned and dismissed by hand rather than on display: this is the one
+ * thing on this surface that cannot be recovered by reconnecting, and a captain
+ * who was ashore that day should still find it waiting.
+ */
 export function DiscardedRecordsNotice({
   t,
   records,
