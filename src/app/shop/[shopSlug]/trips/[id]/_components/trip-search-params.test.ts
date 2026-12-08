@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { tripFlashParams } from "./trip-search-params";
 
 describe("tripFlashParams", () => {
-  it("keeps the open add band in the address, so a refresh mid-paste leaves it open (#5196)", () => {
+  it("keeps the open add band in the address, so a refresh mid-paste leaves it open", () => {
     expect(tripFlashParams({ held: undefined, form: undefined })).not.toContain("add");
   });
 

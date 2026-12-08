@@ -37,7 +37,7 @@ export type TripPageSearchParams = {
    * "Add a booking" door that knows the departure lands. It stays in the URL
    * while the band is open, because every refresh draws the page from the URL:
    * a staff action whose session cookie renews mid-paste refreshes the page,
-   * and that refresh closed the band under the staffer (#5196).
+   * and that refresh closed the band under the staffer.
    */
   add?: string;
   /**

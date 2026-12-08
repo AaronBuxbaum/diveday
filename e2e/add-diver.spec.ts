@@ -458,7 +458,7 @@ test("the global Add-booking door seats a diver on a departure chosen from scrat
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   // A departure picked there opens its own add band, focused (#2737).
   await page.getByRole("link", { name: title }).click();
-  // The open band keeps `add=1` in the address (#5196); the focus is the door.
+  // The open band keeps `add=1` in the address; the focus is the door.
   await expect(page).toHaveURL(new RegExp(`/trips/${tripId}\\?add=1$`));
   await expect(page.getByRole("searchbox", { name: "Find a returning diver" })).toBeFocused();
 

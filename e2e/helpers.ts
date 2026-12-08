@@ -536,7 +536,7 @@ export async function addGuestForm(page: Page): Promise<Locator> {
       await page.goto(url.toString());
     }
     // The open band keeps `add=1` in the address, so a refresh (a renewed
-    // session cookie on any action) draws it open again (#5196).
+    // session cookie on any action) draws it open again.
     await expect(form).toBeVisible();
     await expect(page).toHaveURL(/[?&]add=1/);
   }
