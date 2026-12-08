@@ -125,6 +125,7 @@ export function offlineRecorders({
       setMessage(t("shared.offlineManifest.single.record.saved"));
       if (navigator.onLine) void reconcile();
       const saved = next.events.at(-1);
+      // mutation-ok: the store hands back the copy with this tap last; the guard only types it
       if (!saved) return false;
       return {
         ok: true as const,
