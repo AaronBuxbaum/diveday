@@ -200,7 +200,9 @@ describe("how a missing mark comes back off", () => {
 
   it("says a mark made on another device is undone there", () => {
     exception({ rowState: missing, state: mark(false), isDeparture: false });
-    expect(screen.getByText(t("shared.offlineManifest.single.markedElsewhere"))).toBeInTheDocument();
+    expect(
+      screen.getByText(t("shared.offlineManifest.single.markedElsewhere")),
+    ).toBeInTheDocument();
   });
 
   it("says nothing of undoing a mark that is not missing", () => {
