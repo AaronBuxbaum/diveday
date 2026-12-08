@@ -526,8 +526,7 @@ export async function addGuestForm(page: Page): Promise<Locator> {
     const add = page
       .locator("[data-more-menu-panel]")
       .getByRole("link", { name: t("trips.clock.addGuest"), exact: true });
-    // The page takes `add=1` off the address once the form is open, so the
-    // form itself is the wait, not the URL.
+    // The form itself is the wait, not the URL.
     if (await add.count()) {
       await add.click();
     } else {
@@ -536,12 +535,10 @@ export async function addGuestForm(page: Page): Promise<Locator> {
       url.searchParams.set("add", "1");
       await page.goto(url.toString());
     }
-    // The page takes `add=1` off the address with a router replace once it
-    // has shown the form; a link followed before then is cancelled by it. The
-    // form first, so the address read is the one the form came with, not the
-    // one the menu was opened on.
+    // The open band keeps `add=1` in the address, so a refresh (a renewed
+    // session cookie on any action) draws it open again (#5196).
     await expect(form).toBeVisible();
-    await expect(page).not.toHaveURL(/[?&]add=1/);
+    await expect(page).toHaveURL(/[?&]add=1/);
   }
   await expect(form).toBeVisible();
   return form;

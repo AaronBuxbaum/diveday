@@ -34,7 +34,10 @@ export type TripPageSearchParams = {
   blowout?: string;
   /**
    * `1` opens the Trip page with the cursor in its add band: where every
-   * "Add a booking" door that knows the departure lands.
+   * "Add a booking" door that knows the departure lands. It stays in the URL
+   * while the band is open, because every refresh draws the page from the URL:
+   * a staff action whose session cookie renews mid-paste refreshes the page,
+   * and that refresh closed the band under the staffer (#5196).
    */
   add?: string;
   /**
@@ -76,7 +79,6 @@ export type TripPageSearchParams = {
 /** Transient outcomes cleared after this route has shown them once. */
 const TRIP_FLASH_PARAMS = [
   "notice",
-  "add",
   "count",
   "form",
   "on",

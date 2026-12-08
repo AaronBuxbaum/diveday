@@ -77,12 +77,20 @@ export type PasteListCopy = {
   nothingSent: string;
   held: string;
   refusal: Record<PasteRefusalWord, string>;
-  /** Closes the result and refreshes the guest list under it. */
+  /** Closes the result and the add band, and draws the guest list again. */
   done: string;
 };
 
 function count(forms: Counted, value: number, locale: string): string {
   return fill(pluralForm(value, forms, locale), { count: value });
+}
+
+/** The page's address with the add band closed (`?add=1` off), the guest list refetched. */
+export function withoutAddBand(href: string): string {
+  const url = new URL(href);
+  url.searchParams.delete("add");
+  url.hash = "";
+  return `${url.pathname}${url.search}`;
 }
 
 type Action = (state: PasteListState | undefined, formData: FormData) => Promise<PasteListState>;
@@ -183,7 +191,7 @@ function PasteListRound({
             className={buttonClass({ variant: "secondary" })}
             onClick={() => {
               restart();
-              router.refresh();
+              router.replace(withoutAddBand(window.location.href), { scroll: false });
             }}
           >
             {copy.done}
