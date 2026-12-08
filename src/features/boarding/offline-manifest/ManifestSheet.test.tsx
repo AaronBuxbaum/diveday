@@ -338,7 +338,7 @@ describe("what each row puts on paper", () => {
   function rowText(
     copy: OfflineManifestEnvelope,
     bookingId = "b-priya",
-    checkpoint = "departure" as const,
+    checkpoint: "departure" | "after_dive_1" = "departure",
   ) {
     renderSheet(copy, checkpoint);
     return document.querySelector(`[data-sheet-row="${bookingId}"]`);

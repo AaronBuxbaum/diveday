@@ -246,7 +246,7 @@ describe("a receipt that the saved copy catches up with", () => {
       fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" })),
     );
     expect(screen.getByText(ctx.t("manifest.deck.pendingReceipt"))).toBeVisible();
-    return { ctx, ...rendered };
+    return rendered;
   }
 
   it("stops saying it waits once the copy holds this device's event", async () => {
@@ -678,9 +678,9 @@ describe("the home screen and More", () => {
   }
 
   it.each([
-    ["one waits among sent ones", ["synced", "pending"], true],
+    ["one waits among applied ones", ["applied", "pending"], true],
     ["every one waits", ["pending"], true],
-    ["every one was sent", ["synced"], false],
+    ["every one was applied", ["applied"], false],
     ["nothing was tapped", [], false],
   ] as const)("warns that a roll call still waits for signal when %s", (_, statuses, warns) => {
     const { ctx } = deck(withEvents([...statuses]));
