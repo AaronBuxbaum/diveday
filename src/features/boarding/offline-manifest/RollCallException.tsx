@@ -10,6 +10,12 @@ import {
   reTap,
 } from "./shared";
 
+const INK = {
+  missing: "border border-danger bg-danger-tint text-danger",
+  recorded: "border border-border-strong bg-surface-sunken",
+  open: "border border-border-strong bg-surface hover:bg-surface-sunken",
+};
+
 /**
  * **The exception, a deliberate second step away**. "Not boarded" at
  * the dock, "not back aboard" after a dive, and both ways back out of a stated
@@ -65,6 +71,17 @@ export function OfflineRollCallException({
   const { t, busyBooking, noteDrafts, setNoteDrafts, record } = controls;
   const busy = busyBooking === subjectKey;
   const { recordedNotBoarded, notBackAboard: missing, recordedHere } = rowState;
+  // mutation-ok: ink only; the words and the recorded state say which this is
+  const ink = missing ? INK.missing : recordedNotBoarded ? INK.recorded : INK.open;
+  const note = (
+    <OfflineRollCallNote
+      subjectId={subjectKey}
+      label={t("manifest.rollCallNoteLabel")}
+      // mutation-ok: a draft is a string, so an empty one and a missing one read the same
+      value={noteDrafts[subjectKey] ?? ""}
+      onChange={(next) => setNoteDrafts((drafts) => ({ ...drafts, [subjectKey]: next }))}
+    />
+  );
   return (
     <details data-roll-call-exception className="group/offlineexception mt-2 max-w-xl">
       <summary className={OFFLINE_DISCLOSURE_SUMMARY_CLASS}>
@@ -82,14 +99,7 @@ export function OfflineRollCallException({
           while nothing is recorded. Never at the dock, where "not boarded"
           means "never left". Once the alarm stands, the box moves to the
           sighting below — the positive act worth describing. */}
-        {isDeparture || state !== undefined ? null : (
-          <OfflineRollCallNote
-            subjectId={subjectKey}
-            label={t("manifest.rollCallNoteLabel")}
-            value={noteDrafts[subjectKey] ?? ""}
-            onChange={(next) => setNoteDrafts((drafts) => ({ ...drafts, [subjectKey]: next }))}
-          />
-        )}
+        {isDeparture || state !== undefined ? null : note}
         <button
           type="button"
           disabled={busy}
@@ -118,13 +128,7 @@ export function OfflineRollCallException({
                 : t("manifest.notBoardedCheckAriaLabel")
               : undefined
           }
-          className={`${OFFLINE_BOAT_TARGET_CLASS} ${
-            missing
-              ? "border border-danger bg-danger-tint text-danger"
-              : recordedNotBoarded
-                ? "border border-border-strong bg-surface-sunken"
-                : "border border-border-strong bg-surface hover:bg-surface-sunken"
-          }`}
+          className={`${OFFLINE_BOAT_TARGET_CLASS} ${ink}`}
         >
           {busy ? (
             t("words.busy.saving")
@@ -171,14 +175,7 @@ export function OfflineRollCallException({
           sentence that describes it. */}
         {missing ? (
           <div data-roll-call-sighting className="mt-2 grid gap-3 border-t border-border pt-4">
-            {isDeparture ? null : (
-              <OfflineRollCallNote
-                subjectId={subjectKey}
-                label={t("manifest.rollCallNoteLabel")}
-                value={noteDrafts[subjectKey] ?? ""}
-                onChange={(next) => setNoteDrafts((drafts) => ({ ...drafts, [subjectKey]: next }))}
-              />
-            )}
+            {isDeparture ? null : note}
             <button
               type="button"
               disabled={busy}
