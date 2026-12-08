@@ -117,7 +117,7 @@ describe("what the exception says", () => {
       true,
       none,
       "shared.offlineManifest.single.exceptionSummaryAfterDive",
-      "manifest.crewMarkNotBackAboard",
+      "shared.offlineManifest.single.markNotBackAboard",
     ],
     [
       true,
@@ -145,7 +145,7 @@ describe("what the exception says", () => {
       true,
       missing,
       "shared.offlineManifest.single.exceptionSummaryRecorded",
-      "manifest.crewNotBackAboardActive",
+      "shared.offlineManifest.single.notBackAboardActive",
     ],
   ] as const)(
     "departure=%s crew=%s names the summary and the mark",
