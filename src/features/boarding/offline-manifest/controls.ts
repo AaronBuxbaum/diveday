@@ -25,6 +25,13 @@ export type OfflineRecordReceipt = {
  */
 export type CopyCaveat = "online" | "unanswered" | "offline";
 
+/** Each caveat's sentence, for the roll call and the paper sheet alike. */
+export const COPY_CAVEAT_KEY = {
+  online: "shared.offlineManifest.single.copyCaveatOnline",
+  unanswered: "shared.offlineManifest.single.copyCaveatUnanswered",
+  offline: "shared.offlineManifest.single.copyCaveatOffline",
+} as const satisfies Record<CopyCaveat, string>;
+
 /**
  * **What the offline manifest's sections can do**, and the device state they
  * read while doing it: the words, the status line, which row is saving, the

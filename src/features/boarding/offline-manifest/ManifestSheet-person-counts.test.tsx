@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { OfflineManifestSheet } from "./ManifestSheet";
 import { controls, savedCopy } from "./section-fixtures";
@@ -9,7 +9,13 @@ import { offlineTripView } from "./trip-view";
 vi.mock("@/features/boarding/offline", () => ({
   getActiveOfflineShellVersion: vi.fn().mockResolvedValue(null),
 }));
-afterEach(cleanup);
+beforeEach(() => {
+  vi.spyOn(window, "print").mockImplementation(() => {});
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 it("prints unique people and names overlapping roles without changing either role record", () => {
   const copy = savedCopy();
@@ -34,7 +40,6 @@ it("prints unique people and names overlapping roles without changing either rol
       controls={controls()}
       origin="https://app.diveday.test"
       onBack={vi.fn()}
-      autoPrint={false}
     />,
   );
   expect(container.querySelector("[data-sheet-souls]")?.textContent).toBe(

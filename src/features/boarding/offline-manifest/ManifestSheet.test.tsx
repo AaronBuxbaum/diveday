@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
@@ -55,8 +55,11 @@ function rosterOf(copy: OfflineManifestEnvelope) {
   return manifest;
 }
 
-function renderSheet(copy: OfflineManifestEnvelope = savedCopy()) {
-  const view = offlineTripView(withSavedEnvelope(copy), "departure");
+function renderSheet(
+  copy: OfflineManifestEnvelope = savedCopy(),
+  checkpoint: "departure" | "after_dive_1" = "departure",
+) {
+  const view = offlineTripView(withSavedEnvelope(copy), checkpoint);
   if (!view) throw new Error("the fixture carries a manifest");
   const onBack = vi.fn();
   render(
@@ -65,7 +68,6 @@ function renderSheet(copy: OfflineManifestEnvelope = savedCopy()) {
       controls={controls()}
       origin="https://app.diveday.test"
       onBack={onBack}
-      autoPrint={false}
     />,
   );
   const sheet = document.querySelector(".paper-sheet");
@@ -215,13 +217,7 @@ describe("OfflineManifestSheet", () => {
     const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
     if (!view) throw new Error("fixture");
     render(
-      <OfflineManifestSheet
-        view={view}
-        controls={controls()}
-        origin={null}
-        onBack={() => {}}
-        autoPrint={false}
-      />,
+      <OfflineManifestSheet view={view} controls={controls()} origin={null} onBack={() => {}} />,
     );
     const row = document.querySelector('[data-sheet-row="b-marcus"]')?.textContent ?? "";
     expect(row).toMatch(/not clear this person on Jul\s30/);
@@ -338,6 +334,244 @@ describe("OfflineManifestSheet", () => {
   });
 });
 
+describe("what each row puts on paper", () => {
+  function rowText(
+    copy: OfflineManifestEnvelope,
+    bookingId = "b-priya",
+    checkpoint = "departure" as const,
+  ) {
+    renderSheet(copy, checkpoint);
+    return document.querySelector(`[data-sheet-row="${bookingId}"]`);
+  }
+
+  it("numbers each row with two digits", () => {
+    const { sheet } = renderSheet();
+    expect(within(sheet).getByText("01")).toBeTruthy();
+    expect(within(sheet).getByText("02")).toBeTruthy();
+  });
+
+  it("marks a blocked or missing row critical and leaves a ready one plain", () => {
+    const blocked = copyWith((c) => {
+      rosterOf(c).divers[1].readiness = {
+        status: "blocked",
+        blockers: [{ code: "waiver_not_sent", text: "Waiver has not been sent" }],
+      };
+    });
+    renderSheet(blocked);
+    expect(
+      document.querySelector('[data-sheet-row="b-marcus"]')?.hasAttribute("data-print-critical"),
+    ).toBe(true);
+    expect(
+      document.querySelector('[data-sheet-row="b-priya"]')?.hasAttribute("data-print-critical"),
+    ).toBe(false);
+    cleanup();
+    const missing = copyWith((c) => {
+      const manifest = rosterOf(c);
+      manifest.checkpoint = "after_dive_1";
+      manifest.divers[0].rollCall = {
+        state: "not_boarded",
+        occurredAt: "2026-08-01T15:00:00.000Z",
+        recordedByName: "Sal",
+      };
+      manifest.divers[1].rollCall = {
+        state: "boarded",
+        occurredAt: "2026-08-01T15:00:00.000Z",
+        recordedByName: "Sal",
+      };
+    });
+    renderSheet(missing, "after_dive_1");
+    expect(
+      document.querySelector('[data-sheet-row="b-priya"]')?.hasAttribute("data-print-critical"),
+    ).toBe(true);
+    expect(
+      document.querySelector('[data-sheet-row="b-marcus"]')?.hasAttribute("data-print-critical"),
+    ).toBe(false);
+  });
+
+  it("prints a diver's safety advisory, the crew's note and the buddy team", () => {
+    const row = rowText(
+      copyWith((c) => {
+        const priya = rosterOf(c).divers[0];
+        priya.safetyAdvisoryText = "Stay above 18 m";
+        priya.buddyTeamNames = ["Marcus Reed"];
+        rosterOf(c).checkpoint = "after_dive_1";
+        priya.rollCall = {
+          state: "not_boarded",
+          occurredAt: "2026-08-01T15:00:00.000Z",
+          recordedByName: "Sal",
+          note: "Last seen at the mooring line",
+        };
+      }),
+      "b-priya",
+      "after_dive_1",
+    );
+    expect(row?.textContent).toContain("Stay above 18 m");
+    expect(row?.textContent).toContain("Last seen at the mooring line");
+    expect(row?.textContent).toMatch(/Buddy team: Marcus\sReed/);
+  });
+
+  it("prints no buddy line for an empty team", () => {
+    const row = rowText(
+      copyWith((c) => {
+        rosterOf(c).divers[0].buddyTeamNames = [];
+      }),
+    );
+    expect(row?.textContent).not.toMatch(/buddy|with/i);
+  });
+
+  it("prints no safety advisory for a held seat", () => {
+    const row = rowText(
+      copyWith((c) => {
+        const priya = rosterOf(c).divers[0];
+        priya.identityWithheld = true;
+        priya.safetyAdvisoryText = "Stay above 18 m";
+      }),
+    );
+    expect(row?.textContent).not.toContain("Stay above 18 m");
+  });
+
+  it("prints an ordinary diver's emergency contact, not the held-seat words", () => {
+    const row = rowText(
+      copyWith((c) => {
+        const priya = rosterOf(c).divers[0];
+        priya.emergencyContactName = "Ravi Shah";
+        priya.emergencyContactPhone = "+1 305 555 0101";
+      }),
+    );
+    expect(row?.textContent).toContain("Emergency contact: Ravi Shah · +1 305 555 0101");
+    expect(row?.textContent).not.toContain(controls().t("manifest.identityWithheldDetails"));
+  });
+
+  it.each([
+    ["a name alone", { emergencyContactName: "Ravi Shah" }],
+    ["a phone alone", { emergencyContactPhone: "+1 305 555 0101" }],
+  ])("prints an emergency contact with %s as not on file", (_, contact) => {
+    const row = rowText(copyWith((c) => Object.assign(rosterOf(c).divers[0], contact)));
+    expect(row?.textContent).toContain(
+      `Emergency contact: ${controls().t("shared.offlineManifest.single.notOnFile")}`,
+    );
+  });
+
+  it("orders the checkpoint boxes by the day, whatever order the copy saved them in", () => {
+    const { sheet } = renderSheet(
+      copyWith((c) => {
+        const manifest = rosterOf(c);
+        manifest.trip.plannedDives = 2;
+        c.snapshot.manifests = [
+          { ...structuredClone(manifest), checkpoint: "after_dive_2" },
+          manifest,
+          { ...structuredClone(manifest), checkpoint: "after_dive_1" },
+        ];
+      }),
+    );
+    const boxes = sheet.querySelector("[data-sheet-boxes]");
+    const labels = [...(boxes?.children ?? [])].map((box) => box.textContent);
+    expect(labels).toHaveLength(3);
+    expect(labels[0]).toBe("Before departure");
+    expect(labels[1]).toMatch(/1/);
+    expect(labels[2]).toMatch(/2/);
+  });
+
+  it.each([
+    ["offline", "shared.offlineManifest.single.copyCaveatOffline"],
+    ["unanswered", "shared.offlineManifest.single.copyCaveatUnanswered"],
+    ["online", "shared.offlineManifest.single.copyCaveatOnline"],
+  ] as const)("asks for the %s head count above the roster", (copyCaveat, key) => {
+    const view = offlineTripView(withSavedEnvelope(savedCopy()), "departure");
+    if (!view) throw new Error("the fixture carries a manifest");
+    const ctx = { ...controls(), copyCaveat };
+    render(<OfflineManifestSheet view={view} controls={ctx} origin={null} onBack={() => {}} />);
+    expect(
+      screen.getByText(ctx.t(key, { when: view.savedAtZoned }).replace(/\s+/g, " ")),
+    ).toBeTruthy();
+  });
+});
+
+describe("the crew on paper", () => {
+  it("says when no crew is assigned", () => {
+    const { sheet } = renderSheet(copyWith((c) => (rosterOf(c).crew = [])));
+    expect(sheet.querySelector("[data-sheet-crew]")).toBeNull();
+    expect(sheet.textContent).toContain(
+      controls().t("shared.offlineManifest.single.crewNoneAssigned"),
+    );
+  });
+
+  it("leaves a crew member aboard plain and says a queued state still waits", () => {
+    const copy = withSavedEnvelope(savedCopy());
+    copy.events = [
+      {
+        clientEventId: "queued-dana",
+        tripId: "trip-1",
+        crewPersonId: "crew-dana",
+        checkpoint: "departure",
+        status: "boarded",
+        occurredAt: "2026-08-01T12:20:00.000Z",
+        snapshotId: "snap-trip-1",
+        snapshotSavedAt: "2026-08-01T12:00:00.000Z",
+        syncStatus: "pending",
+      } as OfflineManifestEnvelope["events"][number],
+    ];
+    const view = offlineTripView(copy, "departure");
+    if (!view?.crewWithKeys[0].state?.pending) throw new Error("expected a queued crew state");
+    render(
+      <OfflineManifestSheet view={view} controls={controls()} origin={null} onBack={() => {}} />,
+    );
+    const crew = document.querySelector("[data-sheet-crew] > li");
+    expect(crew?.hasAttribute("data-print-critical")).toBe(false);
+    expect(crew?.textContent).toContain(
+      controls().t("shared.offlineManifest.single.statePendingSuffix"),
+    );
+  });
+
+  it("prints no waiting word for a saved crew state", () => {
+    renderSheet();
+    const crew = document.querySelector("[data-sheet-crew] > li");
+    expect(crew?.textContent).not.toContain(
+      controls().t("shared.offlineManifest.single.statePendingSuffix"),
+    );
+  });
+});
+
+describe("printing the sheet", () => {
+  it("opens the print dialog once the sheet is drawn", async () => {
+    renderSheet();
+    await waitFor(() => expect(window.print).toHaveBeenCalled());
+  });
+
+  it("prints from its own button while the copy holds", () => {
+    const { onBack } = renderSheet();
+    vi.mocked(window.print).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+    expect(window.print).toHaveBeenCalledOnce();
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("stays open on the timer while the copy holds", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { onBack } = renderSheet();
+    act(() => {
+      vi.advanceTimersByTime(SHEET_EXPIRY_CHECK_MS * 2);
+    });
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("stops watching the clock and the print once it is closed", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { onBack } = renderSheet(
+      copyWith((c) => {
+        c.snapshot.expiresAt = "2026-08-01T12:31:00.000Z";
+      }),
+    );
+    cleanup();
+    clock.now = new Date("2026-08-01T12:32:00.000Z");
+    act(() => {
+      vi.advanceTimersByTime(SHEET_EXPIRY_CHECK_MS);
+      window.dispatchEvent(new Event("beforeprint"));
+    });
+    expect(onBack).not.toHaveBeenCalled();
+  });
+});
+
 describe("OfflineTripScreen's paper door", () => {
   function renderScreen(copy: OfflineManifestEnvelope) {
     const view = offlineTripView(withSavedEnvelope(copy), "departure");
@@ -433,13 +667,7 @@ describe("OfflineTripScreen's paper door", () => {
     const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
     if (!view) throw new Error("fixture");
     render(
-      <OfflineManifestSheet
-        view={view}
-        controls={controls()}
-        origin={null}
-        onBack={() => {}}
-        autoPrint={false}
-      />,
+      <OfflineManifestSheet view={view} controls={controls()} origin={null} onBack={() => {}} />,
     );
     const crew = document.querySelector("[data-sheet-crew] > li");
     expect(crew?.hasAttribute("data-print-critical")).toBe(true);
