@@ -101,7 +101,8 @@ export function OfflineManifestManager({
 }) {
   const deck = useDeckMutation();
   const { tripId, saved, message, busy, settled, refresh } = useOfflineManifestSync(payload, copy);
-  const [, setExpiryTick] = useState(0);
+  // Which copy's expiry has passed while this card was open: setting it redraws the card.
+  const [, setExpiredCopy] = useState<string | null>(null);
   const expiresAt = saved?.snapshot.expiresAt;
   useEffect(() => {
     if (!expiresAt) return;
@@ -109,11 +110,9 @@ export function OfflineManifestManager({
     const schedule = () => {
       const remaining = new Date(expiresAt).getTime() - nowMs();
       if (!Number.isFinite(remaining)) return;
-      if (remaining <= 0) {
-        setExpiryTick((value) => value + 1);
-      } else {
-        timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
-      }
+      // The longest delay a browser timer holds; a longer one fires at once.
+      if (remaining <= 0) setExpiredCopy(expiresAt);
+      else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
     };
     schedule();
     return () => clearTimeout(timer);
@@ -317,7 +316,11 @@ export function OfflineManifestManager({
                 {/* The live region stays mounted whether or not it currently has
                     anything to say, so an announcement is heard when one
                     arrives. */}
-                <p className={message ? "mt-2 text-sm font-medium" : ""} aria-live="polite">
+                <p
+                  // mutation-ok: spacing and weight only; the words are the same
+                  className={message ? "mt-2 text-sm font-medium" : ""}
+                  aria-live="polite"
+                >
                   {message}
                 </p>
                 {saved ? (
