@@ -1,6 +1,11 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { rows } from "@/db/platform/catalog";
+import { courseFormRecords, waiverRecords } from "@/db/schema";
+import { recheckWaiverSeals } from "@/db/waivers/waiver-seal-checks";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
+import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { unseededTestDb } from "@/test/db";
 import { mintDemoShop } from "./demo-template";
 
@@ -80,5 +85,32 @@ describe("mintDemoShop", () => {
       sql`select count(distinct email) as n from user_accounts`,
     );
     expect(Number(people?.n)).toBeGreaterThanOrEqual(4 * 3);
+  });
+
+  it("seals the copy's signed releases and course forms over the copy's own ids, so none reads as changed", async () => {
+    const db = await unseededTestDb();
+    const phases: string[] = [];
+    await mint(db, phases);
+    const second = await mint(db, phases);
+    expect(phases.at(-1)).toBe("mint.clone");
+    const { id } = await ownedByTable(db, second.slug);
+
+    const releases = await db.select().from(waiverRecords).where(eq(waiverRecords.shopId, id));
+    const sealed = releases.filter((record) => record.integrityHash);
+    expect(sealed.length).toBeGreaterThan(0);
+    expect(sealed.map(verifyWaiverIntegrity).filter((state) => state !== "valid")).toEqual([]);
+    expect(sealed.filter((record) => record.integrityValid !== true)).toEqual([]);
+
+    const forms = await db.select().from(courseFormRecords).where(eq(courseFormRecords.shopId, id));
+    expect(
+      forms
+        .filter((record) => record.integrityHash)
+        .map(verifyCourseFormIntegrity)
+        .filter((state) => state !== "valid"),
+    ).toEqual([]);
+
+    // The nightly check agrees: no minted demo rings it.
+    const pass = await recheckWaiverSeals(db, { now: new Date(nowMs() + DAY_MS) });
+    expect(pass.invalid).toBe(0);
   });
 });
