@@ -127,6 +127,7 @@ export function savedCopyReducer(state: SavedCopyState, action: SavedCopyAction)
         envelope: null,
         goneUnderTenant: action.tenant,
         removedForOtherShop:
+          // mutation-ok: the action carries `true` or nothing, so `||` reads the same
           action.removedForOtherShop ??
           (state.envelope === null
             ? state.removedForOtherShop
