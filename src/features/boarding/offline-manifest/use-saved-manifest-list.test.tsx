@@ -101,6 +101,14 @@ describe("foreignPendingTrip", () => {
     expect(foreignPendingTrip([other], copy("trip-2", "blue-mantis"), "blue-mantis")).toBe(true);
   });
 
+  it("keeps another shop's waiting copy with no trip beside a selected copy with none", () => {
+    const foreign = copy("trip-2", "reef-runners", 1);
+    foreign.snapshot.manifests = [];
+    const selected = copy("trip-1", "blue-mantis");
+    selected.snapshot.manifests = [];
+    expect(foreignPendingTrip([foreign], selected, "blue-mantis")).toBe(true);
+  });
+
   it("reads the whole inventory beside a selected copy with no trip", () => {
     const tripless = copy("trip-2", "reef-runners", 1);
     tripless.snapshot.manifests = [];
@@ -289,6 +297,20 @@ describe("useSavedManifestList", () => {
     expect(sync).toHaveBeenCalledWith("trip-1", "blue-mantis", 4);
     expect(setList).toHaveBeenCalledWith([sent, quiet, foreign]);
     expect(setMessage).toHaveBeenLastCalledWith("reconciled 3 blue-mantis");
+  });
+
+  it("words nothing for a device with no shop signed in", async () => {
+    online(false);
+    const { run, setMessage } = listing({ tenant: null });
+    await run([copy("trip-1", "blue-mantis", 1)], null);
+    expect(setMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends under round zero as round zero", async () => {
+    sync.mockResolvedValue(copy("trip-1", "blue-mantis"));
+    const { run } = listing({ round: 0 });
+    await run([copy("trip-1", "blue-mantis", 1)], "blue-mantis");
+    expect(sync).toHaveBeenCalledWith("trip-1", "blue-mantis", 0);
   });
 
   it("sends with no round when none was opened", async () => {
