@@ -371,4 +371,10 @@ describe("useOfflineManifestSync when a save is refused", () => {
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
     await waitFor(() => expect(result.current.message).toBe("save failed"));
   });
+
+  it("never shows a storage error's own text", async () => {
+    vi.mocked(saveOfflineManifest).mockRejectedValue(new Error("QuotaExceededError: disk"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(result.current.message).toBe("save failed"));
+  });
 });

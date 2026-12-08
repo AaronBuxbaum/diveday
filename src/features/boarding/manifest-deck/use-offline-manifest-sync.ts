@@ -11,7 +11,6 @@ import {
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
-  OfflineManifestError,
   primeOfflineManifestShell,
   saveOfflineManifest,
   syncOfflineManifest,
@@ -67,14 +66,13 @@ function reconcileFailureMessage(error: unknown, copy: OfflineManifestSyncCopy):
 
 /**
  * What a failed save says. `shop_changed` means a newer verification round
- * took the write, so this save has nothing to report. Any other typed refusal
- * carries a code, never a sentence, so it reads as the fallback.
+ * took the write, so this save has nothing to report. Anything else, a typed
+ * refusal's code or a storage error's own text, reads as the one sentence.
  */
 function saveFailureMessage(error: unknown, copy: OfflineManifestSyncCopy): string {
-  if (error instanceof OfflineManifestError) {
-    return error.code === "shop_changed" ? "" : copy.saveErrorFallback;
-  }
-  return error instanceof Error ? error.message : copy.saveErrorFallback;
+  return (error as { code?: unknown } | null)?.code === "shop_changed"
+    ? ""
+    : copy.saveErrorFallback;
 }
 
 /** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
