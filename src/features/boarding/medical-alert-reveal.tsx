@@ -79,6 +79,7 @@ async function savedWords(seat: { tripId: string; bookingId: string }): Promise<
   try {
     const envelope = await loadOfflineManifest(seat.tripId);
     const savedBy = envelope?.medicalAlertsSavedBy;
+    // mutation-ok: past it, a missing copy or saver throws below and reads as nothing saved
     if (!envelope || !savedBy) return null;
     for (const manifest of envelope.snapshot.manifests) {
       for (const diver of manifest.divers) {
@@ -185,6 +186,7 @@ export function MedicalAlertReveal({
     setRevealed(words);
   };
   const fromThisPhone = async () => {
+    // mutation-ok: a missing seat throws inside savedWords and reads as nothing saved
     const saved = savedCopy ? await savedWords(savedCopy) : null;
     if (saved) keep(saved);
     else reportProblem(savedCopy && copy.noSignal ? "no_signal" : "failed");
