@@ -30,6 +30,7 @@ export function useOfflineTenant() {
    * not answer it differently.
    */
   const tenantLookupRef = useRef<Promise<string | null> | null>(null);
+  // mutation-ok: only a change of revision is read, never its value
   const tenantLookupRevisionRef = useRef(0);
   const tenantRoundRef = useRef<number | null>(null);
   /**
@@ -59,11 +60,13 @@ export function useOfflineTenant() {
     });
     const slug = await tenantLookupRef.current;
     if (revision !== tenantLookupRevisionRef.current) return null;
+    // mutation-ok: the cache was empty to get here, so writing a null leaves it empty
     if (slug) tenantSlugRef.current = slug;
     return slug;
   }, [noteSignedOut]);
 
   const invalidateTenantLookup = useCallback(() => {
+    // mutation-ok: only a change of revision is read, never its value
     tenantLookupRevisionRef.current += 1;
     tenantLookupRef.current = null;
     tenantRoundRef.current = null;
