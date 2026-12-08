@@ -171,30 +171,18 @@ function UndoButton({
   );
 }
 
+/** A person's own roll-call row, its taps sent through the Deck's recorder. */
 function OfflineDeckDetails({
-  view,
   controls,
-  index,
-  crew,
+  children,
 }: {
-  view: OfflineTripView;
   controls: OfflineTripControls;
-  index: number;
-  crew: boolean;
+  children: (controls: OfflineTripControls) => ReactNode;
 }) {
   const { record, toast } = useDeckRecord(controls);
-  const wrapped: OfflineTripControls = { ...controls, record: async (...args) => record(...args) };
-  const member = view.crewWithKeys[index];
-  const diver = view.manifest.divers[index];
   return (
     <>
-      {crew && member ? (
-        <OfflineCrewRollCall view={{ ...view, crewWithKeys: [member] }} controls={wrapped} />
-      ) : diver ? (
-        <ul>
-          <OfflineDiverRow diver={diver} index={index} view={view} controls={wrapped} />
-        </ul>
-      ) : null}
+      {children({ ...controls, record: async (...args) => record(...args) })}
       {toast}
     </>
   );
@@ -302,12 +290,18 @@ export function OfflineDeckRollCall({
               />
             </div>
           ) : null}
-          <OfflineDeckDetails view={view} controls={controls} index={index} crew={false} />
+          <OfflineDeckDetails controls={controls}>
+            {(wrapped) => (
+              <ul>
+                <OfflineDiverRow diver={diver} index={index} view={view} controls={wrapped} />
+              </ul>
+            )}
+          </OfflineDeckDetails>
         </>
       ),
     };
   });
-  const crewPeople: DeckPerson[] = view.crewWithKeys.map((member, index) => {
+  const crewPeople: DeckPerson[] = view.crewWithKeys.map((member) => {
     const subject = { crewPersonId: member.id };
     const problem =
       isNotBackAboard(view.checkpoint, member.state) ||
@@ -346,7 +340,13 @@ export function OfflineDeckRollCall({
           label={t("manifest.deck.undo", { name: member.fullName })}
         />
       ),
-      details: <OfflineDeckDetails view={view} controls={controls} index={index} crew />,
+      details: (
+        <OfflineDeckDetails controls={controls}>
+          {(wrapped) => (
+            <OfflineCrewRollCall view={{ ...view, crewWithKeys: [member] }} controls={wrapped} />
+          )}
+        </OfflineDeckDetails>
+      ),
     };
   });
   const people = [...guestPeople, ...crewPeople];
