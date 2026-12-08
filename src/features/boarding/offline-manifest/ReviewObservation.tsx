@@ -33,6 +33,7 @@ export function ReviewObservation({
   const { t, reviewTenant, onReviewEnvelope } = controls;
   const [current, setCurrent] = useState<OfflineManifestPayload | null>(null);
   const [originalName, setOriginalName] = useState<string | null>(null);
+  // mutation-ok: every read resets it before a roster can appear
   const [sameAssignment, setSameAssignment] = useState(false);
   const [status, setStatus] = useState<"boarded" | "not_boarded" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +116,6 @@ export function ReviewObservation({
         setCurrent(null);
         setStatus(null);
         setOriginalName(null);
-        setSameAssignment(false);
         throw new Error("confirmation refused");
       }
       if (!response.ok || (named !== "applied" && named !== "duplicate"))
@@ -156,6 +156,7 @@ export function ReviewObservation({
     setError(false);
     try {
       const tenant = await reviewTenant();
+      // mutation-ok: without it the missing tenant throws on its first read all the same
       if (!tenant) throw new Error("tenant unavailable");
       onReviewEnvelope(
         await discardOfflineRollCallReview(

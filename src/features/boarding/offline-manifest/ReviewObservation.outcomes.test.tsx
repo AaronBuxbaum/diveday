@@ -349,6 +349,16 @@ describe("sending the live mark", () => {
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.queryByText(/This seat is now Priya Shah/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+    expect(
+      screen.queryByText(controls().t("shared.offlineManifest.single.reviewNoMatch")),
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        controls().t("shared.offlineManifest.single.reviewOriginalNameOnline", {
+          name: "Priya Shah",
+        }),
+      ),
+    ).toBeNull();
     routes();
     load();
     await screen.findByText(/This seat is now Priya Shah/);
@@ -416,5 +426,48 @@ describe("deleting the held observation", () => {
     await act(async () => refuse(new Error("locked")));
     expect(screen.getByRole("alert")).toBeVisible();
     expect(screen.getByRole("button", { name: "Tap again to delete" })).toBeEnabled();
+  });
+});
+
+describe("a later attempt after a failure", () => {
+  it("forgets the earlier identity when the next read fails, and offers no mark on the old roster", async () => {
+    routes();
+    review();
+    load();
+    await screen.findByText(/This seat is now Priya Shah/);
+    routes({ identity: { status: 500, body: {} } });
+    load();
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(
+      screen.queryByText(
+        controls().t("shared.offlineManifest.single.reviewOriginalNameOnline", {
+          name: "Priya Shah",
+        }),
+      ),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+  });
+
+  it("takes the earlier failure down while the mark is sent again", async () => {
+    routes({ receipt: { status: 500, body: {} } });
+    review();
+    await chooseAboard();
+    save();
+    expect(await screen.findByRole("alert")).toBeVisible();
+    routes({ receipt: new Promise<Answer>(() => {}) });
+    save();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("takes the earlier failure down while the delete is tried again", async () => {
+    routes();
+    store.discardOfflineRollCallReview.mockRejectedValueOnce(new Error("locked"));
+    review();
+    fireEvent.click(screen.getByRole("button", { name: "Delete mark" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    store.discardOfflineRollCallReview.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
