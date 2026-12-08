@@ -145,9 +145,7 @@ describe("DiscardedRecordsNotice", () => {
     );
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Offline changes were removed");
-    expect(alert).toHaveTextContent(
-      t("shared.offlineManifest.discarded.body", { count: 5 }) as string,
-    );
+    expect(alert).toHaveTextContent(t("shared.offlineManifest.discarded.body"));
     const items = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toEqual([
       "Reef Co · Trip a · 2 offline changes lost",

@@ -290,11 +290,10 @@ export function DiscardedRecordsNotice({
   onAcknowledge: () => void;
 }) {
   if (records.length === 0) return null;
-  const lostEvents = records.reduce((sum, record) => sum + record.pendingEvents, 0);
   return (
     <section role="alert" className={`mb-4 ${OFFLINE_NOTICE_CLASS} border-danger/40 bg-danger/10`}>
       <p className="font-bold text-danger">{t("shared.offlineManifest.discarded.heading")}</p>
-      <p className="mt-1">{t("shared.offlineManifest.discarded.body", { count: lostEvents })}</p>
+      <p className="mt-1">{t("shared.offlineManifest.discarded.body")}</p>
       <ul className="mt-2 space-y-1 text-sm font-semibold">
         {records.map((record) => (
           <li key={`${record.tripId}:${record.discardedAt}`}>
