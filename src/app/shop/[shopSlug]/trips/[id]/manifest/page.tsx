@@ -292,7 +292,6 @@ export default async function TripManifestPage({
                     the dive (one form, one place); the paper above still prints it. */}
                 {!isDeparture && seen ? <SeenGroup {...seen} /> : null}
                 <OfflineManifestManager
-                  compact
                   locale={locale}
                   payload={offlineManifestPayload({
                     roster: offlineRoster,

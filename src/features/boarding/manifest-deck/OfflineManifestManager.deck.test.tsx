@@ -41,7 +41,6 @@ function setup({ pending = false, message = "" } = {}) {
       timeZone="America/New_York"
       details={
         <OfflineManifestManager
-          compact
           payload={saved.snapshot}
           locale="en-US"
           copy={offlineManifestManagerCopy(t)}

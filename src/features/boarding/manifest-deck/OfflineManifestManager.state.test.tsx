@@ -77,15 +77,8 @@ function state(envelope: OfflineManifestEnvelope | null, extra: Record<string, u
   return sync.state as { refresh: ReturnType<typeof vi.fn> };
 }
 
-function manager(compact = false) {
-  return (
-    <OfflineManifestManager
-      compact={compact}
-      payload={savedCopy().snapshot}
-      locale="en-US"
-      copy={copy}
-    />
-  );
+function manager() {
+  return <OfflineManifestManager payload={savedCopy().snapshot} locale="en-US" copy={copy} />;
 }
 
 function inDeck(details: ReactNode) {
@@ -120,6 +113,7 @@ describe("the device card's chips", () => {
     state(saved((c) => (c.snapshot.expiresAt = new Date(NOW).toISOString())));
     render(manager());
     expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
+    expect(screen.getByText(copy.freshnessExpired)).toHaveClass("bg-danger-tint");
     expect(screen.queryByText(copy.freshnessCurrent)).toBeNull();
   });
 
@@ -146,6 +140,12 @@ describe("the device card's chips", () => {
     expect(screen.queryByText(/pending/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("link", { name: copy.openOfflineRollCall })).toBeNull();
+  });
+
+  it("counts a single mark waiting to send", () => {
+    state(saved((c) => c.events.push(rollCallEvent("pending"))));
+    render(manager());
+    expect(screen.getByText(copy.pendingSummaryOne.replace("{count}", "1"))).toBeVisible();
   });
 
   it("counts what waits to send, and nothing when nothing does", () => {
@@ -188,6 +188,19 @@ describe("a copy that expires while the card is open", () => {
     });
     expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("still waits for an expiry one millisecond out rather than settling early", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    state(saved((c) => (c.snapshot.expiresAt = new Date(NOW + 1).toISOString())));
+    render(manager());
+    expect(screen.getByText(copy.freshnessCurrent)).toBeVisible();
+    expect(vi.getTimerCount()).toBe(1);
+    clock.now = NOW + 1;
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
   });
 
   it("never asks a timer to wait longer than a browser can", () => {
@@ -240,6 +253,11 @@ describe("notes taken off marks offline", () => {
         checkpoint: "after_dive_1",
         reviewRequired: true,
       } as never),
+      rollCallEvent("applied", {
+        noteDisposition: "removed",
+        checkpoint: "after_dive_3",
+        reviewRequired: false,
+      } as never),
     ]);
     const entries = [...(notice?.querySelectorAll("li") ?? [])].map((item) => item.textContent);
     const entry = (subject: string, checkpoint: string, result: string) =>
@@ -262,6 +280,11 @@ describe("notes taken off marks offline", () => {
         copy.reconcileNoteDiverReference.replace("{reference}", "0000aaaa"),
         copy.reconcileCheckpointAfterDive.replace("{n}", "1"),
         copy.reconcileNoteMarkNeedsReview,
+      ),
+      entry(
+        copy.reconcileNoteDiverReference.replace("{reference}", "0000aaaa"),
+        copy.reconcileCheckpointAfterDive.replace("{n}", "3"),
+        copy.reconcileNoteMarkKept,
       ),
     ]);
   });
@@ -323,7 +346,7 @@ describe("device problems lifted into the Deck", () => {
     ],
   ])("names %s", async (_, change, words) => {
     state(saved(change));
-    render(inDeck(manager(true)));
+    render(inDeck(manager()));
     await waitFor(() => expect(deviceNotice()).toHaveTextContent(words));
   });
 
@@ -335,7 +358,7 @@ describe("device problems lifted into the Deck", () => {
       }),
       { message: "Sync could not reach DiveDay" },
     );
-    render(inDeck(manager(true)));
+    render(inDeck(manager()));
     await waitFor(() =>
       expect(deviceNotice()?.textContent).toBe(
         [
@@ -353,21 +376,14 @@ describe("device problems lifted into the Deck", () => {
     ["caught up", copy.reconcileCaughtUp],
   ])("stays silent while the card is only %s", async (_, message) => {
     state(saved(), { message });
-    render(inDeck(manager(true)));
-    await act(async () => {});
-    expect(deviceNotice()).toBeNull();
-  });
-
-  it("lifts nothing from a full card", async () => {
-    state(saved((c) => c.events.push(rollCallEvent("pending"))));
-    render(inDeck(manager(false)));
+    render(inDeck(manager()));
     await act(async () => {});
     expect(deviceNotice()).toBeNull();
   });
 
   it("takes its problem back down when it leaves the Deck", async () => {
     state(saved((c) => c.events.push(rollCallEvent("pending"))));
-    const { rerender } = render(inDeck(manager(true)));
+    const { rerender } = render(inDeck(manager()));
     await waitFor(() => expect(deviceNotice()).not.toBeNull());
     rerender(inDeck(null));
     expect(deviceNotice()).toBeNull();

@@ -75,7 +75,6 @@ export function OfflineManifestManager({
   copy,
   idPrefix,
   children,
-  compact = false,
 }: {
   payload: OfflineManifestPayload;
   /** Set when a document repeats this block per departure — see `scopedId`. */
@@ -96,8 +95,6 @@ export function OfflineManifestManager({
    * copy of the row tones once already.
    */
   children?: ReactNode;
-  /** The Deck keeps device settings in Details while lifting problems into its routine. */
-  compact?: boolean;
 }) {
   const deck = useDeckMutation();
   const { tripId, saved, message, busy, settled, refresh } = useOfflineManifestSync(payload, copy);
@@ -105,6 +102,7 @@ export function OfflineManifestManager({
   const [, setExpiredCopy] = useState<string | null>(null);
   const expiresAt = saved?.snapshot.expiresAt;
   useEffect(() => {
+    // mutation-ok: with no copy the unreadable-expiry return below stops it the same
     if (!expiresAt) return;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -199,11 +197,11 @@ export function OfflineManifestManager({
       .filter(Boolean)
       .join(" · ") || null;
   const setDeviceNotice = deck?.setDeviceNotice;
+  // The Deck keeps device settings in Details while lifting problems into its routine.
   useEffect(() => {
-    if (!compact) return;
     setDeviceNotice?.(compactNotice);
     return () => setDeviceNotice?.(null);
-  }, [compact, compactNotice, setDeviceNotice]);
+  }, [compactNotice, setDeviceNotice]);
 
   return (
     <>
