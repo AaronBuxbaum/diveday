@@ -23,9 +23,7 @@ export function OfflineTripHeader({
   const { t, message, servedWithoutAnswer } = controls;
   const chip = offlineHeaderChip({ online: useOnline(), servedWithoutAnswer, freshness });
   const noteLossVisible = [...view.envelope.events, ...view.envelope.checklistEvents].some(
-    (event) =>
-      event.noteDisposition === "discarded_erasure_cutoff" ||
-      event.noteDisposition === "discarded_unverified_snapshot",
+    (event) => event.noteDisposition !== undefined,
   );
   return (
     <div className="border-b border-border pb-6">
