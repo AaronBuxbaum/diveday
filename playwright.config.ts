@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 import { chromiumLaunchOptions } from "./e2e/browser";
 import {
@@ -17,9 +17,10 @@ import {
 
 // The worker servers and this runner process must agree on the signing secret:
 // e2e/visual-recap.spec.ts mints a signed recap token in this process (signRecapToken)
-// and a worker server verifies it. Pin one resolved value into the environment
-// before anything.
-process.env.AUTH_SECRET ??= randomBytes(32).toString("base64");
+// and a worker server verifies it. A fixed test-only value, never a random one:
+// a link signed under it (a boat tag's QR code) is drawn in visual captures, and
+// a fresh secret per run redrew it on every pull request.
+process.env.AUTH_SECRET ??= "diveday-e2e-auth-secret-not-for-production";
 // The runner creates this once; its workers inherit the same atlas run.
 if (process.env.PIXEL_PROBE === "1") {
   process.env.PIXEL_PROBE_RUN_ID ??= `${Date.now()}-${randomUUID()}`;

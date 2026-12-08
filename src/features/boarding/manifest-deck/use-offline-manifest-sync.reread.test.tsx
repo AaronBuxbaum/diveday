@@ -12,6 +12,7 @@ import {
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
+  OfflineManifestError,
   primeOfflineManifestShell,
   saveOfflineManifest,
 } from "@/features/boarding/offline";
@@ -353,5 +354,27 @@ describe("repeated stale roster reads", () => {
     });
     await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
     unmark();
+  });
+});
+
+describe("useOfflineManifestSync when a save is refused", () => {
+  it("says nothing when a newer verification round took the write", async () => {
+    vi.mocked(saveOfflineManifest).mockRejectedValue(new OfflineManifestError("shop_changed"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(result.current.message).toBe("");
+  });
+
+  it("never shows a refusal's code as words", async () => {
+    vi.mocked(saveOfflineManifest).mockRejectedValue(new OfflineManifestError("not_allowed"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(result.current.message).toBe("save failed"));
+  });
+
+  it("never shows a storage error's own text", async () => {
+    vi.mocked(saveOfflineManifest).mockRejectedValue(new Error("QuotaExceededError: disk"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(result.current.message).toBe("save failed"));
   });
 });

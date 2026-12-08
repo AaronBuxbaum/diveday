@@ -64,6 +64,17 @@ function reconcileFailureMessage(error: unknown, copy: OfflineManifestSyncCopy):
   return copy.reconcileErrorFallback;
 }
 
+/**
+ * What a failed save says. `shop_changed` means a newer verification round
+ * took the write, so this save has nothing to report. Anything else, a typed
+ * refusal's code or a storage error's own text, reads as the one sentence.
+ */
+function saveFailureMessage(error: unknown, copy: OfflineManifestSyncCopy): string {
+  return (error as { code?: unknown } | null)?.code === "shop_changed"
+    ? ""
+    : copy.saveErrorFallback;
+}
+
 /** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
 export function __resetForTests() {
   savedReads.clear();
@@ -404,7 +415,7 @@ export function useOfflineManifestSync(
         // an error, a reconcile outcome, no signal — still lands here.
         setMessage("");
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : copy.saveErrorFallback);
+        setMessage(saveFailureMessage(error, copy));
       } finally {
         if (!opts.silent) setBusy(false);
       }
