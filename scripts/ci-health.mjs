@@ -352,11 +352,13 @@ export function readWeek({ since, gh = ghJson, repo = REPO }) {
         `repos/${repo}/actions/workflows/ci.yml/runs?branch=${pr.ref}&event=pull_request&per_page=100`,
         RUN_FIELDS,
       ) ?? [];
-    // A branch name reused by a later pull request: only this one's lifetime counts.
+    // A branch name reused by a later pull request: only this one's lifetime counts. A pull
+    // request open for weeks counts only this week's runs, or one closed long-lived branch
+    // carries its whole history into the week it was last touched.
+    const start = pr.created_at > since ? pr.created_at : since;
     const end = pr.closed_at ?? "9999";
     pr.runs = listed.filter(
-      (run) =>
-        run.status === "completed" && run.created_at >= pr.created_at && run.created_at <= end,
+      (run) => run.status === "completed" && run.created_at >= start && run.created_at <= end,
     );
     for (const run of pr.runs) {
       if (!isRed(run)) continue;
