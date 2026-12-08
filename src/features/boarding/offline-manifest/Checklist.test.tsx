@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StatusMark } from "@/components/ui/StatusMark";
 import {
   CLEAR_CONFIRM_MIN_GAP_MS,
   CLEAR_CONFIRM_TIMEOUT_MS,
@@ -281,5 +282,97 @@ describe("OfflineChecklist: clearing a checked item asks first", () => {
   it("names two taps to a screen reader on a checked item", () => {
     const { oxygen } = setup();
     expect(oxygen()).toHaveAccessibleName(/press twice to clear/);
+  });
+});
+
+describe("OfflineChecklist: what each row says and allows", () => {
+  function checklistView() {
+    const envelope = savedCopy();
+    envelope.snapshot.checklist = {
+      items: [
+        {
+          id: "oxygen",
+          label: "Emergency oxygen kit aboard",
+          check: {
+            state: "checked",
+            occurredAt: "2026-08-01T12:10:00.000Z",
+            recordedByName: "Dana Divemaster",
+            note: null,
+          },
+        },
+        { id: "radio", label: "Radio check done" },
+      ],
+    };
+    const found = offlineTripView(envelope, "departure");
+    if (!found) throw new Error("the fixture carries a manifest");
+    return found;
+  }
+  const oxygen = () => screen.getByRole("button", { name: /Emergency oxygen kit aboard/ });
+  const radio = () => screen.getByRole("button", { name: /Radio check done/ });
+
+  function markOf(variant: "checked" | "unchecked") {
+    const { container, unmount } = render(<StatusMark variant={variant} size="md" />);
+    const html = container.innerHTML;
+    unmount();
+    return html;
+  }
+
+  it("draws a checked mark on a checked item and an empty one on an open item", () => {
+    const checked = markOf("checked");
+    const unchecked = markOf("unchecked");
+    render(<OfflineChecklist view={checklistView()} controls={controls()} />);
+    expect(oxygen().querySelector("svg")?.outerHTML).toBe(checked);
+    expect(radio().querySelector("svg")?.outerHTML).toBe(unchecked);
+  });
+
+  it("names an open item as one press to check", () => {
+    render(<OfflineChecklist view={checklistView()} controls={controls()} />);
+    expect(radio()).toHaveAccessibleName(/Not checked — press to mark checked/);
+    expect(oxygen()).toHaveAccessibleName(/Checked — press twice to clear/);
+  });
+
+  it("announces nothing until a clear is asked, and no refusal when none came back", () => {
+    render(<OfflineChecklist view={checklistView()} controls={controls()} />);
+    const statuses = screen.getAllByRole("status");
+    // One announcer per row; no refusal block.
+    expect(statuses).toHaveLength(2);
+    for (const status of statuses) expect(status).toHaveTextContent("");
+  });
+
+  it("locks every row on an expired copy", () => {
+    const found = checklistView();
+    found.expired = true;
+    render(<OfflineChecklist view={found} controls={controls()} />);
+    expect(oxygen()).toBeDisabled();
+    expect(radio()).toBeDisabled();
+  });
+
+  it("locks only the row that is saving", () => {
+    render(
+      <OfflineChecklist
+        view={checklistView()}
+        controls={{ ...controls(), busyChecklistItem: "radio" }}
+      />,
+    );
+    expect(radio()).toBeDisabled();
+    expect(oxygen()).toBeEnabled();
+  });
+
+  it("stops asking once the second tap clears", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const tripControls = controls();
+      render(<OfflineChecklist view={checklistView()} controls={tripControls} />);
+      fireEvent.click(oxygen());
+      await act(() => vi.advanceTimersByTimeAsync(CLEAR_CONFIRM_MIN_GAP_MS));
+      fireEvent.click(oxygen());
+      expect(tripControls.recordChecklistCheck).toHaveBeenCalledExactlyOnceWith(
+        "oxygen",
+        "cleared",
+      );
+      expect(oxygen()).not.toHaveTextContent("Tap again to clear");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -34,7 +34,6 @@ export function OfflineCausalConflicts({
       row.subject,
       view.checkpoint,
     );
-    if (!context.conflict) return null;
     return (
       <RollCallEvidencePanel
         key={row.id}

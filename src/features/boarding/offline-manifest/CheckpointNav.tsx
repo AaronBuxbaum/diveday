@@ -40,10 +40,13 @@ export function OfflineCheckpointNav({
   useEffect(() => {
     setAsking(null);
   }, [checkpoint]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `asking` is a trigger — the line just drew, so it takes the focus.
   useEffect(() => {
-    if (asking) lineRef.current?.focus({ preventScroll: true });
+    // mutation-ok: jsdom does not scroll, and the alert is in view under the switch it answers
+    lineRef.current?.focus({ preventScroll: true });
   }, [asking]);
 
+  // mutation-ok: a Map has no entry under null, so the guard only satisfies the type
   const prompt = asking ? previousGaps.get(asking) : undefined;
   const openedGap = previousGaps.get(checkpoint);
   const backLabel = (gapCheckpoint: RollCallCheckpoint) =>
@@ -75,33 +78,36 @@ export function OfflineCheckpointNav({
           </button>
         ))}
       </nav>
-      {asking && prompt ? (
-        <div className={`mt-3 ${TONE_PANEL_CLASS} border-danger/60 bg-surface`}>
-          <p ref={lineRef} tabIndex={-1} role="alert" className="text-base font-bold text-danger">
-            {checkpointGapLine(t, prompt)}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                prompt.checkpoint === checkpoint
-                  ? setAsking(null)
-                  : setCheckpoint(prompt.checkpoint)
-              }
-              className={buttonClass({ variant: "primary", size: "boat" })}
-            >
-              {backLabel(prompt.checkpoint)}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCheckpoint(asking)}
-              className={buttonClass({ variant: "secondary", size: "boat" })}
-            >
-              {t("manifest.checkpointGap.openAnyway")}
-            </button>
+      {
+        // mutation-ok: `prompt` is only ever found for a set `asking`; the check narrows its type
+        asking && prompt ? (
+          <div className={`mt-3 ${TONE_PANEL_CLASS} border-danger/60 bg-surface`}>
+            <p ref={lineRef} tabIndex={-1} role="alert" className="text-base font-bold text-danger">
+              {checkpointGapLine(t, prompt)}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  prompt.checkpoint === checkpoint
+                    ? setAsking(null)
+                    : setCheckpoint(prompt.checkpoint)
+                }
+                className={buttonClass({ variant: "primary", size: "boat" })}
+              >
+                {backLabel(prompt.checkpoint)}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCheckpoint(asking)}
+                className={buttonClass({ variant: "secondary", size: "boat" })}
+              >
+                {t("manifest.checkpointGap.openAnyway")}
+              </button>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null
+      }
       {/* The count before this one is still open: said on the checkpoint it
           leads to, so the warning holds after "Open anyway". */}
       {openedGap ? (
