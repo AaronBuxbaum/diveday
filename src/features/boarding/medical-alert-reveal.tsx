@@ -134,12 +134,14 @@ export function MedicalAlertReveal({
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
 }) {
   const [revealed, setRevealed] = useState<Revealed | null>(() =>
+    // mutation-ok: nothing is kept under no key, and a kept entry is an object or nothing
     keepAs ? (revealedThisVisit.get(keepAs) ?? null) : null,
   );
   const [problem, setProblem] = useState<{
     reason: "failed" | "no_signal";
     occurrence: number;
   } | null>(null);
+  // mutation-ok: only a change of occurrence is read, never its value
   const problemOccurrence = useRef(0);
   const reportProblem = (reason: "failed" | "no_signal") => {
     setProblem({ reason, occurrence: ++problemOccurrence.current });
@@ -170,10 +172,7 @@ export function MedicalAlertReveal({
             show={emergency.show}
             copy={emergency.copy}
             showing={copy.showing}
-            onRead={(text) => {
-              setProblem(null);
-              setRevealed({ text });
-            }}
+            onRead={(text) => setRevealed({ text })}
           />
         ) : null}
       </div>
@@ -181,8 +180,8 @@ export function MedicalAlertReveal({
   }
 
   const keep = (words: Revealed) => {
+    // mutation-ok: a sheet with no key never reads the map, so a word kept under none is never shown
     if (keepAs) revealedThisVisit.set(keepAs, words);
-    setProblem(null);
     setRevealed(words);
   };
   const fromThisPhone = async () => {
@@ -192,6 +191,7 @@ export function MedicalAlertReveal({
   };
   const reveal = () =>
     startTransition(async () => {
+      // mutation-ok: this runs on a tap, where a navigator always exists
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         await fromThisPhone();
         return;
@@ -260,6 +260,7 @@ function EmergencyRead({
     reason: "not_yet" | "closed" | "no_signal";
     occurrence: number;
   } | null>(null);
+  // mutation-ok: only a change of occurrence is read, never its value
   const problemOccurrence = useRef(0);
   const reportProblem = (reason: "not_yet" | "closed" | "no_signal") => {
     setProblem({ reason, occurrence: ++problemOccurrence.current });
@@ -267,19 +268,23 @@ function EmergencyRead({
   const [pending, setPending] = useState(false);
   // Each confirm's number: a late answer to an earlier one, cancelled or timed
   // out, finds a newer number here and is dropped.
+  // mutation-ok: only a change of attempt is read, never its value
   const attempt = useRef(0);
   const settle = (mine: number, outcome: () => void) => {
     if (attempt.current !== mine) return;
+    // mutation-ok: only a change of attempt is read, never its value
     attempt.current += 1;
     setPending(false);
     outcome();
   };
   const confirm = () => {
     setProblem(null);
+    // mutation-ok: this runs on a tap, where a navigator always exists
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       reportProblem("no_signal");
       return;
     }
+    // mutation-ok: only a change of attempt is read, never its value
     attempt.current += 1;
     const mine = attempt.current;
     setPending(true);
@@ -289,6 +294,7 @@ function EmergencyRead({
     );
     show().then(
       (result) => {
+        // mutation-ok: a timer left running finds a newer attempt and is dropped
         clearTimeout(timer);
         settle(mine, () => {
           if (result.ok) onRead(result.text);
@@ -297,12 +303,14 @@ function EmergencyRead({
       },
       () => {
         // A server-action fetch that never reached the server.
+        // mutation-ok: a timer left running finds a newer attempt and is dropped
         clearTimeout(timer);
         settle(mine, () => reportProblem("no_signal"));
       },
     );
   };
   const cancel = () => {
+    // mutation-ok: only a change of attempt is read, never its value
     attempt.current += 1;
     setPending(false);
     setConfirming(false);
