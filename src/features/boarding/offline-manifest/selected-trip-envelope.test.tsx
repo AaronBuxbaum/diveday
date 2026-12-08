@@ -59,7 +59,7 @@ describe("selected trip envelope handler", () => {
         verifiedTenantSlugRef: useRef<string | null>("blue-mantis"),
         dispatchSaved,
         setCheckpoint,
-        tripNoticeForEnvelope: () => null,
+        tripNoticeForEnvelope: () => "",
         tripPurgedRef: useRef(purged),
         setMessage,
         t,

@@ -132,7 +132,7 @@ describe("queueRollCallOnPhone", () => {
 
   it("queues the tap under the live attempt's id, and hands back the newest event", async () => {
     load.mockResolvedValue(savedCopy());
-    append.mockResolvedValue(withEvents([event("older"), event("live-1")]));
+    append.mockResolvedValue(withEvents([event("oldest"), event("older"), event("live-1")]));
     const outcome = await queueRollCallOnPhone({
       ...tap,
       subject: { bookingId: "b-priya" },
