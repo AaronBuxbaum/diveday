@@ -129,8 +129,8 @@ describe("an answer inside the deck", () => {
   }
 
   it("holds the deck while the answer saves and frees it after", async () => {
-    let settle: (value: boolean) => void = () => {};
-    deck(vi.fn(() => new Promise<boolean>((resolve) => (settle = resolve))));
+    let settle: (value: false) => void = () => {};
+    deck(vi.fn(() => new Promise<false>((resolve) => (settle = resolve))));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm aboard" })));
     expect(screen.getByRole("button", { name: "Find a person" })).toBeDisabled();
     await act(async () => settle(false));
@@ -138,7 +138,14 @@ describe("an answer inside the deck", () => {
   });
 
   it("shows a queued answer as saved here, waiting for signal", async () => {
-    deck(vi.fn(async () => true));
+    deck(
+      vi.fn(async () => ({
+        ok: true as const,
+        observedAt: "2026-08-01T12:05:00.000Z",
+        eventId: "queued-priya",
+        pending: true,
+      })),
+    );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm aboard" })));
     expect(screen.getByRole("heading", { name: "Priya Shah" })).toBeVisible();
     expect(screen.getByText("Saved here · sends with signal")).toBeVisible();
@@ -160,7 +167,7 @@ describe("an answer inside the deck", () => {
   });
 
   it.each([
-    ["refused", { ok: false as const }],
+    ["refused", false as const],
     ["unconfirmed", undefined],
   ])("leaves a %s answer on the report", async (_, outcome) => {
     deck(vi.fn(async () => outcome));

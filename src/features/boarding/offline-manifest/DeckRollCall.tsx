@@ -13,7 +13,6 @@ import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-label
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
-import { formatDateTimeTz } from "@/lib/time/format";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import type { OfflineTripControls } from "./controls";
 import {
@@ -35,79 +34,139 @@ function receiptEvidenceId(state: OfflineTripView["localStates"][number]): strin
     : undefined;
 }
 
+type Subject = { bookingId: string } | { crewPersonId: string };
+
+/**
+ * One tap through the Deck: the observation time the crew set rides every
+ * statement but a retraction, a saved statement opens its receipt, and a
+ * refused or thrown one raises the safety toast on the same person.
+ */
+function useDeckRecord(controls: OfflineTripControls) {
+  const deck = useDeckMutation();
+  const [failure, setFailure] = useState(0);
+  const record = async (
+    subject: Subject,
+    statement: OfflineStatement,
+    ...standing: [Parameters<OfflineTripControls["record"]>[2]?]
+  ) => {
+    deck?.setBusy(true);
+    try {
+      const saved = await controls.record(
+        subject,
+        deck?.observedAt && statement.status !== "cleared"
+          ? { ...statement, occurredAt: deck.observedAt }
+          : statement,
+        ...standing,
+      );
+      if (saved)
+        deck?.saved(
+          "bookingId" in subject ? subject.bookingId : subject.crewPersonId,
+          statement.status,
+          saved,
+        );
+      // mutation-ok: any count above zero draws the toast; the step size is not shown
+      else setFailure((value) => value + 1);
+    } catch {
+      // mutation-ok: any count above zero draws the toast; the step size is not shown
+      setFailure((value) => value + 1);
+    } finally {
+      deck?.setBusy(false);
+    }
+  };
+  const toast =
+    failure > 0 ? (
+      <ErrorToast
+        occurrenceKey={failure}
+        durationMs={SAFETY_TOAST_MS}
+        message={controls.t("shared.offlineManifest.single.record.genericError")}
+      />
+    ) : null;
+  return { deck, record, toast };
+}
+
 function SavedPersonButton({
-  id,
   subject,
   statement,
   controls,
   label,
-  disabled = false,
-  undo = false,
+  disabled,
 }: {
-  id: string;
-  subject: { bookingId: string } | { crewPersonId: string };
+  subject: Subject;
   statement: OfflineStatement;
   controls: OfflineTripControls;
   label: string;
-  disabled?: boolean;
-  undo?: boolean;
+  disabled: boolean;
 }) {
-  const deck = useDeckMutation();
+  const { record, toast } = useDeckRecord(controls);
   const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState(0);
-  if (undo && !deck?.eventId && !statement.retractsClientEventId) return null;
   return (
     <>
       <button
         type="button"
         disabled={disabled || pending}
         aria-busy={pending}
-        className={buttonClass({
-          variant: undo ? "link" : "primary",
-          size: undo ? "boat" : "deck",
-          className: undo ? "" : "w-full",
-        })}
+        className={buttonClass({ size: "deck", className: "w-full" })}
         onClick={async (event) => {
           if (wasMultiTouch()) {
             refusePress(event.currentTarget);
             return;
           }
           setPending(true);
-          deck?.setBusy(true);
           try {
-            const saved = await controls.record(subject, {
-              ...statement,
-              ...(statement.status === "cleared" && deck?.eventId
-                ? { retractsClientEventId: deck.eventId }
-                : {}),
-              ...(deck?.observedAt && statement.status !== "cleared"
-                ? { occurredAt: deck.observedAt }
-                : {}),
-            });
-            if (saved === true || (saved && typeof saved === "object" && saved.ok))
-              deck?.saved(
-                id,
-                statement.status,
-                typeof saved === "object" && saved.ok ? saved : { pending: true },
-              );
-            else setFailure((value) => value + 1);
-          } catch {
-            setFailure((value) => value + 1);
+            await record(subject, statement);
           } finally {
             setPending(false);
-            deck?.setBusy(false);
           }
         }}
       >
         {pending ? controls.t("words.busy.saving") : label}
       </button>
-      {failure > 0 ? (
-        <ErrorToast
-          occurrenceKey={failure}
-          durationMs={SAFETY_TOAST_MS}
-          message={controls.t("shared.offlineManifest.single.record.genericError")}
-        />
-      ) : null}
+      {toast}
+    </>
+  );
+}
+
+/**
+ * Takes back the statement whose receipt is on screen, by the event id that
+ * receipt carries: the Deck draws this only on a receipt, and every offline
+ * receipt names its event.
+ */
+function UndoButton({
+  subject,
+  controls,
+  label,
+  disabled,
+}: {
+  subject: Subject;
+  controls: OfflineTripControls;
+  label: string;
+  disabled: boolean;
+}) {
+  const { deck, record, toast } = useDeckRecord(controls);
+  const [pending, setPending] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={disabled || pending}
+        aria-busy={pending}
+        className={buttonClass({ variant: "link", size: "boat" })}
+        onClick={async (event) => {
+          if (wasMultiTouch()) {
+            refusePress(event.currentTarget);
+            return;
+          }
+          setPending(true);
+          try {
+            await record(subject, { status: "cleared", retractsClientEventId: deck?.eventId });
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        {pending ? controls.t("words.busy.saving") : label}
+      </button>
+      {toast}
     </>
   );
 }
@@ -116,46 +175,15 @@ function OfflineDeckDetails({
   view,
   controls,
   index,
-  crew = false,
+  crew,
 }: {
   view: OfflineTripView;
   controls: OfflineTripControls;
   index: number;
-  crew?: boolean;
+  crew: boolean;
 }) {
-  const deck = useDeckMutation();
-  const [failure, setFailure] = useState(0);
-  const wrapped: OfflineTripControls = {
-    ...controls,
-    record: async (subject, statement, standing) => {
-      deck?.setBusy(true);
-      try {
-        const saved = await controls.record(
-          subject,
-          {
-            ...statement,
-            ...(deck?.observedAt && statement.status !== "cleared"
-              ? { occurredAt: deck.observedAt }
-              : {}),
-          },
-          standing,
-        );
-        if (saved === true || (saved && typeof saved === "object" && saved.ok))
-          deck?.saved(
-            "bookingId" in subject ? subject.bookingId : subject.crewPersonId,
-            statement.status,
-            typeof saved === "object" && saved.ok ? saved : { pending: true },
-          );
-        else setFailure((value) => value + 1);
-        return saved;
-      } catch {
-        setFailure((value) => value + 1);
-        return false;
-      } finally {
-        deck?.setBusy(false);
-      }
-    },
-  };
+  const { record, toast } = useDeckRecord(controls);
+  const wrapped: OfflineTripControls = { ...controls, record: async (...args) => record(...args) };
   const member = view.crewWithKeys[index];
   const diver = view.manifest.divers[index];
   return (
@@ -167,15 +195,45 @@ function OfflineDeckDetails({
           <OfflineDiverRow diver={diver} index={index} view={view} controls={wrapped} />
         </ul>
       ) : null}
-      {failure > 0 ? (
-        <ErrorToast
-          occurrenceKey={failure}
-          durationMs={SAFETY_TOAST_MS}
-          message={controls.t("shared.offlineManifest.single.record.genericError")}
-        />
-      ) : null}
+      {toast}
     </>
   );
+}
+
+/**
+ * What the Deck says about one role at this checkpoint, guest or crew alike:
+ * still to count until a statement stands and no report is open, and the
+ * saved statement's words and delivery, and the review a recount or an
+ * earlier observation still asks for. Its observation time is the receipt's.
+ */
+function deckRollCallFacts(
+  view: OfflineTripView,
+  controls: OfflineTripControls,
+  state: OfflineTripView["localStates"][number],
+  row: { recountRequired?: boolean; historicalReviewRequired?: boolean },
+  problem: boolean,
+) {
+  const { t } = controls;
+  const review = row.historicalReviewRequired
+    ? t("manifest.deck.historicalReviewRequired")
+    : row.recountRequired
+      ? `${t("manifest.deck.recountRequired")} · ${t("manifest.deck.recountOfflineGuidance")}`
+      : undefined;
+  return {
+    outstanding: !state || problem,
+    requiresReview: problem || !!row.recountRequired || !!row.historicalReviewRequired,
+    eventId: receiptEvidenceId(state),
+    pending: state?.pending,
+    status: state
+      ? [
+          rollCallLabelText(t, rollCallLabel(view.checkpoint, state)),
+          state.pending ? t("manifest.deck.pendingReceipt") : undefined,
+          review,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : review,
+  };
 }
 
 export function OfflineDeckRollCall({
@@ -193,107 +251,66 @@ export function OfflineDeckRollCall({
   const timeZone = view.envelope.snapshot.shop.timezone;
   const guestPeople: DeckPerson[] = view.manifest.divers.map((diver, index) => {
     const facts = offlineDiverRowFacts(diver, index, view, controls);
-    const state = view.localStates[index];
     const subject = { bookingId: diver.bookingId };
-    const conflict = offlineCausalContext(
-      view.envelope.snapshot,
-      view.envelope.events,
-      subject,
-      view.checkpoint,
-    ).conflict;
-    const problem = facts.missing || conflict;
-    const record = problem ? (
-      <p key={diver.bookingId} className="font-semibold text-danger">
-        {t("manifest.deck.missing")}
-      </p>
-    ) : facts.showBoardControl ? (
-      <SavedPersonButton
-        key={diver.bookingId}
-        id={diver.bookingId}
-        subject={subject}
-        statement={{ status: "boarded" }}
-        controls={controls}
-        disabled={view.expired}
-        label={t("manifest.deck.record", { name: diver.fullName })}
-      />
-    ) : (
-      <p key={diver.bookingId} className="font-semibold text-danger">
-        {facts.statusLine}
-      </p>
-    );
-    const undo = !problem ? (
-      <SavedPersonButton
-        key={diver.bookingId}
-        id={diver.bookingId}
-        subject={subject}
-        statement={{
-          status: "cleared",
-          retractsClientEventId: state?.local ? state.clientEventId : undefined,
-        }}
-        controls={controls}
-        disabled={view.expired}
-        undo
-        label={t("manifest.deck.undo", { name: diver.fullName })}
-      />
-    ) : undefined;
-    const personDetails = (
-      <>
-        {view.isDeparture &&
-        facts.blockedAtDock &&
-        !problem &&
-        !diver.notHere &&
-        !diver.turnedAway ? (
-          <div className="space-y-3">
-            <p>{t("manifest.deck.physicalHint")}</p>
-            <SavedPersonButton
-              key={diver.bookingId}
-              id={diver.bookingId}
-              subject={subject}
-              statement={{ status: "boarded", physicalPresenceOnly: true }}
-              controls={controls}
-              disabled={view.expired}
-              label={t("manifest.deck.physical", { name: diver.fullName })}
-            />
-          </div>
-        ) : null}
-        <OfflineDeckDetails view={view} controls={controls} index={index} />
-      </>
-    );
+    const problem =
+      facts.missing ||
+      offlineCausalContext(view.envelope.snapshot, view.envelope.events, subject, view.checkpoint)
+        .conflict;
+    const person = deckRollCallFacts(view, controls, view.localStates[index], diver, problem);
     return {
+      ...person,
       id: diver.bookingId,
       name: diver.fullName,
       role: t("manifest.deck.guest"),
-      outstanding: !state || problem,
-      attention:
-        problem ||
-        facts.blockedAtDock ||
-        !!diver.recountRequired ||
-        !!diver.historicalReviewRequired,
-      requiresReview: problem || !!diver.recountRequired || !!diver.historicalReviewRequired,
-      eventId: receiptEvidenceId(state),
-      pending: state?.pending,
-      status: state
-        ? `${rollCallLabelText(t, rollCallLabel(view.checkpoint, state))}${state.pending ? ` · ${t("manifest.deck.pendingReceipt")}` : ""}${diver.historicalReviewRequired ? ` · ${t("manifest.deck.historicalReviewRequired")}` : diver.recountRequired ? ` · ${t("manifest.deck.recountRequired")} · ${t("manifest.deck.recountOfflineGuidance")}` : ""}`
-        : diver.recountRequired
-          ? `${t("manifest.deck.recountRequired")} · ${t("manifest.deck.recountOfflineGuidance")}`
-          : diver.historicalReviewRequired
-            ? t("manifest.deck.historicalReviewRequired")
-            : undefined,
-      observed: state
-        ? t("manifest.deck.observed", {
-            time: formatDateTimeTz(new Date(state.occurredAt), controls.locale, timeZone),
-          })
-        : undefined,
-      record,
-      undo,
-      details: personDetails,
+      attention: person.requiresReview || facts.blockedAtDock,
+      record: problem ? (
+        <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
+      ) : facts.showBoardControl ? (
+        <SavedPersonButton
+          subject={subject}
+          statement={{ status: "boarded" }}
+          controls={controls}
+          disabled={view.expired}
+          label={t("manifest.deck.record", { name: diver.fullName })}
+        />
+      ) : (
+        <p className="font-semibold text-danger">{facts.statusLine}</p>
+      ),
+      undo: (
+        <UndoButton
+          subject={subject}
+          controls={controls}
+          disabled={view.expired}
+          label={t("manifest.deck.undo", { name: diver.fullName })}
+        />
+      ),
+      details: (
+        <>
+          {view.isDeparture &&
+          facts.blockedAtDock &&
+          !problem &&
+          !diver.notHere &&
+          !diver.turnedAway ? (
+            <div className="space-y-3">
+              <p>{t("manifest.deck.physicalHint")}</p>
+              <SavedPersonButton
+                subject={subject}
+                statement={{ status: "boarded", physicalPresenceOnly: true }}
+                controls={controls}
+                disabled={view.expired}
+                label={t("manifest.deck.physical", { name: diver.fullName })}
+              />
+            </div>
+          ) : null}
+          <OfflineDeckDetails view={view} controls={controls} index={index} crew={false} />
+        </>
+      ),
     };
   });
   const crewPeople: DeckPerson[] = view.crewWithKeys.map((member, index) => {
-    const state = member.state;
     const subject = { crewPersonId: member.id };
     const problem =
-      isNotBackAboard(view.checkpoint, state) ||
+      isNotBackAboard(view.checkpoint, member.state) ||
       Boolean(
         member.id &&
           offlineCausalContext(
@@ -303,64 +320,33 @@ export function OfflineDeckRollCall({
             view.checkpoint,
           ).conflict,
       );
-    const record = problem ? (
-      <p key={member.key} className="font-semibold text-danger">
-        {t("manifest.deck.missing")}
-      </p>
-    ) : (
-      <SavedPersonButton
-        key={member.key}
-        id={member.id}
-        subject={subject}
-        statement={{ status: "boarded" }}
-        controls={controls}
-        disabled={view.expired || !member.id}
-        label={t("manifest.deck.record", { name: member.fullName })}
-      />
-    );
-    const undo = !problem ? (
-      <SavedPersonButton
-        key={member.key}
-        id={member.id}
-        subject={subject}
-        statement={{
-          status: "cleared",
-          retractsClientEventId: state?.local ? state.clientEventId : undefined,
-        }}
-        controls={controls}
-        disabled={view.expired}
-        undo
-        label={t("manifest.deck.undo", { name: member.fullName })}
-      />
-    ) : undefined;
-    const personDetails = (
-      <OfflineDeckDetails key={member.key} view={view} controls={controls} index={index} crew />
-    );
+    const person = deckRollCallFacts(view, controls, member.state, member, problem);
     return {
+      ...person,
       id: member.id,
       name: member.fullName,
       role: t("manifest.deck.crew"),
-      outstanding: !state || problem,
-      attention:
-        problem || !member.id || !!member.recountRequired || !!member.historicalReviewRequired,
-      requiresReview: problem || !!member.recountRequired || !!member.historicalReviewRequired,
-      eventId: receiptEvidenceId(state),
-      pending: state?.pending,
-      status: state
-        ? `${rollCallLabelText(t, rollCallLabel(view.checkpoint, state))}${state.pending ? ` · ${t("manifest.deck.pendingReceipt")}` : ""}${member.historicalReviewRequired ? ` · ${t("manifest.deck.historicalReviewRequired")}` : member.recountRequired ? ` · ${t("manifest.deck.recountRequired")} · ${t("manifest.deck.recountOfflineGuidance")}` : ""}`
-        : member.recountRequired
-          ? `${t("manifest.deck.recountRequired")} · ${t("manifest.deck.recountOfflineGuidance")}`
-          : member.historicalReviewRequired
-            ? t("manifest.deck.historicalReviewRequired")
-            : undefined,
-      observed: state
-        ? t("manifest.deck.observed", {
-            time: formatDateTimeTz(new Date(state.occurredAt), controls.locale, timeZone),
-          })
-        : undefined,
-      record,
-      undo,
-      details: personDetails,
+      attention: person.requiresReview || !member.id,
+      record: problem ? (
+        <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
+      ) : (
+        <SavedPersonButton
+          subject={subject}
+          statement={{ status: "boarded" }}
+          controls={controls}
+          disabled={view.expired || !member.id}
+          label={t("manifest.deck.record", { name: member.fullName })}
+        />
+      ),
+      undo: (
+        <UndoButton
+          subject={subject}
+          controls={controls}
+          disabled={view.expired}
+          label={t("manifest.deck.undo", { name: member.fullName })}
+        />
+      ),
+      details: <OfflineDeckDetails view={view} controls={controls} index={index} crew />,
     };
   });
   const people = [...guestPeople, ...crewPeople];
@@ -373,7 +359,7 @@ export function OfflineDeckRollCall({
   );
   return (
     <DeckFlow
-      key={`${view.manifest.trip.id}:${view.checkpoint}:${controls.selectedMeetingDay ?? 0}`}
+      key={`${view.manifest.trip.id}:${view.checkpoint}:${controls.selectedMeetingDay}`}
       people={people}
       copy={deckCopy(t)}
       checkpoint={

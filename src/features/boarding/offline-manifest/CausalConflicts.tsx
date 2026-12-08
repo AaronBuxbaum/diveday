@@ -65,13 +65,7 @@ export function OfflineCausalConflicts({
                   status,
                   reconcilesEvidence: true,
                 });
-                if (result === true || (typeof result === "object" && result.ok)) {
-                  deck?.saved(
-                    row.id,
-                    status,
-                    typeof result === "object" ? result : { pending: true },
-                  );
-                }
+                if (result) deck?.saved(row.id, status, result);
               } finally {
                 deck?.setBusy(false);
               }
