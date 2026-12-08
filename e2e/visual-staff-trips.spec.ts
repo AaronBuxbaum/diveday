@@ -46,6 +46,13 @@ import {
   waitForHashLanding,
 } from "./visual-harness";
 
+/** The "Guest list may be out of date" line is gone, read right before the screenshot. */
+async function rosterConfirmedOnScreen(page: Page) {
+  await expect(
+    page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
+  ).toHaveCount(0);
+}
+
 /** The real grouping pill replaces the server-rendered selected fill after measurement. */
 async function expectPrepGroupingReady(page: Page, label: string) {
   const grouping = page.getByRole("navigation", {
@@ -578,11 +585,7 @@ for (const scheme of ["light", "dark"] as const) {
         // must not race. Live roster trust is a separate completed read.
         await confirmed;
         await capture(page, "manifest", scheme, {
-          beforeScreenshot: async () => {
-            await expect(
-              page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-            ).toHaveCount(0);
-          },
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 
@@ -736,11 +739,7 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         await confirmed;
         await capture(page, "manifest-crew-clash", scheme, {
-          beforeScreenshot: async () => {
-            await expect(
-              page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-            ).toHaveCount(0);
-          },
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 
@@ -759,7 +758,9 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByText("1 blocked person aboard").first().waitFor();
         await offlineCopySaved(page);
         await confirmed;
-        await capture(page, "manifest-blocked-aboard", scheme);
+        await capture(page, "manifest-blocked-aboard", scheme, {
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
+        });
       });
 
       /**
@@ -858,11 +859,7 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         await confirmed;
         await capture(page, "manifest-not-here", scheme, {
-          beforeScreenshot: async () => {
-            await expect(
-              page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-            ).toHaveCount(0);
-          },
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 
