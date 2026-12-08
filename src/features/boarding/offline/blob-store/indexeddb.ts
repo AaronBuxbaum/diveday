@@ -9,6 +9,12 @@ import {
 /**
  * The web adapter. Raising `DB_VERSION` drops everything a device saved under
  * an earlier one: a copy is re-saved from the server, never migrated.
+ *
+ * **That includes roll calls not yet sent.** Dropping the stores deletes every
+ * queued tap with them, silently, and an unsent tap is the only record of who
+ * a crew member saw come back aboard. Fine while no real device holds one;
+ * once crews count with this, a bump needs an upgrade that keeps the
+ * unsynced events (or refuses to run until they are sent).
  */
 const DB_NAME = "diveday-offline-manifests";
 const DB_VERSION = 3;

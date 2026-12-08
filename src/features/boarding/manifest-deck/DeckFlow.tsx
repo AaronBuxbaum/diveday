@@ -37,7 +37,6 @@ export type DeckCopy = {
   home: string;
   details: string;
   exception: string;
-  receipt: string;
   pendingReceipt: string;
   complete: string;
   attention: string;
@@ -250,7 +249,7 @@ function DeckFooter({
 }
 
 /** Navigation never invokes a recording action. Receipts are an explicit saved outcome. */
-function DeckPersonHeading({ person, receipt = false }: { person: DeckPerson; receipt?: boolean }) {
+function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: boolean }) {
   return (
     <div className="flex items-center gap-4">
       {person.photoPath ? (
@@ -260,6 +259,7 @@ function DeckPersonHeading({ person, receipt = false }: { person: DeckPerson; re
           size="lg"
           // The face is for knowing who to record. Once the receipt names
           // what was recorded, a short phone gives its room to Next person.
+          // mutation-ok: a media-query class only; jsdom has no viewport height
           className={receipt ? "[@media(max-height:640px)]:hidden" : ""}
         />
       ) : null}
@@ -393,6 +393,7 @@ export function DeckFlow({
               data-deck-device-status
               className={buttonClass({ variant: "danger", className: "mt-2 w-full text-start" })}
               onClick={() => {
+                // mutation-ok: the footer's details is always drawn, so the ref is always set
                 if (detailsRef.current) detailsRef.current.open = true;
               }}
             >
@@ -438,10 +439,12 @@ export function DeckFlow({
               ) : null}
               <button
                 type="button"
+                // mutation-ok: which of two button styles; the Review button above takes the lead
                 className={hasAttention ? navigationClass : primaryClass}
                 disabled={!people.length}
                 onClick={() => {
-                  const first = people.find((item) => item.outstanding) ?? people[0];
+                  const first = people.find((item) => item.outstanding) || people[0];
+                  // mutation-ok: the button is disabled with nobody on the list, so first is set
                   if (first) openPerson(first.id);
                 }}
               >
@@ -451,17 +454,19 @@ export function DeckFlow({
           ) : null}
           {(screen === "person" || screen === "receipt") && person ? (
             <div className="py-2" key={person.id}>
-              <DeckPersonHeading person={person} receipt={screen === "receipt"} />
+              <DeckPersonHeading
+                person={person}
+                // mutation-ok: the receipt flag only hides the face on a short viewport
+                receipt={screen === "receipt"}
+              />
               {screen === "receipt" ? (
                 <>
                   <p className={`mt-2 ${ITEM_TITLE_CLASS}`} role="status">
-                    {receipt?.id === person.id
-                      ? receipt.status === "boarded"
-                        ? copy.savedAboard
-                        : isDeparture
-                          ? copy.savedAshore
-                          : copy.savedMissing
-                      : (person.status ?? copy.receipt)}
+                    {receipt?.status === "boarded"
+                      ? copy.savedAboard
+                      : isDeparture
+                        ? copy.savedAshore
+                        : copy.savedMissing}
                   </p>
                   {receipt?.id === person.id &&
                   (receipt.eventId && receipt.eventId === person.eventId

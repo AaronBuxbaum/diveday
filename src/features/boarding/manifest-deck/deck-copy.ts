@@ -13,7 +13,6 @@ export function deckCopy(
     home: t("manifest.deck.home"),
     details: t("manifest.deck.details"),
     exception: t("manifest.deck.exception"),
-    receipt: t("manifest.deck.receipt"),
     pendingReceipt: t("manifest.deck.pendingReceipt"),
     complete: t("manifest.deck.complete"),
     attention: t("manifest.deck.attention"),
