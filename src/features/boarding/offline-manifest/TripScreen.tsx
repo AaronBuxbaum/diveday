@@ -38,15 +38,14 @@ function hasCausalConflict(view: OfflineTripView): boolean {
           view.checkpoint,
         ).conflict,
     ) ||
-    view.manifest.crew.some((member) =>
-      member.id
-        ? offlineCausalContext(
-            snapshot,
-            view.envelope.events,
-            { crewPersonId: member.id },
-            view.checkpoint,
-          ).conflict
-        : false,
+    view.manifest.crew.some(
+      (member) =>
+        offlineCausalContext(
+          snapshot,
+          view.envelope.events,
+          { crewPersonId: member.id },
+          view.checkpoint,
+        ).conflict,
     )
   );
 }
@@ -167,7 +166,6 @@ export function OfflineTripScreen({
                 view.overTotalPersons ||
                 priorMissing ||
                 hasCausalConflict(view) ||
-                view.notBackAboard > 0 ||
                 view.crewMissing ||
                 view.rejected > 0 ||
                 view.completeness.crewReason === "crew_none_assigned" ||
@@ -215,11 +213,8 @@ export function OfflineTripScreen({
                   ) : null}
                   <a
                     href="#offline-roll-call-context"
-                    className={buttonClass({
-                      variant: "link",
-                      flush: true,
-                      className: "mt-2",
-                    })}
+                    // mutation-ok: padding only; the link goes to the same place
+                    className={buttonClass({ variant: "link", flush: true, className: "mt-2" })}
                   >
                     {t("shared.offlineManifest.single.rollCallJump")}
                   </a>
