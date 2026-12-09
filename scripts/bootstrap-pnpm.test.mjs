@@ -7,6 +7,7 @@ describe("pnpm bootstrap", () => {
     const result = bootstrapPnpm({
       version: "12.16.1",
       prefix: "/tmp/pnpm",
+      platform: "linux",
       log: () => {},
       sleep: () => {},
       run: () =>
@@ -29,6 +30,7 @@ describe("pnpm bootstrap", () => {
       bootstrapPnpm({
         version: "12.16.1",
         prefix: "/tmp/pnpm",
+        platform: "linux",
         run: (...args) => {
           calls.push(args);
           return responses.shift();
