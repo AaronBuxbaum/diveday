@@ -30,9 +30,9 @@
     "note": "Words of agent context every session loads before reading any code. A ratchet: a count may never rise, and a fall is banked with `node scripts/check-context-budget.mjs --write`. See the module comment in scripts/check-context-budget.mjs.",
     "budgets": {
       "CLAUDE.md": 62,
-      "AGENTS.md": 1054,
+      "AGENTS.md": 1068,
       ".claude/rules/*.md (without paths: frontmatter)": 0,
-      ".claude/skills/*/SKILL.md (description lines)": 765,
+      ".claude/skills/*/SKILL.md (description lines)": 793,
       ".claude/agents/*.md (description lines)": 156
     },
     "raises": [
@@ -180,6 +180,13 @@
         "why": "referee-reviewer agent: a fresh reader for edits to the rules that judge every change (guardrails stack)",
         "files": {
           ".claude/agents/*.md (description lines)": "130 -> 156"
+        }
+      },
+      {
+        "why": "engineering-principles skill and its hard rule (structure before guards)",
+        "files": {
+          "AGENTS.md": "1054 -> 1068",
+          ".claude/skills/*/SKILL.md (description lines)": "765 -> 793"
         }
       }
     ],
