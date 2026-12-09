@@ -1,0 +1,104 @@
+diff --git a/dist/client/components/app-router-state.js b/dist/client/components/app-router-state.js
+index 5bde243..c66ac63 100644
+--- a/dist/client/components/app-router-state.js
++++ b/dist/client/components/app-router-state.js
+@@ -508,6 +508,12 @@ function completeSoftNavigation(oldState, url, referringNextUrl, navigation, ren
+         // new segments were created). The handler checks per-node refs, so
+         // unchanged parallel route slots won't scroll.
+         activeScrollRef = scrollRef;
++        // Only a new pathname with the default scroll behavior gets this
++        // measurement. Hash, history, refresh and scroll:false keep their
++        // existing scroll intent and do not participate.
++        if (scrollRef !== null && url.pathname !== oldUrl.pathname && typeof window !== 'undefined') {
++            scrollRef.initialNavigationScrollY = window.scrollY;
++        }
+         // If this navigation created new scroll targets, invalidate any
+         // pending scroll from a previous navigation.
+         if (scrollRef !== null) {
+diff --git a/dist/client/components/layout-router.js b/dist/client/components/layout-router.js
+index 316197c..1cd4014 100644
+--- a/dist/client/components/layout-router.js
++++ b/dist/client/components/layout-router.js
+@@ -159,6 +159,14 @@ const _rendertree = require("./render-tree");
+             }
+             // If the element's top edge is already in the viewport, exit early.
+             if (initialTargetState === 1) {
++                // A short streamed fallback can clamp the inherited offset to
++                // its bottom before this handler runs. The browser can restore
++                // the larger offset when the page grows, after this intent was
++                // consumed. Honor this forward navigation while it is clamped.
++                const initialScrollY = scrollRef.initialNavigationScrollY;
++                if (typeof initialScrollY === 'number' && htmlElement.scrollTop > 0 && initialScrollY > htmlElement.scrollTop && htmlElement.scrollTop >= htmlElement.scrollHeight - viewportHeight) {
++                    htmlElement.scrollTop = 0;
++                }
+                 return;
+             }
+             // Otherwise, try scrolling go the top of the document to be backward compatible with pages
+diff --git a/dist/client/components/segment-cache/cache.js b/dist/client/components/segment-cache/cache.js
+index e2d236d..958f973 100644
+--- a/dist/client/components/segment-cache/cache.js
++++ b/dist/client/components/segment-cache/cache.js
+@@ -983,7 +983,10 @@ function fulfillRouteCacheEntry(now, entry, root, couldBeIntercepted, canonicalU
+         fulfilledEntry.staleAt = now + _navigatereducer.STATIC_STALETIME_MS;
+     }
+     fulfilledEntry.couldBeIntercepted = couldBeIntercepted;
+-    fulfilledEntry.canonicalUrl = canonicalUrl;
++    // Route entries are shared across fragments. Hydration, action redirects,
++    // and retries may supply one; navigation appends the destination's hash.
++    // Keep encoded %23 in the pathname/search untouched.
++    fulfilledEntry.canonicalUrl = canonicalUrl.split('#', 1)[0];
+     fulfilledEntry.renderedSearch = renderedSearch;
+     fulfilledEntry.supportsPerSegmentPrefetching = supportsPerSegmentPrefetching;
+     pingBlockedTasks(entry);
+diff --git a/dist/esm/client/components/app-router-state.js b/dist/esm/client/components/app-router-state.js
+index 6ea6784..b2d722e 100644
+--- a/dist/esm/client/components/app-router-state.js
++++ b/dist/esm/client/components/app-router-state.js
+@@ -481,6 +481,12 @@ export function completeSoftNavigation(oldState, url, referringNextUrl, navigati
+         // new segments were created). The handler checks per-node refs, so
+         // unchanged parallel route slots won't scroll.
+         activeScrollRef = scrollRef;
++        // Only a new pathname with the default scroll behavior gets this
++        // measurement. Hash, history, refresh and scroll:false keep their
++        // existing scroll intent and do not participate.
++        if (scrollRef !== null && url.pathname !== oldUrl.pathname && typeof window !== 'undefined') {
++            scrollRef.initialNavigationScrollY = window.scrollY;
++        }
+         // If this navigation created new scroll targets, invalidate any
+         // pending scroll from a previous navigation.
+         if (scrollRef !== null) {
+diff --git a/dist/esm/client/components/layout-router.js b/dist/esm/client/components/layout-router.js
+index 8fa6333..45fd8c1 100644
+--- a/dist/esm/client/components/layout-router.js
++++ b/dist/esm/client/components/layout-router.js
+@@ -133,6 +133,14 @@ import { isDeferredRsc } from './render-tree';
+             }
+             // If the element's top edge is already in the viewport, exit early.
+             if (initialTargetState === 1) {
++                // A short streamed fallback can clamp the inherited offset to
++                // its bottom before this handler runs. The browser can restore
++                // the larger offset when the page grows, after this intent was
++                // consumed. Honor this forward navigation while it is clamped.
++                const initialScrollY = scrollRef.initialNavigationScrollY;
++                if (typeof initialScrollY === 'number' && htmlElement.scrollTop > 0 && initialScrollY > htmlElement.scrollTop && htmlElement.scrollTop >= htmlElement.scrollHeight - viewportHeight) {
++                    htmlElement.scrollTop = 0;
++                }
+                 return;
+             }
+             // Otherwise, try scrolling go the top of the document to be backward compatible with pages
+diff --git a/dist/esm/client/components/segment-cache/cache.js b/dist/esm/client/components/segment-cache/cache.js
+index 4884d85..00828a1 100644
+--- a/dist/esm/client/components/segment-cache/cache.js
++++ b/dist/esm/client/components/segment-cache/cache.js
+@@ -895,7 +895,10 @@ export function fulfillRouteCacheEntry(now, entry, root, couldBeIntercepted, can
+         fulfilledEntry.staleAt = now + STATIC_STALETIME_MS;
+     }
+     fulfilledEntry.couldBeIntercepted = couldBeIntercepted;
+-    fulfilledEntry.canonicalUrl = canonicalUrl;
++    // Route entries are shared across fragments. Hydration, action redirects,
++    // and retries may supply one; navigation appends the destination's hash.
++    // Keep encoded %23 in the pathname/search untouched.
++    fulfilledEntry.canonicalUrl = canonicalUrl.split('#', 1)[0];
+     fulfilledEntry.renderedSearch = renderedSearch;
+     fulfilledEntry.supportsPerSegmentPrefetching = supportsPerSegmentPrefetching;
+     pingBlockedTasks(entry);
