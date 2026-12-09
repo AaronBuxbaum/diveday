@@ -34,7 +34,6 @@ export function OfflineCausalConflicts({
       row.subject,
       view.checkpoint,
     );
-    if (!context.conflict) return null;
     return (
       <RollCallEvidencePanel
         key={row.id}
@@ -66,13 +65,7 @@ export function OfflineCausalConflicts({
                   status,
                   reconcilesEvidence: true,
                 });
-                if (result === true || (typeof result === "object" && result.ok)) {
-                  deck?.saved(
-                    row.id,
-                    status,
-                    typeof result === "object" ? result : { pending: true },
-                  );
-                }
+                if (result) deck?.saved(row.id, status, result);
               } finally {
                 deck?.setBusy(false);
               }

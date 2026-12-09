@@ -3,11 +3,11 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 import type { PasteListState } from "../paste-list-actions";
-import { type PasteListCopy, PasteListPanel } from "./PasteListPanel";
+import { type PasteListCopy, PasteListPanel, withoutAddBand } from "./PasteListPanel";
 
 /**
  * **Paste a list** ("Try it Saturday", item 1), the panel: read, preview with
@@ -149,8 +149,12 @@ describe("PasteListPanel", () => {
     expect(screen.getByText("1 not added")).toBeTruthy();
     expect(screen.getByTestId("paste-list-refused").textContent).toContain("the boat is full");
 
+    window.history.replaceState(null, "", "/shop/blue-mantis/trips/t-1?phase=filling&add=1");
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(refresh).toHaveBeenCalled();
+    // Done closes the band by taking `add` off, which also draws the guest list again.
+    expect(replace).toHaveBeenCalledWith("/shop/blue-mantis/trips/t-1?phase=filling", {
+      scroll: false,
+    });
     expect(screen.getByRole("button", { name: "Read the list" })).toBeTruthy();
   });
 
@@ -164,5 +168,14 @@ describe("PasteListPanel", () => {
     await waitFor(() =>
       expect((screen.getByLabelText("List") as HTMLTextAreaElement).value).toContain("Ana López"),
     );
+  });
+});
+
+describe("withoutAddBand", () => {
+  it("takes only the add band off the address", () => {
+    expect(withoutAddBand("https://x.test/shop/a/trips/t?add=1&request=r#add-a-booking")).toBe(
+      "/shop/a/trips/t?request=r",
+    );
+    expect(withoutAddBand("https://x.test/shop/a/trips/t?add=1")).toBe("/shop/a/trips/t");
   });
 });

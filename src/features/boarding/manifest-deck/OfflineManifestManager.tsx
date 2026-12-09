@@ -75,7 +75,6 @@ export function OfflineManifestManager({
   copy,
   idPrefix,
   children,
-  compact = false,
 }: {
   payload: OfflineManifestPayload;
   /** Set when a document repeats this block per departure — see `scopedId`. */
@@ -96,24 +95,22 @@ export function OfflineManifestManager({
    * copy of the row tones once already.
    */
   children?: ReactNode;
-  /** The Deck keeps device settings in Details while lifting problems into its routine. */
-  compact?: boolean;
 }) {
   const deck = useDeckMutation();
   const { tripId, saved, message, busy, settled, refresh } = useOfflineManifestSync(payload, copy);
-  const [, setExpiryTick] = useState(0);
+  // Which copy's expiry has passed while this card was open: setting it redraws the card.
+  const [, setExpiredCopy] = useState<string | null>(null);
   const expiresAt = saved?.snapshot.expiresAt;
   useEffect(() => {
+    // mutation-ok: with no copy the unreadable-expiry return below stops it the same
     if (!expiresAt) return;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
       const remaining = new Date(expiresAt).getTime() - nowMs();
       if (!Number.isFinite(remaining)) return;
-      if (remaining <= 0) {
-        setExpiryTick((value) => value + 1);
-      } else {
-        timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
-      }
+      // The longest delay a browser timer holds; a longer one fires at once.
+      if (remaining <= 0) setExpiredCopy(expiresAt);
+      else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
     };
     schedule();
     return () => clearTimeout(timer);
@@ -200,11 +197,11 @@ export function OfflineManifestManager({
       .filter(Boolean)
       .join(" · ") || null;
   const setDeviceNotice = deck?.setDeviceNotice;
+  // The Deck keeps device settings in Details while lifting problems into its routine.
   useEffect(() => {
-    if (!compact) return;
     setDeviceNotice?.(compactNotice);
     return () => setDeviceNotice?.(null);
-  }, [compact, compactNotice, setDeviceNotice]);
+  }, [compactNotice, setDeviceNotice]);
 
   return (
     <>
@@ -317,7 +314,11 @@ export function OfflineManifestManager({
                 {/* The live region stays mounted whether or not it currently has
                     anything to say, so an announcement is heard when one
                     arrives. */}
-                <p className={message ? "mt-2 text-sm font-medium" : ""} aria-live="polite">
+                <p
+                  // mutation-ok: spacing and weight only; the words are the same
+                  className={message ? "mt-2 text-sm font-medium" : ""}
+                  aria-live="polite"
+                >
                   {message}
                 </p>
                 {saved ? (

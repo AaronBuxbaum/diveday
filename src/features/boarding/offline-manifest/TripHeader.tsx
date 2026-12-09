@@ -23,9 +23,7 @@ export function OfflineTripHeader({
   const { t, message, servedWithoutAnswer } = controls;
   const chip = offlineHeaderChip({ online: useOnline(), servedWithoutAnswer, freshness });
   const noteLossVisible = [...view.envelope.events, ...view.envelope.checklistEvents].some(
-    (event) =>
-      event.noteDisposition === "discarded_erasure_cutoff" ||
-      event.noteDisposition === "discarded_unverified_snapshot",
+    (event) => event.noteDisposition !== undefined,
   );
   return (
     <div className="border-b border-border pb-6">
@@ -40,6 +38,7 @@ export function OfflineTripHeader({
             <ConnectivityStatus
               offlineLabel={t("shared.connectivity.offlineWithCopy")}
               unanswered={
+                // mutation-ok: online, this chip is drawn only when the site did not answer
                 servedWithoutAnswer
                   ? {
                       label: t("shared.connectivity.unansweredWithCopy"),

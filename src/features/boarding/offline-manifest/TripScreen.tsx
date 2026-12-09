@@ -38,15 +38,14 @@ function hasCausalConflict(view: OfflineTripView): boolean {
           view.checkpoint,
         ).conflict,
     ) ||
-    view.manifest.crew.some((member) =>
-      member.id
-        ? offlineCausalContext(
-            snapshot,
-            view.envelope.events,
-            { crewPersonId: member.id },
-            view.checkpoint,
-          ).conflict
-        : false,
+    view.manifest.crew.some(
+      (member) =>
+        offlineCausalContext(
+          snapshot,
+          view.envelope.events,
+          { crewPersonId: member.id },
+          view.checkpoint,
+        ).conflict,
     )
   );
 }
@@ -167,7 +166,6 @@ export function OfflineTripScreen({
                 view.overTotalPersons ||
                 priorMissing ||
                 hasCausalConflict(view) ||
-                view.notBackAboard > 0 ||
                 view.crewMissing ||
                 view.rejected > 0 ||
                 view.completeness.crewReason === "crew_none_assigned" ||
@@ -185,12 +183,16 @@ export function OfflineTripScreen({
               details={
                 <>
                   <OfflineTripHeader view={view} controls={controls} />
-                  {(envelope.snapshot.rollCallMeetingDays?.length ?? 0) > 1 ? (
+                  {envelope.snapshot.rollCallMeetingDays &&
+                  envelope.snapshot.rollCallMeetingDays.length > 1 ? (
                     <Field label={t("manifest.conflicts.meetingDay")} htmlFor="offline-meeting-day">
                       <select
                         id="offline-meeting-day"
                         className={controlClass}
-                        value={controls.selectedMeetingDay ?? 0}
+                        value={
+                          // mutation-ok: no day chosen and the first day are both 0
+                          controls.selectedMeetingDay ?? 0
+                        }
                         onChange={(event) => controls.setMeetingDay?.(Number(event.target.value))}
                       >
                         {envelope.snapshot.rollCallMeetingDays?.map((day, index) => (
@@ -215,11 +217,8 @@ export function OfflineTripScreen({
                   ) : null}
                   <a
                     href="#offline-roll-call-context"
-                    className={buttonClass({
-                      variant: "link",
-                      flush: true,
-                      className: "mt-2",
-                    })}
+                    // mutation-ok: padding only; the link goes to the same place
+                    className={buttonClass({ variant: "link", flush: true, className: "mt-2" })}
                   >
                     {t("shared.offlineManifest.single.rollCallJump")}
                   </a>

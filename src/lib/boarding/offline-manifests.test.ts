@@ -1943,7 +1943,7 @@ describe("the counter, offline", () => {
       rejectionReason: "not_ready",
     });
     expect(refusedOfflineArrival("ready", [refused])).toEqual({
-      status: "arrived",
+      clientEventId: "a",
       reason: "not_ready",
     });
     // The reading itself still falls back, which is what keeps "Checked in"

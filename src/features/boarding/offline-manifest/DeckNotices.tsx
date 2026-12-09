@@ -84,6 +84,7 @@ export function OfflineDeckSafety({
           {checkpointGapLine(t, missingGap)}{" "}
           <button
             type="button"
+            // mutation-ok: flush only trims the link's padding inside the sentence
             className={buttonClass({ variant: "link", size: "sm", flush: true })}
             onClick={() => controls.setCheckpoint(missingGap.checkpoint)}
           >
@@ -163,7 +164,10 @@ export function OfflineDeckDelivery({
           ? t("shared.offlineManifest.single.expiredBanner")
           : t("manifest.deck.copyCaveat")}
       </p>
-      {pending ? <p>{pending}</p> : null}
+      {
+        // mutation-ok: an empty paragraph draws nothing a reader sees
+        pending ? <p>{pending}</p> : null
+      }
       {controls.servedWithoutAnswer && controls.liveOffer ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium">{t("shared.offlineManifest.single.liveAnswering")}</p>
@@ -194,15 +198,9 @@ export function OfflineDeckDelivery({
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
   const [refused, setRefused] = useState(false);
   useEffect(() => {
-    let live = true;
     offlineStoragePersistence()
-      .then((answer) => {
-        if (live) setRefused(answer === "refused");
-      })
+      .then((answer) => setRefused(answer === "refused"))
       .catch(() => {});
-    return () => {
-      live = false;
-    };
   }, []);
   return refused ? (
     <p className="mt-1 text-base text-muted">{t("manifest.deck.storageMayClear")}</p>

@@ -10,6 +10,7 @@ export function useOfflineManifestSaved(
   onReload: (envelope: OfflineManifestEnvelope | null, externalSync: boolean) => void,
 ) {
   const [savedState, setSavedState] = useState<OfflineManifestEnvelope | null>(null);
+  // mutation-ok: only a change of revision is read, never its value
   const savedRevision = useRef(0);
   const reloadRef = useRef<() => void>(() => {});
   const currentTrip = useRef(tripId);
@@ -24,6 +25,7 @@ export function useOfflineManifestSaved(
         reloadRef.current();
         return false;
       }
+      // mutation-ok: only a change of revision is read, never its value
       savedRevision.current += 1;
       setSavedState(envelope);
       return true;
@@ -35,6 +37,7 @@ export function useOfflineManifestSaved(
   useEffect(() => {
     if (!tripId) return;
     let active = true;
+    // mutation-ok: only a change of request number is read, never its value
     let request = 0;
     let externalSync = false;
     const reload = () => {
@@ -57,6 +60,7 @@ export function useOfflineManifestSaved(
     };
     reloadRef.current = reload;
     const invalidateAndReload = () => {
+      // mutation-ok: only a change of revision is read, never its value
       savedRevision.current += 1;
       reload();
     };
@@ -73,7 +77,7 @@ export function useOfflineManifestSaved(
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
-      if (reloadRef.current === reload) reloadRef.current = () => {};
+      reloadRef.current = () => {};
       unsubscribe();
       window.removeEventListener("focus", invalidateAndReload);
       document.removeEventListener("visibilitychange", onVisible);

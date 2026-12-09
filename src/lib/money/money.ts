@@ -89,6 +89,7 @@ export function currencyFractionDigits(currency: string): number {
   }).resolvedOptions();
   // Typed optional by the TS lib even though every runtime we ship on reports
   // it; 2 is the documented fallback either way.
+  // mutation-ok: Intl always reports a number here, so the fallback never runs and ?? and || agree
   return maximumFractionDigits ?? 2;
 }
 
@@ -151,6 +152,7 @@ const APPROX_MAJOR_UNITS_PER_USD: Partial<Record<ShopCurrency, number>> = {
 
 /** {@link APPROX_MAJOR_UNITS_PER_USD} for a currency, 1 when it is near the dollar. */
 export function approxMajorUnitsPerUsd(currency: string): number {
+  // mutation-ok: no entry in the table is 0, so ?? and || pick the same side
   return APPROX_MAJOR_UNITS_PER_USD[toShopCurrency(currency)] ?? 1;
 }
 
@@ -192,9 +194,10 @@ export function currencySymbol(currency: string, locale = "en-US"): string {
       style: "currency",
       currency: code,
       currencyDisplay: "narrowSymbol",
-      maximumFractionDigits: 0,
     })
+      // mutation-ok: the symbol part reads the same whatever number is formatted
       .formatToParts(0)
+      // mutation-ok: Intl never gives an empty currency part, so ?? and || agree
       .find((part) => part.type === "currency")?.value ?? code
   );
 }

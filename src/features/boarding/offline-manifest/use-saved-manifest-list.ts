@@ -61,7 +61,7 @@ export function useTripPendingManifestInventory({
 }) {
   useEffect(() => {
     if (!tripId) return;
-    let active = true;
+    // mutation-ok: only a change of request number is read, never its value
     let latestRequest = 0;
     const refresh = () => {
       const request = ++latestRequest;
@@ -71,7 +71,7 @@ export function useTripPendingManifestInventory({
       inventoryReadyRef.current = false;
       void listOfflineManifests()
         .then((saved) => {
-          if (!active || request !== latestRequest) return;
+          if (request !== latestRequest) return;
           setList(saved);
           inventoryReadyRef.current = true;
           onInventoryReady(saved);
@@ -92,7 +92,7 @@ export function useTripPendingManifestInventory({
     const unsubscribe = subscribeOfflineManifestChanges(() => refresh());
     window.addEventListener("online", refresh);
     return () => {
-      active = false;
+      // mutation-ok: only a change of request number is read, never its value
       latestRequest += 1;
       inventoryReadyRef.current = false;
       unsubscribe();

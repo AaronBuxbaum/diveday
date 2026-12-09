@@ -297,6 +297,28 @@ describe("readWeek", () => {
     expect(asked.some((endpoint) => endpoint.includes("branch=claude/a-branch&"))).toBe(true);
     expect(asked.some((endpoint) => endpoint.includes("search"))).toBe(false);
   });
+  it("counts only the runs inside the week, not a long-lived pull request's whole history", () => {
+    const gh = (endpoint) => {
+      if (endpoint.includes("/pulls?"))
+        return [
+          {
+            number: 8,
+            ref: "claude/long-lived",
+            created_at: "2026-09-20T00:00:00Z",
+            updated_at: "2026-10-20T00:00:00Z",
+            closed_at: "2026-10-20T00:00:00Z",
+          },
+        ];
+      if (endpoint.includes("/runs?"))
+        return [
+          { ...run("old", "failure"), status: "completed", created_at: "2026-10-01T00:00:00Z" },
+          { ...run("new", "success"), status: "completed", created_at: "2026-10-16T00:00:00Z" },
+        ];
+      throw new Error(`unexpected ${endpoint}`);
+    };
+    const prs = readWeek({ since: "2026-10-15T00:00:00Z", gh });
+    expect(prs[0].runs.map((each) => each.head_sha)).toEqual(["new"]);
+  });
 });
 
 describe("the health issue", () => {

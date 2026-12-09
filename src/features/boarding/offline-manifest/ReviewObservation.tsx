@@ -17,6 +17,11 @@ import type { OfflineTripControls } from "./controls";
 import { ReviewRoster } from "./ReviewRoster";
 import { readReviewContext } from "./read-review-context";
 
+type Confirmation = {
+  confirmationId: string;
+  context: { snapshotId: string; meetingDay: number; witness: string };
+};
+
 /** A held observation is evidence, not a live mark. Every live mark requires an explicit choice. */
 export function ReviewObservation({
   event,
@@ -28,82 +33,53 @@ export function ReviewObservation({
   const { t, reviewTenant, onReviewEnvelope } = controls;
   const [current, setCurrent] = useState<OfflineManifestPayload | null>(null);
   const [originalName, setOriginalName] = useState<string | null>(null);
+  // mutation-ok: every read resets it before a roster can appear
   const [sameAssignment, setSameAssignment] = useState(false);
   const [status, setStatus] = useState<"boarded" | "not_boarded" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   if (!reviewTenant || !onReviewEnvelope) return null;
+  const confirmation = event.reviewConfirmation;
 
-  async function loadCurrent() {
+  const loadCurrent = async () => {
     setBusy(true);
     setError(false);
     setOriginalName(null);
     setSameAssignment(false);
     try {
-      if (!reviewTenant) throw new Error("tenant unavailable");
       const tenant = await reviewTenant();
       if (!tenant) throw new Error("tenant unavailable");
-      const current = await readReviewContext(event, tenant, reviewTenant, (name, matches) => {
-        setOriginalName(name);
-        setSameAssignment(matches);
-      });
-      setCurrent(current);
+      setCurrent(
+        await readReviewContext(event, tenant, reviewTenant, (name, matches) => {
+          setOriginalName(name);
+          setSameAssignment(matches);
+        }),
+      );
     } catch {
       setError(true);
     } finally {
       setBusy(false);
     }
-  }
+  };
 
-  async function confirm() {
-    const selected = event.reviewConfirmation?.status ?? status;
-    const checkpointManifest = current?.manifests.find(
-      (entry) => entry.checkpoint === event.checkpoint,
-    );
-    const person = checkpointManifest?.divers.find((diver) => diver.bookingId === event.bookingId);
-    const witness = current?.rollCallWitnesses?.[`seat:${event.bookingId}:${event.checkpoint}`];
-    if (!selected || !event.bookingId) return;
-    if (
-      !event.reviewConfirmation &&
-      (!sameAssignment ||
-        !event.rollCallWitness ||
-        event.meetingDay === undefined ||
-        !person ||
-        !current?.snapshotId ||
-        current.rollCallMeetingDay === undefined ||
-        !witness)
-    )
-      return;
+  /**
+   * Sends one live mark for the held observation and resolves it only on a
+   * receipt naming this confirmation. An exact no-write refusal releases the
+   * confirmation so the crew can review again or discard; anything else
+   * leaves it held for a retry.
+   */
+  const settle = async (
+    selected: "boarded" | "not_boarded",
+    prepare: (tenant: { shopSlug: string; round: number }) => Promise<Confirmation>,
+  ) => {
     setBusy(true);
     setError(false);
     try {
-      const tenant = await reviewTenant?.();
+      const tenant = await reviewTenant();
       if (!tenant || (current && current.shop.slug !== tenant.shopSlug))
         throw new Error("tenant changed");
-      let prepared: {
-        confirmationId: string;
-        context: { snapshotId: string; meetingDay: number; witness: string };
-      };
-      if (event.reviewConfirmation) {
-        prepared = {
-          confirmationId: event.reviewConfirmation.clientEventId,
-          context: event.reviewConfirmation.context,
-        };
-      } else {
-        if (!current?.snapshotId || current.rollCallMeetingDay === undefined || !witness)
-          throw new Error("current context unavailable");
-        prepared = await prepareOfflineRollCallConfirmation(
-          event.tripId,
-          event.clientEventId,
-          selected,
-          tenant.shopSlug,
-          tenant.round,
-          { snapshotId: current.snapshotId, meetingDay: current.rollCallMeetingDay, witness },
-        );
-        const retained = await loadOfflineManifest(event.tripId);
-        if (retained) onReviewEnvelope?.(retained);
-      }
+      const prepared = await prepare(tenant);
       const response = await fetch("/api/offline-manifests/review", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -120,77 +96,104 @@ export function ReviewObservation({
           confirmed: true,
         }),
       });
-      const receipt: unknown = await response.json();
-      if (
-        response.status === 409 &&
-        receipt &&
-        typeof receipt === "object" &&
-        "confirmationId" in receipt &&
-        receipt.confirmationId === prepared.confirmationId &&
-        "status" in receipt &&
-        receipt.status === "not_applied"
-      ) {
-        const next = await releaseOfflineRollCallConfirmation(
+      // A receipt counts only when it names this confirmation.
+      const receipt = (await response.json()) as {
+        confirmationId?: unknown;
+        status?: unknown;
+      } | null;
+      const named =
+        receipt?.confirmationId === prepared.confirmationId ? receipt.status : undefined;
+      if (response.status === 409 && named === "not_applied") {
+        onReviewEnvelope(
+          await releaseOfflineRollCallConfirmation(
+            event.tripId,
+            event.clientEventId,
+            prepared.confirmationId,
+            tenant.shopSlug,
+            tenant.round,
+          ),
+        );
+        setCurrent(null);
+        setStatus(null);
+        setOriginalName(null);
+        throw new Error("confirmation refused");
+      }
+      if (!response.ok || (named !== "applied" && named !== "duplicate"))
+        throw new Error("confirmation unavailable");
+      onReviewEnvelope(
+        await completeOfflineRollCallConfirmation(
           event.tripId,
           event.clientEventId,
           prepared.confirmationId,
           tenant.shopSlug,
           tenant.round,
-        );
-        onReviewEnvelope?.(next);
-        setCurrent(null);
-        setStatus(null);
-        setOriginalName(null);
-        setSameAssignment(false);
-        throw new Error("confirmation refused");
-      }
-      if (
-        !response.ok ||
-        !receipt ||
-        typeof receipt !== "object" ||
-        !("confirmationId" in receipt) ||
-        receipt.confirmationId !== prepared.confirmationId ||
-        !("status" in receipt) ||
-        (receipt.status !== "applied" && receipt.status !== "duplicate")
-      )
-        throw new Error("confirmation unavailable");
-      const next = await completeOfflineRollCallConfirmation(
-        event.tripId,
-        event.clientEventId,
-        prepared.confirmationId,
-        tenant.shopSlug,
-        tenant.round,
+        ),
       );
-      onReviewEnvelope?.(next);
     } catch {
       setError(true);
     } finally {
       setBusy(false);
     }
-  }
+  };
 
-  async function discard() {
+  const confirm = (selected: "boarded" | "not_boarded", context: Confirmation["context"]) =>
+    settle(selected, async (tenant) => {
+      const prepared = await prepareOfflineRollCallConfirmation(
+        event.tripId,
+        event.clientEventId,
+        selected,
+        tenant.shopSlug,
+        tenant.round,
+        context,
+      );
+      const retained = await loadOfflineManifest(event.tripId);
+      if (retained) onReviewEnvelope(retained);
+      return prepared;
+    });
+
+  const discard = async () => {
     setBusy(true);
     setError(false);
     try {
-      const tenant = await reviewTenant?.();
+      const tenant = await reviewTenant();
+      // mutation-ok: without it the missing tenant throws on its first read all the same
       if (!tenant) throw new Error("tenant unavailable");
-      const next = await discardOfflineRollCallReview(
-        event.tripId,
-        event.clientEventId,
-        tenant.shopSlug,
-        tenant.round,
+      onReviewEnvelope(
+        await discardOfflineRollCallReview(
+          event.tripId,
+          event.clientEventId,
+          tenant.shopSlug,
+          tenant.round,
+        ),
       );
-      onReviewEnvelope?.(next);
     } catch {
       setError(true);
     } finally {
       setBusy(false);
     }
-  }
+  };
 
   const manifest = current?.manifests.find((entry) => entry.checkpoint === event.checkpoint);
   const person = manifest?.divers.find((diver) => diver.bookingId === event.bookingId);
+  const witness = current?.rollCallWitnesses?.[`seat:${event.bookingId}:${event.checkpoint}`];
+  // The live seat this observation can be confirmed onto: the same person
+  // (`sameAssignment` is only ever true for a witnessed seat observation),
+  // on a roster that carries the seat's own witness and meeting day.
+  const target =
+    person &&
+    sameAssignment &&
+    current?.snapshotId &&
+    current.rollCallMeetingDay !== undefined &&
+    witness
+      ? {
+          person,
+          context: {
+            snapshotId: current.snapshotId,
+            meetingDay: current.rollCallMeetingDay,
+            witness,
+          },
+        }
+      : null;
   return (
     <div className="mt-2 space-y-2 text-foreground">
       <button
@@ -207,16 +210,14 @@ export function ReviewObservation({
       {current && manifest && (
         <div className="space-y-4">
           <ReviewRoster current={current} manifest={manifest} event={event} controls={controls} />
-          {person &&
-          event.bookingId &&
-          sameAssignment &&
-          current.rollCallMeetingDay !== undefined &&
-          current.rollCallWitnesses?.[`seat:${event.bookingId}:${event.checkpoint}`] ? (
+          {target ? (
             <div className="space-y-3">
               <p>
-                {t("shared.offlineManifest.single.reviewVerifyPerson", { name: person.fullName })}
+                {t("shared.offlineManifest.single.reviewVerifyPerson", {
+                  name: target.person.fullName,
+                })}
               </p>
-              {!event.reviewConfirmation && (
+              {!confirmation && (
                 <fieldset className="space-y-2">
                   <legend className="font-semibold">
                     {t("shared.offlineManifest.single.reviewChoose")}
@@ -251,12 +252,15 @@ export function ReviewObservation({
                   </label>
                 </fieldset>
               )}
-              {!event.reviewConfirmation && (
+              {!confirmation && (
                 <button
                   type="button"
                   className={buttonClass({ size: "boat" })}
                   disabled={busy || !status}
-                  onClick={() => void confirm()}
+                  onClick={() => {
+                    // mutation-ok: the button is disabled until a status is chosen
+                    if (status) void confirm(status, target.context);
+                  }}
                 >
                   {t("shared.offlineManifest.single.reviewConfirm")}
                 </button>
@@ -267,17 +271,22 @@ export function ReviewObservation({
           )}
         </div>
       )}
-      {event.reviewConfirmation && (
+      {confirmation && (
         <button
           type="button"
           className={buttonClass({ variant: "secondary", size: "boat" })}
           disabled={busy}
-          onClick={() => void confirm()}
+          onClick={() =>
+            void settle(confirmation.status, async () => ({
+              confirmationId: confirmation.clientEventId,
+              context: confirmation.context,
+            }))
+          }
         >
           {t("shared.offlineManifest.single.reviewRetry")}
         </button>
       )}
-      {!event.reviewConfirmation &&
+      {!confirmation &&
         (discarding ? (
           <button
             type="button"

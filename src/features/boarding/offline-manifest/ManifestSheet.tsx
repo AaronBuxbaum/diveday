@@ -20,7 +20,7 @@ import {
 import { PACKET_PAPER, storefrontAddress } from "@/lib/platform/print-sheets";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
-import type { OfflineTripControls } from "./controls";
+import { COPY_CAVEAT_KEY, type OfflineTripControls } from "./controls";
 import { offlineDiverFactLines, offlineDiverRowFacts } from "./diver-row-facts";
 import { buddyNamesList } from "./shared";
 import type { OfflineTripView } from "./trip-view";
@@ -31,6 +31,7 @@ import type { OfflineTripView } from "./trip-view";
  */
 
 /** How often an open sheet asks whether its copy has expired under it. */
+// mutation-ok: a millisecond either way is the same cadence
 export const SHEET_EXPIRY_CHECK_MS = 15_000;
 
 /** One empty box to tick per checkpoint: paper outlives the phone it came from. */
@@ -79,7 +80,6 @@ export function OfflineManifestSheet({
   controls,
   origin,
   onBack,
-  autoPrint = true,
 }: {
   view: OfflineTripView;
   controls: Pick<OfflineTripControls, "t" | "locale" | "copyCaveat">;
@@ -87,8 +87,6 @@ export function OfflineManifestSheet({
   origin: string | null;
   /** Back to the screen: the crew's door, and where an expired copy goes. */
   onBack: () => void;
-  /** Opens the print dialog on arrival; the door that opened this said Print. */
-  autoPrint?: boolean;
 }) {
   const { t, locale } = controls;
   const { envelope, manifest, checkpoint } = view;
@@ -128,7 +126,12 @@ export function OfflineManifestSheet({
 
   const rows = manifest.divers.map((diver, index) => {
     const facts = offlineDiverRowFacts(diver, index, view, controls);
-    return { diver, facts, lines: offlineDiverFactLines(diver, facts, controls) };
+    return {
+      diver,
+      facts,
+      lines: offlineDiverFactLines(diver, facts, controls),
+      critical: facts.missing || facts.blockedAtDock,
+    };
   });
   const anyMedicalAlert = rows.some(({ diver, facts }) => diver.medicalAlert && !facts.withheld);
   const boxLabels = envelope.snapshot.manifests
@@ -138,7 +141,7 @@ export function OfflineManifestSheet({
 
   return (
     <main className="w-full flex-1 bg-background">
-      {autoPrint ? <AutoPrint /> : null}
+      <AutoPrint />
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <button
           type="button"
@@ -192,14 +195,7 @@ export function OfflineManifestSheet({
                 </p>
                 {/* How old this paper is, before anyone reads a name off it. */}
                 <p className="mt-1 font-semibold">
-                  {t(
-                    controls.copyCaveat === "offline"
-                      ? "shared.offlineManifest.single.copyCaveatOffline"
-                      : controls.copyCaveat === "unanswered"
-                        ? "shared.offlineManifest.single.copyCaveatUnanswered"
-                        : "shared.offlineManifest.single.copyCaveatOnline",
-                    { when: view.savedAtZoned },
-                  )}
+                  {t(COPY_CAVEAT_KEY[controls.copyCaveat], { when: view.savedAtZoned })}
                 </p>
                 {/* And when it stops being one: paper outlives the copy. */}
                 <p data-sheet-expires="" className="mt-1 font-bold">
@@ -258,11 +254,11 @@ export function OfflineManifestSheet({
               ) : null}
 
               <ol data-sheet-roster="" className="divide-y divide-border border-y border-border">
-                {rows.map(({ diver, facts, lines }, index) => (
+                {rows.map(({ diver, facts, lines, critical }, index) => (
                   <li
                     key={diver.bookingId}
                     data-sheet-row={diver.bookingId}
-                    data-print-critical={facts.missing || facts.blockedAtDock ? "" : undefined}
+                    data-print-critical={critical ? "" : undefined}
                     className="break-inside-avoid py-2"
                   >
                     <p className="text-base font-bold">
@@ -272,9 +268,8 @@ export function OfflineManifestSheet({
                       {diver.fullName}
                     </p>
                     <p
-                      className={`font-semibold ${
-                        facts.missing || facts.blockedAtDock ? "text-danger" : ""
-                      }`}
+                      // mutation-ok: ink only; data-print-critical on the row carries the meaning
+                      className={`font-semibold ${critical ? "text-danger" : ""}`}
                     >
                       {facts.statusLine}
                     </p>

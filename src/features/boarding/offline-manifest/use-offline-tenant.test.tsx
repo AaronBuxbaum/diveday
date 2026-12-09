@@ -87,3 +87,50 @@ describe("useOfflineTenant", () => {
     expect(lookup).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("useOfflineTenant across an invalidation", () => {
+  function deferred<T>() {
+    let resolve: (value: T) => void = () => {};
+    const promise = new Promise<T>((settle) => {
+      resolve = settle;
+    });
+    return { promise, resolve };
+  }
+
+  it("starts out not signed out", () => {
+    const { result } = renderHook(() => useOfflineTenant());
+    expect(result.current.signedOut).toBe(false);
+    expect(result.current.signedOutRef.current).toBe(false);
+  });
+
+  it("drops a round opened before the invalidation, and asks nothing on it", async () => {
+    const round = deferred<number>();
+    beginRound.mockReturnValueOnce(round.promise);
+    lookup.mockResolvedValue("blue-mantis");
+    const { result } = renderHook(() => useOfflineTenant());
+    const stale = result.current.resolveTenant();
+    result.current.invalidateTenantLookup();
+    round.resolve(5);
+    expect(await stale).toBeNull();
+    expect(result.current.getTenantRound()).toBeNull();
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("lets a stale lookup's ending leave the fresh one shared", async () => {
+    const old = deferred<string | null>();
+    const fresh = deferred<string | null>();
+    lookup.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
+    const { result } = renderHook(() => useOfflineTenant());
+    const stale = result.current.resolveTenant();
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
+    result.current.invalidateTenantLookup();
+    const first = result.current.resolveTenant();
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+    old.resolve("other-shop");
+    expect(await stale).toBeNull();
+    const second = result.current.resolveTenant();
+    fresh.resolve("blue-mantis");
+    expect(await Promise.all([first, second])).toEqual(["blue-mantis", "blue-mantis"]);
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+});

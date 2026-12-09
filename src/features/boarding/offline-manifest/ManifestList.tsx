@@ -93,8 +93,8 @@ export function OfflineManifestList({
   // stays on each row and out of the header. Never a header naming one shop
   // over records belonging to another.
   const shopNames = new Set(savedRows.map((row) => row.saved.snapshot.shop.name));
-  const oneShopName = shopNames.size === 1 ? [...shopNames][0] : null;
-  if (savedTrips.length === 0) {
+  const oneShopName = shopNames.size === 1 ? [...shopNames][0] : undefined;
+  if (savedRows.length === 0) {
     // **The empty state is one card**: the
     // wordmark, one heading, one line and one way out, centred on the page,
     // rather than an eyebrow, a page title and a second box under it saying
@@ -164,7 +164,7 @@ export function OfflineManifestList({
       <ShopPageHeader
         eyebrow={t("shared.offlineManifest.list.eyebrow")}
         title={t("shared.offlineManifest.list.headingWithTrips")}
-        description={oneShopName ?? undefined}
+        description={oneShopName}
         meta={
           <>
             {unanswered ? (
@@ -191,8 +191,7 @@ export function OfflineManifestList({
                 normally in. Said once here, for the group, it is both: the
                 reader is still told, and a pill below now only ever appears on
                 a copy that needs them. */}
-            {savedRows.length > 0 &&
-            (!unanswered || needRefreshCount > 0) &&
+            {(!unanswered || needRefreshCount > 0) &&
             (needRefreshCount > 0 || (!noteLossVisible && !foreignPendingChanges)) ? (
               <p className="mt-1 text-sm font-semibold">
                 {needRefreshCount > 0
@@ -205,82 +204,77 @@ export function OfflineManifestList({
           </>
         }
       />
-      {savedTrips.length > 0 ? (
-        <ul
-          className={sectionCardClass({
-            padding: "none",
-            className: "mt-6 divide-y divide-border overflow-hidden",
-          })}
-        >
-          {savedRows.map(
-            ({ saved, tripManifest, freshness: savedFreshness, expired: savedExpired }) => {
-              const dateTime = cachedFormatter("dt", Intl.DateTimeFormat, deviceLocale(), {
-                dateStyle: "medium",
-                timeStyle: "short",
-                timeZone: saved.snapshot.shop.timezone,
-              });
-              const timeZoneName = cachedFormatter("dt-zone", Intl.DateTimeFormat, deviceLocale(), {
-                timeZone: saved.snapshot.shop.timezone,
-                timeZoneName: "short",
-              });
-              // The row fills the card, whose `overflow-hidden` cut the
-              // outset ring on three sides: the ring goes inside, and the
-              // first and last rows take the card's corners so the clip
-              // cannot shave the ring's.
-              return (
-                <li
-                  key={tripManifest.trip.id}
-                  className="first:rounded-t-panel last:rounded-b-panel"
+      <ul
+        className={sectionCardClass({
+          padding: "none",
+          className: "mt-6 divide-y divide-border overflow-hidden",
+        })}
+      >
+        {savedRows.map(
+          ({ saved, tripManifest, freshness: savedFreshness, expired: savedExpired }) => {
+            const dateTime = cachedFormatter("dt", Intl.DateTimeFormat, deviceLocale(), {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: saved.snapshot.shop.timezone,
+            });
+            const timeZoneName = cachedFormatter("dt-zone", Intl.DateTimeFormat, deviceLocale(), {
+              timeZone: saved.snapshot.shop.timezone,
+              timeZoneName: "short",
+            });
+            // The row fills the card, whose `overflow-hidden` cut the
+            // outset ring on three sides: the ring goes inside, and the
+            // first and last rows take the card's corners so the clip
+            // cannot shave the ring's.
+            return (
+              <li key={tripManifest.trip.id} className="first:rounded-t-panel last:rounded-b-panel">
+                <a
+                  href={offlineTripHref(tripManifest.trip.id, fallback)}
+                  className="flex min-h-14 flex-col gap-2 rounded-[inherit] p-4 transition-colors hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:focus-ring-inset sm:flex-row sm:items-center sm:justify-between sm:p-5"
                 >
-                  <a
-                    href={offlineTripHref(tripManifest.trip.id, fallback)}
-                    className="flex min-h-14 flex-col gap-2 rounded-[inherit] p-4 transition-colors hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:focus-ring-inset sm:flex-row sm:items-center sm:justify-between sm:p-5"
-                  >
-                    <div>
-                      <p className={ITEM_TITLE_CLASS}>{tripManifest.trip.title}</p>
-                      <p className="mt-0.5 text-sm text-muted">
-                        {oneShopName ? null : `${saved.snapshot.shop.name} · `}
-                        {dateTime.format(new Date(tripManifest.trip.startsAt))}{" "}
-                        {
-                          timeZoneName
-                            .formatToParts(new Date(tripManifest.trip.startsAt))
-                            .find((part) => part.type === "timeZoneName")?.value
-                        }{" "}
-                        ·{" "}
-                        {t("shared.offlineManifest.list.diverCount", {
-                          count: tripManifest.summary.totalDivers,
+                  <div>
+                    <p className={ITEM_TITLE_CLASS}>{tripManifest.trip.title}</p>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {oneShopName ? null : `${saved.snapshot.shop.name} · `}
+                      {dateTime.format(new Date(tripManifest.trip.startsAt))}{" "}
+                      {
+                        timeZoneName
+                          .formatToParts(new Date(tripManifest.trip.startsAt))
+                          .find((part) => part.type === "timeZoneName")?.value
+                      }{" "}
+                      ·{" "}
+                      {t("shared.offlineManifest.list.diverCount", {
+                        count: tripManifest.summary.totalDivers,
+                      })}
+                    </p>
+                  </div>
+                  {savedExpired ? (
+                    <span className="inline-flex min-h-9 items-center self-start rounded-full border border-danger/30 bg-danger-tint px-3 py-1.5 text-sm font-bold text-danger">
+                      {t("shared.offlineManifest.list.expiredViewOnly")}
+                    </span>
+                  ) : savedFreshness === "current" ? null : (
+                    // Principle 4's carve-out: a copy that is no longer
+                    // current names its age and what to do about it, never a
+                    // tier word. Only these rows carry a pill at all now, so
+                    // the one that appears is the one to look at.
+                    <div className="flex shrink-0 flex-col items-start gap-1 self-start">
+                      <OfflineFreshnessPill freshness={savedFreshness}>
+                        {t("shared.offlineManifest.list.savedAgo", {
+                          ago: relativeAge(new Date(saved.snapshot.savedAt)),
                         })}
-                      </p>
-                    </div>
-                    {savedExpired ? (
-                      <span className="inline-flex min-h-9 items-center self-start rounded-full border border-danger/30 bg-danger-tint px-3 py-1.5 text-sm font-bold text-danger">
-                        {t("shared.offlineManifest.list.expiredViewOnly")}
+                      </OfflineFreshnessPill>
+                      <span
+                        className={`text-sm font-semibold ${freshnessInkClass[savedFreshness]}`}
+                      >
+                        {t("shared.offlineManifest.list.refreshBeforeRelying")}
                       </span>
-                    ) : savedFreshness === "current" ? null : (
-                      // Principle 4's carve-out: a copy that is no longer
-                      // current names its age and what to do about it, never a
-                      // tier word. Only these rows carry a pill at all now, so
-                      // the one that appears is the one to look at.
-                      <div className="flex shrink-0 flex-col items-start gap-1 self-start">
-                        <OfflineFreshnessPill freshness={savedFreshness}>
-                          {t("shared.offlineManifest.list.savedAgo", {
-                            ago: relativeAge(new Date(saved.snapshot.savedAt)),
-                          })}
-                        </OfflineFreshnessPill>
-                        <span
-                          className={`text-sm font-semibold ${freshnessInkClass[savedFreshness]}`}
-                        >
-                          {t("shared.offlineManifest.list.refreshBeforeRelying")}
-                        </span>
-                      </div>
-                    )}
-                  </a>
-                </li>
-              );
-            },
-          )}
-        </ul>
-      ) : null}
+                    </div>
+                  )}
+                </a>
+              </li>
+            );
+          },
+        )}
+      </ul>
     </main>
   );
 }

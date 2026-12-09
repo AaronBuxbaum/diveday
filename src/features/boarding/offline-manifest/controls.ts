@@ -10,9 +10,13 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 
-export type OfflineRecordReceipt =
-  | { ok: true; observedAt: string; eventId: string; pending: boolean }
-  | { ok: false };
+/** A statement saved on this device: its event, when it was observed, and whether it still waits for signal. */
+export type OfflineRecordReceipt = {
+  ok: true;
+  observedAt: string;
+  eventId: string;
+  pending: boolean;
+};
 
 /**
  * Why the roll call warns that this copy may differ from the live list: it
@@ -20,6 +24,13 @@ export type OfflineRecordReceipt =
  * signal (`"offline"`), or it is a copy opened with signal (`"online"`).
  */
 export type CopyCaveat = "online" | "unanswered" | "offline";
+
+/** Each caveat's sentence, for the roll call and the paper sheet alike. */
+export const COPY_CAVEAT_KEY = {
+  online: "shared.offlineManifest.single.copyCaveatOnline",
+  unanswered: "shared.offlineManifest.single.copyCaveatUnanswered",
+  offline: "shared.offlineManifest.single.copyCaveatOffline",
+} as const satisfies Record<CopyCaveat, string>;
 
 /**
  * **What the offline manifest's sections can do**, and the device state they
@@ -62,7 +73,7 @@ export type OfflineTripControls = {
     statement: OfflineStatement,
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
     // biome-ignore lint/suspicious/noConfusingVoidType: A callback without a confirmed outcome must never produce a receipt.
-  ) => Promise<OfflineRecordReceipt | boolean | void>;
+  ) => Promise<OfflineRecordReceipt | false | void>;
   recordChecklistCheck: (checklistItemId: string, status: PreDepartureCheckStatus) => Promise<void>;
   recordArrival: (bookingId: string, status: ArrivalStatus) => Promise<void>;
   reviewTenant?: () => Promise<{ shopSlug: string; round: number } | null>;

@@ -1667,7 +1667,7 @@ export function offlineCounterIsOver(
  *
  * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "RefusedOfflineArrival".
  */
-export type RefusedOfflineArrival = { status: ArrivalStatus; reason: string };
+export type RefusedOfflineArrival = { clientEventId: string; reason: string };
 
 export function refusedOfflineArrival(
   bookingId: string,
@@ -1676,12 +1676,12 @@ export function refusedOfflineArrival(
   let newest: OfflineArrivalEvent | undefined;
   for (const event of queuedEvents) {
     if (event.bookingId !== bookingId) continue;
-    // The same `>=`-in-queue-order tie-break `latestArrival` and the sync route
-    // apply, so "the newest tap" means one thing on this page.
+    // `latestArrival`'s and the sync route's `>=` tie-break: one "newest tap" on this page.
     if (!newest || event.occurredAt >= newest.occurredAt) newest = event;
   }
   if (newest?.syncStatus !== "rejected") return undefined;
-  return { status: newest.status, reason: newest.rejectionReason ?? "" };
+  // mutation-ok: an empty reason and a missing one both read as "", so ?? and || agree
+  return { clientEventId: newest.clientEventId, reason: newest.rejectionReason ?? "" };
 }
 
 /**

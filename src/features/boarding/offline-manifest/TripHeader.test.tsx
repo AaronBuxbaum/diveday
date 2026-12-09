@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { controls, savedCopy, view } from "./section-fixtures";
 import { OfflineTripHeader } from "./TripHeader";
 import { offlineTripView } from "./trip-view";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("OfflineTripHeader", () => {
   it("draws the header with the departure's title", () => {
@@ -78,5 +82,99 @@ describe("OfflineTripHeader", () => {
       />,
     );
     expect(container.textContent).toMatch(/caducad/i);
+  });
+});
+
+describe("what the header says about notes and delivery", () => {
+  const t = controls().t;
+
+  function withEvents(change: (copy: OfflineManifestEnvelope) => void) {
+    const copy = savedCopy();
+    change(copy);
+    const found = offlineTripView(copy, "departure");
+    if (!found) throw new Error("the fixture carries a manifest");
+    return found;
+  }
+
+  const sent = (copy: OfflineManifestEnvelope, disposition?: "discarded_unverified_snapshot") => ({
+    clientEventId: `event-${disposition ?? "plain"}`,
+    snapshotId: copy.snapshot.snapshotId,
+    snapshotSavedAt: copy.snapshot.savedAt,
+    tripId: copy.snapshot.manifests[0].trip.id,
+    checkpoint: "departure" as const,
+    status: "boarded" as const,
+    occurredAt: copy.snapshot.savedAt,
+    syncStatus: "applied" as const,
+    ...(disposition ? { noteDisposition: disposition } : {}),
+  });
+
+  it("names a note taken off a checklist check among ordinary ones", () => {
+    const current = withEvents((copy) => {
+      copy.events = [{ ...sent(copy), bookingId: "b-priya" }];
+      copy.checklistEvents = [
+        {
+          ...sent(copy, "discarded_unverified_snapshot"),
+          checklistItemId: "item-1",
+          status: "checked",
+        } as unknown as OfflineManifestEnvelope["checklistEvents"][number],
+      ];
+    });
+    render(<OfflineTripHeader view={{ ...current, freshness: "current" }} controls={controls()} />);
+    expect(
+      screen.getByText(t("shared.offlineManifest.freshnessPill.currentOnlineWithNoteLoss")),
+    ).toBeVisible();
+  });
+
+  it("says nothing of notes when every event kept its note, and shows the counts", () => {
+    const current = withEvents((copy) => {
+      copy.events = [{ ...sent(copy), bookingId: "b-priya" }];
+    });
+    render(<OfflineTripHeader view={{ ...current, freshness: "current" }} controls={controls()} />);
+    expect(screen.getByText(t("shared.offlineManifest.freshnessPill.currentOnline"))).toBeVisible();
+    expect(
+      screen.getByText(
+        t("shared.offlineManifest.single.freshnessBanner", {
+          freshnessNote: t("shared.offlineManifest.freshnessCopy.current"),
+        }),
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        t("shared.offlineManifest.single.pendingRejectedCounts", { pending: 0, rejected: 0 }),
+      ),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ["one waits to send", { pending: 1, rejected: 0 }],
+    ["one needs a look", { pending: 0, rejected: 1 }],
+  ])("keeps the counts beside a note loss when %s", (_, counts) => {
+    const current = withEvents((copy) => {
+      copy.events = [{ ...sent(copy, "discarded_unverified_snapshot"), bookingId: "b-priya" }];
+    });
+    render(<OfflineTripHeader view={{ ...current, ...counts }} controls={controls()} />);
+    expect(
+      screen.getByText(t("shared.offlineManifest.single.pendingRejectedCounts", counts)),
+    ).toBeVisible();
+  });
+
+  it("says DiveDay did not answer in the chip and the banner, over a note loss", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const current = withEvents((copy) => {
+      copy.events = [{ ...sent(copy, "discarded_unverified_snapshot"), bookingId: "b-priya" }];
+    });
+    render(
+      <OfflineTripHeader view={current} controls={{ ...controls(), servedWithoutAnswer: true }} />,
+    );
+    expect(screen.getByText(t("shared.connectivity.unansweredWithCopy"))).toBeVisible();
+    expect(screen.getByText(t("shared.offlineManifest.single.unansweredBanner"))).toBeVisible();
+    expect(screen.queryByText(/some offline notes were taken off/i)).toBeNull();
+  });
+
+  it("names the saved copy on the no-signal chip without claiming DiveDay was asked", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(<OfflineTripHeader view={view()} controls={controls()} />);
+    expect(screen.getByText(t("shared.connectivity.offlineWithCopy"))).toBeVisible();
+    expect(screen.queryByText(t("shared.connectivity.unansweredWithCopy"))).toBeNull();
   });
 });

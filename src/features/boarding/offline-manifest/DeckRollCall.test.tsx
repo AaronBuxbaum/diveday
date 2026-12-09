@@ -20,7 +20,7 @@ describe("saved Deck receipts", () => {
   });
   it("keeps a failed local append on the same person without offering Next", async () => {
     const ctx = controls();
-    const record = vi.fn(async () => false);
+    const record = vi.fn(async () => false as const);
     ctx.record = record;
     render(<OfflineDeckRollCall view={view()} controls={ctx} details={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Start roll call" }));

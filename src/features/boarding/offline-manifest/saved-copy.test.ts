@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
-import { type SavedCopyState, savedCopyReducer } from "./saved-copy";
+import {
+  type ObservedTripShop,
+  observeTripShopChange,
+  type SavedCopyState,
+  savedCopyReducer,
+} from "./saved-copy";
 
 const EMPTY: SavedCopyState = { envelope: null, goneUnderTenant: null, removedForOtherShop: null };
 
@@ -87,5 +92,70 @@ describe("savedCopyReducer", () => {
     const nothing = savedCopyReducer(gone, { type: "loaded", envelope: null });
     expect(nothing.envelope).toBeNull();
     expect(nothing.removedForOtherShop).toBeNull();
+  });
+});
+
+describe("savedCopyReducer's other turns", () => {
+  it("has no notes to mask with no copy on screen", () => {
+    expect(savedCopyReducer(EMPTY, { type: "suppress-notes" })).toBe(EMPTY);
+  });
+
+  it("masks a copy where only some taps carry a note", () => {
+    const copy = copyOf("blue-mantis");
+    copy.events = [
+      { status: "boarded", note: null },
+      { status: "not_boarded", note: "surfaced north" },
+    ] as unknown as OfflineManifestEnvelope["events"];
+    const shown = savedCopyReducer(EMPTY, { type: "loaded", envelope: copy });
+    const masked = savedCopyReducer(shown, { type: "suppress-notes" });
+    expect(masked.envelope?.events.map((event) => event.note)).toEqual([null, null]);
+  });
+
+  it("drops everything it shows when the signed-in shop no longer matches", () => {
+    const shown = savedCopyReducer(EMPTY, { type: "loaded", envelope: copyOf("blue-mantis") });
+    const gone = savedCopyReducer(shown, { type: "gone", tenant: "blue-mantis" });
+    expect(savedCopyReducer(shown, { type: "tenant-changed" })).toEqual(EMPTY);
+    expect(savedCopyReducer(gone, { type: "tenant-changed" })).toEqual(EMPTY);
+  });
+});
+
+describe("observeTripShopChange", () => {
+  function observe(
+    observed: ObservedTripShop,
+    envelope: OfflineManifestEnvelope | null,
+    verifiedShop: string | null,
+    tripId = "trip-1",
+  ) {
+    const ref = { current: observed };
+    const dispatch = vi.fn();
+    observeTripShopChange(ref, tripId, envelope, verifiedShop, dispatch);
+    return { ref, dispatch };
+  }
+
+  it("remembers whose copy this trip showed, and says nothing", () => {
+    const { ref, dispatch } = observe(null, copyOf("blue-mantis"), "blue-mantis");
+    expect(ref.current).toEqual({ tripId: "trip-1", shopSlug: "blue-mantis" });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("calls a vanished copy another shop's only when the signed-in shop is proved different", () => {
+    const seen = { tripId: "trip-1", shopSlug: "other-shop" };
+    const { ref, dispatch } = observe(seen, null, "blue-mantis");
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "gone",
+      tenant: "blue-mantis",
+      removedForOtherShop: true,
+    });
+    expect(ref.current).toBe(seen);
+  });
+
+  it.each([
+    ["the same shop", { tripId: "trip-1", shopSlug: "blue-mantis" }, "blue-mantis", "trip-1"],
+    ["no verified shop", { tripId: "trip-1", shopSlug: "other-shop" }, null, "trip-1"],
+    ["another trip", { tripId: "trip-2", shopSlug: "other-shop" }, "blue-mantis", "trip-1"],
+    ["nothing seen", null, "blue-mantis", "trip-1"],
+  ] as const)("accuses nobody with %s", (_, seen, verified, tripId) => {
+    const { dispatch } = observe(seen, null, verified, tripId);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

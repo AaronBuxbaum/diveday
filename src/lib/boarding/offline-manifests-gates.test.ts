@@ -26,7 +26,7 @@ describe("offline manifest gates", () => {
     const refused = arrival({ clientEventId: "a", syncStatus: "rejected" });
     const older = arrival({ clientEventId: "b", occurredAt: "2026-07-20T11:00:00.000Z" });
     expect(refusedOfflineArrival("ready", [refused, older])).toEqual({
-      status: "arrived",
+      clientEventId: "a",
       reason: "",
     });
   });

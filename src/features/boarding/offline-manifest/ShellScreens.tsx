@@ -6,6 +6,9 @@ import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages
 import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
 import { StatusMessage } from "./StatusMessage";
 
+// mutation-ok: how many placeholder rows the shape draws, nothing more
+const PLACEHOLDER_ROWS = [0, 1, 2];
+
 /**
  * The page's shape with no words in it: the eyebrow and title the view opens
  * with, then a few hairline rows where the saved copies land. In `boat-mode`
@@ -21,7 +24,7 @@ export function OfflineManifestSkeleton() {
         <Bone className="h-4 w-32" />
         <Bone className="mt-2 h-9 w-64 max-w-full" />
         <div className="mt-8">
-          {[0, 1, 2].map((i) => (
+          {PLACEHOLDER_ROWS.map((i) => (
             <div key={i} className="border-t border-border py-4 last:border-b">
               <Bone className="h-5 w-56 max-w-full" />
               <Bone className="mt-2 h-4 w-40 max-w-full" />

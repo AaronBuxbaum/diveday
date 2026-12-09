@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatMoneyCents, formatMoneyScanned } from "@/lib/time/format";
 import {
+  approxMajorUnitsPerUsd,
   currencyFractionDigits,
   currencyMinorUnits,
   currencySymbol,
@@ -188,6 +189,13 @@ describe("the price ceiling", () => {
     expect(maxPriceMajor("idr")).toBeGreaterThanOrEqual(1_000_000_000);
   });
 
+  it("holds rupiah to the stored ceiling, exactly", () => {
+    // $100,000 of rupiah is Rp 1,600,000,000, past what a few summed seats can
+    // store, so the stored ceiling of 1,000,000,000 wins.
+    expect(maxPriceMinor("idr")).toBe(1_000_000_000);
+    expect(maxPriceMajor("idr")).toBe(1_000_000_000);
+  });
+
   it("scales a zero-decimal currency by value too", () => {
     expect(maxPriceMinor("jpy")).toBe(15_000_000);
   });
@@ -196,5 +204,45 @@ describe("the price ceiling", () => {
     for (const currency of SHOP_CURRENCIES) {
       expect(maxPriceMinor(currency)).toBeLessThanOrEqual(2_147_483_647);
     }
+  });
+});
+
+describe("approxMajorUnitsPerUsd", () => {
+  it("keeps each far-from-the-dollar currency's rough size", () => {
+    // Every price box's ceiling is $100,000 times this number, so a wrong
+    // entry quietly moves a shop's largest legal price.
+    expect(
+      Object.fromEntries(
+        SHOP_CURRENCIES.map((currency) => [currency, approxMajorUnitsPerUsd(currency)]),
+      ),
+    ).toEqual({
+      aud: 1,
+      brl: 5,
+      cad: 1,
+      chf: 1,
+      dkk: 7,
+      egp: 50,
+      eur: 1,
+      gbp: 1,
+      idr: 16_000,
+      ils: 4,
+      jpy: 150,
+      mxn: 20,
+      myr: 5,
+      nok: 10,
+      nzd: 1,
+      php: 55,
+      sek: 10,
+      sgd: 1,
+      thb: 35,
+      usd: 1,
+      zar: 18,
+    });
+  });
+
+  it("gives a ceiling a shop in each currency would recognize", () => {
+    expect(maxPriceMajor("mxn")).toBe(2_000_000);
+    expect(maxPriceMajor("thb")).toBe(3_500_000);
+    expect(maxPriceMajor("egp")).toBe(5_000_000);
   });
 });
