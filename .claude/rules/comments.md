@@ -7,17 +7,16 @@ paths:
 
 # Code comments
 
-A comment says a **why that still holds today**: the invariant the code protects, the case it
-must not break, the reason a simpler version is wrong. The code says what; the commit and the PR
-say when and who asked.
+Say it in code: a name, an extracted function or constant, a type. A comment that explains a
+surprise in our own code marks code to reshape, and a comment that justifies a workaround teaches
+the next agent to copy it.
 
-- **No history in a comment**: no issue or PR number, no date, no "review … item N", "task N",
-  "loop", "pass" or "finding" citation, no person who asked, no account of what the code used to
-  do. Point at a decision with its ADR id (`20261119-offline-roll-call-review`) or its H- id
-  (`H-20260815-no-legacy`); those are allowed and say the same thing for longer.
-- **Delete what the code or the commit already says**, and a comment that is no longer true.
-  When you move or split a file, the comments do not come along unless they still earn it.
-- **Short.** A paragraph on a module door or a safety invariant; a line or none on a helper.
-- Enforced for `src` by `pnpm check:comment-history` (`scripts/check-comment-history.mjs`): the
-  count of issue numbers, dates, review citations and names in each file's comments may only fall.
-  Bank a fall with `--write`; the reasoning is [docs/agents/repo-checks/comment-history.md](../../docs/agents/repo-checks/comment-history.md).
+- **A change adds no comment lines under `src` or `e2e`** (`pnpm check:comments`). A split or a
+  move may carry existing comments along; delete the ones the code already says.
+- **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`), and one
+  line citing the ADR id (`20261119-offline-roll-call-review`) or H- id (`H-20260815-no-legacy`)
+  of a constraint code cannot express.
+- **Guidance for the next agent goes in the lint rule or guard that fires when it goes wrong**,
+  whose message names the fix.
+- **A script under `scripts/`** opens with the sentence it holds and stays short; no history (issue
+  number, date, person, what the code used to do) anywhere.

@@ -76,7 +76,7 @@
         "scripts/check-checkout-purpose.test.mjs": 57,
         "scripts/check-ci-change-detection.test.mjs": 304,
         "scripts/check-closing-keywords.test.mjs": 66,
-        "scripts/check-comment-history.test.mjs": 58,
+        "scripts/check-comments.test.mjs": 58,
         "scripts/check-context-budget.test.mjs": 88,
         "scripts/check-copy.test.mjs": 94,
         "scripts/check-critical-journeys.test.mjs": 136,

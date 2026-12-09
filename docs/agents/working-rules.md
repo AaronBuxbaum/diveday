@@ -156,10 +156,8 @@ runs. Pass args directly. The shell guard refuses the bare form.
 
 ## Comments
 
-A comment says a why that still holds today and links an ADR or H- decision when one exists;
-never a date, an issue or PR number, a review item or a person, and never what the code used to
-do. Delete what the code or the commit already says. The full rule is `.claude/rules/comments.md`; the count
-of history markers in each `src` file's comments may only fall (`pnpm check:comment-history`).
+Say it in code. A change adds no comment lines under `src` or `e2e` (`pnpm check:comments`); a tool
+directive and one line citing an ADR or H- id are not counted. The rule is `.claude/rules/comments.md`.
 
 ## Hard rules
 
